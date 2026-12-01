@@ -79,6 +79,11 @@
 
     <!-- Scan -->
     <string name="folder_manager">Audio folders</string>
+    <string name="all_files_access_title">All files access</string>
+    <string name="all_files_access_summary">Read and modify files in shared storage</string>
+    <string name="all_files_access_granted">Allowed</string>
+    <string name="all_files_access_not_granted">Not allowed</string>
+    <string name="all_files_access_settings_unavailable">Unable to open all files access settings on this system</string>
     <string name="folder_manage_hint">Used to scan audio files</string>
     <string name="folder_found">%1$d folders found</string>
     <string name="folder_ignored">, %1$d ignored</string>

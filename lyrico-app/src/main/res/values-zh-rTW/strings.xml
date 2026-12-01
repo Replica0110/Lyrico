@@ -61,6 +61,11 @@
     <string name="lyric_index_summary">用於本機歌詞搜尋，開啟後需重新掃描已有歌曲</string>
     <!-- 掃描 -->
     <string name="folder_manager">音訊資料夾</string>
+    <string name="all_files_access_title">所有檔案存取權限</string>
+    <string name="all_files_access_summary">讀寫共用儲存空間中的檔案</string>
+    <string name="all_files_access_granted">已允許</string>
+    <string name="all_files_access_not_granted">未允許</string>
+    <string name="all_files_access_settings_unavailable">目前系統無法開啟所有檔案存取權限設定</string>
     <string name="folder_manage_hint">用於掃描音訊檔案</string>
     <string name="folder_found">已發現 %1$d 個資料夾</string>
     <string name="folder_ignored">，已忽略 %1$d 個</string>

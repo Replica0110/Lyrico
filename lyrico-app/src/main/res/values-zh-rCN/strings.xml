@@ -61,6 +61,11 @@
     <string name="lyric_index_summary">用于本地歌词搜索，开启后需重新扫描已有歌曲</string>
     <!-- 扫描 -->
     <string name="folder_manager">音频文件夹</string>
+    <string name="all_files_access_title">所有文件访问权限</string>
+    <string name="all_files_access_summary">读写共享存储中的文件</string>
+    <string name="all_files_access_granted">已允许</string>
+    <string name="all_files_access_not_granted">未允许</string>
+    <string name="all_files_access_settings_unavailable">当前系统无法打开所有文件访问权限设置</string>
     <string name="folder_manage_hint">用于扫描音频文件</string>
     <string name="folder_found">已发现 %1$d 个文件夹</string>
     <string name="folder_ignored">，已忽略 %1$d 个</string>

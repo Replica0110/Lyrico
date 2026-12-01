@@ -29,12 +29,14 @@ import com.lonx.lyrico.data.settings.ThemeColor
 import com.lonx.lyrico.data.cache.CacheManager
 import com.lonx.lyrico.ui.UiMessage
 import com.lonx.lyrico.platform.storage.DownloadsFileWriter
+import com.lonx.lyrico.platform.storage.AllFilesAccess
 import com.lonx.lyrico.data.log.recordOperation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import com.lonx.lyrico.platform.player.AudioPlayerApps
@@ -89,6 +91,23 @@ class SettingsViewModel(
     private val applicationContext: Context,
     private val cacheManager: CacheManager,
 ) : ViewModel() {
+    private val _allFilesAccessGranted = MutableStateFlow(AllFilesAccess.isGranted())
+    val allFilesAccessGranted: StateFlow<Boolean> = _allFilesAccessGranted.asStateFlow()
+
+    fun refreshAllFilesAccess() {
+        _allFilesAccessGranted.value = AllFilesAccess.isGranted()
+    }
+
+    fun openAllFilesAccessSettings() {
+        if (!AllFilesAccess.openSettings(applicationContext)) {
+            viewModelScope.launch {
+                _events.emit(SettingsEvent.ShowToast(
+                    UiMessage.StringResource(R.string.all_files_access_settings_unavailable)
+                ))
+            }
+        }
+    }
+
     private val _categorizedCacheSize = MutableStateFlow<Map<CacheCategory, Long>>(emptyMap())
     private val defaultPlayerRefresh = MutableStateFlow(0L)
     private data class DefaultPlayerState(val component: String?, val label: String?)

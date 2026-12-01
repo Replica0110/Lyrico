@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
+import com.lonx.lyrico.platform.storage.AllFilesAccess
 import com.lonx.lyrico.ui.screens.settings.SettingsPage
 import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
 import com.lonx.lyrico.ui.components.icons.LucideIcons
@@ -22,9 +23,11 @@ import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 fun LibrarySettingsScreen(navigator: DestinationsNavigator) {
     val settingsViewModel = settingsViewModelWithEvents()
     val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+    val allFilesAccessGranted by settingsViewModel.allFilesAccessGranted.collectAsStateWithLifecycle()
     val ignoreShortAudio = settingsUiState.ignoreShortAudio
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         settingsViewModel.refreshDefaultPlayerInfo()
+        settingsViewModel.refreshAllFilesAccess()
     }
 
     SettingsPage(
@@ -42,6 +45,18 @@ fun LibrarySettingsScreen(navigator: DestinationsNavigator) {
                     summary = stringResource(R.string.folder_manage_hint),
                     onClick = { navigator.navigate(FolderManagerDestination()) }
                 )
+                if (AllFilesAccess.isSupported) {
+                    Action(
+                        icon = LucideIcons.KeyRound, tone = PreferenceIconTone.Appearance,
+                        title = stringResource(R.string.all_files_access_title),
+                        summary = stringResource(R.string.all_files_access_summary),
+                        value = stringResource(
+                            if (allFilesAccessGranted) R.string.all_files_access_granted
+                            else R.string.all_files_access_not_granted
+                        ),
+                        onClick = settingsViewModel::openAllFilesAccessSettings,
+                    )
+                }
                 Toggle(
                     icon = LucideIcons.AudioLines, tone = PreferenceIconTone.Lyrics,
                     title = stringResource(R.string.ignore_short_audio),

@@ -18,10 +18,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -49,9 +46,19 @@ internal fun AddCustomTagDialog(
     onClearInputError: () -> Unit,
     onDismiss: () -> Unit,
     onDismissFinished: () -> Unit,
-    onConfirm: (String) -> Unit,
+    onConfirm: (String, String) -> Unit,
+    editingKey: String? = null,
+    initialName: String = "",
 ) {
-    val inputState = remember(show) { TextFieldState("") }
+    val inputState = remember { TextFieldState("") }
+    val nameState = remember { TextFieldState("") }
+    LaunchedEffect(show, editingKey) {
+        if (show) {
+            inputState.setTextAndPlaceCursorAtEnd(editingKey.orEmpty())
+            nameState.setTextAndPlaceCursorAtEnd(initialName)
+        }
+    }
+    val title = stringResource(if (editingKey == null) R.string.custom_tag_add_key else R.string.custom_tag_edit_name)
     val typed = inputState.text.toString()
     val onSelectKey: (String) -> Unit = { key ->
         inputState.setTextAndPlaceCursorAtEnd(key)
@@ -59,16 +66,6 @@ internal fun AddCustomTagDialog(
     }
 
     if (LocalUiEngine.current == UiEngine.SALT) {
-        // Salt 弹窗同步销毁，用“曾显示”标记在关闭后补发一次完成回调。
-        var wasShown by remember { mutableStateOf(false) }
-        LaunchedEffect(show) {
-            if (show) {
-                wasShown = true
-            } else if (wasShown) {
-                wasShown = false
-                onDismissFinished()
-            }
-        }
         val errorText = when (error) {
             null -> stringResource(R.string.custom_tag_key_hint)
             CustomTagKeyError.EMPTY -> stringResource(R.string.invalid_empty_input)
@@ -76,19 +73,37 @@ internal fun AddCustomTagDialog(
             CustomTagKeyError.DUPLICATE -> stringResource(R.string.duplicate_item)
         }
         com.lonx.lyrico.ui.components.dialog.salt.SaltConfirmDialog(
-            show = show, title = stringResource(R.string.custom_tag_add_key),
-            onDismissRequest = onDismiss, onConfirm = { onConfirm(typed) },
+            show = show, title = title,
+            onDismissRequest = onDismiss, onConfirm = { onConfirm(editingKey ?: typed, nameState.text.toString()) },
             cancelText = stringResource(R.string.cancel), confirmText = stringResource(R.string.confirm),
             dismissOnConfirm = false,
+            onDismissFinished = onDismissFinished,
         ) {
-            CustomTagSuggestions(availableKeys, onSelectKey)
+            editingKey?.let { key ->
+                com.moriafly.salt.ui.Text(
+                    text = key,
+                    color = SaltTheme.colors.subText,
+                    style = SaltTheme.textStyles.sub,
+                )
+                Spacer(Modifier.height(8.dp))
+            }
             RoundedColumn(paddingValues = PaddingValues(0.dp)) {
                 SaltTextInput(
-                    state = inputState,
-                    hint = stringResource(R.string.custom_tag_key_hint),
-                    hintMaxLines = 3,
-                    error = if (error == null) null else errorText,
+                    state = nameState,
+                    hint = stringResource(R.string.custom_tag_display_name),
                 )
+            }
+            if (editingKey == null) {
+                Spacer(Modifier.height(8.dp))
+                CustomTagSuggestions(availableKeys, onSelectKey)
+                RoundedColumn(paddingValues = PaddingValues(0.dp)) {
+                    SaltTextInput(
+                        state = inputState,
+                        hint = stringResource(R.string.custom_tag_key_hint),
+                        hintMaxLines = 3,
+                        error = if (error == null) null else errorText,
+                    )
+                }
             }
         }
         return
@@ -96,19 +111,37 @@ internal fun AddCustomTagDialog(
 
     WindowDialog(
         show = show,
-        title = stringResource(R.string.custom_tag_add_key),
+        title = title,
         onDismissRequest = onDismiss,
         onDismissFinished = onDismissFinished,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            CustomTagSuggestions(availableKeys, onSelectKey)
+            editingKey?.let { key ->
+                Text(
+                    text = key,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                )
+                Spacer(Modifier.height(12.dp))
+            }
             TextField(
-                state = inputState,
-                label = stringResource(R.string.custom_tag_key_hint),
+                state = nameState,
+                label = stringResource(R.string.custom_tag_display_name),
                 useLabelAsPlaceholder = true,
                 modifier = Modifier.fillMaxWidth(),
-                lineLimits = TextFieldLineLimits.MultiLine(),
+                lineLimits = TextFieldLineLimits.SingleLine,
             )
+            if (editingKey == null) {
+                Spacer(Modifier.height(12.dp))
+                CustomTagSuggestions(availableKeys, onSelectKey)
+                TextField(
+                    state = inputState,
+                    label = stringResource(R.string.custom_tag_key_hint),
+                    useLabelAsPlaceholder = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    lineLimits = TextFieldLineLimits.MultiLine(),
+                )
+            }
             if (error != null) {
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -131,7 +164,7 @@ internal fun AddCustomTagDialog(
                 Spacer(Modifier.width(20.dp))
                 TextButton(
                     text = stringResource(R.string.confirm),
-                    onClick = { onConfirm(typed) },
+                    onClick = { onConfirm(editingKey ?: typed, nameState.text.toString()) },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.textButtonColorsPrimary(),
                 )

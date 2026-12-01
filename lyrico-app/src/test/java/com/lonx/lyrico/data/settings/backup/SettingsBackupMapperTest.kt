@@ -23,6 +23,31 @@ class SettingsBackupMapperTest {
     private val mapper = SettingsBackupMapper(json)
 
     @Test
+    fun customTagNamesSurviveBackupExportAndRestore() {
+        val source = mutablePreferencesOf()
+        EditFieldConfigRepository.writeConfig(
+            source,
+            EditFieldConfigJson(
+                customTags = listOf("CATALOG_ID"),
+                customTagNames = mapOf("CATALOG_ID" to "番号"),
+            ).toConfig(),
+        )
+        val backup = mapper.fromPreferences(
+            source,
+            CharacterMappingConfig(rules = CharacterMappingDefaults.ALL_BUILTIN_RULES),
+            BatchMatchConfigDefaults.DEFAULT_CONFIG,
+            ArtistSplitConfig(),
+            emptyList(),
+        )
+        val restoredPreferences = mutablePreferencesOf()
+        mapper.restore(json.decodeFromString<SettingsBackup>(json.encodeToString(backup)), restoredPreferences)
+
+        val restored = EditFieldConfigRepository.readConfig(restoredPreferences)
+        assertEquals(listOf("CATALOG_ID"), restored.customTags)
+        assertEquals("番号", restored.customFields.single().customTagTitle)
+    }
+
+    @Test
     fun missingFieldsPreservePreferencesExceptEnabledSourcesFallback() {
         val prefs = mutablePreferencesOf(
             SettingsPreferenceKeys.SEARCH_PAGE_SIZE to 37,

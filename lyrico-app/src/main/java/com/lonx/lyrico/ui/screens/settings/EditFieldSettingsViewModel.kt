@@ -61,7 +61,7 @@ class EditFieldSettingsViewModel(
         viewModelScope.launch { configRepository.setComponentOrder(key, codes) }
     }
 
-    suspend fun addCustomTag(input: String): Boolean {
+    suspend fun addCustomTag(input: String, name: String): Boolean {
         val normalized = CustomTagKey.normalize(input)
         if (normalized == null) {
             inputError.value = if (input.isBlank()) CustomTagKeyError.EMPTY else CustomTagKeyError.INVALID
@@ -72,8 +72,12 @@ class EditFieldSettingsViewModel(
             return false
         }
         inputError.value = null
-        configRepository.addCustomTag(normalized)
+        configRepository.addCustomTag(normalized, name)
         return true
+    }
+
+    fun setCustomTagName(key: String, name: String) {
+        viewModelScope.launch { configRepository.setCustomTagName(key, name) }
     }
 
     fun removeCustomTag(key: String) {

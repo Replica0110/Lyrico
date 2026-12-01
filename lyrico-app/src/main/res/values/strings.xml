@@ -687,7 +687,7 @@
     <string name="log_retention_forever">Always keep</string>
 
     <string name="edit_field_settings_title">Edit Fields</string>
-    <string name="edit_field_settings_summary">Reorder and show or hide editor fields</string>
+    <string name="edit_field_settings_summary">Order, visibility, and custom tags</string>
     <string name="edit_field_settings_hint">Hold a card to reorder; use buttons for actions</string>
     <string name="edit_field_settings_enabled_count">%1$d / %2$d enabled</string>
     <string name="edit_field_settings_drag_handle">Drag to reorder</string>
@@ -956,4 +956,6 @@
     <string name="image_viewer_source_file">Local image</string>
     <string name="image_viewer_source_network">Network image</string>
     <string name="image_viewer_view">View full image</string>
+    <string name="custom_tag_display_name">Name (optional)</string>
+    <string name="custom_tag_edit_name">Edit name</string>
 </resources>

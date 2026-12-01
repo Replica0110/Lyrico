@@ -307,11 +307,11 @@ class EditMetadataViewModel(
         }
     }
 
-    fun addCustomFieldAndShow(key: String, value: String) {
+    fun addCustomFieldAndShow(key: String, value: String, name: String) {
         val normalizedKey = normalizeCustomTagKey(key) ?: return
 
         viewModelScope.launch {
-            editFieldConfigRepository.addCustomTag(normalizedKey)
+            editFieldConfigRepository.addCustomTag(normalizedKey, name)
         }
 
         updateCustomFieldValue(normalizedKey, value)

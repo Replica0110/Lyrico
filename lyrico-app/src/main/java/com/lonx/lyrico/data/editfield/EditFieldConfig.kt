@@ -10,6 +10,7 @@ data class EditFieldConfig(
     val overrides: Map<String, Boolean> = emptyMap(),
     val customTags: List<String> = emptyList(),
     val componentOverrides: Map<String, Boolean> = emptyMap(),
+    val customTagNames: Map<String, String> = emptyMap(),
 ) {
 
     /** 自定义标签对应的字段定义。 */
@@ -23,6 +24,7 @@ data class EditFieldConfig(
             kind = EditFieldKind.Custom,
             target = null,
             custom = true,
+            customName = customTagNames[key].orEmpty(),
         )
     }
 
@@ -120,10 +122,17 @@ data class EditFieldConfig(
         )
     }
 
+    fun withCustomTagName(key: String, name: String): EditFieldConfig {
+        if (key !in customTags) return this
+        val trimmed = name.trim()
+        return copy(customTagNames = if (trimmed.isEmpty()) customTagNames - key else customTagNames + (key to trimmed))
+    }
+
     fun withRemovedCustomTag(key: String): EditFieldConfig {
         val code = EditFieldRegistry.customTagCode(key)
         return copy(
             customTags = customTags - key,
+            customTagNames = customTagNames - key,
             order = orderedCodes().filterNot { it == code },
             overrides = overrides - code,
         )

@@ -25,9 +25,17 @@ class EditFieldConfigRepository(private val context: Context) {
     suspend fun setComponentOrder(key: String, codes: List<String>) =
         updateConfig { it.withComponentOrder(key, codes) }
 
-    suspend fun addCustomTag(key: String) {
+    suspend fun addCustomTag(key: String, name: String = "") {
         val normalized = CustomTagKey.normalize(key) ?: return
-        updateConfig { it.withAddedCustomTag(normalized) }
+        updateConfig { config ->
+            val added = config.withAddedCustomTag(normalized)
+            if (name.isBlank()) added else added.withCustomTagName(normalized, name)
+        }
+    }
+
+    suspend fun setCustomTagName(key: String, name: String) {
+        val normalized = CustomTagKey.normalize(key) ?: return
+        updateConfig { it.withCustomTagName(normalized, name) }
     }
 
     suspend fun removeCustomTag(key: String) {

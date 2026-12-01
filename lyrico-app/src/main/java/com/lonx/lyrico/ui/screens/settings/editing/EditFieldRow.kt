@@ -70,6 +70,7 @@ internal fun EditFieldRow(
     dragHandleModifier: Modifier,
     component: EditFieldBlock? = null,
     onManageComponent: () -> Unit = {},
+    onEditCustomTag: () -> Unit = {},
     inSheet: Boolean = false,
 ) {
     val field = item.field
@@ -98,6 +99,13 @@ internal fun EditFieldRow(
             )
         )
         if (field.custom) {
+            add(
+                EditFieldRowAction(
+                    label = stringResource(R.string.custom_tag_edit_name),
+                    icon = LucideIcons.Pencil,
+                    onClick = onEditCustomTag,
+                )
+            )
             add(
                 EditFieldRowAction(
                     label = stringResource(R.string.common_delete),

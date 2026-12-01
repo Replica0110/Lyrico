@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lonx.lyrico.ui.SharedSelectionManager
 import com.lonx.lyrico.data.editfield.EditFieldConfig
+import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
 import com.lonx.lyrico.data.editfield.EditFieldRegistry
 import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.domain.metadata.isTargetBlank
@@ -22,6 +23,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -40,10 +43,14 @@ class FieldSongsViewModel(
     private val songLibraryRepository: SongLibraryRepository,
     private val audioTagRepository: AudioTagRepository,
     private val selectionManager: SharedSelectionManager,
+    configRepository: EditFieldConfigRepository,
 ) : ViewModel() {
     private val customKey = EditFieldRegistry.customTagKeyOf(fieldCode)
     val field = EditFieldRegistry.fieldMap[fieldCode]
         ?: customKey?.let { EditFieldConfig(customTags = listOf(it)).customFields.first() }
+    val customTagTitle = configRepository.configFlow.map { config ->
+        config.customFields.firstOrNull { it.code == fieldCode }?.customTagTitle ?: customKey.orEmpty()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), customKey.orEmpty())
     private val state = MutableStateFlow(FieldSongsUiState())
     val uiState = state.asStateFlow()
     private var songJob: Job? = null

@@ -19,4 +19,12 @@ data class EditFieldDefinition(
     val target: MetadataFieldTarget? = null,
     /** 是否为用户添加的自定义标签。 */
     val custom: Boolean = false,
-)
+    /** 用户设置的显示名称；音频标签仍按原键读写。 */
+    val customName: String = "",
+) {
+    val customTagTitle: String
+        get() {
+            val key = EditFieldRegistry.customTagKeyOf(code).orEmpty()
+            return customName.ifBlank { key }
+        }
+}

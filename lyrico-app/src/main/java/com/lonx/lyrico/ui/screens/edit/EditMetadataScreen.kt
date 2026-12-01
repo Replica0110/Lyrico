@@ -1021,6 +1021,7 @@ Box(modifier = Modifier.fillMaxSize()) {
                                     ?.copy(key = key)
                                 CustomMetadataFieldEditor(
                                     field = field,
+                                    label = definition.customTagTitle,
                                     isModified = originalField
                                         ?.let { field != it }
                                         ?: field.value.isNotEmpty(),
@@ -1036,7 +1037,7 @@ Box(modifier = Modifier.fillMaxSize()) {
                                             .firstOrNull { it.key.equals(key, ignoreCase = true) }
                                             ?.copy(key = key)
                                         viewModel.revertCustomField(key)
-                                        showCancelUndoSnackbar(key) {
+                                        showCancelUndoSnackbar(definition.customTagTitle) {
                                             if (previousField != null) {
                                                 viewModel.updateCustomFieldValue(
                                                     key = key,
@@ -1550,7 +1551,7 @@ Box(modifier = Modifier.fillMaxSize()) {
     CustomTagInputDialog(
         show = showAddCustomTagDialog,
         onDismissRequest = { showAddCustomTagDialog = false },
-        onConfirm = { key, value -> viewModel.addCustomFieldAndShow(key, value) },
+        onConfirm = { key, value, name -> viewModel.addCustomFieldAndShow(key, value, name) },
     )
     LyricsProcessingSheet(
         show = showLyricsProcessingSheet,

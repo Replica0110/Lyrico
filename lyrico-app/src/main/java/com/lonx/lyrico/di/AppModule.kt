@@ -330,7 +330,7 @@ val appModule = module {
     viewModel { SearchSourceConfigViewModel(get(), get(), get()) }
     viewModel { EditMetadataViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { EditFieldSettingsViewModel(get(), get()) }
-    viewModel { (fieldCode: String, component: Boolean) -> FieldSongsViewModel(fieldCode, component, get(), get(), get(), get()) }
+    viewModel { (fieldCode: String, component: Boolean) -> FieldSongsViewModel(fieldCode, component, get(), get(), get(), get(), get()) }
     viewModel { BatchMatchViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { AppLogViewModel(get(), get()) }
     viewModel { ProblemReproductionViewModel(get(), get(), get(), get()) }

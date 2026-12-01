@@ -77,6 +77,8 @@ fun EditFieldSettingsScreen(
     val scope = rememberCoroutineScope()
 
     var showAddDialog by remember { mutableStateOf(false) }
+    var editingCustomTag by remember { mutableStateOf<EditFieldDefinition?>(null) }
+    var showEditCustomTagDialog by remember { mutableStateOf(false) }
     var pendingDeleteKey by remember { mutableStateOf<String?>(null) }
     var showResetDialog by remember { mutableStateOf(false) }
     var componentKey by remember { mutableStateOf<String?>(null) }
@@ -207,6 +209,10 @@ fun EditFieldSettingsScreen(
                                 )
                             )
                         },
+                        onEditCustomTag = {
+                            editingCustomTag = item.field
+                            showEditCustomTagDialog = true
+                        },
                         onDelete = {
                             EditFieldRegistry.customTagKeyOf(item.field.code)
                                 ?.let { pendingDeleteKey = it }
@@ -237,10 +243,27 @@ fun EditFieldSettingsScreen(
         onClearInputError = viewModel::clearInputError,
         onDismiss = { showAddDialog = false },
         onDismissFinished = viewModel::clearInputError,
-        onConfirm = { typed ->
+        onConfirm = { typed, name ->
             scope.launch {
-                if (viewModel.addCustomTag(typed)) showAddDialog = false
+                if (viewModel.addCustomTag(typed, name)) showAddDialog = false
             }
+        },
+    )
+
+    AddCustomTagDialog(
+        show = showEditCustomTagDialog,
+        editingKey = editingCustomTag?.let { EditFieldRegistry.customTagKeyOf(it.code) },
+        initialName = editingCustomTag?.customName.orEmpty(),
+        availableKeys = emptyList(),
+        error = null,
+        onClearInputError = {},
+        onDismiss = { showEditCustomTagDialog = false },
+        onDismissFinished = {
+            if (!showEditCustomTagDialog) editingCustomTag = null
+        },
+        onConfirm = { key, name ->
+            viewModel.setCustomTagName(key, name)
+            showEditCustomTagDialog = false
         },
     )
 

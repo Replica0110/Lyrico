@@ -10,7 +10,11 @@ import com.lonx.lyrico.worker.processor.EditTagsTaskConfig
 import java.util.Locale
 
 /** 预览和提交使用同一份按字段可见性过滤的编辑快照。 */
-internal class BatchEditChanges(draft: BatchEditUiState, visibleFieldCodes: Set<String>) {
+internal class BatchEditChanges(
+    draft: BatchEditUiState,
+    visibleFieldCodes: Set<String>,
+    private val customTagNames: Map<String, String> = emptyMap(),
+) {
     val state: BatchEditUiState = draft.filterHiddenEditFields(visibleFieldCodes)
     private val customFields = state.customFields.filter { it.key.isNotBlank() }
 
@@ -80,7 +84,7 @@ internal class BatchEditChanges(draft: BatchEditUiState, visibleFieldCodes: Set<
                 add(
                     BatchEditPreviewChange(
                         labelResId = null,
-                        customLabel = field.key,
+                        customLabel = customTagNames[CustomTagKey.normalize(field.key)]?.ifBlank { field.key } ?: field.key,
                         oldValue = customTagValues[CustomTagKey.normalize(field.key)].orEmpty(),
                         newValue = field.value
                     )

@@ -12,6 +12,7 @@ import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.editfield.CustomTagKey
 import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
 import com.lonx.lyrico.data.editfield.EditFieldDefinition
+import com.lonx.lyrico.data.editfield.EditFieldRegistry
 import com.lonx.lyrico.data.editfield.EditFieldScene
 import com.lonx.lyrico.data.batch.BatchTaskStatus
 import com.lonx.lyrico.data.batch.BatchTaskType
@@ -258,11 +259,11 @@ class BatchEditViewModel(
         }
     }
 
-    fun addCustomFieldAndShow(key: String, value: String) {
+    fun addCustomFieldAndShow(key: String, value: String, name: String) {
         val normalizedKey = normalizeCustomTagKey(key) ?: return
 
         viewModelScope.launch {
-            editFieldConfigRepository.addCustomTag(normalizedKey)
+            editFieldConfigRepository.addCustomTag(normalizedKey, name)
         }
 
         setCustomFieldValue(normalizedKey, value)
@@ -383,7 +384,10 @@ class BatchEditViewModel(
     }
 
     fun buildEditPreviews(visibleFieldCodes: Set<String>): List<BatchEditPreview> {
-        val edits = BatchEditChanges(_uiState.value, visibleFieldCodes)
+        val customTagNames = visibleFields.value.filter { it.custom }.associate {
+            requireNotNull(EditFieldRegistry.customTagKeyOf(it.code)) to it.customTagTitle
+        }
+        val edits = BatchEditChanges(_uiState.value, visibleFieldCodes, customTagNames)
         if (selectedSongs.isEmpty()) return emptyList()
         return selectedSongs.mapNotNull { song ->
             val changes = edits.previewChanges(song, customTagPreviewValues[song.uri].orEmpty())

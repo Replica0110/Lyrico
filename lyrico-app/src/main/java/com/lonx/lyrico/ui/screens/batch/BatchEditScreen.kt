@@ -140,7 +140,7 @@ fun BatchEditScreen(
     val tabs = remember { BatchEditTab.entries }
     val pagerState = rememberPagerState(pageCount = { tabs.size })
     val currentTab = tabs[pagerState.currentPage]
-    val editPreviews = remember(uiState, visibleFieldCodes) {
+    val editPreviews = remember(uiState, visibleFields) {
         viewModel.buildEditPreviews(visibleFieldCodes)
     }
 
@@ -280,7 +280,7 @@ fun BatchEditScreen(
                                                     BatchEditorGroup {
                                                         Column {
                                                             BatchEditCustomFieldItem(
-                                                                keyName = key,
+                                                                keyName = field.customTagTitle,
                                                                 value = uiState.customFields
                                                                     .firstOrNull { it.key == key }
                                                                     ?.value
@@ -463,7 +463,8 @@ fun BatchEditScreen(
         show = valuePicker.visible,
         title = when (val target = valueTarget) {
             is BatchEditValueTarget.Field -> stringResource(target.field.labelResId)
-            is BatchEditValueTarget.CustomTag -> target.key
+            is BatchEditValueTarget.CustomTag -> visibleFields
+                .firstOrNull { it.code == EditFieldRegistry.customTagCode(target.key) }?.customTagTitle ?: target.key
             null -> ""
         },
         loading = valuePicker.loading,
@@ -528,6 +529,6 @@ fun BatchEditScreen(
     CustomTagInputDialog(
         show = showAddCustomTagDialog,
         onDismissRequest = { showAddCustomTagDialog = false },
-        onConfirm = { key, value -> viewModel.addCustomFieldAndShow(key, value) },
+        onConfirm = { key, value, name -> viewModel.addCustomFieldAndShow(key, value, name) },
     )
 }

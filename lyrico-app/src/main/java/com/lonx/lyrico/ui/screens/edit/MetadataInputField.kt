@@ -212,6 +212,7 @@ internal fun MetadataInputField(
 @Composable
 internal fun CustomMetadataFieldEditor(
     field: CustomTagField,
+    label: String,
     isModified: Boolean,
     onValueChange: (String) -> Unit,
     onRemove: () -> Unit,
@@ -223,7 +224,7 @@ internal fun CustomMetadataFieldEditor(
     )
 
     if (LocalUiEngine.current == UiEngine.SALT) {
-        SaltEditorField(label = field.key, state = fieldState, actions = {
+        SaltEditorField(label = label, state = fieldState, actions = {
             SaltEditorUndoAction(visible = isModified, onUndo = onRevert)
             SaltIconButton(
                 icon = LucideIcons.Trash,
@@ -291,7 +292,7 @@ internal fun CustomMetadataFieldEditor(
         }
 
         MetadataInputField(
-            label = field.key,
+            label = label,
             state = fieldState,
             isModified = false,
             onRevert = onRevert

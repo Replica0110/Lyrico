@@ -694,7 +694,7 @@
     <string name="log_retention_forever">永久保留</string>
 
     <string name="edit_field_settings_title">編輯欄位</string>
-    <string name="edit_field_settings_summary">調整編輯頁欄位的順序與顯示</string>
+    <string name="edit_field_settings_summary">欄位順序、顯示及自訂標籤</string>
     <string name="edit_field_settings_hint">長按卡片排序，點擊按鈕操作</string>
     <string name="edit_field_settings_enabled_count">已啟用 %1$d / %2$d</string>
     <string name="edit_field_settings_drag_handle">拖曳排序</string>
@@ -975,4 +975,6 @@
     <string name="image_viewer_source_file">本機圖片</string>
     <string name="image_viewer_source_network">網絡圖片</string>
     <string name="image_viewer_view">查看大圖</string>
+    <string name="custom_tag_display_name">名稱（可選）</string>
+    <string name="custom_tag_edit_name">修改名稱</string>
 </resources>

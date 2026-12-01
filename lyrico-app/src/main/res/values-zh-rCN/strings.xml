@@ -694,7 +694,7 @@
     <string name="log_retention_forever">永久保留</string>
 
     <string name="edit_field_settings_title">编辑字段</string>
-    <string name="edit_field_settings_summary">调整编辑页字段的顺序和显隐</string>
+    <string name="edit_field_settings_summary">字段顺序、显隐与自定义标签</string>
     <string name="edit_field_settings_hint">长按卡片排序，点击按钮操作</string>
     <string name="edit_field_settings_enabled_count">已启用 %1$d / %2$d</string>
     <string name="edit_field_settings_drag_handle">拖动排序</string>
@@ -961,4 +961,6 @@
     <string name="image_viewer_source_file">本地图片</string>
     <string name="image_viewer_source_network">网络图片</string>
     <string name="image_viewer_view">查看大图</string>
+    <string name="custom_tag_display_name">名称（可选）</string>
+    <string name="custom_tag_edit_name">修改名称</string>
 </resources>

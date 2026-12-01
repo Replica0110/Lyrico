@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.entity.SongEntity
-import com.lonx.lyrico.data.editfield.EditFieldRegistry
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.bar.SongSelectionTopAppBar
@@ -100,6 +99,7 @@ fun FieldSongsScreen(
     val viewModel: FieldSongsViewModel = koinViewModel(parameters = { parametersOf(fieldCode, component) })
     val selectionViewModel: SongSelectionViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val customTagTitle by viewModel.customTagTitle.collectAsStateWithLifecycle()
     val isSelectionMode by selectionViewModel.isSelectionMode.collectAsStateWithLifecycle()
     val selectedSongUris by selectionViewModel.selectedSongUris.collectAsStateWithLifecycle()
     val swipeAnchorUri by selectionViewModel.swipeAnchorUri.collectAsStateWithLifecycle()
@@ -119,7 +119,7 @@ fun FieldSongsScreen(
     var showRename by remember { mutableStateOf(false) }
     val title = when {
         component -> stringResource(R.string.group_replay_gain)
-        viewModel.field?.custom == true -> EditFieldRegistry.customTagKeyOf(fieldCode).orEmpty()
+        viewModel.field?.custom == true -> customTagTitle
         viewModel.field != null -> stringResource(viewModel.field.titleRes)
         else -> stringResource(R.string.edit_field_view_songs)
     }

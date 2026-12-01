@@ -6,13 +6,12 @@ import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.editfield.EditFieldBlock
 import com.lonx.lyrico.data.editfield.EditFieldDefinition
-import com.lonx.lyrico.data.editfield.EditFieldRegistry
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 
 /**
  * 字段在「编辑字段」设置里的名称与图标。
  *
- * 内置字段用资源文案，自定义标签用键名；组件（目前只有回放增益）用分组名，因为成员字段各自有名称。
+ * 内置字段用资源文案，自定义标签优先用显示名称；组件（目前只有回放增益）用分组名，因为成员字段各自有名称。
  */
 
 @Composable
@@ -22,7 +21,7 @@ internal fun EditFieldBlock.displayTitle(): String = stringResource(
 
 @Composable
 internal fun EditFieldDefinition.displayTitle(): String =
-    if (custom) EditFieldRegistry.customTagKeyOf(code).orEmpty() else stringResource(titleRes)
+    if (custom) customTagTitle else stringResource(titleRes)
 
 internal fun EditFieldDefinition.settingsIcon(): ImageVector = when (code) {
     "picture" -> LucideIcons.Image

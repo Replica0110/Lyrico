@@ -3,14 +3,15 @@ package com.lonx.lyrico.data.editfield
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** v5 仅保留回放增益组件；兼容旧字段代码、显隐和组件总开关。 */
+/** v6 添加自定义标签显示名称；兼容旧字段代码、显隐和组件总开关。 */
 @Serializable
 data class EditFieldConfigJson(
-    val version: Int = 5,
+    val version: Int = 6,
     val fieldOrder: List<String> = emptyList(),
     val customTags: List<String> = emptyList(),
     val overrides: Map<String, Boolean> = emptyMap(),
     val componentOverrides: Map<String, Boolean> = emptyMap(),
+    val customTagNames: Map<String, String> = emptyMap(),
 ) {
     fun toConfig(legacyOverrides: Map<String, Boolean> = emptyMap()): EditFieldConfig {
         val tags = customTags.mapNotNull(CustomTagKey::normalize).distinct()
@@ -32,6 +33,10 @@ data class EditFieldConfigJson(
         return EditFieldConfig(
             order = fieldOrder.map(::migrateCode).filter { it in known }.distinct(),
             customTags = tags,
+            customTagNames = customTagNames.mapNotNull { (key, name) ->
+                val normalized = CustomTagKey.normalize(key) ?: return@mapNotNull null
+                name.trim().takeIf { normalized in tags && it.isNotEmpty() }?.let { normalized to it }
+            }.toMap(),
             overrides = visibility,
             componentOverrides = componentOverrides.filterKeys { key ->
                 EditFieldRegistry.fields.any { it.componentKey == key }
@@ -48,6 +53,7 @@ data class EditFieldConfigJson(
             fieldOrder = config.orderedCodes(), customTags = config.customTags,
             overrides = config.overrides,
             componentOverrides = config.componentOverrides,
+            customTagNames = config.customTagNames,
         )
 
         internal fun decode(config: String?, visibility: String?, tags: String?): EditFieldConfig {

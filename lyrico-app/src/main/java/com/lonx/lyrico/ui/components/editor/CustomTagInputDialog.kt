@@ -36,16 +36,18 @@ import top.yukonga.miuix.kmp.basic.TextField
 internal fun CustomTagInputDialog(
     show: Boolean,
     onDismissRequest: () -> Unit,
-    onConfirm: (key: String, value: String) -> Unit,
+    onConfirm: (key: String, value: String, name: String) -> Unit,
 ) {
     val keyState = remember { TextFieldState("") }
     val valueState = remember { TextFieldState("") }
-    val keyFocus = remember { FocusRequester() }
+    val nameState = remember { TextFieldState("") }
+    val nameFocus = remember { FocusRequester() }
 
     LaunchedEffect(show) {
         if (show) {
             keyState.setTextAndPlaceCursorAtEnd("")
             valueState.setTextAndPlaceCursorAtEnd("")
+            nameState.setTextAndPlaceCursorAtEnd("")
         }
     }
 
@@ -56,19 +58,25 @@ internal fun CustomTagInputDialog(
         confirmEnabled = keyState.text.isNotBlank(),
         onConfirm = {
             val key = keyState.text.toString()
-            if (key.isNotBlank()) onConfirm(key, valueState.text.toString())
+            if (key.isNotBlank()) onConfirm(key, valueState.text.toString(), nameState.text.toString())
         },
         content = {
-            LaunchedEffect(show) { if (show) keyFocus.requestFocus() }
+            LaunchedEffect(show) { if (show) nameFocus.requestFocus() }
             if (LocalUiEngine.current == UiEngine.SALT) {
-                // 两个输入框各自独立成卡片，与页面里的分组输入保持一致。
+                // 输入框各自独立成卡片，与页面里的分组输入保持一致。
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     RoundedColumn(paddingValues = PaddingValues(0.dp)) {
                         SaltTextInput(
+                            state = nameState,
+                            hint = stringResource(R.string.custom_tag_display_name),
+                            modifier = Modifier.focusRequester(nameFocus),
+                        )
+                    }
+                    RoundedColumn(paddingValues = PaddingValues(0.dp)) {
+                        SaltTextInput(
                             state = keyState,
-                            hint = stringResource(R.string.label_custom_tag_name),
+                            hint = stringResource(R.string.custom_tag_key),
                             hintMaxLines = 3,
-                            modifier = Modifier.focusRequester(keyFocus),
                         )
                     }
                     RoundedColumn(paddingValues = PaddingValues(0.dp)) {
@@ -81,10 +89,18 @@ internal fun CustomTagInputDialog(
                 }
             } else {
                 TextField(
-                    state = keyState,
-                    label = stringResource(R.string.label_custom_tag_name),
+                    state = nameState,
+                    label = stringResource(R.string.custom_tag_display_name),
                     useLabelAsPlaceholder = true,
-                    modifier = Modifier.fillMaxWidth().focusRequester(keyFocus),
+                    modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                TextField(
+                    state = keyState,
+                    label = stringResource(R.string.custom_tag_key),
+                    useLabelAsPlaceholder = true,
+                    modifier = Modifier.fillMaxWidth(),
                     lineLimits = TextFieldLineLimits.SingleLine,
                 )
                 Spacer(modifier = Modifier.height(12.dp))

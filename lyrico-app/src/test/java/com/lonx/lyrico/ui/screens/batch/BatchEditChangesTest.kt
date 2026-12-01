@@ -26,6 +26,21 @@ class BatchEditChangesTest {
     )
 
     @Test
+    fun displayNameChangesPreviewLabelWhileTaskKeepsOriginalKey() {
+        val key = "A91A0BCE-DCAC-3205-8810-C49F51430E2A"
+        val edits = BatchEditChanges(
+            BatchEditUiState(customFields = listOf(CustomTagField(key, "NEW-123"))),
+            setOf(EditFieldRegistry.customTagCode(key)),
+            mapOf(key to "番号"),
+        )
+        val change = edits.previewChanges(song, mapOf(key to "OLD-123")).single()
+        assertEquals("番号", change.customLabel)
+        assertEquals("OLD-123", change.oldValue)
+        assertEquals("NEW-123", change.newValue)
+        assertEquals(listOf(EditTagsCustomField(key, "NEW-123")), edits.toTaskConfig().customFields)
+    }
+
+    @Test
     fun hiddenEditsAreAbsentFromPreviewAndSerializedTask() {
         val edits = BatchEditChanges(
             BatchEditUiState(

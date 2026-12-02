@@ -1,5 +1,5 @@
 [versions]
-agp = "9.2.1"
+agp = "9.5.3"
 aboutLibraries = "15.3.0"
 coil = "3.6.3"
 core = "2.3.0"

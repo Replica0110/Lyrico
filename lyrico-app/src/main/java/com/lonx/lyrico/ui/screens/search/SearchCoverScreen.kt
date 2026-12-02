@@ -1,26 +1,14 @@
 package com.lonx.lyrico.ui.screens.search
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.LocalOverscrollFactory
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -29,60 +17,48 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TextButton as MaterialTextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.domain.match.MusicMatchUtils
+import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
+import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.bar.SearchBar
+import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.image.PreviewableImage
-import com.lonx.lyrico.ui.components.image.rememberTintedPainter
 import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
-import com.lonx.lyrico.ui.components.scaffold.scaffoldPageWindowInsets
-import com.lonx.lyrico.ui.components.scaffold.scaffoldTopAppBarInsetsPadding
-import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
+import com.lonx.lyrico.ui.components.scaffold.pageScroll
+import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.tabs.SourcePillTab
-
 import com.lonx.lyrico.ui.components.tabs.SourcePillTabRow
-
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.lonx.lyrico.ui.theme.LyricoColors
-import com.lonx.lyrico.ui.theme.isDarkTheme
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
+import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.ramcosta.composedestinations.result.ResultBackNavigator
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
-
 
 @SuppressLint("LocalContextGetResourceValueCall")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -90,6 +66,7 @@ import org.koin.androidx.compose.koinViewModel
 @Destination<RootGraph>(route = "search_cover")
 fun SearchCoverScreen(
     keyword: String?,
+    navigator: DestinationsNavigator,
     resultNavigator: ResultBackNavigator<String>
 ) {
     val viewModel: CoverSearchViewModel = koinViewModel()
@@ -122,26 +99,41 @@ fun SearchCoverScreen(
         viewModel.onCoverKeywordChanged(coverSearchState.text.toString())
         viewModel.performCoverSearch()
     }
+
+    val onCoverClick: (CoverSearchResult) -> Unit = { cover -> resultNavigator.navigateBack(cover.url) }
+    val topAppBarScrollBehavior = rememberPageScrollBehavior()
     val searchField: @Composable (Modifier) -> Unit = { fieldModifier ->
         SearchBar(
-            modifier = fieldModifier,
             state = coverSearchState,
             placeholder = stringResource(R.string.search_cover_placeholder),
-            onSearch = { searchKeyword ->
-                keyboardController?.hide()
-                viewModel.onCoverKeywordChanged(searchKeyword)
-                viewModel.performCoverSearch()
-            },
+            onSearch = { submitSearch() },
+            modifier = fieldModifier,
             actions = {
+                Spacer(Modifier.width(8.dp))
                 if (salt) SearchCoverActionsSalt(submitSearch)
                 else SearchCoverActionsMiuix(submitSearch)
-            }
+            },
         )
     }
-    val onCoverClick: (CoverSearchResult) -> Unit = { cover -> resultNavigator.navigateBack(cover.url) }
-    val content: @Composable (Modifier) -> Unit = { modifier ->
+    val sourceTabs: @Composable () -> Unit = {
+        if (!uiState.isInitializing && uiState.availableSources.isNotEmpty()) {
+            SourcePillTabRow(
+                tabs = listOf(SourcePillTab(stringResource(R.string.search_type_all), imageVector = LucideIcons.Search)) +
+                    uiState.availableSources.map { source ->
+                        SourcePillTab(source.labelRes?.let { stringResource(it) } ?: source.name, iconPath = source.iconPath)
+                    },
+                selectedTabIndex = pagerState.targetPage,
+                tabStyle = uiState.searchSourceTabStyle,
+                onTabSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+    }
+    val content: @Composable (PaddingValues, PageScrollBehavior) -> Unit = { contentPadding, scrollBehavior ->
         SearchCoverContent(
-            modifier = modifier,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = contentPadding,
+            scrollBehavior = scrollBehavior,
             uiState = uiState,
             pagerState = pagerState,
             localSegments = localSegments,
@@ -166,14 +158,28 @@ fun SearchCoverScreen(
             onCoverClick = onCoverClick
         )
     }
-    if (salt) SearchCoverSaltShell(searchField, content)
-    else SearchCoverMiuixShell(searchField, content)
+    if (salt) SearchCoverSaltShell(
+        title = stringResource(R.string.action_search_cover),
+        onBack = { navigator.popBackStack() },
+        searchField = searchField,
+        sourceTabs = sourceTabs,
+        content = { padding -> content(padding, topAppBarScrollBehavior) },
+    ) else SearchCoverMiuixShell(
+        title = stringResource(R.string.action_search_cover),
+        onBack = { navigator.popBackStack() },
+        scrollBehavior = topAppBarScrollBehavior,
+        searchField = searchField,
+        sourceTabs = sourceTabs,
+        content = { padding -> content(padding, topAppBarScrollBehavior) },
+    )
 }
 
 /** 结果区分页：来源、状态、排序和网格共用，主题只提供外壳、加载、底部分页与封面卡片。 */
 @Composable
 private fun SearchCoverContent(
     modifier: Modifier,
+    contentPadding: PaddingValues,
+    scrollBehavior: PageScrollBehavior,
     uiState: CoverSearchUiState,
     pagerState: PagerState,
     localSegments: List<String>,
@@ -185,23 +191,13 @@ private fun SearchCoverContent(
     loadingMore: @Composable () -> Unit,
     onCoverClick: (CoverSearchResult) -> Unit
 ) {
-    val scope = rememberCoroutineScope()
+    val stateModifier = Modifier.fillMaxSize().padding(contentPadding)
+
     Column(modifier = modifier) {
         if (uiState.isInitializing) {
-            Box(Modifier.fillMaxSize(), Alignment.Center) { loadingIndicator(Dp.Unspecified) }
+            Box(stateModifier, Alignment.Center) { loadingIndicator(32.dp) }
             return@Column
         }
-        val tabs = listOf(SourcePillTab(stringResource(R.string.search_type_all), imageVector = LucideIcons.Search)) +
-            uiState.availableSources.map { source ->
-                SourcePillTab(source.labelRes?.let { stringResource(it) } ?: source.name, iconPath = source.iconPath)
-            }
-        SourcePillTabRow(
-            tabs = tabs,
-            selectedTabIndex = pagerState.targetPage,
-            tabStyle = uiState.searchSourceTabStyle,
-            onTabSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
-            modifier = Modifier.padding(bottom = 10.dp)
-        )
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
             val source = if (page == 0) null else uiState.availableSources.getOrNull(page - 1)
             val results = if (page == 0) {
@@ -219,13 +215,13 @@ private fun SearchCoverContent(
             val searchError = if (source == null) uiState.searchErrors.values.firstOrNull() else uiState.searchErrors[source.id]
             when {
                 uiState.isSearching && (page == 0 || source == uiState.selectedSource) -> {
-                    Box(Modifier.fillMaxSize(), Alignment.Center) { loadingIndicator(Dp.Unspecified) }
+                    Box(stateModifier, Alignment.Center) { loadingIndicator(32.dp) }
                 }
                 searchError != null && results.isEmpty() -> IllustratedEmptyState(
                     kind = EmptyStateKind.Cover,
                     title = stringResource(R.string.load_failed),
                     summary = searchError.asString(),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = stateModifier,
                     actionText = stringResource(R.string.refresh),
                     icon = LucideIcons.RefreshCw,
                     onAction = onSearch,
@@ -233,18 +229,28 @@ private fun SearchCoverContent(
                 results.isEmpty() -> IllustratedEmptyState(
                     kind = EmptyStateKind.Cover,
                     title = stringResource(R.string.search_no_results),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = stateModifier,
                 )
                 else -> {
                     val gridState = rememberLazyGridState()
+                    BindMiuixTopBarScrollState(scrollBehavior, active = page == pagerState.currentPage) { gridState.canScrollBackward }
+                    val firstResultKey = results.firstOrNull()?.let { Triple(it.source.id, it.id, it.url) }
+                    var previousFirstResultKey by remember(uiState.searchKeyword) { mutableStateOf(firstResultKey) }
+                    val keepAtTop = previousFirstResultKey != firstResultKey && !gridState.canScrollBackward
+                    SideEffect {
+                        // Override key anchoring only while the reader is still at the beginning.
+                        if (keepAtTop) gridState.requestScrollToItem(0)
+                        previousFirstResultKey = firstResultKey
+                    }
                     LaunchedEffect(uiState.searchKeyword) { gridState.scrollToItem(0) }
                     LazyVerticalGrid(
                     state = gridState,
                     columns = GridCells.Adaptive(minSize = 150.dp),
-                    contentPadding = PaddingValues(12.dp),
+                    contentPadding = scaffoldContentPadding(contentPadding, topExtra = 12.dp, bottomExtra = 12.dp, horizontalExtra = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxSize()
+                    overscrollEffect = if (LocalUiEngine.current == UiEngine.SALT) rememberOverscrollEffect() else null,
+                    modifier = Modifier.fillMaxSize().pageScroll(scrollBehavior, active = page == pagerState.currentPage)
                 ) {
                     items(results, key = { "${it.source.id}\u0000${it.id}\u0000${it.url}" }) { cover ->
                         CoverGridItem(

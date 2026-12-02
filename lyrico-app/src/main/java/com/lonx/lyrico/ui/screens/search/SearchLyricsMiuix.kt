@@ -3,14 +3,17 @@ package com.lonx.lyrico.ui.screens.search
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -18,44 +21,78 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
+import com.lonx.lyrico.ui.components.bar.MiuixTopBarContainer
+import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
+import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
+import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
+import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
+import com.lonx.lyrico.ui.components.button.PillButton
+import com.lonx.lyrico.ui.components.button.PillButtonDefaults
+import com.lonx.lyrico.ui.components.effect.FloatingSearchSurfaceMiuix
+import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceMiuix
+import com.lonx.lyrico.ui.components.effect.floatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.progress.SaltCircularProgressIndicator
-import com.lonx.lyrico.ui.components.scaffold.scaffoldTopAppBarInsetsPadding
-import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-
 @Composable
-internal fun SearchLyricsActionsMiuix(onSubmit: () -> Unit, onOpenSettings: () -> Unit) {
-    TextButton(onClick = onSubmit) {
-        Text(stringResource(R.string.action_search), style = MiuixTheme.textStyles.main, color = MiuixTheme.colorScheme.primary)
-    }
-    IconButton(onClick = onOpenSettings) {
-        Icon(LucideIcons.Settings, stringResource(R.string.search_settings), tint = MiuixTheme.colorScheme.primary)
+internal fun SearchLyricsActionsMiuix(onSubmit: () -> Unit) {
+    val surface = checkNotNull(LocalFloatingSearchSurfaceMiuix.current)
+    IconButton(
+        onClick = onSubmit,
+        modifier = Modifier.size(44.dp).floatingSearchSurfaceMiuix(surface),
+        cornerRadius = 22.dp,
+    ) {
+        Icon(LucideIcons.Search, stringResource(R.string.action_search), tint = MiuixTheme.colorScheme.primary)
     }
 }
 
 @Composable
 internal fun SearchLyricsMiuixShell(
+    title: String,
+    scrollBehavior: PageScrollBehavior,
+    onBack: () -> Unit,
+    onOpenLyricsSettings: (() -> Unit)?,
     searchField: @Composable (Modifier) -> Unit,
-    content: @Composable (Modifier) -> Unit
+    sourceTabs: @Composable () -> Unit,
+    content: @Composable (PaddingValues) -> Unit,
 ) {
+    val backdrop = rememberMiuixTopBarBackdrop()
+    val surface = remember(backdrop) { FloatingSearchSurfaceMiuix(backdrop?.miuix) }
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
         topBar = {
-            Column(Modifier.scaffoldTopAppBarInsetsPadding().padding(vertical = 8.dp)) {
-                searchField(Modifier.padding(horizontal = 12.dp))
+            MiuixTopBarContainer(backdrop) {
+                Column {
+                    MiuixTopAppBar(
+                        title = title,
+                        scrollBehavior = scrollBehavior,
+                        navigationIcon = {
+                            MiuixTopBarIconButton(onClick = onBack) {
+                                Icon(LucideIcons.ArrowLeft, stringResource(R.string.action_back))
+                            }
+                        },
+                        actions = {
+                            if (onOpenLyricsSettings != null) {
+                                MiuixTopBarIconButton(onClick = onOpenLyricsSettings) {
+                                    Icon(LucideIcons.Settings, stringResource(R.string.search_settings))
+                                }
+                            }
+                        },
+                    )
+                    CompositionLocalProvider(LocalFloatingSearchSurfaceMiuix provides surface) {
+                        searchField(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp))
+                        sourceTabs()
+                    }
+                }
             }
-        }
-    ) { paddingValues ->
-        content(Modifier.fillMaxSize().padding(scaffoldTopHorizontalPadding(paddingValues)))
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().miuixTopBarSource(backdrop)) { content(padding) }
     }
 }
 
@@ -86,10 +123,14 @@ internal fun SearchLyricsPaginationFooterMiuix(action: SearchLyricsPaginationAct
         is SearchLyricsPaginationAction.LoadMore -> R.string.search_load_more
         is SearchLyricsPaginationAction.LoadMoreError -> R.string.search_load_more_failed
     }
+    val icon = if (action is SearchLyricsPaginationAction.LoadMoreError) LucideIcons.RefreshCw else LucideIcons.Plus
+    val colors = PillButtonDefaults.plainColors()
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), Alignment.Center) {
-        MiuixTextButton(
-            text = stringResource(text), onClick = action.onClick,
-            colors = ButtonDefaults.textButtonColorsPrimary()
+        PillButton(
+            text = stringResource(text),
+            onClick = action.onClick,
+            colors = colors,
+            leading = { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.contentColor) },
         )
     }
 }

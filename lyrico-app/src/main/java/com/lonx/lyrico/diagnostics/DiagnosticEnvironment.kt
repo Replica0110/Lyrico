@@ -6,6 +6,7 @@ import com.hjq.device.compat.DeviceMarketName
 import com.hjq.device.compat.DeviceOs
 import com.lonx.lyrico.BuildConfig
 
+
 /** Shared environment header for ordinary logs and reproduction reports. */
 internal object DiagnosticEnvironment {
     fun describe(context: Context): String = buildString {

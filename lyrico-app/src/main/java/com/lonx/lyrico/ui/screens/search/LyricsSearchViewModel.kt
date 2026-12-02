@@ -9,11 +9,11 @@ import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.lyrics.LyricsResult
 import com.lonx.lyrico.data.plugin.PluginCapability
 import com.lonx.lyrico.data.plugin.PluginSourceType
+import com.lonx.lyrico.data.settings.SettingsRepository
+import com.lonx.lyrico.data.song.search.SearchSource
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.data.text.ConversionMode
-import com.lonx.lyrico.data.settings.SettingsRepository
-import com.lonx.lyrico.data.song.search.SearchSource
 import com.lonx.lyrico.domain.lyrics.LyricsRenderer
 import com.lonx.lyrico.plugin.source.SearchSourceConfigApplier
 import com.lonx.lyrico.plugin.source.SearchSourceProvider
@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
 
 internal fun Set<PluginCapability>.usesSongSearchForLyricsCandidates(): Boolean =
     PluginCapability.SEARCH_SONGS in this

@@ -1,0 +1,57 @@
+package com.lonx.lyrico.ui.components.crop
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.sheet.SheetConfirmActions
+import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+
+@Composable
+internal fun ImageCropperSheetMiuix(
+    show: Boolean,
+    bitmap: Bitmap?,
+    title: String,
+    onCrop: (Bitmap) -> Unit,
+    onDismissRequest: () -> Unit,
+    onDismissFinished: () -> Unit,
+) {
+    val state = bitmap?.let { rememberImageCropperState(it) }
+    MiuixBottomSheet(
+        show = show,
+        title = title,
+        enableNestedScroll = false,
+        onDismissRequest = onDismissRequest,
+        onDismissFinished = onDismissFinished,
+        footer = {
+            SheetConfirmActions(
+                cancelText = stringResource(R.string.cancel),
+                confirmText = stringResource(R.string.confirm),
+                onCancel = onDismissRequest,
+                confirmEnabled = state != null,
+                onConfirm = {
+                    state?.crop()?.let(onCrop)
+                    onDismissRequest()
+                },
+            )
+        },
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            if (state != null) {
+                ImageCropper(state, Modifier.fillMaxWidth())
+            } else {
+                Box(Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+        }
+    }
+}

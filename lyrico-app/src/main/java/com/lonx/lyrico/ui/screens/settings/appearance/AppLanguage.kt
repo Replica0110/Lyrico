@@ -3,6 +3,7 @@ package com.lonx.lyrico.ui.screens.settings.appearance
 import androidx.annotation.StringRes
 import com.lonx.lyrico.R
 
+
 enum class AppLanguage(val languageTag: String, @param:StringRes val labelRes: Int) {
     SYSTEM("", R.string.language_system),
     ENGLISH("en", R.string.language_english),

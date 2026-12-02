@@ -2,6 +2,7 @@ package com.lonx.lyrico.data.lyrics
 
 import com.lonx.lyrico.R
 
+
 @kotlinx.serialization.Serializable
 enum class LyricsOperation(val titleRes: Int) {
     CONVERT(R.string.lyrics_convert),

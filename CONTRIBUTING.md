@@ -24,7 +24,7 @@ Android 应用模块的代码按下表归入 `com.lonx.lyrico` 下的对应包�
 | 包 | 放置内容 |
 | --- | --- |
 | `ui/screens/<feature>` | 同一功能的 Destination、页面 ViewModel、页面状态及专用组件。仅一处使用的小组件可跟页面同文件 |
-| `ui/components/<role>` | 多个页面共用的视觉控件，按 `scaffold`、`bar`、`dialog`、`sheet`、`input`、`button`、`progress`、`text`、`tabs`、`image` 等职责归类；共享视觉效果归 `effect`。主题专用实现放在对应职责的 `salt`、`miuix` 子包；少量紧密配对的实现可同包使用主题后缀 |
+| `ui/components/<role>` | 多个页面共用的视觉控件，按 `scaffold`、`bar`、`dialog`、`sheet`、`input`、`button`、`progress`、`text`、`tabs`、`image` 等职责归类；共享视觉效果归 `effect`。主题专用实现与入口同包，使用 `Miuix`、`Salt` 文件后缀；仅配色或单个控件透传的简单差异保留小分支 |
 | `ui`（根） | 跨页面共享的 UI 状态与文本，例如 `UiMessage`、`SharedSelectionManager` |
 | `ui/theme` | 主题入口、调色板、排版和主题适配 |
 | `ui/update` | 跨页面更新提示的展示状态、事件与协调 |
@@ -76,7 +76,7 @@ Android 应用模块的代码按下表归入 `com.lonx.lyrico` 下的对应包�
 - **对象或用途在前，角色在后。** 页面用 `<Feature>Screen`，页面状态用 `<Feature>UiState`，渲染或布局区块按作用用 `Header`、`Row`、`Item`、`Sheet`。Sheet 和 Dialog 对应各自的呈现方式。
 - **同一名词用同一拼法。** 新代码用 `Ui`、`Dto`、`Id`、`Uri` 作为标识符的一部分。第三方 API 名称、已有协议键和公开兼容名称沿用原契约。
 - **用词区分动作。** `read` 表示读取一次，`observe` 表示持续观察，`refresh` 表示刷新已有结果，`save` 表示持久化。事件回调用 `onBack`、`onTabSelected`、`onCheckedChange` 等。修改外部状态或执行 I/O 的动作应能从名称或契约看出来。
-- **通用名称描述实际用途。** 跨页面可用的列表区块标题叫 `SectionHeader`。只有搜索场景确有搜索行为时，`SearchSectionHeader` 才值得独立存在。两套实现需要区分时，优先用包名，同包内配对实现可统一使用 `<Component>Salt` 和 `<Component>Miuix`。
+- **通用名称描述实际用途。** 跨页面可用的列表区块标题叫 `SectionHeader`。只有搜索场景确有搜索行为时，`SearchSectionHeader` 才值得独立存在。两套主题实现与入口同包，配对文件统一使用 `<Component>Salt` 和 `<Component>Miuix` 后缀。
 - **去掉不能帮助调用者判断的词。** 审查 `Base`、`Custom`、`Helper`、`Impl`、`V2` 等限定词。只有在能说明继承关系、具体实现或有效版本边界时保留。名称无强制字数，删减以调用处仍清楚为准。
 
 应用内部的 Kotlin 名称随调用方一起迁移。保留旧名称前，先指出使用它的协议字段、持久化数据或外部调用方，并核对实际读写路径。例如 GitHub 响应的 `avatar_url` 是协议字段，普通 DTO 的类名可以直接改。只有实际存取的序列化类型标记等契约才需要保留旧类型名。框架异常中附带的 Kotlin 类名可以随重构更新。

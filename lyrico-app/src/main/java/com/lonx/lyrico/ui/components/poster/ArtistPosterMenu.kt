@@ -17,15 +17,16 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.domain.poster.ArtistPictureEntry
 import com.lonx.lyrico.domain.poster.ArtistPosterGrouping
 import com.lonx.lyrico.domain.poster.ResolvedArtistPoster
-import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
-import com.lonx.lyrico.ui.components.sheet.ItemMenuBottomSheet
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
-import com.lonx.lyrico.ui.components.sheet.miuix.MiuixBottomSheet
+import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
+import com.lonx.lyrico.ui.components.sheet.ItemMenuBottomSheet
+import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
 
 /**
  * 「艺术家海报」的两个面板（操作菜单、目标选择）以及它们的选中状态。

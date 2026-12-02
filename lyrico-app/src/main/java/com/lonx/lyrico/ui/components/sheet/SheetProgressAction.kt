@@ -11,6 +11,7 @@ import com.moriafly.salt.ui.Button
 import com.moriafly.salt.ui.ButtonAppearance
 import com.moriafly.salt.ui.ButtonIntent
 
+
 /** Fixed footer shared by progress sheets; the body remains independently scrollable. */
 @Composable
 internal fun SheetProgressAction(running: Boolean, onAbort: () -> Unit, onClose: () -> Unit,

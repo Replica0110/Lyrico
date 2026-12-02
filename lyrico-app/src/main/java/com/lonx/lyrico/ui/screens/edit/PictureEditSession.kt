@@ -2,6 +2,7 @@ package com.lonx.lyrico.ui.screens.edit
 
 /** Page identity and independent image edits; tickets never become valid again after A → B → A. */
 internal class PictureEditSession {
+    @ConsistentCopyVisibility
     data class Ticket internal constructor(
         internal val epoch: Long,
         internal val key: String? = null,

@@ -30,18 +30,22 @@ Available when Monet colors are enabled. Choose a preset color, or the wallpaper
 
 ## Interface effects
 
-This group is available in Miuix.
+Miuix and SaltUI keep separate top and bottom bar choices. Switching interface styles shows the options supported by that engine and the current system.
 
-<a id="bar-blur"></a>
+### Top bar effect
 
-### Navigation bar blur
+- **Miuix**: Standard, Native glass, or Glass with progressive blur. The buttons use native glass; the background uses a gradient with optional progressive blur.
+- **SaltUI**: None, Masked blur, or Progressive blur.
 
-Enable background blur for top and bottom bars.
+<a id="floating-navigation-bar"></a>
 
-### Floating navigation bar
+### Bottom bar style
 
-Use a floating bottom navigation bar on phones. This changes its appearance, not its tabs.
+Choose Standard or Floating. The tabs keep the same functions.
 
 ### Floating bar effect
 
-When the floating navigation bar is enabled, choose None, Frosted glass or Liquid glass.
+Available with the Floating style:
+
+- **Miuix**: Plain fill or Native glass.
+- **SaltUI**: Color fill, Frosted glass, Regular glass, or Transparent glass.

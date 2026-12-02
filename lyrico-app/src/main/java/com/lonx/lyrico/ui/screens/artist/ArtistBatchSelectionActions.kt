@@ -6,11 +6,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
-import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenu
 import com.lonx.lyrico.ui.components.fab.FabMenuItem
-import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterRemovalHost
+import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterEditViewModel
+import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterRemovalHost
+
 
 @Composable
 fun BoxScope.ArtistBatchSelectionActions(

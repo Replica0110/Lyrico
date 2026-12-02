@@ -1,9 +1,5 @@
 package com.lonx.lyrico
 
-import com.lonx.lyrico.data.log.AppLog
-import com.lonx.lyrico.data.log.AppLogType
-import com.lonx.lyrico.data.log.AppLogLevel
-
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -14,11 +10,11 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.DisposableEffect
@@ -33,22 +29,27 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.lonx.lyrico.App.Companion.ACTION_EDIT_TAG
+import com.lonx.lyrico.data.log.AppLog
+import com.lonx.lyrico.data.log.AppLogLevel
+import com.lonx.lyrico.data.log.AppLogType
+import com.lonx.lyrico.data.settings.SettingsRepository
+import com.lonx.lyrico.data.settings.ThemeColor
 import com.lonx.lyrico.data.settings.ThemeMode
 import com.lonx.lyrico.data.song.library.LibraryIndexRepository
-import com.lonx.lyrico.data.settings.SettingsRepository
+import com.lonx.lyrico.ui.components.effect.MiuixBackdropContent
 import com.lonx.lyrico.ui.components.update.UpdateDialog
-import com.lonx.lyrico.data.settings.ThemeColor
-import com.lonx.lyrico.ui.theme.color
-import com.lonx.lyrico.ui.theme.LyricoTheme
-import com.lonx.lyrico.ui.update.UpdatePromptCoordinator
 import com.lonx.lyrico.ui.screens.library.SongListViewModel
+import com.lonx.lyrico.ui.theme.LyricoTheme
+import com.lonx.lyrico.ui.theme.color
+import com.lonx.lyrico.ui.update.UpdatePromptCoordinator
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.compose.koinInject
-import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
+
 
 internal fun requiredStartupPermissions(
     sdkInt: Int,
@@ -207,10 +208,12 @@ open class MainActivity : AppCompatActivity(), ExternalAudioEditHost {
                     containerColor = MiuixTheme.colorScheme.background,
                     contentWindowInsets = WindowInsets(0, 0, 0, 0)
                 ) {
-                    LyricoApp(
-                        externalUri = externalUri,
-                        externalEditRequestId = externalEditRequestId,
-                    )
+                    MiuixBackdropContent {
+                        LyricoApp(
+                            externalUri = externalUri,
+                            externalEditRequestId = externalEditRequestId,
+                        )
+                    }
 
                     updateState.releaseInfo?.let { releaseInfo ->
                         UpdateDialog(

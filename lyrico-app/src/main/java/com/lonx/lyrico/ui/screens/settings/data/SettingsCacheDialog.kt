@@ -1,5 +1,3 @@
-@file:OptIn(com.moriafly.salt.ui.UnstableSaltUiApi::class)
-
 package com.lonx.lyrico.ui.screens.settings.data
 
 import androidx.compose.foundation.layout.*
@@ -10,9 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.moriafly.salt.ui.*
+import com.lonx.lyrico.ui.components.dialog.YesNoDialog
+import com.lonx.lyrico.ui.components.text.AppText
 
 @Composable
 internal fun SettingsCacheDialog(
@@ -21,23 +18,11 @@ internal fun SettingsCacheDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    com.lonx.lyrico.ui.components.dialog.YesNoDialog(
+    YesNoDialog(
         show = show,
         title = stringResource(R.string.clear_cache),
         content = {
-            if (LocalUiEngine.current == UiEngine.SALT) {
-                Text(
-                    text,
-                    modifier =
-                        Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()),
-                )
-            } else {
-                top.yukonga.miuix.kmp.basic.Text(
-                    text,
-                    modifier =
-                        Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()),
-                )
-            }
+            AppText(text, modifier = Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()))
         },
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,

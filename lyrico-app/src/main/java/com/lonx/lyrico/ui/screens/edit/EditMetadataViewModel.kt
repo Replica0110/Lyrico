@@ -19,34 +19,33 @@ import com.lonx.lyrico.data.editfield.CustomTagKey
 import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
 import com.lonx.lyrico.data.editfield.EditFieldDefinition
 import com.lonx.lyrico.data.editfield.EditFieldScene
-import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.log.AppLogLevel
+import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.log.recordOperation
-import com.lonx.lyrico.data.lyrics.LyricsFormat
-import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.lyrics.LyricsFileNames
 import com.lonx.lyrico.data.lyrics.LyricsFileTransfer
+import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsProcessingOptions
+import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.metadata.MetadataApplyPolicy
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.metadata.MetadataWriteMode
 import com.lonx.lyrico.data.metadata.StandardPluginField
 import com.lonx.lyrico.data.plugin.GlobalFieldProcessSettings
 import com.lonx.lyrico.data.plugin.defaultPluginFieldProcessConfig
-import com.lonx.lyrico.data.song.search.LyricsSearchResult
-import com.lonx.lyrico.data.song.search.sanitizeStandardFields
-import com.lonx.lyrico.data.text.ConversionMode
-import com.lonx.lyrico.data.log.AppLogRepository
-import com.lonx.lyrico.platform.player.ExternalPlayerLauncher
+import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.settings.SettingsDefaults
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
+import com.lonx.lyrico.data.song.search.LyricsSearchResult
+import com.lonx.lyrico.data.song.search.sanitizeStandardFields
+import com.lonx.lyrico.data.text.ConversionMode
 import com.lonx.lyrico.domain.lyrics.LyricsParser
+import com.lonx.lyrico.domain.lyrics.LyricsProcessingResult
+import com.lonx.lyrico.domain.lyrics.LyricsProcessor
 import com.lonx.lyrico.domain.lyrics.LyricsRenderer
 import com.lonx.lyrico.domain.lyrics.LyricsTextTransform
-import com.lonx.lyrico.domain.lyrics.LyricsProcessor
-import com.lonx.lyrico.domain.lyrics.LyricsProcessingResult
 import com.lonx.lyrico.domain.metadata.SearchResultApplier
 import com.lonx.lyrico.domain.metadata.preserveHiddenEditFields
 import com.lonx.lyrico.domain.plugin.PluginFieldPostProcessor
@@ -54,6 +53,7 @@ import com.lonx.lyrico.domain.song.usecase.ReadAudioTagsUseCase
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsResult
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsUseCase
 import com.lonx.lyrico.platform.audio.ReplayGainScanner
+import com.lonx.lyrico.platform.player.ExternalPlayerLauncher
 import com.lonx.lyrico.ui.UiMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +70,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
 
 data class SongInfo(
     val uriString: String,

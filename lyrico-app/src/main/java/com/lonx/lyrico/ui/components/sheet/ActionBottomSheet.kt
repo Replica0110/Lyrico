@@ -11,8 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.ui.components.sheet.miuix.MiuixBottomSheet
-import com.lonx.lyrico.ui.components.sheet.salt.SaltBottomSheet
+import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
+import com.lonx.lyrico.ui.components.sheet.SaltBottomSheet
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 /** 操作弹层：业务内容共用，外壳按引擎区分（Salt 复用 SaltBottomSheet）。 */
@@ -25,13 +25,13 @@ fun ActionBottomSheet(
     allowDismiss: Boolean = true,
     onDismissRequest: () -> Unit,
     onDismissFinished: () -> Unit = {},
-    content: @Composable ColumnScope.() -> Unit,
     tools: @Composable (() -> Unit)? = null,
     footer: @Composable (() -> Unit)? = null,
     groupContent: Boolean = false,
     /** 正文滚动出口：内容自带 LazyColumn/verticalScroll 时置 false，避免嵌套滚动。 */
     scrollContent: Boolean = true,
     saltFooter: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     if (LocalUiEngine.current == UiEngine.SALT) {
         SaltBottomSheet(

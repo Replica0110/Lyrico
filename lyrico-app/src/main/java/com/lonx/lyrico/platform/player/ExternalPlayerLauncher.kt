@@ -15,6 +15,7 @@ import com.lonx.lyrico.data.settings.SettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
+
 /** 在用户选择的播放器中打开歌曲，未设置或启动失败时退回系统选择器。 */
 class ExternalPlayerLauncher(
     private val settingsRepository: SettingsRepository,

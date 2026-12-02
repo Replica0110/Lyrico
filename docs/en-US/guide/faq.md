@@ -65,11 +65,11 @@ Go to `Settings` → `Appearance` → `App Language` and choose Follow System, E
 
 ### The bottom bar turned into a floating style—how do I undo that?
 
-Turn off **Floating Navigation Bar** in `Settings` → `Appearance` to get the normal bottom bar back. While it is on, you can also choose the **Floating Bar Effect** right below it (None / Frosted glass / Liquid glass). See [Appearance](./settings/appearance.md#floating-navigation-bar).
+Choose Standard under **Settings → Appearance → Bottom bar style**. The Floating style also shows the current engine's floating bar effects. See [Appearance](./settings/appearance.md#bottom-bar-style).
 
-### Blur and the floating navigation bar disappeared after I changed the interface style?
+### Why do effect options change with the interface style?
 
-**Bar blur** and the **floating navigation bar** are only available with the **Miuix** interface style. After you switch to **SaltUI** under `Settings` → `Appearance` → **Interface style**, both options are hidden; their previous switch values are kept. Switch back to **Miuix** to set them again. See [Interface style](./settings/appearance.md#interface-style).
+Miuix and SaltUI use their own native bars and materials. Options follow the engine and system capabilities. Each engine keeps its own choices, so switching styles does not overwrite the other configuration. See [Appearance](./settings/appearance.md#interface-effects).
 
 ### What is the number on the left of each song row?
 

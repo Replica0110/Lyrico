@@ -1,9 +1,13 @@
 package com.lonx.lyrico.ui.theme
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import com.lonx.lyrico.data.settings.ThemeMode
+import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
@@ -34,5 +38,12 @@ internal fun LyricoMiuixTheme(
                 }
             }
         }
-    MiuixTheme(controller = controller, content = content)
+    MiuixTheme(controller = controller) {
+        val backdrop = if (LocalUiEngine.current == UiEngine.MIUIX && android.os.Build.VERSION.SDK_INT >= 33) {
+            rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.background)
+        } else {
+            null
+        }
+        CompositionLocalProvider(LocalMiuixBackdrop provides backdrop, content = content)
+    }
 }

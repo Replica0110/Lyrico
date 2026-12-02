@@ -538,7 +538,6 @@ private fun collectDocumentNamespaces(document: LyricsDocument): Map<String, Str
 }
 
 
-
 private fun escapeXml(value: String): String {
     return value
         .replace("&", "&amp;")

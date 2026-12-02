@@ -15,16 +15,17 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
-import com.lonx.lyrico.ui.components.button.salt.SaltIconButton
+import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
-import com.lonx.lyrico.ui.components.input.salt.SaltDropdownRow
+import com.lonx.lyrico.ui.components.input.SaltDropdownRow
+import com.lonx.lyrico.ui.components.scaffold.SaltScreen as BasicScreen
 import com.lonx.lyrico.ui.components.scaffold.scaffoldPageWindowInsets
 import com.moriafly.salt.ui.*
 import com.moriafly.salt.ui.gestures.cupertino.CupertinoOverscrollEffectFactory
 import com.moriafly.salt.ui.popup.PopupMenuItem
-import com.moriafly.salt.ui.screen.BasicScreen
 import com.moriafly.salt.ui.screen.ScreenCard
+
 
 @Composable
 internal fun SettingsPageSalt(
@@ -146,6 +147,7 @@ internal object SaltSettingsItems : SettingsItemPresentation {
         tone: PreferenceIconTone,
     ) {
         ItemDropdown(
+
             text = title,
             value = items.getOrNull(selectedIndex)?.title.orEmpty(),
             iconPainter = icon?.let { rememberVectorPainter(it) },
@@ -155,8 +157,6 @@ internal object SaltSettingsItems : SettingsItemPresentation {
                 PopupMenuItem(
                     text = option.title,
                     selected = index == selectedIndex,
-                    iconPainter = androidx.compose.ui.graphics.painter.ColorPainter(option.color),
-                    iconColor = null,
                     onClick = {
                         state.dismiss()
                         onSelectedIndexChange(index)

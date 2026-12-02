@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 
+
 @Composable
 fun ArtistPosterRemovalHost(
     viewModel: ArtistPosterEditViewModel,

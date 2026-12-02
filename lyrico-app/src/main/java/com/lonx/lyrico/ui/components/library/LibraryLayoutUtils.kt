@@ -14,19 +14,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.ui.components.scaffold.LocalScaffoldIncludesStartPadding
 
-internal val FloatingNavigationBarHeight = 64.dp
-internal val FloatingNavigationBarBottomMargin = 16.dp
 internal val ContentBreathingRoom = 12.dp
 internal val LibraryScrollbarTrackWidth = 22.dp
 
 internal val LocalLibraryBottomContentPadding = staticCompositionLocalOf { ContentBreathingRoom }
-
-internal fun floatingContentBottomPadding(systemBottom: Dp, hasFloatingBar: Boolean): Dp =
-    systemBottom + ContentBreathingRoom + if (hasFloatingBar) {
-        FloatingNavigationBarHeight + FloatingNavigationBarBottomMargin
-    } else {
-        0.dp
-    }
 
 /**
  * 资料库顶栏/底栏是叠在列表上的毛玻璃，列表本身铺满屏幕。

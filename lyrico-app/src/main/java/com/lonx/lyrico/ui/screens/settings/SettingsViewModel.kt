@@ -5,43 +5,44 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.log.AppLogLevel
-import com.lonx.lyrico.data.log.AppLogType
-import com.lonx.lyrico.data.settings.ArtistSeparator
 import com.lonx.lyrico.data.cache.CacheCategory
-import com.lonx.lyrico.data.text.ConversionMode
-import com.lonx.lyrico.data.settings.FloatingBarEffect
-import com.lonx.lyrico.data.settings.ReplayGainPeakMode
-import com.lonx.lyrico.data.settings.ReplayGainSettings
+import com.lonx.lyrico.data.cache.CacheManager
+import com.lonx.lyrico.data.log.AppLogLevel
+import com.lonx.lyrico.data.log.AppLogRepository
+import com.lonx.lyrico.data.log.AppLogType
+import com.lonx.lyrico.data.log.recordOperation
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsLineTrack
 import com.lonx.lyrico.data.lyrics.LyricsProcessingOptions
-import com.lonx.lyrico.data.plugin.PluginMetadataFieldWriteRule
-import com.lonx.lyrico.data.settings.ThemeMode
-import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
+import com.lonx.lyrico.data.plugin.PluginMetadataFieldWriteRule
+import com.lonx.lyrico.data.settings.ArtistSeparator
+import com.lonx.lyrico.data.settings.ReplayGainPeakMode
+import com.lonx.lyrico.data.settings.ReplayGainSettings
 import com.lonx.lyrico.data.settings.SettingsRepository
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
-import com.lonx.lyrico.data.settings.toArtistSeparator
-import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.settings.ThemeColor
-import com.lonx.lyrico.data.cache.CacheManager
-import com.lonx.lyrico.ui.UiMessage
-import com.lonx.lyrico.platform.storage.DownloadsFileWriter
+import com.lonx.lyrico.data.settings.ThemeMode
+import com.lonx.lyrico.data.settings.UiAppearanceSettings
+import com.lonx.lyrico.data.settings.toArtistSeparator
+import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
+import com.lonx.lyrico.data.text.ConversionMode
+import com.lonx.lyrico.platform.player.AudioPlayerApps
 import com.lonx.lyrico.platform.storage.AllFilesAccess
-import com.lonx.lyrico.data.log.recordOperation
+import com.lonx.lyrico.platform.storage.DownloadsFileWriter
+import com.lonx.lyrico.ui.UiMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import com.lonx.lyrico.platform.player.AudioPlayerApps
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
 
 data class SettingsUiState(
     val isInitialized: Boolean = false,
@@ -62,9 +63,7 @@ data class SettingsUiState(
     val showAllSearchResultFields: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.AUTO,
     val monetEnable: Boolean = false,
-    val floatingBottomBarEnabled: Boolean = true,
-    val barBlurEnabled: Boolean = false,
-    val floatingBarEffect: FloatingBarEffect = FloatingBarEffect.NONE,
+    val uiAppearance: UiAppearanceSettings = UiAppearanceSettings(),
     val keyColor: ThemeColor = ThemeColor.BLUE,
     val onlyTranslationIfAvailable: Boolean = false,
     val removeEmptyLines: Boolean = true,
@@ -145,15 +144,7 @@ class SettingsViewModel(
         val metadataFieldRules: List<PluginMetadataFieldWriteRule>,
         val replayGainTargetLoudness: Double,
         val replayGainPeakMode: ReplayGainPeakMode,
-        val floatingBottomBarEnabled: Boolean,
-        val barBlurEnabled: Boolean,
-        val floatingBarEffect: FloatingBarEffect
-    )
-
-    private data class VisualSettingsState(
-        val floatingBottomBarEnabled: Boolean,
-        val barBlurEnabled: Boolean,
-        val floatingBarEffect: FloatingBarEffect,
+        val uiAppearance: UiAppearanceSettings,
     )
 
     private data class SettingsTailState(
@@ -161,23 +152,15 @@ class SettingsViewModel(
         val lyricsTagLineKeywords: List<String>,
         val metadataFieldRules: List<PluginMetadataFieldWriteRule>,
         val replayGain: ReplayGainSettings,
-        val visual: VisualSettingsState
+        val visual: UiAppearanceSettings
     )
-
-    private val visualSettingsState = combine(
-        settingsRepository.floatingBottomBarEnabled,
-        settingsRepository.barBlurEnabled,
-        settingsRepository.floatingBarEffect,
-    ) { floatingBar, barBlur, floatingBarEffect ->
-        VisualSettingsState(floatingBar, barBlur, floatingBarEffect)
-    }
 
     private val settingsTailState = combine(
         settingsRepository.ignoreShortAudio,
         settingsRepository.lyricsTagLineKeywords,
         settingsRepository.metadataFieldWriteRules,
         settingsRepository.replayGainSettings,
-        visualSettingsState,
+        settingsRepository.uiAppearance,
     ) { ignoreShort, lyricsTagLineKeywords, metadataFieldRules, replayGain, visual ->
         SettingsTailState(ignoreShort, lyricsTagLineKeywords, metadataFieldRules, replayGain, visual)
     }
@@ -197,9 +180,7 @@ class SettingsViewModel(
             tail.metadataFieldRules,
             tail.replayGain.targetLoudness,
             tail.replayGain.peakMode,
-            tail.visual.floatingBottomBarEnabled,
-            tail.visual.barBlurEnabled,
-            tail.visual.floatingBarEffect,
+            tail.visual,
         )
     }
 
@@ -229,9 +210,7 @@ class SettingsViewModel(
             lyricIndexEnabled = lyricIndexEnabled,
             ignoreShortAudio = base.ignoreShortAudio,
             monetEnable = base.theme.monetEnable,
-            floatingBottomBarEnabled = base.floatingBottomBarEnabled,
-            barBlurEnabled = base.barBlurEnabled,
-            floatingBarEffect = base.floatingBarEffect,
+            uiAppearance = base.uiAppearance,
             keyColor = base.theme.keyColor,
             categorizedCacheSize = cacheMap,
             onlyTranslationIfAvailable = base.lyric.onlyTranslationIfAvailable,
@@ -312,22 +291,8 @@ class SettingsViewModel(
         }
     }
 
-    fun setFloatingBottomBarEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.saveFloatingBottomBarEnabled(enabled)
-        }
-    }
-
-    fun setBarBlurEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.saveBarBlurEnabled(enabled)
-        }
-    }
-
-    fun setFloatingBarEffect(effect: FloatingBarEffect) {
-        viewModelScope.launch {
-            settingsRepository.saveFloatingBarEffect(effect)
-        }
+    fun updateUiAppearance(transform: (UiAppearanceSettings) -> UiAppearanceSettings) {
+        viewModelScope.launch { settingsRepository.updateUiAppearance(transform) }
     }
 
     fun setKeyColor(selectedMode: ThemeColor) {
@@ -544,4 +509,3 @@ class SettingsViewModel(
         const val TAG = "SettingsViewModel"
     }
 }
-

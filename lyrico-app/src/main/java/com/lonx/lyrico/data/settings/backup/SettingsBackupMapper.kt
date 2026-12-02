@@ -2,28 +2,27 @@ package com.lonx.lyrico.data.settings.backup
 
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import com.lonx.lyrico.data.batch.BatchMatchConfig
 import com.lonx.lyrico.data.editfield.EditFieldConfigJson
 import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
-import com.lonx.lyrico.data.settings.FloatingBarEffect
-import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.data.settings.ArtistSplitConfig
-import com.lonx.lyrico.data.batch.BatchMatchConfig
-import com.lonx.lyrico.data.rename.CharacterMappingConfig
 import com.lonx.lyrico.data.log.LogRetentionOption
 import com.lonx.lyrico.data.plugin.PluginMetadataFieldWriteRule
+import com.lonx.lyrico.data.rename.CharacterMappingConfig
+import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.settings.ReplayGainPeakMode
-import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import com.lonx.lyrico.data.settings.SettingsDefaults
 import com.lonx.lyrico.data.settings.SettingsPreferenceKeys
+import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.settings.csvToIds
 import com.lonx.lyrico.data.settings.decodeLyricLineOrder
 import com.lonx.lyrico.data.settings.decodeLyricsTagLineKeywords
 import com.lonx.lyrico.data.settings.decodeSourceSettingsStore
+import com.lonx.lyrico.data.settings.decodeUiAppearance
 import com.lonx.lyrico.data.settings.idsToCsv
 import com.lonx.lyrico.data.settings.normalizeLyricsTagLineKeywords
-import com.lonx.lyrico.data.settings.resolveBarBlurEnabled
-import com.lonx.lyrico.data.settings.resolveFloatingBarEffect
+import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import kotlinx.serialization.json.Json
+
 
 internal class SettingsBackupMapper(private val json: Json) {
     fun fromPreferences(
@@ -104,10 +103,7 @@ internal class SettingsBackupMapper(private val json: Json) {
                 ?: SettingsDefaults.THEME_MODE.name,
             monetEnable = prefs[SettingsPreferenceKeys.MONET_ENABLE]
                 ?: SettingsDefaults.MONET_ENABLE,
-            floatingBottomBarEnabled = prefs[SettingsPreferenceKeys.FLOATING_BOTTOM_BAR_ENABLED]
-                ?: SettingsDefaults.FLOATING_BOTTOM_BAR_ENABLED,
-            barBlurEnabled = prefs.resolveBarBlurEnabled(),
-            floatingBarEffect = prefs.resolveFloatingBarEffect().name,
+            uiAppearance = json.decodeUiAppearance(prefs[SettingsPreferenceKeys.UI_APPEARANCE]),
             keyThemeColor = prefs[SettingsPreferenceKeys.KEY_THEME_COLOR] ?: SettingsDefaults.KEY_THEME_COLOR,
 
             onlyTranslationIfAvailable = prefs[SettingsPreferenceKeys.ONLY_TRANSLATION_IF_AVAILABLE]
@@ -195,12 +191,8 @@ internal class SettingsBackupMapper(private val json: Json) {
         backup.uiEngine?.let { prefs[SettingsPreferenceKeys.UI_ENGINE] = UiEngine.fromValue(it).value }
         backup.themeMode?.let { prefs[SettingsPreferenceKeys.THEME_MODE] = it }
         backup.monetEnable?.let { prefs[SettingsPreferenceKeys.MONET_ENABLE] = it }
-        backup.floatingBottomBarEnabled?.let {
-            prefs[SettingsPreferenceKeys.FLOATING_BOTTOM_BAR_ENABLED] = it
-        }
-        backup.barBlurEnabled?.let { prefs[SettingsPreferenceKeys.BAR_BLUR_ENABLED] = it }
-        backup.floatingBarEffect?.let {
-            prefs[SettingsPreferenceKeys.FLOATING_BAR_EFFECT] = FloatingBarEffect.fromName(it).name
+        backup.uiAppearance?.let {
+            prefs[SettingsPreferenceKeys.UI_APPEARANCE] = json.encodeToString(it)
         }
         backup.keyThemeColor?.let { prefs[SettingsPreferenceKeys.KEY_THEME_COLOR] = it }
         backup.onlyTranslationIfAvailable?.let {

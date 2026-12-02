@@ -1,17 +1,16 @@
 package com.lonx.lyrico.ui.components.fab
 
-import com.lonx.lyrico.ui.components.icons.LucideIcons
-
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.SaltTheme
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 data class ExpandableFabMenuStyle(
     val mainIcon: ImageVector = LucideIcons.Plus,
@@ -30,27 +29,28 @@ data class ExpandableFabMenuStyle(
     val itemHeight: Dp = 48.dp,
     val itemIconSize: Dp = 20.dp,
     val itemContentColor: Color,
-    val itemDisabledContentColor: Color
+    val itemDisabledContentColor: Color,
 ) {
     companion object {
+        /** 只有配色与主题不同，保持单个样式入口。 */
         @Composable
-        fun default(): ExpandableFabMenuStyle {
+        fun default(): ExpandableFabMenuStyle =
             if (LocalUiEngine.current == UiEngine.SALT) {
-                return ExpandableFabMenuStyle(
+                ExpandableFabMenuStyle(
                     mainContainerColor = SaltTheme.colors.highlight,
                     mainContentColor = SaltTheme.colors.onHighlight,
                     expandedContainerColor = SaltTheme.colors.popup,
                     itemContentColor = SaltTheme.colors.text,
-                    itemDisabledContentColor = SaltTheme.colors.subText.copy(alpha = 0.5f)
+                    itemDisabledContentColor = SaltTheme.colors.subText.copy(alpha = 0.5f),
+                )
+            } else {
+                ExpandableFabMenuStyle(
+                    mainContainerColor = MiuixTheme.colorScheme.primary,
+                    mainContentColor = MiuixTheme.colorScheme.onPrimary,
+                    expandedContainerColor = MiuixTheme.colorScheme.surfaceVariant,
+                    itemContentColor = MiuixTheme.colorScheme.onSurface,
+                    itemDisabledContentColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 )
             }
-            return ExpandableFabMenuStyle(
-                mainContainerColor = MiuixTheme.colorScheme.primary,
-                mainContentColor = MiuixTheme.colorScheme.onPrimary,
-                expandedContainerColor = MiuixTheme.colorScheme.surfaceVariant,
-                itemContentColor = MiuixTheme.colorScheme.onSurface,
-                itemDisabledContentColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-            )
-        }
     }
 }

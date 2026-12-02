@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import com.lonx.lyrico.data.settings.FloatingBarEffect
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.theme.LocalUiEngine
+
 
 /** Dispatch presentation only; pager, selection, and navigation stay in LibraryHomeScreen. */
 @Composable
@@ -15,8 +15,6 @@ internal fun LibraryHomePresentation(
     selectedTab: LibraryTab,
     useNavigationRail: Boolean,
     floatingBottomBarEnabled: Boolean,
-    floatingBarEffect: FloatingBarEffect,
-    barBlurEnabled: Boolean,
     onTabSelected: (LibraryTab) -> Unit,
     onBottomPaddingChange: (Dp) -> Unit,
     content: @Composable (Modifier) -> Unit,
@@ -28,8 +26,6 @@ internal fun LibraryHomePresentation(
                 selectedTab,
                 useNavigationRail,
                 floatingBottomBarEnabled,
-                floatingBarEffect,
-                barBlurEnabled,
                 onTabSelected,
                 onBottomPaddingChange,
             ) {
@@ -41,8 +37,6 @@ internal fun LibraryHomePresentation(
                 selectedTab,
                 useNavigationRail,
                 floatingBottomBarEnabled,
-                floatingBarEffect,
-                barBlurEnabled,
                 onTabSelected,
                 onBottomPaddingChange,
                 content,

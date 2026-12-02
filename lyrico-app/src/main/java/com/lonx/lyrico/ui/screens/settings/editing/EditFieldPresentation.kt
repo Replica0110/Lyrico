@@ -8,6 +8,7 @@ import com.lonx.lyrico.data.editfield.EditFieldBlock
 import com.lonx.lyrico.data.editfield.EditFieldDefinition
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 
+
 /**
  * 字段在「编辑字段」设置里的名称与图标。
  *

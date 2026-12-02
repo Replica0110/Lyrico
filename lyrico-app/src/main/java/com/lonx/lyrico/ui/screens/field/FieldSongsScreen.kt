@@ -1,5 +1,3 @@
-@file:OptIn(com.moriafly.salt.ui.UnstableSaltUiApi::class)
-
 package com.lonx.lyrico.ui.screens.field
 
 import androidx.activity.compose.BackHandler
@@ -28,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
@@ -49,9 +48,7 @@ import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.bar.SongSelectionTopAppBar
-import com.lonx.lyrico.ui.components.blur.BlurredTopBar
-import com.lonx.lyrico.ui.components.blur.blurSource
-import com.lonx.lyrico.ui.components.blur.rememberBarBlurBackdrop
+import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
@@ -65,9 +62,6 @@ import com.lonx.lyrico.ui.components.tabs.AppTabs
 import com.lonx.lyrico.ui.screens.batch.SongBatchSelectionActions
 import com.lonx.lyrico.ui.screens.library.SongSelectionViewModel
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.moriafly.salt.ui.Button
-import com.moriafly.salt.ui.ButtonAppearance
-import com.moriafly.salt.ui.SaltTheme
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.EditMetadataDestination
@@ -75,19 +69,7 @@ import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+
 
 @Composable
 @Destination<RootGraph>(route = "field_songs")
@@ -103,14 +85,12 @@ fun FieldSongsScreen(
     val isSelectionMode by selectionViewModel.isSelectionMode.collectAsStateWithLifecycle()
     val selectedSongUris by selectionViewModel.selectedSongUris.collectAsStateWithLifecycle()
     val swipeAnchorUri by selectionViewModel.swipeAnchorUri.collectAsStateWithLifecycle()
-    val pagerState = rememberPagerState(pageCount = { 2 })
+    val pagerState = androidx.compose.foundation.pager.rememberPagerState(pageCount = { 2 })
     val scope = rememberCoroutineScope()
     val selectedTab = pagerState.targetPage
     val songs = if (selectedTab == 0) uiState.songsWithField else uiState.songsWithoutField
-    val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberBarBlurBackdrop()
+    val scrollBehavior = rememberPageScrollBehavior()
     val context = LocalContext.current
-    val salt = LocalUiEngine.current == UiEngine.SALT
     var expanded by remember { mutableStateOf(false) }
     var selectedSong by remember { mutableStateOf<SongEntity?>(null) }
     var showMenu by remember { mutableStateOf(false) }
@@ -139,166 +119,68 @@ fun FieldSongsScreen(
         if (expanded) expanded = false else selectionViewModel.exitSelectionMode()
     }
 
-    Box(Modifier.fillMaxSize()) {
-        // Salt 的选择态由 PageScaffold 的原生槽位承担；Miuix 继续用原来的动画顶栏。
-        val selectionState = if (salt && isSelectionMode) {
-            SelectionTopBarState(
-                title = stringResource(R.string.selection_mode_selected_count, selectedSongUris.size),
-                allSelected = allSelected,
-                onClose = {
-                    expanded = false
-                    selectionViewModel.exitSelectionMode()
-                },
-                onToggleAll = {
-                    if (allSelected) selectionViewModel.deselectAll()
-                    else selectionViewModel.selectAll(songs)
-                },
-            )
-        } else null
+    val selectionState = if (isSelectionMode) {
+        SelectionTopBarState(
+            title = stringResource(R.string.selection_mode_selected_count, selectedSongUris.size),
+            allSelected = allSelected,
+            onClose = {
+                expanded = false
+                selectionViewModel.exitSelectionMode()
+            },
+            onToggleAll = {
+                if (allSelected) selectionViewModel.deselectAll()
+                else selectionViewModel.selectAll(songs)
+            },
+        )
+    } else {
+        null
+    }
+    val presentationState = FieldSongsPresentationState(
+        title = title,
+        tabLabels = tabLabels,
+        songsWithField = uiState.songsWithField,
+        songsWithoutField = uiState.songsWithoutField,
+        isLoading = uiState.isLoading,
+        loadFailed = uiState.loadFailed,
+        isSelectionMode = isSelectionMode,
+        selectedSongUris = selectedSongUris,
+        swipeLabel = swipeLabel,
+        swipeSecondaryLabel = swipeSecondaryLabel,
+        selection = selectionState,
+    )
+    val actions = FieldSongsActions(
+        onBack = { navigator.popBackStack() },
+        onRefresh = viewModel::refresh,
+        onOpenSong = { song -> navigator.navigate(EditMetadataDestination(songFileUri = song.uri)) },
+        onToggleSelection = { song -> selectionViewModel.toggleSelection(song.uri) },
+        onSwipeSelection = { song, pageSongs -> selectionViewModel.swipeSelect(song, pageSongs) },
+        onShowMenu = { song ->
+            selectedSong = song
+            showMenu = true
+        },
+        onSelectAll = selectionViewModel::selectAll,
+        onDeselectAll = selectionViewModel::deselectAll,
+        onExitSelection = {
+            expanded = false
+            selectionViewModel.exitSelectionMode()
+        },
+        onTabSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+    )
 
-        PageScaffold(
-            title = title,
-            onBack = { navigator.popBackStack() },
-            selection = selectionState,
-            miuixTopBar = {
-                BlurredTopBar(backdrop = backdrop) {
-                    Column {
-                        AnimatedContent(
-                            targetState = isSelectionMode,
-                            label = "FieldSongsTopBarAnimation",
-                            transitionSpec = {
-                                val enter = fadeIn(tween(300)) + slideInVertically(
-                                    tween(300, easing = FastOutSlowInEasing), initialOffsetY = { -it / 3 },
-                                )
-                                val exit = fadeOut(tween(300)) + slideOutVertically(
-                                    tween(300, easing = FastOutSlowInEasing), targetOffsetY = { -it / 3 },
-                                )
-                                (enter togetherWith exit).using(SizeTransform(clip = false))
-                            },
-                        ) { selectionMode ->
-                            if (selectionMode) {
-                                SongSelectionTopAppBar(
-                                    songs = songs,
-                                    selectedSongUris = selectedSongUris,
-                                    scrollBehavior = scrollBehavior,
-                                    color = Color.Transparent,
-                                    applyInsets = false,
-                                    onSelectAll = selectionViewModel::selectAll,
-                                    onDeselectAll = selectionViewModel::deselectAll,
-                                    onClose = {
-                                        expanded = false
-                                        selectionViewModel.exitSelectionMode()
-                                    },
-                                )
-                            } else {
-                                SmallTopAppBar(
-                                    title = title,
-                                    color = Color.Transparent,
-                                    defaultWindowInsetsPadding = false,
-                                    scrollBehavior = scrollBehavior,
-                                    navigationIcon = {
-                                        IconButton(onClick = { navigator.popBackStack() }) {
-                                            Icon(LucideIcons.ArrowLeft, stringResource(R.string.action_back))
-                                        }
-                                    },
-                                )
-                            }
-                        }
-                        AnimatedVisibility(
-                            visible = !isSelectionMode,
-                            enter = expandVertically(tween(300, easing = FastOutSlowInEasing)) + fadeIn(tween(300)),
-                            exit = shrinkVertically(tween(300, easing = FastOutSlowInEasing)) + fadeOut(tween(300)),
-                        ) {
-                            Card(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp),
-                            ) {
-                                TabRowWithContour(
-                                    tabs = tabLabels,
-                                    selectedTabIndex = pagerState.currentPage,
-                                    onTabSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        ) { padding ->
-            if (salt) {
-                // Salt 顶栏是透明模糊的 BasicScreen，内容顶部会被标题栏区域裁掉：
-                // 整列先让开标题栏高度，Tab 才显示得出来（与插件管理页同一做法）。
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(scaffoldContentPadding(paddingValues = padding))
-                ) {
-                    if (!isSelectionMode) {
-                        AppTabs(
-                            tabs = tabLabels,
-                            selectedIndex = pagerState.currentPage,
-                            onSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } }
-                        )
-                    }
-                    HorizontalPager(
-                        state = pagerState,
-                        userScrollEnabled = false,
-                        modifier = Modifier.fillMaxSize(),
-                        verticalAlignment = Alignment.Top,
-                    ) { page ->
-                        FieldSongsPageContent(
-                            songs = if (page == 0) uiState.songsWithField else uiState.songsWithoutField,
-                            isLoading = uiState.isLoading,
-                            loadFailed = uiState.loadFailed,
-                            isSelectionMode = isSelectionMode,
-                            selectedSongUris = selectedSongUris,
-                            swipeLabel = swipeLabel,
-                            swipeSecondaryLabel = swipeSecondaryLabel,
-                            // 顶部内边距已由外层 Column 消费，这里只补列表底部（多选 FAB 让位）。
-                            padding = PaddingValues(bottom = if (isSelectionMode) 88.dp else 12.dp),
-                            scrollConnection = scrollBehavior.nestedScrollConnection,
-                            salt = true,
-                            onRefresh = viewModel::refresh,
-                            onOpenSong = { song -> navigator.navigate(EditMetadataDestination(songFileUri = song.uri)) },
-                            onToggleSelection = { song -> selectionViewModel.toggleSelection(song.uri) },
-                            onSwipeSelection = { song, pageSongs -> selectionViewModel.swipeSelect(song, pageSongs) },
-                            onShowMenu = { song ->
-                                selectedSong = song
-                                showMenu = true
-                            },
-                        )
-                    }
-                }
-            } else {
-                HorizontalPager(
-                    state = pagerState,
-                    userScrollEnabled = false,
-                    modifier = Modifier.fillMaxSize().blurSource(backdrop),
-                    verticalAlignment = Alignment.Top,
-                ) { page ->
-                    FieldSongsPageContent(
-                        songs = if (page == 0) uiState.songsWithField else uiState.songsWithoutField,
-                        isLoading = uiState.isLoading,
-                        loadFailed = uiState.loadFailed,
-                        isSelectionMode = isSelectionMode,
-                        selectedSongUris = selectedSongUris,
-                        swipeLabel = swipeLabel,
-                        swipeSecondaryLabel = swipeSecondaryLabel,
-                        padding = scaffoldContentPadding(
-                            paddingValues = padding,
-                            bottomExtra = if (isSelectionMode) 88.dp else 12.dp,
-                        ),
-                        scrollConnection = scrollBehavior.nestedScrollConnection,
-                        salt = false,
-                        onRefresh = viewModel::refresh,
-                        onOpenSong = { song -> navigator.navigate(EditMetadataDestination(songFileUri = song.uri)) },
-                        onToggleSelection = { song -> selectionViewModel.toggleSelection(song.uri) },
-                        onSwipeSelection = { song, pageSongs -> selectionViewModel.swipeSelect(song, pageSongs) },
-                        onShowMenu = { song ->
-                            selectedSong = song
-                            showMenu = true
-                        },
-                    )
-                }
-            }
+    Box(Modifier.fillMaxSize()) {
+        when (LocalUiEngine.current) {
+            UiEngine.SALT -> FieldSongsSalt(
+                state = presentationState,
+                actions = actions,
+                pagerState = pagerState,
+            )
+
+            UiEngine.MIUIX -> FieldSongsMiuix(
+                state = presentationState,
+                actions = actions,
+                pagerState = pagerState,
+                scrollBehavior = scrollBehavior,
+            )
         }
 
         SongActionSheets(
@@ -333,115 +215,84 @@ fun FieldSongsScreen(
     }
 }
 
-/** 单页歌曲列表：两引擎共用加载/空/失败与多选逻辑，只换滚动与文案样式。 */
+internal data class FieldSongsPresentationState(
+    val title: String,
+    val tabLabels: List<String>,
+    val songsWithField: List<SongEntity>,
+    val songsWithoutField: List<SongEntity>,
+    val isLoading: Boolean,
+    val loadFailed: Boolean,
+    val isSelectionMode: Boolean,
+    val selectedSongUris: Set<String>,
+    val swipeLabel: String,
+    val swipeSecondaryLabel: String?,
+    val selection: SelectionTopBarState?,
+)
+
+internal data class FieldSongsActions(
+    val onBack: () -> Unit,
+    val onRefresh: () -> Unit,
+    val onOpenSong: (SongEntity) -> Unit,
+    val onToggleSelection: (SongEntity) -> Unit,
+    val onSwipeSelection: (SongEntity, List<SongEntity>) -> Unit,
+    val onShowMenu: (SongEntity) -> Unit,
+    val onSelectAll: (List<SongEntity>) -> Unit,
+    val onDeselectAll: () -> Unit,
+    val onExitSelection: () -> Unit,
+    val onTabSelected: (Int) -> Unit,
+)
+
+/** 两个字段结果页共用分页协调；主题实现只提供每页布局与滚动样式。 */
 @Composable
-private fun FieldSongsPageContent(
-    songs: List<SongEntity>,
-    isLoading: Boolean,
-    loadFailed: Boolean,
+internal fun FieldSongsPager(
+    pagerState: PagerState,
+    modifier: Modifier = Modifier,
+    pageContent: @Composable (page: Int) -> Unit,
+) {
+    HorizontalPager(
+        state = pagerState,
+        userScrollEnabled = false,
+        modifier = modifier,
+        verticalAlignment = Alignment.Top,
+    ) { page -> pageContent(page) }
+}
+
+@Composable
+internal fun FieldSongsSongItem(
+    song: SongEntity,
     isSelectionMode: Boolean,
-    selectedSongUris: Set<String>,
+    isSelected: Boolean,
     swipeLabel: String,
     swipeSecondaryLabel: String?,
-    padding: PaddingValues,
-    scrollConnection: androidx.compose.ui.input.nestedscroll.NestedScrollConnection,
-    salt: Boolean,
-    onRefresh: () -> Unit,
-    onOpenSong: (SongEntity) -> Unit,
-    onToggleSelection: (SongEntity) -> Unit,
-    onSwipeSelection: (SongEntity, List<SongEntity>) -> Unit,
-    onShowMenu: (SongEntity) -> Unit,
+    onClick: () -> Unit,
+    onToggleSelection: () -> Unit,
+    onSwipeSelection: () -> Unit,
+    onShowMenu: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val listState = rememberLazyListState()
-    when {
-        isLoading -> Box(
-            Modifier.fillMaxSize().padding(padding),
-            contentAlignment = Alignment.Center
-        ) {
-            if (salt) androidx.compose.material3.CircularProgressIndicator(
-                modifier = Modifier.size(32.dp),
-                color = SaltTheme.colors.highlight,
-                trackColor = SaltTheme.colors.stroke,
-            ) else CircularProgressIndicator(size = 32.dp)
-        }
-
-        songs.isEmpty() -> IllustratedEmptyState(
-            kind = EmptyStateKind.Songs,
-            title = stringResource(if (loadFailed) R.string.load_failed else R.string.edit_field_songs_empty),
-            summary = if (loadFailed) stringResource(R.string.edit_field_songs_load_failed_hint) else null,
-            icon = LucideIcons.RefreshCw,
-            actionText = if (loadFailed) stringResource(R.string.edit_field_songs_retry) else null,
-            onAction = onRefresh,
-            modifier = Modifier.fillMaxSize().padding(padding),
-        )
-
-        else -> LazyColumn(
-            state = listState,
-            modifier = (if (salt) Modifier else Modifier
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollConnection))
-                .fillMaxSize(),
-            contentPadding = padding,
-            overscrollEffect = if (salt) rememberOverscrollEffect() else null,
-        ) {
-            if (loadFailed) {
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        if (salt) com.moriafly.salt.ui.Text(
-                            text = stringResource(R.string.edit_field_songs_load_failed_hint),
-                            style = SaltTheme.textStyles.sub,
-                            color = SaltTheme.colors.subText,
-                            modifier = Modifier.weight(1f),
-                        ) else Text(
-                            text = stringResource(R.string.edit_field_songs_load_failed_hint),
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (salt) Button(
-                            onClick = onRefresh,
-                            text = stringResource(R.string.edit_field_songs_retry),
-                            appearance = ButtonAppearance.Plain,
-                        ) else TextButton(
-                            text = stringResource(R.string.edit_field_songs_retry),
-                            onClick = onRefresh,
-                            colors = ButtonDefaults.textButtonColorsPrimary(),
-                        )
-                    }
-                }
-            }
-            items(songs, key = { it.id }) { song ->
-                SelectableLibraryItem(
-                    itemKey = song.uri,
-                    modifier = Modifier.animateItem(),
-                    isSelectionMode = isSelectionMode,
-                    isSelected = song.uri in selectedSongUris,
-                    swipeSelectionLabel = swipeLabel,
-                    swipeSelectionSecondaryLabel = swipeSecondaryLabel,
-                    onClick = { onOpenSong(song) },
-                    onToggleSelection = { onToggleSelection(song) },
-                    onSwipeSelection = { onSwipeSelection(song, songs) }
-                ) {
-                    SongListItemContent(
-                        song = song,
-                        trailingContent = {
-                            Box(Modifier.padding(end = 8.dp)) {
-                                SongListItemActions(
-                                    isSelectionMode = isSelectionMode,
-                                    isSelected = song.uri in selectedSongUris,
-                                    onToggleSelection = { onToggleSelection(song) },
-                                    onShowMenu = { onShowMenu(song) },
-                                )
-                            }
-                        }
+    SelectableLibraryItem(
+        itemKey = song.uri,
+        modifier = modifier,
+        isSelectionMode = isSelectionMode,
+        isSelected = isSelected,
+        swipeSelectionLabel = swipeLabel,
+        swipeSelectionSecondaryLabel = swipeSecondaryLabel,
+        onClick = onClick,
+        onToggleSelection = onToggleSelection,
+        onSwipeSelection = onSwipeSelection,
+    ) {
+        SongListItemContent(
+            song = song,
+            trailingContent = {
+                Box(Modifier.padding(end = 8.dp)) {
+                    SongListItemActions(
+                        isSelectionMode = isSelectionMode,
+                        isSelected = isSelected,
+                        onToggleSelection = onToggleSelection,
+                        onShowMenu = onShowMenu,
                     )
                 }
             }
-        }
+        )
     }
 }

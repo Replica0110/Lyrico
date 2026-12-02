@@ -4,7 +4,7 @@ package com.lonx.lyrico.ui.components.button
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.lonx.lyrico.ui.components.button.salt.SaltIconButton
+import com.lonx.lyrico.ui.components.button.SaltIconButton
 
 @Composable
 internal fun AppIconButtonSalt(

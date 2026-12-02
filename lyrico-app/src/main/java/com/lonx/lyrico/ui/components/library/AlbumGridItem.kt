@@ -6,16 +6,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.cover.CoverImage
 import com.lonx.lyrico.ui.components.library.LibraryItemText as Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 data class AlbumGridTextStyle(
     val title: TextStyle,
@@ -23,31 +23,11 @@ data class AlbumGridTextStyle(
     val titleMaxLines: Int
 )
 @Composable
-fun rememberAlbumGridTextStyle(columns: Int): AlbumGridTextStyle {
-    val textStyles = MiuixTheme.textStyles
-
-    return remember(columns, textStyles) {
-        when (columns) {
-            2 -> AlbumGridTextStyle(
-                title = textStyles.body2,
-                summary = textStyles.footnote1,
-                titleMaxLines = 1
-            )
-
-            3 -> AlbumGridTextStyle(
-                title = textStyles.body2,
-                summary = textStyles.footnote1,
-                titleMaxLines = 1
-            )
-
-            else -> AlbumGridTextStyle(
-                title = textStyles.subtitle,
-                summary = textStyles.footnote2,
-                titleMaxLines = 1
-            )
-        }
-    }
+fun rememberAlbumGridTextStyle(columns: Int): AlbumGridTextStyle = when (LocalUiEngine.current) {
+    UiEngine.SALT -> rememberAlbumGridTextStyleSalt(columns)
+    UiEngine.MIUIX -> rememberAlbumGridTextStyleMiuix(columns)
 }
+
 @Composable
 fun AlbumGridItem(
     albumName: String,
@@ -86,6 +66,7 @@ fun AlbumGridItem(
 
                 Text(
                     text = summary,
+                    color = libraryItemPalette().secondary,
                     style = summaryStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

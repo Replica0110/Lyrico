@@ -1,33 +1,17 @@
 package com.lonx.lyrico.ui.components.button
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.data.settings.UiEngine
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 enum class PillButtonSize {
     Small,
@@ -79,119 +63,49 @@ data class PillButtonColors(
 }
 
 object PillButtonDefaults {
-
     @Composable
-    fun style(size: PillButtonSize): PillButtonStyle {
-        // SaltUI 的密度更小，字号与字重按 Salt 的语义样式派生。
-        val salt = com.lonx.lyrico.ui.theme.LocalUiEngine.current == UiEngine.SALT
-        val smallBase = if (salt) com.moriafly.salt.ui.SaltTheme.textStyles.sub
-        else MiuixTheme.textStyles.body2
-        val mediumBase = if (salt) com.moriafly.salt.ui.SaltTheme.textStyles.main
-        else MiuixTheme.textStyles.body2
-        val largeBase = if (salt) com.moriafly.salt.ui.SaltTheme.textStyles.main
-        else MiuixTheme.textStyles.body1
-        return when (size) {
-            PillButtonSize.Small -> PillButtonStyle(
-                height = 28.dp,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                iconOnlyPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp),
-                spacing = 4.dp,
-                shape = RoundedCornerShape(14.dp),
-                textStyle = smallBase.copy(
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                ),
-                selectedTextStyle = smallBase.copy(
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            )
-
-            PillButtonSize.Medium -> PillButtonStyle(
-                height = 32.dp,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
-                iconOnlyPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                spacing = 5.dp,
-                shape = RoundedCornerShape(16.dp),
-                textStyle = mediumBase.copy(
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                selectedTextStyle = mediumBase.copy(
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            )
-
-            PillButtonSize.Large -> PillButtonStyle(
-                height = 38.dp,
-                contentPadding = PaddingValues(horizontal = 15.dp, vertical = 7.dp),
-                iconOnlyPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                spacing = 6.dp,
-                shape = RoundedCornerShape(19.dp),
-                textStyle = largeBase.copy(
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                selectedTextStyle = largeBase.copy(
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            )
-        }
+    fun style(size: PillButtonSize): PillButtonStyle = when (LocalUiEngine.current) {
+        UiEngine.SALT -> pillButtonStyleSalt(size)
+        UiEngine.MIUIX -> pillButtonStyleMiuix(size)
     }
 
     @Composable
-    fun defaultContainerColor(): Color =
-        if (com.lonx.lyrico.ui.theme.LocalUiEngine.current == UiEngine.SALT) {
-            com.moriafly.salt.ui.SaltTheme.colors.subBackground
-        } else MiuixTheme.colorScheme.surface
+    private fun themeColors(): PillButtonColors = when (LocalUiEngine.current) {
+        UiEngine.SALT -> pillButtonColorsSalt()
+        UiEngine.MIUIX -> pillButtonColorsMiuix()
+    }
+
+    @Composable
+    fun defaultContainerColor(): Color = themeColors().containerColor
 
     @Composable
     fun colors(
-        selectedContainerColor: Color = if (com.lonx.lyrico.ui.theme.LocalUiEngine.current == UiEngine.SALT) {
-            com.moriafly.salt.ui.SaltTheme.colors.highlight
-        } else MiuixTheme.colorScheme.primary,
-        selectedContentColor: Color = if (com.lonx.lyrico.ui.theme.LocalUiEngine.current == UiEngine.SALT) {
-            com.moriafly.salt.ui.SaltTheme.colors.onHighlight
-        } else MiuixTheme.colorScheme.onPrimary,
+        selectedContainerColor: Color = themeColors().selectedContainerColor,
+        selectedContentColor: Color = themeColors().selectedContentColor,
         containerColor: Color = defaultContainerColor(),
-        contentColor: Color = if (com.lonx.lyrico.ui.theme.LocalUiEngine.current == UiEngine.SALT) {
-            com.moriafly.salt.ui.SaltTheme.colors.text
-        } else MiuixTheme.colorScheme.onSurface,
+        contentColor: Color = themeColors().contentColor,
         disabledContainerColor: Color = defaultContainerColor(),
-        disabledContentColor: Color = if (com.lonx.lyrico.ui.theme.LocalUiEngine.current == UiEngine.SALT) {
-            com.moriafly.salt.ui.SaltTheme.colors.subText
-        } else MiuixTheme.colorScheme.disabledOnSurface
-    ): PillButtonColors {
-        return PillButtonColors(
-            selectedContainerColor = selectedContainerColor,
-            selectedContentColor = selectedContentColor,
-            containerColor = containerColor,
-            contentColor = contentColor,
-            disabledContainerColor = disabledContainerColor,
-            disabledContentColor = disabledContentColor
-        )
-    }
+        disabledContentColor: Color = themeColors().disabledContentColor
+    ): PillButtonColors = PillButtonColors(
+        selectedContainerColor = selectedContainerColor,
+        selectedContentColor = selectedContentColor,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        disabledContainerColor = disabledContainerColor,
+        disabledContentColor = disabledContentColor
+    )
 
-    /**
-     * 无底色、强调色文字的胶囊，用于面包屑、加载更多这类行内操作。
-     * 不复用 Salt 原生 Plain 按钮：其最小高度 48dp，和列表密度对不上。
-     */
+    /** 无底色、强调色文字的胶囊，用于面包屑、加载更多这类行内操作。 */
     @Composable
     fun plainColors(): PillButtonColors {
-        val salt = com.lonx.lyrico.ui.theme.LocalUiEngine.current == UiEngine.SALT
-        val accent = if (salt) com.moriafly.salt.ui.SaltTheme.colors.highlight
-        else MiuixTheme.colorScheme.primary
-        val disabledContent = if (salt) com.moriafly.salt.ui.SaltTheme.colors.subText
-        else MiuixTheme.colorScheme.disabledOnSurface
+        val defaults = themeColors()
         return colors(
             selectedContainerColor = Color.Transparent,
-            selectedContentColor = accent,
+            selectedContentColor = defaults.selectedContainerColor,
             containerColor = Color.Transparent,
-            contentColor = accent,
+            contentColor = defaults.selectedContainerColor,
             disabledContainerColor = Color.Transparent,
-            disabledContentColor = disabledContent,
+            disabledContentColor = defaults.disabledContentColor,
         )
     }
 }
@@ -209,92 +123,8 @@ fun PillButton(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
-    val containerColor = colors.containerColor(
-        selected = selected,
-        enabled = enabled
-    )
-
-    val contentColor = colors.contentColor(
-        selected = selected,
-        enabled = enabled
-    )
-
-    val hasText = showText && text.isNotBlank()
-    val hasLeading = leading != null
-    val hasTrailing = trailing != null
-    val iconOnly = !hasText && (hasLeading || hasTrailing)
-
-    if (com.lonx.lyrico.ui.theme.LocalUiEngine.current == UiEngine.SALT) {
-        com.moriafly.salt.ui.BasicButton(
-            onClick = onClick, modifier = modifier.heightIn(min = style.height), enabled = enabled,
-            size = com.moriafly.salt.ui.ControlSize.Small,
-            contentPadding = if (iconOnly) style.iconOnlyPadding else style.contentPadding,
-            colors = com.moriafly.salt.ui.ButtonColors(
-                containerColor = if (selected) colors.selectedContainerColor else colors.containerColor,
-                contentColor = if (selected) colors.selectedContentColor else colors.contentColor,
-                disabledContainerColor = colors.disabledContainerColor,
-                disabledContentColor = colors.disabledContentColor,
-            ),
-        ) {
-            leading?.invoke()
-            if (hasLeading && hasText) Spacer(Modifier.width(style.spacing))
-            // 字号/字重覆盖 Salt 正文字号，否则胶囊会被撑大一圈。
-            if (hasText) com.moriafly.salt.ui.Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = if (selected) style.selectedTextStyle else style.textStyle)
-            if (hasTrailing && hasText) Spacer(Modifier.width(style.spacing))
-            trailing?.invoke()
-        }
-        return
-    }
-
-    Box(
-        modifier = modifier
-            .height(style.height)
-            .clip(style.shape)
-            .background(containerColor)
-            .clickable(
-                enabled = enabled,
-                onClick = onClick
-            )
-            .padding(
-                if (iconOnly) {
-                    style.iconOnlyPadding
-                } else {
-                    style.contentPadding
-                }
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            if (leading != null) {
-                leading()
-            }
-
-            if (leading != null && hasText) {
-                Spacer(modifier = Modifier.width(style.spacing))
-            }
-
-            if (hasText) {
-                val textStyle = if (selected) style.selectedTextStyle else style.textStyle
-                Text(
-                    text = text,
-                    style = textStyle,
-                    color = contentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            if (trailing != null && hasText) {
-                Spacer(modifier = Modifier.width(style.spacing))
-            }
-
-            if (trailing != null) {
-                trailing()
-            }
-        }
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> PillButtonSalt(text, onClick, modifier, enabled, selected, showText, style, colors, leading, trailing)
+        UiEngine.MIUIX -> PillButtonMiuix(text, onClick, modifier, enabled, selected, showText, style, colors, leading, trailing)
     }
 }

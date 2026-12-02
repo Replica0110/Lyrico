@@ -2,6 +2,7 @@ package com.lonx.lyrico.data.editfield
 
 import com.lonx.lyrico.R
 
+
 enum class EditFieldScope {
     SingleEdit,
     BatchEdit,

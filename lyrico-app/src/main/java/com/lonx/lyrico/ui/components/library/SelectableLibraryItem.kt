@@ -15,12 +15,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.theme.LocalUiEngine
 import kotlin.math.abs
 
 /** Shared song/artist selection gestures, reveal labels, and selected-row styling. */
@@ -52,9 +49,12 @@ fun SelectableLibraryItem(
     val displayedSwipeOffsetX = if (isSwipeDragging) swipeOffsetX else animatedSwipeOffsetX
     val revealWidth = with(density) { abs(displayedSwipeOffsetX).toDp() }
 
-    val salt = com.lonx.lyrico.ui.theme.LocalUiEngine.current == com.lonx.lyrico.data.settings.UiEngine.SALT
-    val selectionColor = if (salt) com.moriafly.salt.ui.SaltTheme.colors.highlight else MiuixTheme.colorScheme.primary
-    val surfaceColor = if (salt) com.moriafly.salt.ui.SaltTheme.colors.background else MiuixTheme.colorScheme.surface
+    val colors = when (LocalUiEngine.current) {
+        UiEngine.SALT -> selectableLibraryItemColorsSalt()
+        UiEngine.MIUIX -> selectableLibraryItemColorsMiuix()
+    }
+    val selectionColor = colors.selection
+    val surfaceColor = colors.surface
     val backgroundColor =
         if (isSelected) {
             selectionColor.copy(alpha = 0.1f)
@@ -93,46 +93,9 @@ fun SelectableLibraryItem(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        if (salt) {
-                            com.moriafly.salt.ui.Text(
-                                text = swipeSelectionLabel,
-                                color = selectionColor,
-                                style = com.moriafly.salt.ui.SaltTheme.textStyles.sub,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Clip
-                            )
-
-                            swipeSelectionSecondaryLabel?.let { secondaryLabel ->
-                                com.moriafly.salt.ui.Text(
-                                    text = secondaryLabel,
-                                    color = selectionColor,
-                                    style = com.moriafly.salt.ui.SaltTheme.textStyles.sub,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Clip
-                                )
-                            }
-                        } else {
-                            Text(
-                                text = swipeSelectionLabel,
-                                color = selectionColor,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Clip
-                            )
-
-                            swipeSelectionSecondaryLabel?.let { secondaryLabel ->
-                                Text(
-                                    text = secondaryLabel,
-                                    color = selectionColor,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Clip
-                                )
-                            }
+                        when (LocalUiEngine.current) {
+                            UiEngine.SALT -> SelectableLibraryItemLabelsSalt(swipeSelectionLabel, swipeSelectionSecondaryLabel, selectionColor)
+                            UiEngine.MIUIX -> SelectableLibraryItemLabelsMiuix(swipeSelectionLabel, swipeSelectionSecondaryLabel, selectionColor)
                         }
                     }
                 }

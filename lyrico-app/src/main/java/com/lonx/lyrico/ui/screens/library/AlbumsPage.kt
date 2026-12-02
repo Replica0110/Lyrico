@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -27,32 +26,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.entity.AlbumEntity
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.data.song.library.AlbumSortBy
-import com.lonx.lyrico.data.song.library.AlbumSortInfo
 import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.ui.components.bar.AlphabetSideBar
 import com.lonx.lyrico.ui.components.bar.rememberAlphabetSideBarScrollController
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
-import com.lonx.lyrico.ui.components.blur.BlurredTopBar
-import com.lonx.lyrico.ui.components.blur.blurSource
-import com.lonx.lyrico.ui.components.blur.rememberBarBlurBackdrop
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.AlbumActionBottomSheet
 import com.lonx.lyrico.ui.components.library.AlbumGridItem
 import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
-import com.lonx.lyrico.ui.components.library.LibraryMenuAction
 import com.lonx.lyrico.ui.components.library.LocalLibraryBottomContentPadding
 import com.lonx.lyrico.ui.components.library.libraryOverlayInsets
 import com.lonx.lyrico.ui.components.library.libraryScrollbarOverlay
 import com.lonx.lyrico.ui.components.library.rememberAlbumGridTextStyle
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
-import com.lonx.lyrico.ui.components.scaffold.scaffoldPageWindowInsets
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
 import com.lonx.lyrico.ui.screens.album.AlbumActionsViewModel
 import com.lonx.lyrico.ui.screens.album.AlbumReplayGainProgressBottomSheet
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.moriafly.salt.ui.SaltTheme
 import com.ramcosta.composedestinations.generated.destinations.AlbumDetailDestination
 import com.ramcosta.composedestinations.generated.destinations.LocalSearchDestination
 import com.ramcosta.composedestinations.generated.destinations.SettingsDestination
@@ -61,16 +52,6 @@ import my.nanihadesuka.compose.InternalLazyVerticalGridScrollbar
 import my.nanihadesuka.compose.ScrollbarSelectionMode
 import my.nanihadesuka.compose.ScrollbarSettings
 import org.koin.androidx.compose.koinViewModel
-import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
-import top.yukonga.miuix.kmp.basic.DropdownEntry
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun AlbumsPage(
@@ -86,9 +67,6 @@ fun AlbumsPage(
     val sortInfo by viewModel.sortInfo.collectAsStateWithLifecycle()
     val albumGridColumns by viewModel.gridColumns.collectAsStateWithLifecycle()
     val albumTextStyle = rememberAlbumGridTextStyle(albumGridColumns)
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
-    val isSaltEngine = LocalUiEngine.current == UiEngine.SALT
-    val topBarBackdrop = rememberBarBlurBackdrop(enabled = LocalUiEngine.current == UiEngine.MIUIX && com.lonx.lyrico.ui.components.blur.rememberBarBlurEnabled())
     val gridState = rememberLazyGridState()
     val alphabetScrollController = rememberAlphabetSideBarScrollController(gridState)
     val context = LocalContext.current
@@ -128,13 +106,8 @@ fun AlbumsPage(
         stringResource(R.string.refreshing),
         stringResource(R.string.refresh_success)
     )
-    val pageContent: @Composable (PaddingValues) -> Unit = { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                // Salt 顶栏用 BasicScreen 自带的 backdrop，这里不再叠第二层模糊
-                .then(if (isSaltEngine) Modifier else Modifier.blurSource(topBarBackdrop))
-        ) {
+    val pageContent: @Composable (PaddingValues, LibraryPageContent) -> Unit = { paddingValues, appearance ->
+        Box(modifier = Modifier.fillMaxSize()) {
             if (albums.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -151,21 +124,20 @@ fun AlbumsPage(
                     )
                 }
             } else {
-                LibraryPullToRefresh(
+                appearance.Refresh(
                     isRefreshing = scanState.isScanning,
                     onRefresh = { viewModel.refreshSongs() },
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         top = paddingValues.calculateTopPadding() + 12.dp,
                     ),
-                    topAppBarScrollBehavior = topAppBarScrollBehavior,
                     refreshTexts = refreshTexts
                 ) {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(albumGridColumns),
                         state = gridState,
                         modifier = Modifier
-                            .libraryScrollFeedback(topAppBarScrollBehavior)
+                            .then(appearance.scrollModifier())
                             .fillMaxSize(),
                         contentPadding = scaffoldContentPadding(
                             paddingValues = paddingValues,
@@ -175,7 +147,7 @@ fun AlbumsPage(
                         ),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        overscrollEffect = rememberLibraryOverscrollEffect()
+                        overscrollEffect = appearance.overscrollEffect()
                     ) {
                         items(
                             items = albums,
@@ -219,16 +191,8 @@ fun AlbumsPage(
                         settings = ScrollbarSettings.Default.copy(
                             alwaysShowScrollbar = true,
                             selectionMode = ScrollbarSelectionMode.Full,
-                            thumbUnselectedColor = if (isSaltEngine) {
-                                SaltTheme.colors.subText
-                            } else {
-                                MiuixTheme.colorScheme.onSurfaceVariantActions
-                            },
-                            thumbSelectedColor = if (isSaltEngine) {
-                                SaltTheme.colors.subText
-                            } else {
-                                MiuixTheme.colorScheme.onSurfaceVariantActions
-                            },
+                            thumbUnselectedColor = appearance.scrollbarColor(),
+                            thumbSelectedColor = appearance.scrollbarColor(),
                         ),
                     )
                 }
@@ -250,71 +214,34 @@ fun AlbumsPage(
                 }
             }
         }
-
     }
-    if (LocalUiEngine.current == UiEngine.SALT) SaltLibraryPage(
-        title = stringResource(R.string.album_list_title, albums.size),
-        onSettings = { navigator.navigate(SettingsDestination()) },
-        onSearch = { navigator.navigate(LocalSearchDestination) },
-        menu = listOf(2, 3, 4).map { count ->
-            LibraryMenuAction(stringResource(R.string.album_grid_columns_format, count), albumGridColumns == count) { viewModel.setGridColumns(count) }
-        } + AlbumSortBy.entries.map { sortBy ->
-            val selected = sortInfo.sortBy == sortBy
-            LibraryMenuAction(
-                title = stringResource(sortBy.labelRes),
-                selected = selected,
-                summary = if (selected) stringResource(
-                    if (sortInfo.order == SortOrder.ASC) R.string.sort_ascending else R.string.sort_descending
-                ) else null,
-            ) {
-                viewModel.onSortChange(AlbumSortInfo(sortBy, if (selected && sortInfo.order == SortOrder.ASC) SortOrder.DESC else SortOrder.ASC))
-            }
-        }, content = pageContent,
-    ) else Scaffold(
-        modifier = modifier.fillMaxSize(),
-        contentWindowInsets = scaffoldPageWindowInsets(),
-        topBar = {
-            BlurredTopBar(backdrop = topBarBackdrop) {
-                SmallTopAppBar(
-                    title = stringResource(R.string.album_list_title, albums.size),
-                    color = Color.Transparent,
-                    modifier = Modifier,
-                    scrollBehavior = topAppBarScrollBehavior,
-                    defaultWindowInsetsPadding = false,
-                    navigationIcon = {
-                        IconButton(onClick = { navigator.navigate(SettingsDestination()) }) {
-                            Icon(
-                                imageVector = LucideIcons.Settings,
-                                contentDescription = null
-                            )
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = { navigator.navigate(LocalSearchDestination) }) {
-                            Icon(
-                                imageVector = LucideIcons.Search,
-                                contentDescription = stringResource(R.string.cd_search)
-                            )
-                        }
-                        OverlayIconDropdownMenu(
-                            entries = listOf(
-                                albumGridColumnsDropdownEntry(
-                                    columns = albumGridColumns,
-                                    onColumnsChange = viewModel::setGridColumns
-                                ),
-                                albumSortDropdownEntry(sortInfo, viewModel::onSortChange),
-                            )
-                        ) {
-                            Icon(
-                                imageVector = LucideIcons.Sort,
-                                contentDescription = stringResource(R.string.cd_sort)
-                            )
-                        }
-                    }
-                )
-            }
-        }
-    ) { paddingValues -> pageContent(paddingValues) }
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> AlbumsPageSalt(
+            title = stringResource(R.string.album_list_title),
+            subtitle = stringResource(R.string.album_count, albums.size),
+            albumGridColumns = albumGridColumns,
+            sortInfo = sortInfo,
+            onSettings = { navigator.navigate(SettingsDestination()) },
+            onSearch = { navigator.navigate(LocalSearchDestination) },
+            onGridColumnsChange = viewModel::setGridColumns,
+            onSortChange = viewModel::onSortChange,
+            content = pageContent,
+        )
+
+        UiEngine.MIUIX -> AlbumsPageMiuix(
+            title = stringResource(R.string.album_list_title),
+            subtitle = stringResource(R.string.album_count, albums.size),
+            albumGridColumns = albumGridColumns,
+            sortInfo = sortInfo,
+            isContentScrolled = { gridState.canScrollBackward },
+            onSettings = { navigator.navigate(SettingsDestination()) },
+            onSearch = { navigator.navigate(LocalSearchDestination) },
+            onGridColumnsChange = viewModel::setGridColumns,
+            onSortChange = viewModel::onSortChange,
+            modifier = modifier,
+            content = pageContent,
+        )
+    }
 
     selectedAlbum?.let { album ->
         AlbumActionBottomSheet(
@@ -377,59 +304,4 @@ private fun buildAlbumSummary(
         songCountText,
         year?.takeIf { it.isNotBlank() }
     ).joinToString(" ")
-}
-
-@Composable
-private fun albumGridColumnsDropdownEntry(
-    columns: Int,
-    onColumnsChange: (Int) -> Unit
-): DropdownEntry {
-    return DropdownEntry(
-        items = listOf(2, 3, 4).map { count ->
-            DropdownItem(
-                text = stringResource(R.string.album_grid_columns_format, count),
-                selected = columns == count,
-                onClick = { onColumnsChange(count) }
-            )
-        }
-    )
-}
-
-@Composable
-private fun albumSortDropdownEntry(
-    sortInfo: AlbumSortInfo,
-    onSortChange: (AlbumSortInfo) -> Unit
-): DropdownEntry {
-    return DropdownEntry(
-        items = AlbumSortBy.entries.map { sortBy ->
-            val isSelected = sortInfo.sortBy == sortBy
-            DropdownItem(
-                text = stringResource(sortBy.labelRes),
-                selected = isSelected,
-                summary = if (isSelected) {
-                    stringResource(
-                        if (sortInfo.order == SortOrder.ASC) {
-                            R.string.sort_ascending
-                        } else {
-                            R.string.sort_descending
-                        }
-                    )
-                } else {
-                    null
-                },
-                onClick = {
-                    onSortChange(
-                        AlbumSortInfo(
-                            sortBy = sortBy,
-                            order = if (isSelected && sortInfo.order == SortOrder.ASC) {
-                                SortOrder.DESC
-                            } else {
-                                SortOrder.ASC
-                            }
-                        )
-                    )
-                }
-            )
-        }
-    )
 }

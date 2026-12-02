@@ -3,13 +3,14 @@ package com.lonx.lyrico.ui.screens.settings
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import com.lonx.lyrico.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+
 
 /** Shared settings definitions; native controls live in SettingsSalt/SettingsMiuix. */
 @Composable

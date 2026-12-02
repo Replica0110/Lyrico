@@ -1,5 +1,4 @@
 @file:OptIn(
-    com.moriafly.salt.ui.UnstableSaltUiApi::class,
     androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
 )
 
@@ -10,10 +9,8 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,13 +18,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberOverscrollEffect
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
@@ -42,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -53,32 +45,24 @@ import com.lonx.lyrico.data.db.entity.capabilities
 import com.lonx.lyrico.data.db.entity.displayName
 import com.lonx.lyrico.data.db.entity.isEnabledFor
 import com.lonx.lyrico.data.db.entity.sortOrderFor
-import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.plugin.PluginSourceType
 import com.lonx.lyrico.data.plugin.supportsSourceType
+import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.plugin.distribution.PluginUpdateState
 import com.lonx.lyrico.ui.components.ItemOrderState
-import com.lonx.lyrico.ui.components.sheet.YesNoBottomSheet
-import com.lonx.lyrico.ui.components.dialog.YesNoDialog
-import com.lonx.lyrico.ui.components.button.salt.SaltIconButton
-import com.lonx.lyrico.ui.components.dialog.salt.SaltConfirmDialog
-import com.lonx.lyrico.ui.components.dialog.salt.SaltInputDialog
+import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.plugin.PluginImportCandidateItem
-import com.lonx.lyrico.ui.components.plugin.labelRes
 import com.lonx.lyrico.ui.components.plugin.PluginImportFailedItem
-import com.lonx.lyrico.ui.components.plugin.PluginImportResult
 import com.lonx.lyrico.ui.components.plugin.PluginImportMenu
+import com.lonx.lyrico.ui.components.plugin.PluginImportResult
 import com.lonx.lyrico.ui.components.plugin.PluginUpdateSheet
+import com.lonx.lyrico.ui.components.plugin.labelRes
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
-import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
-import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
-import com.lonx.lyrico.ui.components.tabs.AppTabs
+import com.lonx.lyrico.ui.components.sheet.YesNoBottomSheet
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.moriafly.salt.ui.ItemOuterTitle
-import com.moriafly.salt.ui.ItemTip
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.PluginConfigDestination
@@ -86,23 +70,6 @@ import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import org.koin.androidx.compose.koinViewModel
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 private fun PluginMessage.localizedText(): String = when (this) {
@@ -198,7 +165,7 @@ fun PluginManagerScreen(
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         }
     }
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
+    val topAppBarScrollBehavior = rememberPageScrollBehavior { lazyListState.canScrollBackward }
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -228,6 +195,7 @@ fun PluginManagerScreen(
     }
 
     val salt = LocalUiEngine.current == UiEngine.SALT
+    val visuals = if (salt) pluginManagerVisualsSalt() else pluginManagerVisualsMiuix(topAppBarScrollBehavior)
     val toggleCompactMode: () -> Unit = {
         compactMode = !compactMode
         context.getSharedPreferences(
@@ -240,14 +208,7 @@ fun PluginManagerScreen(
         title = stringResource(id = R.string.plugin_manager_title),
         onBack = { navigator.navigateUp() },
         actions = {
-            SaltIconButton(
-                icon = if (compactMode) LucideIcons.LayoutGrid else LucideIcons.List,
-                label = stringResource(
-                    if (compactMode) R.string.plugin_switch_to_detailed
-                    else R.string.plugin_switch_to_compact
-                ),
-                onClick = toggleCompactMode
-            )
+            PluginManagerCompactActionSalt(compactMode, toggleCompactMode)
             PluginImportMenu(
                 enabled = !uiState.isBusy,
                 onLocal = { importLauncher.launch(arrayOf("*/*")) },
@@ -256,96 +217,28 @@ fun PluginManagerScreen(
             )
         },
         miuixTopBar = {
-            SmallTopAppBar(
-                title = stringResource(id = R.string.plugin_manager_title),
-                navigationIcon = {
-                    IconButton(onClick = { navigator.navigateUp() }) {
-                        Icon(
-                            imageVector = LucideIcons.ArrowLeft,
-                            contentDescription = stringResource(R.string.action_back)
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = toggleCompactMode
-                    ) {
-                        Icon(
-                            imageVector = if (compactMode) {
-                                LucideIcons.LayoutGrid
-                            } else {
-                                LucideIcons.List
-                            },
-                            contentDescription = stringResource(
-                                if (compactMode) {
-                                    R.string.plugin_switch_to_detailed
-                                } else {
-                                    R.string.plugin_switch_to_compact
-                                }
-                            )
-                        )
-                    }
-
-                    PluginImportMenu(
-                        enabled = !uiState.isBusy,
-                        onLocal = { importLauncher.launch(arrayOf("*/*")) },
-                        onOnline = { showOnline = true },
-                        onCheckUpdates = viewModel::checkPluginUpdates
-                    )
-                },
-                scrollBehavior = topAppBarScrollBehavior
-            )
+            PluginManagerTopBarMiuix(compactMode, uiState.isBusy, toggleCompactMode,
+                { navigator.navigateUp() }, { importLauncher.launch(arrayOf("*/*")) }, { showOnline = true },
+                viewModel::checkPluginUpdates, topAppBarScrollBehavior)
         }
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(if (salt) com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding(paddingValues)
-                    else scaffoldTopHorizontalPadding(paddingValues))
+                .padding(visuals.contentPadding(paddingValues))
         ) {
             val typeTabs = PluginTypeTab.entries.map { stringResource(it.labelRes) }
             val onTypeTabSelected: (Int) -> Unit = { index ->
                 selectedTypeTab = PluginTypeTab.entries[index]
             }
 
-            if (salt) {
-                AppTabs(
-                    tabs = typeTabs,
-                    selectedIndex = selectedTypeTab.ordinal,
-                    onSelected = onTypeTabSelected
-                )
-                ItemTip(text = stringResource(R.string.search_source_priority_tip))
-            } else {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .padding(top = 8.dp)
-                ) {
-                    TabRowWithContour(
-                        tabs = typeTabs,
-                        selectedTabIndex = selectedTypeTab.ordinal,
-                        onTabSelected = onTypeTabSelected
-                    )
-                }
-
-                Text(
-                    text = stringResource(R.string.search_source_priority_tip),
-                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
-                    color = colorScheme.onSurfaceVariantActions,
-                    modifier = Modifier.padding(12.dp)
-                )
-            }
-
+            val tabContent: @Composable () -> Unit = {
             LazyColumn(
                 state = lazyListState,
-                modifier = (if (salt) Modifier else Modifier
-                    .scrollEndHaptic()
-                    .overScrollVertical()
-                    .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection))
+                modifier = visuals.listModifier
                     .fillMaxHeight(),
                 contentPadding = PaddingValues(bottom = 12.dp),
-                overscrollEffect = if (salt) rememberOverscrollEffect() else null,
+                overscrollEffect = visuals.overscroll,
             ) {
                 if (currentList.isEmpty()) {
                     item("empty") {
@@ -386,8 +279,7 @@ fun PluginManagerScreen(
                                 .padding(horizontal = 12.dp)
                                 .padding(bottom = if (compactMode) 6.dp else 12.dp)
                                 .clip(
-                                    if (salt) com.moriafly.salt.ui.CardDefaults.shape
-                                    else RoundedCornerShape(CardDefaults.CornerRadius)
+                                    visuals.itemShape
                                 )
                                 .longPressDraggableHandle(
                                     onDragStarted = {
@@ -430,6 +322,9 @@ fun PluginManagerScreen(
                     }
                 }
             }
+            }
+            if (salt) PluginManagerTypeTabsSalt(typeTabs, selectedTypeTab.ordinal, onTypeTabSelected, tabContent)
+            else PluginManagerTypeTabsMiuix(typeTabs, selectedTypeTab.ordinal, onTypeTabSelected, tabContent)
         }
     }
 
@@ -439,114 +334,50 @@ fun PluginManagerScreen(
         }
     }
 
+    val dismissUninstall = { showUninstallDialog = false }
+    val confirmUninstall = {
+        pendingUninstallPluginId?.let { viewModel.uninstallPlugin(it) }
+        showUninstallDialog = false
+        pendingUninstallPluginId = null
+    }
     if (salt) {
-        if (showUninstallDialog) SaltConfirmDialog(
-            title = stringResource(R.string.plugin_uninstall),
-            summary = uninstallMessage.orEmpty(),
-            onDismissRequest = {
-                showUninstallDialog = false
-                pendingUninstallPluginId = null
-            },
-            onConfirm = {
-                pendingUninstallPluginId?.let { viewModel.uninstallPlugin(it) }
-                showUninstallDialog = false
-                pendingUninstallPluginId = null
-            },
-            cancelText = stringResource(R.string.cancel),
-            confirmText = stringResource(R.string.confirm),
+        PluginManagerUninstallDialogSalt(
+            show = showUninstallDialog,
+            message = uninstallMessage,
+            onDismiss = { showUninstallDialog = false; pendingUninstallPluginId = null },
+            onConfirm = confirmUninstall
         )
-    } else YesNoDialog(
-        show = showUninstallDialog,
-        title = stringResource(R.string.plugin_uninstall),
-        summary = uninstallMessage,
-        onDismissRequest = {
-            showUninstallDialog = false
-        },
-        onDismissFinished = {
-            showUninstallDialog = false
-            pendingUninstallPluginId = null
-        },
-        onConfirm = {
-            pendingUninstallPluginId?.let { viewModel.uninstallPlugin(it) }
-            showUninstallDialog = false
-            pendingUninstallPluginId = null
-        }
-    )
+    } else {
+        PluginManagerUninstallDialogMiuix(
+            show = showUninstallDialog,
+            message = uninstallMessage,
+            onDismiss = dismissUninstall,
+            onDismissFinished = { showUninstallDialog = false; pendingUninstallPluginId = null },
+            onConfirm = confirmUninstall
+        )
+    }
 
     val pendingRenamePlugin = pendingRenamePluginId?.let { id ->
         plugins.find { it.id == id }
     }
 
+    val renameHint = stringResource(R.string.plugin_custom_name_hint, pendingRenamePlugin?.name.orEmpty())
     if (salt) {
-        if (showRenameDialog) {
-            com.lonx.lyrico.ui.components.dialog.salt.SaltInputDialog(
-                title = stringResource(R.string.plugin_custom_name),
-                state = nameState,
-                hint = stringResource(
-                    R.string.plugin_custom_name_hint,
-                    pendingRenamePlugin?.name.orEmpty()
-                ),
-                onDismissRequest = {
-                    showRenameDialog = false
-                    pendingRenamePluginId = null
-                },
-                onConfirm = {
-                    pendingRenamePluginId?.let { id ->
-                        viewModel.setCustomName(id, nameState.text.toString())
-                    }
-                    showRenameDialog = false
-                    pendingRenamePluginId = null
-                },
-                cancelText = stringResource(R.string.cancel),
-                confirmText = stringResource(R.string.confirm),
-            )
-        }
-    } else WindowDialog(
-        title = stringResource(R.string.plugin_custom_name),
-        show = showRenameDialog,
-        onDismissRequest = {
-            showRenameDialog = false
-        },
-        onDismissFinished = {
-            pendingRenamePluginId = null
-        }
-    ) {
-        Column {
-            TextField(
-                modifier = Modifier.fillMaxWidth(),
-                state = nameState,
-                label = stringResource(
-                    R.string.plugin_custom_name_hint,
-                    pendingRenamePlugin?.name.orEmpty()
-                ),
-                useLabelAsPlaceholder = true,
-                lineLimits = TextFieldLineLimits.SingleLine,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                TextButton(
-                    text = stringResource(R.string.cancel),
-                    onClick = {
-                        showRenameDialog = false
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(20.dp))
-                TextButton(
-                    text = stringResource(R.string.confirm),
-                    onClick = {
-                        showRenameDialog = false
-                        pendingRenamePluginId?.let { id ->
-                            viewModel.setCustomName(id, customNameInput)
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary()
-                )
-            }
-        }
+        PluginManagerRenameDialogSalt(showRenameDialog, nameState, renameHint,
+            onDismiss = { showRenameDialog = false; pendingRenamePluginId = null },
+            onConfirm = {
+                pendingRenamePluginId?.let { viewModel.setCustomName(it, nameState.text.toString()) }
+                showRenameDialog = false
+                pendingRenamePluginId = null
+            })
+    } else {
+        PluginManagerRenameDialogMiuix(showRenameDialog, nameState, renameHint,
+            onDismiss = { showRenameDialog = false },
+            onDismissFinished = { pendingRenamePluginId = null },
+            onConfirm = {
+                showRenameDialog = false
+                pendingRenamePluginId?.let { viewModel.setCustomName(it, customNameInput) }
+            })
     }
 
     PluginSubscriptionsSheet(showOnline, viewModel) { showOnline = false }
@@ -598,19 +429,14 @@ fun PluginManagerScreen(
                         .fillMaxWidth(),
                 ) {
                     if (remaining.isNotEmpty()) {
-                        if (salt) ItemOuterTitle(
-                            text = stringResource(
+                        if (salt) PluginManagerImportSectionTitleSalt(stringResource(
                                 R.string.plugin_import_installable_title,
                                 remaining.size
-                            ),
-                        )
-                        else SmallTitle(
-                            text = stringResource(
+                            ))
+                        else PluginManagerImportSectionTitleMiuix(stringResource(
                                 R.string.plugin_import_installable_title,
                                 remaining.size
-                            ),
-                            insideMargin = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
-                        )
+                            ), error = false)
                     }
 
                     remaining.forEach { candidate ->
@@ -633,19 +459,14 @@ fun PluginManagerScreen(
                 }
 
                 if (previewState.importResult == null && session.failed.isNotEmpty()) {
-                    if (salt) ItemOuterTitle(
-                        text = stringResource(
+                    if (salt) PluginManagerImportSectionTitleSalt(stringResource(
                             R.string.plugin_import_failed_title,
                             session.failed.size
-                        ),
-                    )
-                    else SmallTitle(
-                        text = stringResource(
+                        ))
+                        else PluginManagerImportSectionTitleMiuix(stringResource(
                             R.string.plugin_import_failed_title,
                             session.failed.size
-                        ),
-                        textColor = colorScheme.error
-                    )
+                        ), error = true)
 
                     session.failed.forEach { failed ->
                         PluginImportFailedItem(failed = failed)

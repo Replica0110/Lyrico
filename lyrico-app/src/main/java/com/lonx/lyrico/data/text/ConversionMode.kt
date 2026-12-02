@@ -3,6 +3,7 @@ package com.lonx.lyrico.data.text
 import androidx.annotation.StringRes
 import com.lonx.lyrico.R
 
+
 enum class ConversionMode(
     @field:StringRes val labelRes: Int
 ) {

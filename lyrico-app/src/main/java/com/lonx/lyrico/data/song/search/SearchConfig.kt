@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.SettingsDefaults
 
+
 enum class SearchSourceTabStyle(
     @field:StringRes val labelRes: Int
 ) {

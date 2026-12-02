@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
+import top.yukonga.miuix.kmp.basic.Card
 
 @Composable
 internal fun AppTabsMiuix(
@@ -14,8 +16,8 @@ internal fun AppTabsMiuix(
     modifier: Modifier = Modifier,
 ) {
     val outer = modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp)
-    top.yukonga.miuix.kmp.basic.Card(outer) {
-        top.yukonga.miuix.kmp.basic.TabRowWithContour(
+    Card(outer) {
+        TabRowWithContour(
             tabs = tabs,
             selectedTabIndex = selectedIndex,
             onTabSelected = onSelected,

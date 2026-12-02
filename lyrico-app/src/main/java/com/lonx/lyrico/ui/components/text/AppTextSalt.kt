@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.Text
 
 @Composable
 internal fun AppTextSalt(
@@ -17,7 +18,7 @@ internal fun AppTextSalt(
     overflow: TextOverflow = TextOverflow.Clip,
 ) {
 
-    com.moriafly.salt.ui.Text(
+    Text(
         text,
         modifier = modifier,
         style =

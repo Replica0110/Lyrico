@@ -1,25 +1,25 @@
-@file:OptIn(com.moriafly.salt.ui.UnstableSaltUiApi::class)
-
 package com.lonx.lyrico.ui.screens.folder
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.entity.FolderEntity
 import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.domain.folder.FolderTree
+import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
+import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.SelectableLibraryItem
@@ -27,7 +27,7 @@ import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import com.lonx.lyrico.ui.components.song.SongListItemActions
 import com.lonx.lyrico.ui.components.song.SongListItemContent
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
+
 
 /** 目录页的两个分页：子目录与当前目录的歌曲。标签顺序与分页索引保持一致。 */
 internal const val FOLDER_TAB_INDEX = 0
@@ -40,16 +40,20 @@ internal fun FolderChildrenPage(
     scanningFolderIds: Set<Long>,
     queuedFolderIds: Set<Long>,
     isSelectionMode: Boolean,
-    topAppBarScrollBehavior: ScrollBehavior,
+    topAppBarScrollBehavior: PageScrollBehavior,
     onFolderClick: (FolderEntity) -> Unit,
     onDeleteFolder: (FolderEntity) -> Unit,
     onRefreshFolder: (FolderEntity) -> Unit,
     onIgnoredChange: (FolderEntity, Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    active: Boolean = true,
 ) {
+    val listState = rememberLazyListState()
+    BindMiuixTopBarScrollState(topAppBarScrollBehavior, active) { listState.canScrollBackward }
     LazyColumn(
+        state = listState,
         modifier = modifier
-            .pageScroll(topAppBarScrollBehavior)
+            .pageScroll(topAppBarScrollBehavior, active)
             .fillMaxHeight(),
         contentPadding = PaddingValues(bottom = 12.dp),
         overscrollEffect = if (LocalUiEngine.current == UiEngine.SALT) rememberOverscrollEffect() else null,
@@ -91,19 +95,21 @@ internal fun FolderSongsPage(
     selectedSongUris: Set<String>,
     swipeSelectionLabel: String,
     swipeSelectionSecondaryLabel: String?,
-    topAppBarScrollBehavior: ScrollBehavior,
+    topAppBarScrollBehavior: PageScrollBehavior,
     onSongClick: (SongEntity) -> Unit,
     onToggleSelection: (SongEntity) -> Unit,
     onSwipeSelection: (SongEntity) -> Unit,
     onShowSongMenu: (SongEntity) -> Unit,
     modifier: Modifier = Modifier,
+    active: Boolean = true,
 ) {
     val listState = rememberLazyListState()
+    BindMiuixTopBarScrollState(topAppBarScrollBehavior, active) { listState.canScrollBackward }
     val salt = LocalUiEngine.current == UiEngine.SALT
 
     LazyColumn(
         modifier = modifier
-            .pageScroll(topAppBarScrollBehavior)
+            .pageScroll(topAppBarScrollBehavior, active)
             .fillMaxHeight(),
         state = listState,
         contentPadding = PaddingValues(bottom = 12.dp),

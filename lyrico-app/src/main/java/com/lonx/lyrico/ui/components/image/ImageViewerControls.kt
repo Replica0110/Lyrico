@@ -1,6 +1,5 @@
 package com.lonx.lyrico.ui.components.image
 
-import com.lonx.lyrico.ui.components.icons.LucideIcons
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -13,7 +12,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,34 +22,31 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.toSize
-import net.engawapg.lib.zoomable.ScrollGesturePropagation
-import net.engawapg.lib.zoomable.rememberZoomState
-import net.engawapg.lib.zoomable.zoomable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
+import androidx.compose.ui.unit.toSize
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.lonx.lyrico.data.artwork.ArtistPosterFile
-import com.moriafly.salt.ui.SaltTheme
-import kotlinx.coroutines.flow.distinctUntilChanged
-import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.progress.AppCircularProgressIndicator
+import com.lonx.lyrico.ui.theme.LocalUiEngine
 import kotlin.math.abs
+import kotlinx.coroutines.flow.distinctUntilChanged
+import net.engawapg.lib.zoomable.ScrollGesturePropagation
+import net.engawapg.lib.zoomable.rememberZoomState
+import net.engawapg.lib.zoomable.zoomable
 
 @Composable
 internal fun PreviewAction(icon: ImageVector, label: String, enabled: Boolean,
     background: Color, tint: Color, wide: Boolean = false, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled,
-        modifier = Modifier.size(width = if (wide) 96.dp else 48.dp, height = 48.dp)
-            .clip(RoundedCornerShape(24.dp)).background(background)) {
-        Icon(icon, label, tint = tint.copy(alpha = if (enabled) 1f else 0.35f), modifier = Modifier.size(24.dp))
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> PreviewActionSalt(icon, label, enabled, background, tint, wide, onClick)
+        UiEngine.MIUIX -> PreviewActionMiuix(icon, label, enabled, background, tint, wide, onClick)
     }
 }
 
@@ -111,8 +106,8 @@ internal fun ViewerThumbnailStrip(items: List<ImageViewerItem>, currentPage: Int
                         var failed by remember(request) { mutableStateOf(false) }
                         AsyncImage(request, item.name, Modifier.fillMaxSize().padding(if (selected) 2.dp else 0.dp),
                             contentScale = ContentScale.Crop, onError = { failed = true }, onSuccess = { failed = false })
-                        if (failed) Icon(LucideIcons.Image, null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
-                        if (item.isVideo) Icon(LucideIcons.Play, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        if (failed) ViewerOverlayIcon(LucideIcons.Image, null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
+                        if (item.isVideo) ViewerOverlayIcon(LucideIcons.Play, null, tint = Color.White, modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -123,64 +118,10 @@ internal fun ViewerThumbnailStrip(items: List<ImageViewerItem>, currentPage: Int
 @Composable
 internal fun ViewerInformation(item: ImageViewerItem, info: ImageViewerInfo?, loading: Boolean, failed: Boolean,
     onRetry: () -> Unit, headerGesture: Modifier) {
-    val context = LocalContext.current
-    val salt = LocalUiEngine.current == UiEngine.SALT
-    val summaryColor = if (salt) SaltTheme.colors.subText else MiuixTheme.colorScheme.onSurfaceVariantSummary
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 84.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.fillMaxWidth().then(headerGesture), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            info?.lastModified?.let { time ->
-                // Salt 侧走自身 main/sub 字号，不把 Miuix 的 fontSize 硬塞给 Salt 控件。
-                if (salt) com.moriafly.salt.ui.Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
-                    .format(java.util.Date(time)), style = SaltTheme.textStyles.main, color = SaltTheme.colors.text)
-                else Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
-                    .format(java.util.Date(time)), fontSize = MiuixTheme.textStyles.body1.fontSize)
-            }
-            if (salt) com.moriafly.salt.ui.Text(item.name, style = SaltTheme.textStyles.sub, color = SaltTheme.colors.text)
-            else Text(item.name, fontSize = MiuixTheme.textStyles.body2.fontSize)
-        }
-        HorizontalDivider()
-        when {
-            loading -> CircularProgressIndicator(size = 24.dp)
-            failed -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (salt) com.moriafly.salt.ui.Text(stringResource(R.string.image_viewer_error),
-                    modifier = Modifier.weight(1f), style = SaltTheme.textStyles.main, color = SaltTheme.colors.text)
-                else Text(stringResource(R.string.image_viewer_error), modifier = Modifier.weight(1f))
-                IconButton(onClick = onRetry) { Icon(LucideIcons.RefreshCw, stringResource(R.string.refresh)) }
-            }
-            info != null -> {
-                if (info.width > 0 && info.height > 0) InformationRow(stringResource(R.string.image_viewer_dimensions), "${info.width} × ${info.height}")
-                info.size?.let { InformationRow(stringResource(R.string.label_file_size), android.text.format.Formatter.formatFileSize(context, it)) }
-                InformationRow(stringResource(R.string.image_viewer_format), info.mime.substringAfter('/').uppercase(java.util.Locale.ROOT))
-                if (info.origin != ImageOrigin.MEMORY) {
-                    HorizontalDivider()
-                    val sourceLabel = stringResource(when (info.origin) {
-                        ImageOrigin.EMBEDDED -> R.string.label_image_source_embedded
-                        ImageOrigin.NETWORK -> R.string.image_viewer_source_network
-                        else -> R.string.image_viewer_source_file
-                    })
-                    if (salt) com.moriafly.salt.ui.Text(sourceLabel, style = SaltTheme.textStyles.sub, color = SaltTheme.colors.text)
-                    else Text(sourceLabel, fontSize = MiuixTheme.textStyles.body2.fontSize)
-                    if (salt) com.moriafly.salt.ui.Text(info.source, style = SaltTheme.textStyles.sub, color = summaryColor)
-                    else Text(info.source, fontSize = MiuixTheme.textStyles.footnote1.fontSize, color = summaryColor)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun InformationRow(label: String, value: String) {
-    // 标签=副文、取值=主文；Salt 用自身 sub/main，Miuix 保持原字号与色板。
-    val salt = LocalUiEngine.current == UiEngine.SALT
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (salt) com.moriafly.salt.ui.Text(label, modifier = Modifier.weight(1f),
-            style = SaltTheme.textStyles.sub, color = SaltTheme.colors.subText)
-        else Text(label, fontSize = MiuixTheme.textStyles.footnote1.fontSize,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.weight(1f))
-        if (salt) com.moriafly.salt.ui.Text(value, modifier = Modifier.weight(2f),
-            style = SaltTheme.textStyles.sub, color = SaltTheme.colors.text)
-        else Text(value, fontSize = MiuixTheme.textStyles.footnote1.fontSize, modifier = Modifier.weight(2f))
+    val state = rememberScrollState()
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> ViewerInformationSalt(item, info, loading, failed, onRetry, headerGesture, state)
+        UiEngine.MIUIX -> ViewerInformationMiuix(item, info, loading, failed, onRetry, headerGesture, state)
     }
 }
 
@@ -227,7 +168,26 @@ internal fun ViewerImage(item: ImageViewerItem, modifier: Modifier, fillProgress
         AsyncImage(request, item.name, Modifier.fillMaxSize(), contentScale = scale,
             onSuccess = { sourceSize = it.painter.intrinsicSize; loading = false; failed = false },
             onError = { loading = false; failed = true })
-        if (loading) CircularProgressIndicator()
-        if (failed) Text(stringResource(R.string.image_viewer_error), color = Color.White)
+        if (loading) ViewerProgressIndicator()
+        if (failed) ViewerErrorText(stringResource(R.string.image_viewer_error))
     }
+}
+
+@Composable
+internal fun ViewerOverlayIcon(icon: ImageVector, description: String?, tint: Color, modifier: Modifier) {
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> ViewerOverlayIconSalt(icon, description, tint, modifier)
+        UiEngine.MIUIX -> ViewerOverlayIconMiuix(icon, description, tint, modifier)
+    }
+}
+@Composable
+internal fun ViewerErrorText(text: String) {
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> ViewerErrorTextSalt(text)
+        UiEngine.MIUIX -> ViewerErrorTextMiuix(text)
+    }
+}
+@Composable
+internal fun ViewerProgressIndicator(modifier: Modifier = Modifier) {
+    AppCircularProgressIndicator(modifier = modifier)
 }

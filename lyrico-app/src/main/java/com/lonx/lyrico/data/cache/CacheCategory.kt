@@ -3,6 +3,7 @@ package com.lonx.lyrico.data.cache
 import androidx.annotation.StringRes
 import com.lonx.lyrico.R
 
+
 enum class CacheCategory(
     @field:StringRes val labelRes: Int
 ) {

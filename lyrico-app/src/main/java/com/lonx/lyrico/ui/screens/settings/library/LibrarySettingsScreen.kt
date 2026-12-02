@@ -6,10 +6,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.platform.storage.AllFilesAccess
-import com.lonx.lyrico.ui.screens.settings.SettingsPage
-import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+import com.lonx.lyrico.ui.screens.settings.SettingsPage
+import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
@@ -17,6 +17,7 @@ import com.ramcosta.composedestinations.generated.destinations.ArtistPosterFolde
 import com.ramcosta.composedestinations.generated.destinations.ArtistSplitSettingsDestination
 import com.ramcosta.composedestinations.generated.destinations.FolderManagerDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+
 
 @Composable
 @Destination<RootGraph>(route = "settings_library")
@@ -42,7 +43,6 @@ fun LibrarySettingsScreen(navigator: DestinationsNavigator) {
                 Action(
                     icon = LucideIcons.Folder, tone = PreferenceIconTone.Tools,
                     title = stringResource(R.string.folder_manager),
-                    summary = stringResource(R.string.folder_manage_hint),
                     onClick = { navigator.navigate(FolderManagerDestination()) }
                 )
                 if (AllFilesAccess.isSupported) {

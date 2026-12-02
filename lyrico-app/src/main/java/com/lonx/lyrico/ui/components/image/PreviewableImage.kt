@@ -12,6 +12,7 @@ import coil3.compose.AsyncImagePainter
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.ArtistPosterReader
 
+
 private data class ImageViewerSession(val items: List<ImageViewerItem>, val initialPage: Int)
 
 /** A thumbnail with the same click action and an optional full-image long press. */

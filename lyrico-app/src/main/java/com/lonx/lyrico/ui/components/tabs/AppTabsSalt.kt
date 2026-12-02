@@ -18,6 +18,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.moriafly.salt.ui.Card
+import com.moriafly.salt.ui.Text
 import com.moriafly.salt.ui.SaltTheme
 
 @Composable
@@ -29,7 +31,7 @@ internal fun AppTabsSalt(
 ) {
     val outer = modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp)
 
-    com.moriafly.salt.ui.Card(outer) {
+    Card(outer) {
         Row(Modifier.fillMaxWidth().selectableGroup().padding(4.dp)) {
             tabs.forEachIndexed { index, title ->
                 val selected = index == selectedIndex
@@ -45,7 +47,7 @@ internal fun AppTabsSalt(
                         .padding(horizontal = 8.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    com.moriafly.salt.ui.Text(
+                    Text(
                         title,
                         style = SaltTheme.textStyles.main,
                         color =

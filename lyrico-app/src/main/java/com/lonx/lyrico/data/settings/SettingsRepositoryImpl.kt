@@ -8,43 +8,44 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.lonx.lyrico.data.batch.BatchMatchConfig
 import com.lonx.lyrico.data.batch.BatchMatchConfigDefaults
-import com.lonx.lyrico.data.rename.CharacterMappingConfig
-import com.lonx.lyrico.data.rename.CharacterMappingDefaults
-import com.lonx.lyrico.data.text.ConversionMode
+import com.lonx.lyrico.data.log.LogRetentionOption
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsLineTrack
+import com.lonx.lyrico.data.lyrics.LyricsProcessingOptions
+import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.lyrics.defaultLyricsLineOrder
 import com.lonx.lyrico.data.lyrics.normalizedLyricsLineOrder
-import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
-import com.lonx.lyrico.data.lyrics.LyricsProcessingOptions
-import com.lonx.lyrico.data.log.LogRetentionOption
+import com.lonx.lyrico.data.metadata.MetadataFieldTarget
+import com.lonx.lyrico.data.metadata.MetadataWriteMode
 import com.lonx.lyrico.data.plugin.PluginMetadataFieldWriteRule
-import com.lonx.lyrico.data.song.search.SearchConfig
-import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
+import com.lonx.lyrico.data.plugin.SourceRuntimeConfig
+import com.lonx.lyrico.data.rename.CharacterMappingConfig
+import com.lonx.lyrico.data.rename.CharacterMappingDefaults
+import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.settings.backup.SettingsBackup
 import com.lonx.lyrico.data.settings.backup.SettingsBackupMapper
 import com.lonx.lyrico.data.song.library.AlbumSortBy
 import com.lonx.lyrico.data.song.library.AlbumSortInfo
 import com.lonx.lyrico.data.song.library.ArtistSortBy
 import com.lonx.lyrico.data.song.library.ArtistSortInfo
-import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.song.library.SongSortBy
 import com.lonx.lyrico.data.song.library.SongSortInfo
 import com.lonx.lyrico.data.song.library.SortOrder
-import com.lonx.lyrico.data.plugin.SourceRuntimeConfig
-import com.lonx.lyrico.data.metadata.MetadataFieldTarget
-import com.lonx.lyrico.data.metadata.MetadataWriteMode
+import com.lonx.lyrico.data.song.search.SearchConfig
+import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
+import com.lonx.lyrico.data.text.ConversionMode
+import kotlin.collections.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlin.collections.first
+
 
 internal val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
@@ -58,9 +59,6 @@ internal fun encodeArtistPosterFolder(uri: String?): String =
 
 object SettingsDefaults {
     const val MONET_ENABLE: Boolean = false
-    const val FLOATING_BOTTOM_BAR_ENABLED: Boolean = true
-    val FLOATING_BAR_EFFECT = FloatingBarEffect.NONE
-    const val BAR_BLUR_ENABLED = false
     val KEY_THEME_COLOR = null
     val CONVERSION_MODE = ConversionMode.NONE
     const val RENAME_FORMAT = "@1 - @2"
@@ -342,17 +340,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         get() = context.settingsDataStore.data.map { preferences ->
             preferences[SettingsPreferenceKeys.MONET_ENABLE] ?: false
         }
-    override val floatingBottomBarEnabled: Flow<Boolean>
-        get() = context.settingsDataStore.data.map { preferences ->
-            preferences[SettingsPreferenceKeys.FLOATING_BOTTOM_BAR_ENABLED]
-                ?: SettingsDefaults.FLOATING_BOTTOM_BAR_ENABLED
-        }
-    override val barBlurEnabled: Flow<Boolean>
-        get() = context.settingsDataStore.data.map { preferences ->
-            preferences.resolveBarBlurEnabled()
-        }
-    override val floatingBarEffect: Flow<FloatingBarEffect>
-        get() = context.settingsDataStore.data.map { it.resolveFloatingBarEffect() }
+    override val uiAppearance: Flow<UiAppearanceSettings>
+        get() = context.settingsDataStore.data.map { jsonFormatter.decodeUiAppearance(it[SettingsPreferenceKeys.UI_APPEARANCE]) }
 
     override val conversionMode: Flow<ConversionMode>
         get() = context.settingsDataStore.data.map { preferences ->
@@ -634,21 +623,10 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         }
     }
 
-    override suspend fun saveFloatingBottomBarEnabled(enabled: Boolean) {
+    override suspend fun updateUiAppearance(transform: (UiAppearanceSettings) -> UiAppearanceSettings) {
         context.settingsDataStore.edit { preferences ->
-            preferences[SettingsPreferenceKeys.FLOATING_BOTTOM_BAR_ENABLED] = enabled
-        }
-    }
-
-    override suspend fun saveBarBlurEnabled(enabled: Boolean) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[SettingsPreferenceKeys.BAR_BLUR_ENABLED] = enabled
-        }
-    }
-
-    override suspend fun saveFloatingBarEffect(effect: FloatingBarEffect) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[SettingsPreferenceKeys.FLOATING_BAR_EFFECT] = effect.name
+            val current = jsonFormatter.decodeUiAppearance(preferences[SettingsPreferenceKeys.UI_APPEARANCE])
+            preferences[SettingsPreferenceKeys.UI_APPEARANCE] = jsonFormatter.encodeToString(transform(current))
         }
     }
 

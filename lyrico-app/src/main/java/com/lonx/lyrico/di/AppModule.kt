@@ -6,31 +6,28 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.lonx.lyrico.BuildConfig
 import com.lonx.lyrico.data.artwork.ArtistPosterReader
 import com.lonx.lyrico.data.artwork.ArtworkDimensionsReader
-import com.lonx.lyrico.data.cache.CacheManager
-import com.lonx.lyrico.data.db.LyricoDatabase
-import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
+import com.lonx.lyrico.data.batch.BatchTaskRepository
+import com.lonx.lyrico.data.batch.BatchTaskRepositoryImpl
 import com.lonx.lyrico.data.batch.BatchTaskType
+import com.lonx.lyrico.data.cache.CacheManager
+import com.lonx.lyrico.data.contributor.GitHubContributorRepository
+import com.lonx.lyrico.data.contributor.GitHubContributorRepositoryImpl
+import com.lonx.lyrico.data.db.LyricoDatabase
+import com.lonx.lyrico.data.editfield.CustomTagKeyRepository
+import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
+import com.lonx.lyrico.data.log.AppLogRepository
+import com.lonx.lyrico.data.log.AppLogRepositoryImpl
 import com.lonx.lyrico.data.network.NetworkLoggingInterceptor
 import com.lonx.lyrico.data.plugin.SourcePluginRepository
 import com.lonx.lyrico.data.plugin.SourcePluginRepositoryImpl
-import com.lonx.lyrico.data.log.AppLogRepository
-import com.lonx.lyrico.data.log.AppLogRepositoryImpl
-import com.lonx.lyrico.data.batch.BatchTaskRepository
-import com.lonx.lyrico.data.batch.BatchTaskRepositoryImpl
-import com.lonx.lyrico.data.editfield.CustomTagKeyRepository
-import com.lonx.lyrico.data.contributor.GitHubContributorRepository
-import com.lonx.lyrico.data.contributor.GitHubContributorRepositoryImpl
-import com.lonx.lyrico.data.song.library.LibraryFolderRepository
-import com.lonx.lyrico.data.song.library.LibraryIndexRepository
-import com.lonx.lyrico.data.song.library.LibraryIndexRepositoryImpl
-import com.lonx.lyrico.platform.player.ExternalPlayerLauncher
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.settings.SettingsRepositoryImpl
-import com.lonx.lyrico.data.update.UpdateRepository
-import com.lonx.lyrico.data.update.UpdateRepositoryImpl
 import com.lonx.lyrico.data.song.file.AudioFileAccess
 import com.lonx.lyrico.data.song.file.SongFileRepository
 import com.lonx.lyrico.data.song.file.SongFileRepositoryImpl
+import com.lonx.lyrico.data.song.library.LibraryFolderRepository
+import com.lonx.lyrico.data.song.library.LibraryIndexRepository
+import com.lonx.lyrico.data.song.library.LibraryIndexRepositoryImpl
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
 import com.lonx.lyrico.data.song.library.SongLibraryRepositoryImpl
 import com.lonx.lyrico.data.song.mapper.SongMetadataMapper
@@ -51,13 +48,15 @@ import com.lonx.lyrico.data.song.tag.ImageBytesFetcher
 import com.lonx.lyrico.data.song.tag.ImageMimeTypeDetector
 import com.lonx.lyrico.data.song.tag.PictureMutationResolver
 import com.lonx.lyrico.data.song.tag.TagMapBuilder
-import com.lonx.lyrico.ui.update.UpdatePromptCoordinator
+import com.lonx.lyrico.data.update.UpdateRepository
+import com.lonx.lyrico.data.update.UpdateRepositoryImpl
 import com.lonx.lyrico.diagnostics.ProblemReproductionRecorder
 import com.lonx.lyrico.domain.song.usecase.DeleteSongsUseCase
 import com.lonx.lyrico.domain.song.usecase.ReadAudioTagsUseCase
 import com.lonx.lyrico.domain.song.usecase.RenameSongUseCase
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsUseCase
 import com.lonx.lyrico.platform.audio.ReplayGainScanner
+import com.lonx.lyrico.platform.player.ExternalPlayerLauncher
 import com.lonx.lyrico.plugin.distribution.PluginCatalogRepository
 import com.lonx.lyrico.plugin.distribution.PluginDistributionManager
 import com.lonx.lyrico.plugin.i18n.PluginLocales
@@ -105,6 +104,7 @@ import com.lonx.lyrico.ui.screens.settings.ArtistSplitSettingsViewModel
 import com.lonx.lyrico.ui.screens.settings.EditFieldSettingsViewModel
 import com.lonx.lyrico.ui.screens.settings.SettingsViewModel
 import com.lonx.lyrico.ui.screens.settings.diagnostics.DiagnosticsSettingsViewModel
+import com.lonx.lyrico.ui.update.UpdatePromptCoordinator
 import com.lonx.lyrico.worker.BatchTaskScheduler
 import com.lonx.lyrico.worker.processor.BatchExportProcessor
 import com.lonx.lyrico.worker.processor.BatchTaskProcessorFactory
@@ -127,6 +127,7 @@ import okhttp3.OkHttpClient
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
+
 
 val appModule = module {
 
@@ -348,4 +349,3 @@ val appModule = module {
     viewModel { (taskId: String) -> BatchTaskDetailViewModel(taskId, get(), get()) }
     viewModel { BatchTaskListViewModel(get(), get()) }
 }
-

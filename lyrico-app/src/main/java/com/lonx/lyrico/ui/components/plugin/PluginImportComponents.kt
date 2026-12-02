@@ -1,49 +1,31 @@
-@file:OptIn(com.moriafly.salt.ui.UnstableSaltUiApi::class)
-
 package com.lonx.lyrico.ui.components.plugin
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.plugin.PluginSourceType
 import com.lonx.lyrico.data.plugin.displaySourceTypes
+import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.plugin.i18n.PluginStrings
 import com.lonx.lyrico.plugin.install.PluginInstallCandidate
 import com.lonx.lyrico.plugin.install.PluginInstallFailed
 import com.lonx.lyrico.plugin.install.PluginInstallResult
 import com.lonx.lyrico.plugin.install.PluginVersionConflict
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.moriafly.salt.ui.Item
-import com.moriafly.salt.ui.ItemArrowType
-import com.moriafly.salt.ui.RoundedColumn
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.icons.Check
-import com.moriafly.salt.ui.icons.SaltIcons
-import com.moriafly.salt.ui.icons.Uncheck
-import com.moriafly.salt.ui.innerPadding
-import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Shared by local import preview, online selection and update summary. */
 @Composable
@@ -60,93 +42,62 @@ internal fun PluginImportEntry(
     trailingContent: (@Composable () -> Unit)? = null,
     onCheckedChange: (Boolean) -> Unit = {}
 ) {
-    val salt = LocalUiEngine.current == UiEngine.SALT
     val status = if (!compatible) stringResource(R.string.plugin_online_incompatible) else conflict?.toImportConflictText()
-    val statusColor = if (!compatible) {
-        if (salt) SaltTheme.colors.error else MiuixTheme.colorScheme.error
-    } else conflict?.toImportConflictColor()
-    val content: @Composable () -> Unit = {
-        Row(
-            modifier = Modifier.fillMaxWidth().then(if (selected == null) Modifier else Modifier.toggleable(
-                value = selected, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange)),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Row(
-                    modifier = if (salt) Modifier.fillMaxWidth().heightIn(min = SaltTheme.dimens.item).innerPadding(vertical = false)
-                        else Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (selected != null) {
-                        if (salt) com.moriafly.salt.ui.Icon(
-                            painter = rememberVectorPainter(if (selected) SaltIcons.Check else SaltIcons.Uncheck),
-                            contentDescription = null, modifier = Modifier.size(SaltTheme.dimens.itemIcon),
-                            tint = if (enabled) SaltTheme.colors.highlight else SaltTheme.colors.subText)
-                        else Checkbox(
-                            state = if (selected) ToggleableState.On else ToggleableState.Off,
-                            enabled = enabled, onClick = { onCheckedChange(!selected) })
-                        Spacer(Modifier.width(if (salt) SaltTheme.dimens.subPadding else 12.dp))
-                    }
-                    Column(Modifier.weight(1f).then(if (salt) Modifier.innerPadding(horizontal = false) else Modifier)) {
-                        if (salt) com.moriafly.salt.ui.Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        else Text(name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.height(2.dp))
-                        PluginEntrySubText(id)
-                    }
-                }
-                Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (status != null && statusColor != null) ImportStatusBadge(status, statusColor)
-                    PluginEntrySubText(stringResource(R.string.plugin_import_version, version))
-                    details.forEach { PluginEntrySubText(it) }
-                    supportingContent?.invoke()
-                }
-            }
-            trailingContent?.let {
-                Box(Modifier.padding(end = 16.dp), contentAlignment = Alignment.Center) { it() }
-            }
-        }
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> PluginImportEntrySalt(
+            name = name,
+            id = id,
+            version = version,
+            details = details,
+            conflict = conflict,
+            selected = selected,
+            enabled = enabled,
+            compatible = compatible,
+            supportingContent = supportingContent,
+            trailingContent = trailingContent,
+            onCheckedChange = onCheckedChange,
+            status = status,
+        )
+        UiEngine.MIUIX -> PluginImportEntryMiuix(
+            name = name,
+            id = id,
+            version = version,
+            details = details,
+            conflict = conflict,
+            selected = selected,
+            enabled = enabled,
+            compatible = compatible,
+            supportingContent = supportingContent,
+            trailingContent = trailingContent,
+            onCheckedChange = onCheckedChange,
+            status = status,
+        )
     }
-    if (salt) com.moriafly.salt.ui.RoundedColumn { content() }
-    else Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) { content() }
-}
-
-@Composable
-private fun PluginEntrySubText(text: String) {
-    if (LocalUiEngine.current == UiEngine.SALT) com.moriafly.salt.ui.Text(text,
-        style = SaltTheme.textStyles.sub, color = SaltTheme.colors.subText)
-    else Text(text, fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
 }
 
 @Composable
 internal fun PluginImportSectionTitle(text: String) {
-    if (LocalUiEngine.current == UiEngine.SALT) com.moriafly.salt.ui.ItemOuterTitle(text = text)
-    else SmallTitle(text = text, insideMargin = PaddingValues(horizontal = 4.dp, vertical = 8.dp))
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> PluginImportSectionTitleSalt(
+            text = text,
+        )
+        UiEngine.MIUIX -> PluginImportSectionTitleMiuix(
+            text = text,
+        )
+    }
 }
 
 @Composable
 internal fun ImportStatusBadge(text: String, color: Color) {
-    if (LocalUiEngine.current == UiEngine.SALT) com.moriafly.salt.ui.Text(text,
-        style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
-        color = color, maxLines = 1, modifier = Modifier.clip(SaltTheme.shapes.small)
-            .background(color.copy(alpha = 0.14f)).padding(horizontal = 6.dp, vertical = 2.dp))
-    else Text(text, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(color.copy(alpha = 0.14f))
-            .padding(horizontal = 6.dp, vertical = 2.dp))
-}
-
-@Composable
-internal fun PluginVersionConflict.toImportConflictColor(): Color {
-    if (LocalUiEngine.current == UiEngine.SALT) return when (this) {
-        PluginVersionConflict.NONE, PluginVersionConflict.UPDATE -> SaltTheme.colors.highlight
-        PluginVersionConflict.OVERWRITE -> SaltTheme.colors.subText
-        PluginVersionConflict.DOWNGRADE -> SaltTheme.colors.error
-    }
-    return when (this) {
-        PluginVersionConflict.NONE, PluginVersionConflict.UPDATE -> MiuixTheme.colorScheme.primary
-        PluginVersionConflict.OVERWRITE -> MiuixTheme.colorScheme.onTertiaryContainer
-        PluginVersionConflict.DOWNGRADE -> MiuixTheme.colorScheme.error
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> ImportStatusBadgeSalt(
+            text = text,
+            color = color,
+        )
+        UiEngine.MIUIX -> ImportStatusBadgeMiuix(
+            text = text,
+            color = color,
+        )
     }
 }
 
@@ -165,11 +116,11 @@ internal fun PluginImportCandidateItem(
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    val localeTags = androidx.compose.ui.platform.LocalConfiguration.current.locales.toLanguageTags()
-    val manifest by androidx.compose.runtime.produceState(candidate.manifest, candidate, localeTags) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    val localeTags = LocalConfiguration.current.locales.toLanguageTags()
+    val manifest by produceState(candidate.manifest, candidate, localeTags) {
+        value = withContext(Dispatchers.IO) {
             runCatching {
-                com.lonx.lyrico.plugin.i18n.PluginStrings.load(candidate.pluginRoot, candidate.manifest)
+                PluginStrings.load(candidate.pluginRoot, candidate.manifest)
                     .snapshot(localeTags.split(',')).localize(candidate.manifest)
             }.getOrDefault(candidate.manifest)
         }
@@ -254,128 +205,35 @@ internal fun PluginImportFailedItem(
         }
     }
 
-    if (LocalUiEngine.current == UiEngine.SALT) {
-        RoundedColumn {
-            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                Item(
-                    onClick = { expanded = !expanded },
-                    text = title,
-                    sub = subtitle.ifBlank { null },
-                    textColor = SaltTheme.colors.error,
-                    subColor = SaltTheme.colors.error.copy(alpha = 0.82f),
-                    tag = if (expanded) stringResource(R.string.plugin_import_collapse)
-                    else stringResource(R.string.plugin_import_expand),
-                    arrowType = ItemArrowType.None,
-                )
-                if (versionChange.isNotBlank()) com.moriafly.salt.ui.Text(
-                    text = versionChange,
-                    style = SaltTheme.textStyles.sub,
-                    color = SaltTheme.colors.error.copy(alpha = 0.82f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.innerPadding(vertical = false)
-                )
-                com.moriafly.salt.ui.Text(
-                    text = failed.reason,
-                    style = SaltTheme.textStyles.sub,
-                    color = SaltTheme.colors.error,
-                    maxLines = if (expanded) Int.MAX_VALUE else 2,
-                    overflow = if (expanded) TextOverflow.Clip else TextOverflow.Ellipsis,
-                    modifier = Modifier.innerPadding(vertical = false)
-                )
-            }
-        }
-        return
-    }
-
-    Card(
-        colors = CardDefaults.defaultColors(
-            color = colorScheme.errorContainer
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> PluginImportFailedItemSalt(
+            failed = failed,
+            title = title,
+            subtitle = subtitle,
+            versionChange = versionChange,
+            expanded = expanded,
+            onToggleExpanded = { expanded = !expanded },
         )
-    ) {
-        BasicComponent(
-            onClick = {
-                expanded = !expanded
-            },
-            modifier = Modifier.animateContentSize()
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = title,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colorScheme.onErrorContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-
-                failed.conflict?.let { conflict ->
-                    ImportStatusBadge(
-                        text = conflict.toImportConflictText(),
-                        color = colorScheme.error
-                    )
-                }
-
-                Text(
-                    text = if (expanded) {
-                        stringResource(R.string.plugin_import_collapse)
-                    } else {
-                        stringResource(R.string.plugin_import_expand)
-                    },
-                    fontSize = 12.sp,
-                    color = colorScheme.onErrorContainer,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1
-                )
-            }
-
-            if (subtitle.isNotBlank()) {
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = subtitle,
-                    fontSize = 12.sp,
-                    color = colorScheme.onErrorContainer.copy(alpha = 0.82f),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            if (versionChange.isNotBlank()) {
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = versionChange,
-                    fontSize = 12.sp,
-                    color = colorScheme.onErrorContainer.copy(alpha = 0.82f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = failed.reason,
-                fontSize = 12.sp,
-                color = colorScheme.onErrorContainer,
-                maxLines = if (expanded) Int.MAX_VALUE else 2,
-                overflow = if (expanded) TextOverflow.Clip else TextOverflow.Ellipsis
-            )
-        }
+        UiEngine.MIUIX -> PluginImportFailedItemMiuix(
+            failed = failed,
+            title = title,
+            subtitle = subtitle,
+            versionChange = versionChange,
+            expanded = expanded,
+            onToggleExpanded = { expanded = !expanded },
+        )
     }
 }
 
 @Composable
 internal fun PluginSheetError(message: String) {
-    if (LocalUiEngine.current == UiEngine.SALT) com.moriafly.salt.ui.RoundedColumn {
-        com.moriafly.salt.ui.Text(message, modifier = Modifier.padding(12.dp),
-            color = com.moriafly.salt.ui.SaltTheme.colors.error, style = com.moriafly.salt.ui.SaltTheme.textStyles.sub)
-    } else Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.errorContainer)) {
-        Text(message, modifier = Modifier.padding(12.dp), color = MiuixTheme.colorScheme.onErrorContainer,
-            fontSize = MiuixTheme.textStyles.body2.fontSize)
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> PluginSheetErrorSalt(
+            message = message,
+        )
+        UiEngine.MIUIX -> PluginSheetErrorMiuix(
+            message = message,
+        )
     }
 }
 

@@ -2,6 +2,8 @@ package com.lonx.lyrico.data.update
 
 import android.util.Log
 import com.lonx.lyrico.BuildConfig
+import java.io.IOException
+import java.net.SocketTimeoutException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -10,8 +12,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.IOException
-import java.net.SocketTimeoutException
+
 
 class UpdateRepositoryImpl(
     private val json: Json,

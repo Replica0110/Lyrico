@@ -2,8 +2,8 @@ package com.lonx.lyrico.ui.theme
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.ThemeColor
 import com.lonx.lyrico.data.settings.UiEngine
@@ -15,6 +15,7 @@ import top.yukonga.miuix.kmp.theme.ColorSchemeMode.MonetDark
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode.MonetLight
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode.MonetSystem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
 
 val isDarkTheme: Boolean
     @Composable

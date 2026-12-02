@@ -11,6 +11,7 @@ import com.lonx.lyrico.data.lyrics.normalizedLyricsLineOrder
 import com.lonx.lyrico.data.plugin.SourceSettingsStore
 import kotlinx.serialization.json.Json
 
+
 internal object SettingsPreferenceKeys {
     val RENAME_FORMAT = stringPreferencesKey("rename_format")
     val REMOVE_EMPTY_LINES = booleanPreferencesKey("remove_empty_lines")
@@ -41,9 +42,7 @@ internal object SettingsPreferenceKeys {
     val THEME_MODE = stringPreferencesKey("theme_mode")
     val UI_ENGINE = stringPreferencesKey("ui_engine")
     val MONET_ENABLE = booleanPreferencesKey("monet_enable")
-    val FLOATING_BOTTOM_BAR_ENABLED = booleanPreferencesKey("floating_bottom_bar_enabled")
-    val BAR_BLUR_ENABLED = booleanPreferencesKey("bar_blur_enabled")
-    val FLOATING_BAR_EFFECT = stringPreferencesKey("floating_bar_effect")
+    val UI_APPEARANCE = stringPreferencesKey("ui_appearance")
 
     val KEY_THEME_COLOR = intPreferencesKey("theme_color_argb")
     val ONLY_TRANSLATION_IF_AVAILABLE = booleanPreferencesKey("only_translation_if_available")
@@ -59,14 +58,9 @@ internal object SettingsPreferenceKeys {
     val REPLAY_GAIN_PEAK_MODE = stringPreferencesKey("replay_gain_peak_mode")
 }
 
-internal fun Preferences.resolveBarBlurEnabled(): Boolean =
-    this[SettingsPreferenceKeys.BAR_BLUR_ENABLED]
-        ?: SettingsDefaults.BAR_BLUR_ENABLED
-
-internal fun Preferences.resolveFloatingBarEffect(): FloatingBarEffect =
-    this[SettingsPreferenceKeys.FLOATING_BAR_EFFECT]
-        ?.let(FloatingBarEffect::fromName)
-        ?: SettingsDefaults.FLOATING_BAR_EFFECT
+internal fun Json.decodeUiAppearance(raw: String?): UiAppearanceSettings =
+    raw?.let { runCatching { decodeFromString<UiAppearanceSettings>(it) }.getOrNull() }
+        ?: UiAppearanceSettings()
 
 internal fun Json.decodeSourceSettingsStore(raw: String?): SourceSettingsStore {
     return raw

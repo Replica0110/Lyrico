@@ -8,8 +8,11 @@ import com.lonx.lyrico.data.plugin.PluginMetadataFieldWriteRule
 import com.lonx.lyrico.data.plugin.SourceSettingsStore
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 internal data class SettingsBackup(
     @SerialName("remove_empty_lines") val removeEmptyLines: Boolean? = null,
     @SerialName("lyrics_tag_line_keywords") val lyricsTagLineKeywords: List<String>? = null,
@@ -49,9 +52,7 @@ internal data class SettingsBackup(
     @SerialName("log_retention_option") val logRetentionOption: String? = null,
     @SerialName("key_theme_color") val keyThemeColor: Int? = null,
     @SerialName("monet_enable") val monetEnable: Boolean? = null,
-    @SerialName("floating_bottom_bar_enabled") val floatingBottomBarEnabled: Boolean? = null,
-    @SerialName("bar_blur_enabled") val barBlurEnabled: Boolean? = null,
-    @SerialName("floating_bar_effect") val floatingBarEffect: String? = null,
+    @SerialName("ui_appearance") val uiAppearance: com.lonx.lyrico.data.settings.UiAppearanceSettings? = null,
     @SerialName("artist_split_config") val artistSplitConfig: ArtistSplitConfig? = null,
     /** 旧备份曾使用此字段保存显隐设置。导出时实际配置由 [editFieldConfig] 提供。 */
     @SerialName("edit_field_visibility_overrides") val editFieldVisibilityOverrides: Map<String, Boolean>? = null,

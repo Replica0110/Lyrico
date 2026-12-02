@@ -3,6 +3,7 @@ package com.lonx.lyrico.data.batch
 import androidx.annotation.StringRes
 import com.lonx.lyrico.R
 
+
 enum class BatchTaskType(
     @field:StringRes val labelRes: Int
 ) {

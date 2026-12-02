@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.lonx.lyrico.R
 import kotlinx.serialization.Serializable
 
+
 /**
  * 字符映射规则。
  * @param charMappings 原字符 → 替换字符；value 为 `null` 表示移除。

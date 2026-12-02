@@ -8,16 +8,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
-import com.lonx.lyrico.ui.screens.settings.SettingsPage
-import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+import com.lonx.lyrico.ui.screens.settings.SettingsPage
+import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.PluginManagerDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlin.math.roundToInt
+
 
 @Composable
 @Destination<RootGraph>(route = "settings_search")
@@ -79,7 +80,6 @@ fun SearchSettingsScreen(navigator: DestinationsNavigator) {
                 Toggle(
                     icon = LucideIcons.TextSearch, tone = PreferenceIconTone.Pink,
                     title = stringResource(R.string.show_all_search_result_fields),
-                    summary = stringResource(R.string.show_all_search_result_fields_summary),
                     checked = showAllSearchResultFields,
                     onCheckedChange = settingsViewModel::setShowAllSearchResultFields
                 )

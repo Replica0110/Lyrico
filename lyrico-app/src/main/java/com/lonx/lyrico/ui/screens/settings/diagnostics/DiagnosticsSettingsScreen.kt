@@ -11,10 +11,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
-import com.lonx.lyrico.ui.screens.settings.SettingsPage
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+import com.lonx.lyrico.ui.screens.settings.SettingsPage
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
@@ -22,6 +22,7 @@ import com.ramcosta.composedestinations.generated.destinations.AppLogsDestinatio
 import com.ramcosta.composedestinations.generated.destinations.ProblemReproductionDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import org.koin.androidx.compose.koinViewModel
+
 
 @Composable
 @Destination<RootGraph>(route = "settings_diagnostics")
@@ -79,7 +80,7 @@ fun DiagnosticsSettingsScreen(navigator: DestinationsNavigator) {
             SectionTitle(text = stringResource(R.string.settings_section_maintenance))
             Group {
                 Action(
-                    icon = LucideIcons.RefreshCw, tone = PreferenceIconTone.Tools,
+                    icon = LucideIcons.RefreshCw, tone = PreferenceIconTone.Teal,
                     title = stringResource(
                         if (uiState.runningAction == LibraryMaintenanceAction.REBUILD_INDEXES) {
                             R.string.library_indexes_rebuilding

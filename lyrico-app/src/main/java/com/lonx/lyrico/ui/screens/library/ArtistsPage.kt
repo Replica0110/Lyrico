@@ -2,15 +2,6 @@ package com.lonx.lyrico.ui.screens.library
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,48 +24,40 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.artwork.CoverCandidate
 import com.lonx.lyrico.data.db.entity.ArtistEntity
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.data.artwork.CoverCandidate
-import com.lonx.lyrico.data.song.library.ArtistSortBy
-import com.lonx.lyrico.data.song.library.ArtistSortInfo
 import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.domain.poster.ResolvedArtistPoster
 import com.lonx.lyrico.ui.components.artist.ArtistListItemContent
 import com.lonx.lyrico.ui.components.bar.AlphabetSideBar
-import com.lonx.lyrico.ui.components.bar.SelectionTopAppBar
-import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.bar.rememberAlphabetSideBarScrollController
-import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
-import com.lonx.lyrico.ui.components.blur.BlurredTopBar
-import com.lonx.lyrico.ui.components.blur.blurSource
-import com.lonx.lyrico.ui.components.blur.rememberBarBlurBackdrop
+import com.lonx.lyrico.ui.components.crop.ImageCropperSheet
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.image.ImageViewer
 import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
-import com.lonx.lyrico.ui.components.library.LibraryMenuAction
 import com.lonx.lyrico.ui.components.library.LocalLibraryBottomContentPadding
 import com.lonx.lyrico.ui.components.library.SelectableLibraryItem
 import com.lonx.lyrico.ui.components.library.libraryOverlayInsets
 import com.lonx.lyrico.ui.components.library.libraryScrollbarOverlay
 import com.lonx.lyrico.ui.components.poster.viewerItem
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
-import com.lonx.lyrico.ui.components.scaffold.scaffoldPageWindowInsets
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
+import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
+import com.lonx.lyrico.ui.components.sheet.ItemMenuBottomSheet
 import com.lonx.lyrico.ui.components.song.SongListItemActions
+import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterAddHost
 import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterEditViewModel
 import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterRemovalHost
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.moriafly.salt.ui.SaltTheme
 import com.ramcosta.composedestinations.generated.destinations.ArtistDetailDestination
 import com.ramcosta.composedestinations.generated.destinations.LocalSearchDestination
 import com.ramcosta.composedestinations.generated.destinations.SettingsDestination
@@ -85,16 +68,6 @@ import my.nanihadesuka.compose.InternalLazyVerticalGridScrollbar
 import my.nanihadesuka.compose.ScrollbarSelectionMode
 import my.nanihadesuka.compose.ScrollbarSettings
 import org.koin.androidx.compose.koinViewModel
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.DropdownEntry
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun ArtistsPage(
@@ -146,9 +119,6 @@ fun ArtistsPage(
         CoverCandidate(uri = it.uri.toUri(), lastUpdate = it.lastModified)
     }
     val sortInfo by viewModel.sortInfo.collectAsStateWithLifecycle()
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
-    val isSaltEngine = LocalUiEngine.current == UiEngine.SALT
-    val topBarBackdrop = rememberBarBlurBackdrop(enabled = LocalUiEngine.current == UiEngine.MIUIX && com.lonx.lyrico.ui.components.blur.rememberBarBlurEnabled())
     val gridState = rememberLazyGridState()
     val alphabetScrollController = rememberAlphabetSideBarScrollController(gridState)
 
@@ -176,13 +146,8 @@ fun ArtistsPage(
         stringResource(R.string.refreshing),
         stringResource(R.string.refresh_success)
     )
-    val pageContent: @Composable (PaddingValues) -> Unit = { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                // Salt 顶栏用 BasicScreen 自带的 backdrop，这里不再叠第二层模糊
-                .then(if (isSaltEngine) Modifier else Modifier.blurSource(topBarBackdrop))
-        ) {
+    val pageContent: @Composable (PaddingValues, LibraryPageContent) -> Unit = { paddingValues, appearance ->
+        Box(modifier = Modifier.fillMaxSize()) {
             if (artists.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -199,12 +164,11 @@ fun ArtistsPage(
                     )
                 }
             } else {
-                LibraryPullToRefresh(
+                appearance.Refresh(
                     isRefreshing = scanState.isScanning,
                     onRefresh = { viewModel.refreshSongs() },
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(top = paddingValues.calculateTopPadding()),
-                    topAppBarScrollBehavior = topAppBarScrollBehavior,
                     refreshTexts = refreshTexts
                 ) {
                     BoxWithConstraints {
@@ -217,10 +181,10 @@ fun ArtistsPage(
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(artistGridColumns),
                             modifier = Modifier
-                                .libraryScrollFeedback(topAppBarScrollBehavior)
+                                .then(appearance.scrollModifier())
                                 .fillMaxHeight(),
                             state = gridState,
-                            overscrollEffect = rememberLibraryOverscrollEffect(),
+                            overscrollEffect = appearance.overscrollEffect(),
                             contentPadding = scaffoldContentPadding(
                                 paddingValues = paddingValues,
                                 bottomExtra = LocalLibraryBottomContentPadding.current,
@@ -271,16 +235,8 @@ fun ArtistsPage(
                         settings = ScrollbarSettings.Default.copy(
                             alwaysShowScrollbar = true,
                             selectionMode = ScrollbarSelectionMode.Full,
-                            thumbUnselectedColor = if (isSaltEngine) {
-                                SaltTheme.colors.subText
-                            } else {
-                                MiuixTheme.colorScheme.onSurfaceVariantActions
-                            },
-                            thumbSelectedColor = if (isSaltEngine) {
-                                SaltTheme.colors.subText
-                            } else {
-                                MiuixTheme.colorScheme.onSurfaceVariantActions
-                            },
+                            thumbUnselectedColor = appearance.scrollbarColor(),
+                            thumbSelectedColor = appearance.scrollbarColor(),
                         ),
                     )
                 }
@@ -301,94 +257,45 @@ fun ArtistsPage(
                     )
                 }
             }
-
         }
-
     }
-    if (LocalUiEngine.current == UiEngine.SALT) {
-        SaltLibraryPage(
-            selection = if (selecting) SelectionTopBarState(
-            allSelected = artists.isNotEmpty() && selectedIds.size == artists.size,
-            title = stringResource(R.string.selection_mode_selected_count, selectedIds.size),
-            onClose = selectionViewModel::exitSelectionMode,
-            onToggleAll = { if (selectedIds.size == artists.size) selectionViewModel.deselectAll() else selectionViewModel.selectAll(artists) },
-            ) else null,
-            title = stringResource(R.string.artist_list_title, artists.size),
+    val allSelected = artists.isNotEmpty() && selectedIds.size == artists.size
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> ArtistsPageSalt(
+            title = stringResource(R.string.artist_list_title),
+            subtitle = stringResource(R.string.artist_count, artists.size),
+            artists = artists,
+            sortInfo = sortInfo,
+            isSelectionMode = selecting,
+            selectedCount = selectedIds.size,
+            allSelected = allSelected,
             onSettings = { navigator.navigate(SettingsDestination()) },
             onSearch = { navigator.navigate(LocalSearchDestination) },
-            menu = ArtistSortBy.entries.map { sortBy ->
-                val selected = sortInfo.sortBy == sortBy
-                LibraryMenuAction(
-                    title = stringResource(sortBy.labelRes),
-                    selected = selected,
-                    summary = if (selected) stringResource(
-                        if (sortInfo.order == SortOrder.ASC) R.string.sort_ascending else R.string.sort_descending
-                    ) else null,
-                ) {
-                    viewModel.onSortChange(ArtistSortInfo(sortBy, if (selected && sortInfo.order == SortOrder.ASC) SortOrder.DESC else SortOrder.ASC))
-                }
-            }, content = pageContent,
+            onSortChange = viewModel::onSortChange,
+            onToggleAll = { if (allSelected) selectionViewModel.deselectAll() else selectionViewModel.selectAll(artists) },
+            onExitSelection = selectionViewModel::exitSelectionMode,
+            content = pageContent,
         )
-    } else Scaffold(
-        contentWindowInsets = scaffoldPageWindowInsets(),
-        topBar = {
-            BlurredTopBar(backdrop = topBarBackdrop) {
-                AnimatedContent(
-                    targetState = selecting, label = "TopBarAnimation",
-                    transitionSpec = {
-                        val enter = fadeIn(tween(300)) + slideInVertically(tween(300, easing = FastOutSlowInEasing)) { -it / 3 }
-                        val exit = fadeOut(tween(300)) + slideOutVertically(tween(300, easing = FastOutSlowInEasing)) { -it / 3 }
-                        (enter togetherWith exit).using(SizeTransform(clip = false))
-                    }
-                ) { selectionMode ->
-                    if (selectionMode) {
-                        SelectionTopAppBar(
-                            selectedCount = selectedIds.size,
-                            allSelected = artists.isNotEmpty() && selectedIds.size == artists.size,
-                            scrollBehavior = topAppBarScrollBehavior, color = Color.Transparent, applyInsets = false,
-                            onToggleAll = { if (selectedIds.size == artists.size) selectionViewModel.deselectAll() else selectionViewModel.selectAll(artists) },
-                            onClose = selectionViewModel::exitSelectionMode
-                        )
-                    } else SmallTopAppBar(
-                        title = stringResource(R.string.artist_list_title, artists.size),
-                        color = Color.Transparent,
-                        modifier = Modifier,
-                        scrollBehavior = topAppBarScrollBehavior,
-                        defaultWindowInsetsPadding = false,
-                        navigationIcon = {
-                            IconButton(onClick = { navigator.navigate(SettingsDestination()) }) {
-                                Icon(
-                                    imageVector = LucideIcons.Settings,
-                                    contentDescription = null
-                                )
-                            }
-                        },
-                        actions = {
-                            IconButton(onClick = { navigator.navigate(LocalSearchDestination) }) {
-                                Icon(
-                                    imageVector = LucideIcons.Search,
-                                    contentDescription = stringResource(R.string.cd_search)
-                                )
-                            }
-                            OverlayIconDropdownMenu(
-                                entries = listOf(
-                                    artistSortDropdownEntry(sortInfo, viewModel::onSortChange),
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = LucideIcons.Sort,
-                                    contentDescription = stringResource(R.string.cd_sort)
-                                )
-                            }
 
-                        }
-                    )
-                }
-            }
-        }
-    ) { paddingValues -> pageContent(paddingValues) }
+        UiEngine.MIUIX -> ArtistsPageMiuix(
+            title = stringResource(R.string.artist_list_title),
+            subtitle = stringResource(R.string.artist_count, artists.size),
+            artists = artists,
+            sortInfo = sortInfo,
+            isSelectionMode = selecting,
+            selectedCount = selectedIds.size,
+            allSelected = allSelected,
+            isContentScrolled = { gridState.canScrollBackward },
+            onSettings = { navigator.navigate(SettingsDestination()) },
+            onSearch = { navigator.navigate(LocalSearchDestination) },
+            onSortChange = viewModel::onSortChange,
+            onToggleAll = { if (allSelected) selectionViewModel.deselectAll() else selectionViewModel.selectAll(artists) },
+            onExitSelection = selectionViewModel::exitSelectionMode,
+            content = pageContent,
+        )
+    }
 
-    com.lonx.lyrico.ui.components.sheet.ItemMenuBottomSheet(
+    ItemMenuBottomSheet(
         show = showArtistMenu, label = menuArtist?.name.orEmpty(), enableNestedScroll = false,
         onDismissRequest = { showArtistMenu = false },
         onDismissFinished = { if (!showArtistMenu) menuArtist = null }
@@ -396,7 +303,10 @@ fun ArtistsPage(
         val source = posterMenu.source
         when {
             posterMenu.loading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                when (LocalUiEngine.current) {
+                    UiEngine.SALT -> ArtistsPosterLoadingIndicatorSalt()
+                    UiEngine.MIUIX -> ArtistsPosterLoadingIndicatorMiuix()
+                }
             }
             posterMenu.error -> IllustratedEmptyState(
                 kind = EmptyStateKind.Cover,
@@ -448,7 +358,7 @@ fun ArtistsPage(
                 key = "artist-poster-add-${artist.id}",
                 parameters = { org.koin.core.parameter.parametersOf(artist.id) }
             )
-            com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterAddHost(
+            ArtistPosterAddHost(
                 viewModel = addViewModel,
                 show = showAddPoster,
                 onDismissRequest = { showAddPoster = false },
@@ -465,50 +375,11 @@ fun ArtistsPage(
                 onCrop = { _, bitmap -> editor.cropPoster(source, bitmap) }
         )
     }
-    com.lonx.lyrico.ui.components.crop.ImageCropperSheet(
+    ImageCropperSheet(
         show = showCrop, bitmap = cropBitmap, title = stringResource(R.string.label_crop_artist_image),
         onCrop = { bitmap -> cropTarget?.let { editor.cropPoster(it, bitmap) }; showCrop = false },
         onDismissRequest = { showCrop = false },
         onDismissFinished = { if (!showCrop) { cropTarget = null; cropBitmap = null } }
     )
     ArtistPosterRemovalHost(removalViewModel, pendingRemoval, { pendingRemoval = emptySet() }, showProgress = false)
-}
-
-@Composable
-private fun artistSortDropdownEntry(
-    sortInfo: ArtistSortInfo,
-    onSortChange: (ArtistSortInfo) -> Unit
-): DropdownEntry {
-    return DropdownEntry(
-        items = ArtistSortBy.entries.map { sortBy ->
-            val isSelected = sortInfo.sortBy == sortBy
-            DropdownItem(
-                text = stringResource(sortBy.labelRes),
-                selected = isSelected,
-                summary = if (isSelected) {
-                    stringResource(
-                        if (sortInfo.order == SortOrder.ASC) {
-                            R.string.sort_ascending
-                        } else {
-                            R.string.sort_descending
-                        }
-                    )
-                } else {
-                    null
-                },
-                onClick = {
-                    onSortChange(
-                        ArtistSortInfo(
-                            sortBy = sortBy,
-                            order = if (isSelected && sortInfo.order == SortOrder.ASC) {
-                                SortOrder.DESC
-                            } else {
-                                SortOrder.ASC
-                            }
-                        )
-                    )
-                }
-            )
-        }
-    )
 }

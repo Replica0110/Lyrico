@@ -5,6 +5,7 @@ import com.lonx.lyrico.data.db.entity.SourcePluginEntity
 import com.lonx.lyrico.data.db.entity.capabilities
 import com.lonx.lyrico.data.db.entity.displayName
 import com.lonx.lyrico.data.log.AppLogLevel
+import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.log.newLogOperation
 import com.lonx.lyrico.data.lyrics.LyricsCandidateResult
@@ -12,11 +13,10 @@ import com.lonx.lyrico.data.lyrics.LyricsResult
 import com.lonx.lyrico.data.plugin.PluginCapability
 import com.lonx.lyrico.data.plugin.PluginConfigField
 import com.lonx.lyrico.data.plugin.PluginManifest
-import com.lonx.lyrico.data.plugin.normalizedPluginCapabilities
-import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.data.plugin.SourceRuntimeConfig
-import com.lonx.lyrico.data.log.AppLogRepository
+import com.lonx.lyrico.data.plugin.normalizedPluginCapabilities
 import com.lonx.lyrico.data.song.search.SearchSource
+import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.plugin.runtime.PluginJsRuntime
 import com.lonx.lyrico.plugin.runtime.QuickJsRuntime
 import java.util.concurrent.ExecutorService
@@ -29,6 +29,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+
 
 class ScriptSearchSource(
     private val manifest: PluginManifest,

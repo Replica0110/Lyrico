@@ -6,13 +6,14 @@ import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lonx.lyrico.R
-import com.lonx.lyrico.ui.SharedSelectionManager
 import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.db.entity.getUri
-import com.lonx.lyrico.platform.player.ExternalPlayerLauncher
 import com.lonx.lyrico.domain.song.usecase.DeleteSongsUseCase
 import com.lonx.lyrico.domain.song.usecase.RenameSongUseCase
+import com.lonx.lyrico.platform.player.ExternalPlayerLauncher
+import com.lonx.lyrico.ui.SharedSelectionManager
 import kotlinx.coroutines.launch
+
 
 class SongSelectionViewModel(
     private val deleteSongsUseCase: DeleteSongsUseCase,

@@ -4,7 +4,10 @@ import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.lonx.lyrico.data.editfield.EditFieldConfigJson
 import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
-import com.lonx.lyrico.data.settings.FloatingBarEffect
+import com.lonx.lyrico.data.settings.UiAppearanceSettings
+import com.lonx.lyrico.data.settings.MiuixTopBarEffect
+import com.lonx.lyrico.data.settings.SaltFloatingBarEffect
+import com.lonx.lyrico.data.settings.decodeUiAppearance
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.batch.BatchMatchConfigDefaults
 import com.lonx.lyrico.data.rename.CharacterMappingConfig
@@ -138,7 +141,6 @@ class SettingsBackupMapperTest {
     fun exportPreservesRawThemeColorAndDoesNotEnableBlurFromMaterial() {
         val prefs = mutablePreferencesOf(
             SettingsPreferenceKeys.KEY_THEME_COLOR to 0xFF123456.toInt(),
-            SettingsPreferenceKeys.FLOATING_BAR_EFFECT to FloatingBarEffect.LIQUID_GLASS.name,
         )
 
         val backup = mapper.fromPreferences(
@@ -150,9 +152,34 @@ class SettingsBackupMapperTest {
         )
 
         assertEquals(0xFF123456.toInt(), backup.keyThemeColor)
-        assertEquals(FloatingBarEffect.LIQUID_GLASS.name, backup.floatingBarEffect)
-        assertEquals(false, backup.barBlurEnabled)
+        assertEquals(UiAppearanceSettings(), backup.uiAppearance)
         assertEquals(SettingsDefaults.SEARCH_SOURCE_ORDER, backup.enabledSearchSources)
-        assertFalse(prefs.contains(SettingsPreferenceKeys.BAR_BLUR_ENABLED))
+    }
+
+    @Test
+    fun appearanceRoundTripsBothEngineChoices() {
+        val appearance = UiAppearanceSettings(
+            miuixTopBar = MiuixTopBarEffect.GLASS_BLUR,
+            saltFloatingBar = SaltFloatingBarEffect.TRANSPARENT,
+        )
+        val prefs = mutablePreferencesOf(SettingsPreferenceKeys.UI_APPEARANCE to json.encodeToString(appearance))
+        val backup = mapper.fromPreferences(
+            prefs,
+            CharacterMappingConfig(rules = CharacterMappingDefaults.ALL_BUILTIN_RULES),
+            BatchMatchConfigDefaults.DEFAULT_CONFIG,
+            ArtistSplitConfig(),
+            emptyList(),
+        )
+        val restored = mutablePreferencesOf()
+        mapper.restore(json.decodeFromString<SettingsBackup>(json.encodeToString(backup)), restored)
+        assertEquals(appearance, json.decodeUiAppearance(restored[SettingsPreferenceKeys.UI_APPEARANCE]))
+    }
+
+    @Test
+    fun backupWithoutAppearancePreservesCurrentChoices() {
+        val appearance = UiAppearanceSettings(saltFloatingBar = SaltFloatingBarEffect.BLUR)
+        val prefs = mutablePreferencesOf(SettingsPreferenceKeys.UI_APPEARANCE to json.encodeToString(appearance))
+        mapper.restore(json.decodeFromString<SettingsBackup>("{}"), prefs)
+        assertEquals(appearance, json.decodeUiAppearance(prefs[SettingsPreferenceKeys.UI_APPEARANCE]))
     }
 }

@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+
 /** Owns picture draft transactions and external writes for one editor session. */
 internal class EditPicturesController(
     private val scope: CoroutineScope,
@@ -65,6 +66,7 @@ internal class EditPicturesController(
 
     val pendingRequests = PendingRequests()
 
+    @ConsistentCopyVisibility
     data class ExportSnapshot internal constructor(
         val source: Any?,
         val audioUri: String,

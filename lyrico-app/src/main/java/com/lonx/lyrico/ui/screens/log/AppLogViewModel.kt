@@ -6,12 +6,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.log.AppLogLevel
-import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.log.AppLogRepository
-import com.lonx.lyrico.ui.UiMessage
-import com.lonx.lyrico.diagnostics.DiagnosticEnvironment
+import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.log.LogRetentionOption
 import com.lonx.lyrico.data.settings.SettingsRepository
+import com.lonx.lyrico.diagnostics.DiagnosticEnvironment
+import com.lonx.lyrico.ui.UiMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
 
 sealed class AppLogEvent {
     data class ShowMessage(val message: UiMessage) : AppLogEvent()

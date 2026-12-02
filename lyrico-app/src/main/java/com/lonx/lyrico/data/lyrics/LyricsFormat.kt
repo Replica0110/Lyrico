@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.lonx.lyrico.R
 import kotlinx.serialization.Serializable
 
+
 @Serializable
 enum class LyricsFormat(
     @field:StringRes val labelRes: Int

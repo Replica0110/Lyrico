@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
-
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.theme.LocalUiEngine
@@ -13,12 +12,13 @@ import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.AboutDestination
 import com.ramcosta.composedestinations.generated.destinations.BatchTaskListDestination
 import com.ramcosta.composedestinations.generated.destinations.SettingsAppearanceDestination
+import com.ramcosta.composedestinations.generated.destinations.SettingsDataDestination
+import com.ramcosta.composedestinations.generated.destinations.SettingsDiagnosticsDestination
 import com.ramcosta.composedestinations.generated.destinations.SettingsEditingDestination
 import com.ramcosta.composedestinations.generated.destinations.SettingsLibraryDestination
 import com.ramcosta.composedestinations.generated.destinations.SettingsSearchDestination
-import com.ramcosta.composedestinations.generated.destinations.SettingsDataDestination
-import com.ramcosta.composedestinations.generated.destinations.SettingsDiagnosticsDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+
 
 @Composable
 @Destination<RootGraph>(route = "settings")

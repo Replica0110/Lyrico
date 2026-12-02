@@ -1,7 +1,7 @@
 package com.lonx.lyrico.ui.components.library
 
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
@@ -18,18 +19,16 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.airbnb.lottie.LottieProperty
 import com.airbnb.lottie.compose.LottieAnimation
-import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieClipSpec
+import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
 import com.airbnb.lottie.compose.rememberLottieDynamicProperties
 import com.airbnb.lottie.compose.rememberLottieDynamicProperty
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.lonx.lyrico.ui.theme.LyricoColors
-import com.moriafly.salt.ui.SaltTheme
 
 enum class EmptyStateKind(internal val asset: String) {
     List("list"), Songs("songs"), Albums("albums"), Artists("artists"),
@@ -37,16 +36,27 @@ enum class EmptyStateKind(internal val asset: String) {
     Plugins("plugins"), Tasks("tasks"), Logs("logs"),
 }
 
+/** 空状态动画由两套主题共用，颜色槽位由主题实现解析后传入。 */
+@Composable
+internal fun EmptyStateAnimation(kind: EmptyStateKind, compact: Boolean) {
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> EmptyStateAnimationSalt(kind, compact)
+        UiEngine.MIUIX -> EmptyStateAnimationMiuix(kind, compact)
+    }
+}
+
 /** Local vector animations share named color slots with the app theme. */
 @Composable
-internal fun EmptyStateAnimation(kind: EmptyStateKind, compact: Boolean) = key(kind) {
+internal fun EmptyStateAnimationContent(
+    kind: EmptyStateKind,
+    compact: Boolean,
+    accent: Color,
+    surface: Color,
+) = key(kind) {
     val compositionResult = rememberLottieComposition(
         LottieCompositionSpec.Asset("empty_states/${kind.asset}.json"),
     )
     val composition by compositionResult
-    val salt = LocalUiEngine.current == UiEngine.SALT
-    val accent = if (salt) SaltTheme.colors.highlight else MiuixTheme.colorScheme.primary
-    val surface = if (salt) SaltTheme.colors.subBackground else MiuixTheme.colorScheme.surfaceContainer
     val warm = LyricoColors.emptyIllustrationWarm
     val fresh = LyricoColors.emptyIllustrationFresh
     val properties = rememberLottieDynamicProperties(

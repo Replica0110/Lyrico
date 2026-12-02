@@ -1,5 +1,3 @@
-@file:OptIn(com.moriafly.salt.ui.UnstableSaltUiApi::class)
-
 package com.lonx.lyrico.ui.screens.edit
 
 import android.annotation.SuppressLint
@@ -11,30 +9,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -44,36 +27,28 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.lonx.audiotag.model.AudioPicture
 import com.lonx.audiotag.model.AudioPictureType
 import com.lonx.audiotag.model.AudioTagData
-import com.lonx.audiotag.model.CustomTagField
 import com.lonx.audiotag.model.artistPictureTypes
 import com.lonx.audiotag.model.type
 import com.lonx.lyrico.ExternalAudioEditHost
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.ArtistPosterReader
-import com.lonx.lyrico.data.editfield.EditFieldDefinition
-import com.lonx.lyrico.data.editfield.EditFieldKind
-import com.lonx.lyrico.data.editfield.EditFieldRegistry
-import com.lonx.lyrico.data.editfield.toEditFieldBlocks
-import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.artwork.CoverRequest
+import com.lonx.lyrico.data.editfield.EditFieldDefinition
+import com.lonx.lyrico.data.editfield.toEditFieldBlocks
 import com.lonx.lyrico.data.export.ExportDestination
 import com.lonx.lyrico.data.lyrics.LyricsOperation
 import com.lonx.lyrico.data.plugin.PluginSourceType
+import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.song.search.LyricsSearchResult
 import com.lonx.lyrico.data.text.ConversionMode
 import com.lonx.lyrico.domain.artist.ArtistNameSplitter
@@ -82,14 +57,6 @@ import com.lonx.lyrico.domain.poster.ArtistPosterPages
 import com.lonx.lyrico.domain.poster.ResolvedArtistPoster
 import com.lonx.lyrico.plugin.source.SearchSourceProvider
 import com.lonx.lyrico.ui.UiMessage
-import com.lonx.lyrico.ui.components.sheet.ExportDestinationBottomSheet
-import com.lonx.lyrico.ui.components.button.PillButton
-import com.lonx.lyrico.ui.components.button.PillButtonDefaults
-import com.lonx.lyrico.ui.components.button.PillButtonSize
-import com.lonx.lyrico.ui.components.blur.BlurredTopBar
-import com.lonx.lyrico.ui.components.blur.blurSource
-import com.lonx.lyrico.ui.components.blur.rememberBarBlurBackdrop
-import com.lonx.lyrico.ui.components.button.salt.SaltIconButton
 import com.lonx.lyrico.ui.components.cover.rememberArtistPosterSource
 import com.lonx.lyrico.ui.components.editor.CustomTagInputDialog
 import com.lonx.lyrico.ui.components.editor.rememberEditorTextFieldState
@@ -100,12 +67,8 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.lyrics.LyricsProcessingSheet
 import com.lonx.lyrico.ui.components.poster.ArtistPosterMenu
 import com.lonx.lyrico.ui.components.poster.rememberArtistPosterMenuState
-import com.lonx.lyrico.ui.components.scaffold.PageScaffold
-import com.lonx.lyrico.ui.components.scaffold.pageScroll
-import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
-import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
+import com.lonx.lyrico.ui.components.sheet.ExportDestinationBottomSheet
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.moriafly.salt.ui.SaltTheme
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.EditFieldSettingsDestination
@@ -117,19 +80,12 @@ import com.ramcosta.composedestinations.result.ResultRecipient
 import com.ramcosta.composedestinations.result.onResult
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.compose.koinInject
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.SnackbarResult
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @SuppressLint("LocalContextGetResourceValueCall")
 @OptIn(
@@ -162,7 +118,6 @@ fun EditMetadataScreen(
     // 字段顺序与显隐来自「编辑字段」配置；字段块按该配置的顺序渲染。
     val visibleFields by viewModel.visibleFields.collectAsState()
     val limitLyricsInputLines by viewModel.limitLyricsInputLines.collectAsState()
-    val replayGainCalculateProgress = uiState.replayGainCalculateProgress
     val originalTagData = uiState.originalTagData
     val editingTagData = uiState.editingTagData
     // 内嵌海报之外，还可以按「文件名 = 艺术家名」去外置艺术家海报文件夹里找
@@ -300,7 +255,6 @@ fun EditMetadataScreen(
         ) { value -> field.write(this, value) }
     }
 
-    val salt = LocalUiEngine.current == UiEngine.SALT
     val imeVisible = WindowInsets.isImeVisible
     val isFloatingToolbarVisible = !imeVisible
 
@@ -395,6 +349,8 @@ fun EditMetadataScreen(
     val posterFileEditState by posterFileEditor.state.collectAsState()
     var pendingPosterFileDelete by remember { mutableStateOf<ResolvedArtistPoster.File?>(null) }
 
+    val showPosterText = rememberPosterMessage(snackbarHostState)
+
     // 各种 Launcher
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -406,8 +362,7 @@ fun EditMetadataScreen(
 
     fun showPosterMessage(message: UiMessage) {
         val text = message.asString(context) ?: return
-        if (salt) android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
-        else scope.launch { snackbarHostState.showSnackbar(text) }
+        showPosterText(text)
     }
 
     com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterPickerHost(
@@ -642,13 +597,7 @@ fun EditMetadataScreen(
     }
 
     if (uiState.editingTagData == null) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            if (salt) androidx.compose.material3.CircularProgressIndicator(color = SaltTheme.colors.highlight)
-            else CircularProgressIndicator()
-        }
+        EditMetadataPage(uiState = uiState)
         return
     }
 
@@ -839,345 +788,72 @@ fun EditMetadataScreen(
     }
 
     val fieldBlocks = remember(visibleFields) { visibleFields.toEditFieldBlocks() }
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
-    val topBarBackdrop = rememberBarBlurBackdrop()
-Box(modifier = Modifier.fillMaxSize()) {
-    PageScaffold(
-        title = uiState.songInfo?.tagData?.title ?: uiState.songInfo?.tagData?.fileName
-            ?: stringResource(R.string.edit_metadata_default_title),
-        onBack = { if (externalEditRequestId == null || !uiState.isSaving) closeEditor(saved = uiState.saveSuccess == true) },
-        actions = {
-            if (uiState.isSaving) androidx.compose.material3.CircularProgressIndicator(
-                modifier = Modifier.size(24.dp), color = SaltTheme.colors.highlight)
-            else SaltIconButton(LucideIcons.Check, stringResource(R.string.confirm), { viewModel.saveMetadata() })
-        },
-        miuixTopBar = {
-            val titleText = uiState.songInfo?.tagData?.title
-                ?: uiState.songInfo?.tagData?.fileName
-                ?: stringResource(R.string.edit_metadata_default_title)
-
-            BlurredTopBar(backdrop = topBarBackdrop) {
-                SmallTopAppBar(
-                    title = titleText,
-                    color = Color.Transparent,
-                    defaultWindowInsetsPadding = false,
-                    navigationIcon = {
-                        IconButton(
-                            onClick = {
-                                if (externalEditRequestId == null || !uiState.isSaving) {
-                                    closeEditor(saved = uiState.saveSuccess == true)
-                                }
-                            }
-                        ) { Icon(imageVector = LucideIcons.ArrowLeft, contentDescription = null) }
-                    },
-                    actions = {
-                        IconButton(
-                            onClick = { viewModel.saveMetadata() },
-                            enabled = !uiState.isSaving
-                        ) {
-                            if (uiState.isSaving) CircularProgressIndicator(
-                                modifier = Modifier.size(
-                                    24.dp
-                                )
-                            )
-                            else Icon(imageVector = LucideIcons.Check, contentDescription = null)
-                        }
-                    },
-                    scrollBehavior = topAppBarScrollBehavior
-                )
+    val fieldsState = EditMetadataFieldsState(
+        uiState = uiState,
+        editingTagData = editingTagData,
+        originalTagData = originalTagData,
+        fieldBlocks = fieldBlocks,
+        simpleTextFields = simpleTextFields,
+        lyricsState = lyricsState,
+        trackNumberState = trackNumberState,
+        discNumberState = discNumberState,
+        picturePages = picturePages,
+        coverPagerState = coverPagerState,
+        limitLyricsInputLines = limitLyricsInputLines,
+    )
+    val fieldsActions = EditMetadataFieldsActions(
+        onCustomValueChange = viewModel::updateCustomFieldValue,
+        onCustomRemove = viewModel::removeCustomFieldValue,
+        onCustomRevert = { key, previousField, label ->
+            viewModel.revertCustomField(key)
+            showCancelUndoSnackbar(label) {
+                if (previousField != null) viewModel.updateCustomFieldValue(key, previousField.value)
+                else viewModel.removeCustomFieldValue(key)
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier
-                .then(if (salt) Modifier else Modifier.blurSource(topBarBackdrop).imePadding())
-                .pageScroll(topAppBarScrollBehavior),
-            // 用 contentPadding 而不是 padding，表单才会从毛玻璃顶栏下面滚过
-            contentPadding = if (salt) scaffoldContentPadding(paddingValues, bottomExtra = 132.dp) else scaffoldTopHorizontalPadding(paddingValues),
-        ) {
-            fieldBlocks.forEach { block ->
-                val definition = block.fields.first()
-                item(key = block.key) {
-                    Column {
-                        if (salt && block.kind == EditFieldKind.ReplayGain) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.weight(1f)) {
-                                    androidx.compose.animation.AnimatedVisibility(
-                                        visible = uiState.isReplayGainCalculating,
-                                        enter = fadeIn(),
-                                        exit = fadeOut(),
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            androidx.compose.material3.CircularProgressIndicator(
-                                                progress = { replayGainCalculateProgress ?: 0f },
-                                                modifier = Modifier.size(20.dp),
-                                                color = SaltTheme.colors.highlight,
-                                                strokeWidth = 2.5.dp,
-                                                trackColor = SaltTheme.colors.highlight.copy(alpha = 0.2f),
-                                            )
-                                            Spacer(Modifier.width(8.dp))
-                                            com.moriafly.salt.ui.Text(
-                                                "${((replayGainCalculateProgress ?: 0f) * 100).toInt()}%",
-                                                style = SaltTheme.textStyles.sub,
-                                                color = SaltTheme.colors.highlight,
-                                            )
-                                        }
-                                    }
-                                }
-                                // 行内小胶囊：用应用密度映射，避免 Salt 原生 Small 的 40dp + 正文字号。
-                                PillButton(
-                                    text = stringResource(if (uiState.isReplayGainCalculating) R.string.replay_gain_calculate_in_progress else R.string.action_calculate_replay_gain),
-                                    onClick = { if (uiState.isReplayGainCalculating) viewModel.cancelScan() else viewModel.calculateReplayGain() },
-                                    colors = PillButtonDefaults.colors(
-                                        containerColor = SaltTheme.colors.highlight,
-                                        contentColor = SaltTheme.colors.onHighlight,
-                                    ),
-                                    style = PillButtonDefaults.style(PillButtonSize.Small))
-                            }
-                        }
-                        if (!salt && block.kind == EditFieldKind.ReplayGain) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(start = 4.dp),
-                                    contentAlignment = Alignment.CenterStart
-                                ) {
-                                    androidx.compose.animation.AnimatedVisibility(
-                                        visible = uiState.isReplayGainCalculating,
-                                        enter = fadeIn(),
-                                        exit = fadeOut()
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            androidx.compose.material3.CircularProgressIndicator(
-                                                progress = { replayGainCalculateProgress ?: 0f },
-                                                modifier = Modifier.size(20.dp),
-                                                color = MiuixTheme.colorScheme.primary,
-                                                strokeWidth = 2.5.dp,
-                                                trackColor = MiuixTheme.colorScheme.primary.copy(
-                                                    alpha = 0.2f
-                                                )
-                                            )
-
-                                            Spacer(modifier = Modifier.width(8.dp))
-
-                                            Text(
-                                                text = "${((replayGainCalculateProgress ?: 0f) * 100).toInt()}%",
-                                                fontSize = 12.sp,
-                                                color = MiuixTheme.colorScheme.primary,
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                        }
-                                    }
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(MiuixTheme.colorScheme.primary)
-                                        .clickable {
-                                            if (!uiState.isReplayGainCalculating) {
-                                                viewModel.calculateReplayGain()
-                                            } else {
-                                                viewModel.cancelScan()
-                                            }
-                                        }
-                                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = if (uiState.isReplayGainCalculating) {
-                                            stringResource(R.string.replay_gain_calculate_in_progress)
-                                        } else {
-                                            stringResource(R.string.action_calculate_replay_gain)
-                                        },
-                                        fontSize = 11.sp,
-                                        color = MiuixTheme.colorScheme.onPrimary,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
-                        }
-                        when {
-                            definition.custom -> {
-                                val key = requireNotNull(EditFieldRegistry.customTagKeyOf(definition.code))
-                                val field = editingTagData?.customFields
-                                    .orEmpty()
-                                    .firstOrNull { it.key.equals(key, ignoreCase = true) }
-                                    ?.copy(key = key)
-                                    ?: CustomTagField(
-                                        key = key,
-                                        value = "",
-                                    )
-                                val originalField = originalTagData?.customFields
-                                    .orEmpty()
-                                    .firstOrNull { it.key.equals(key, ignoreCase = true) }
-                                    ?.copy(key = key)
-                                CustomMetadataFieldEditor(
-                                    field = field,
-                                    label = definition.customTagTitle,
-                                    isModified = originalField
-                                        ?.let { field != it }
-                                        ?: field.value.isNotEmpty(),
-                                    onValueChange = { newValue ->
-                                        viewModel.updateCustomFieldValue(key, newValue)
-                                    },
-                                    onRemove = {
-                                        viewModel.removeCustomFieldValue(key)
-                                    },
-                                    onRevert = {
-                                        val previousField = editingTagData?.customFields
-                                            .orEmpty()
-                                            .firstOrNull { it.key.equals(key, ignoreCase = true) }
-                                            ?.copy(key = key)
-                                        viewModel.revertCustomField(key)
-                                        showCancelUndoSnackbar(definition.customTagTitle) {
-                                            if (previousField != null) {
-                                                viewModel.updateCustomFieldValue(
-                                                    key = key,
-                                                    value = previousField.value
-                                                )
-                                            } else {
-                                                viewModel.removeCustomFieldValue(key)
-                                            }
-                                        }
-                                    }
-                                )
-                            }
-                            block.kind == EditFieldKind.Cover -> {
-                                CoverSection(
-                                    coverUri = uiState.coverUri,
-                                    title = editingTagData?.title
-                                        ?: uiState.songInfo?.tagData?.fileName?.substringBeforeLast(".")
-                                        ?: "",
-                                    artist = editingTagData?.artist ?: "",
-                                    pages = picturePages,
-                                    pagerState = coverPagerState,
-                                )
-                            }
-                            definition.code == "rating" -> {
-                                RatingField(
-                                    rating = editingTagData?.rating,
-                                    onRatingChange = { value -> viewModel.updateTag { copy(rating = value) } },
-                                )
-                            }
-                            definition.code == "lyrics" -> {
-                                MetadataInputField(
-                                    label = stringResource(R.string.label_lyrics),
-                                    state = lyricsState,
-                                    isModified = !editingTagData?.lyrics.isEqualIgnoringBlank(
-                                        originalTagData?.lyrics
-                                    ),
-                                    onRevert = {
-                                        revertField(
-                                            fieldLabel = context.getString(R.string.label_lyrics),
-                                            currentValue = editingTagData?.lyrics ?: "",
-                                            originalValue = originalTagData?.lyrics ?: ""
-                                        ) { copy(lyrics = it) }
-                                    },
-                                    actionButtons = {
-                                        if (salt) SaltIconButton(LucideIcons.EllipsisVertical,
-                                            stringResource(R.string.action_lyrics_options), { showLyricsActionBottomSheet = true }, size = 32.dp, iconSize = 20.dp)
-                                        else
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(
-                                                6.dp,
-                                                Alignment.End
-                                            )
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(CircleShape)
-                                                    .background(MiuixTheme.colorScheme.primary)
-                                                    .clickable {
-                                                        showLyricsActionBottomSheet = true
-                                                    }
-                                                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    text = stringResource(R.string.action_lyrics_options),
-                                                    fontSize = 11.sp,
-                                                    color = MiuixTheme.colorScheme.onPrimary,
-                                                    fontWeight = FontWeight.Medium
-                                                )
-                                            }
-                                        }
-                                    },
-                                    isMultiline = true,
-                                    limitMultilineLines = limitLyricsInputLines
-                                )
-                            }
-                            definition.code == "track_number" -> {
-                                MetadataInputField(
-                                    label = stringResource(R.string.label_track_number),
-                                    state = trackNumberState,
-                                    isModified = !editingTagData?.trackNumber.isEqualIgnoringBlank(
-                                        originalTagData?.trackNumber
-                                    ),
-                                    onRevert = {
-                                        revertField(
-                                            fieldLabel = context.getString(R.string.label_track_number),
-                                            currentValue = editingTagData?.trackNumber ?: "",
-                                            originalValue = originalTagData?.trackNumber ?: ""
-                                        ) { copy(trackNumber = it) }
-                                    }
-                                )
-                            }
-                            definition.code == "disc_number" -> {
-                                MetadataInputField(
-                                    label = stringResource(R.string.label_disc_number),
-                                    state = discNumberState,
-                                    isModified = editingTagData?.discNumber != originalTagData?.discNumber,
-                                    onRevert = {
-                                        revertField(
-                                            fieldLabel = context.getString(R.string.label_disc_number),
-                                            currentValue = editingTagData?.discNumber,
-                                            originalValue = originalTagData?.discNumber
-                                        ) { copy(discNumber = it) }
-                                    }
-                                )
-                            }
-                            definition.simpleTextInput -> {
-                                block.fields.forEach { textDefinition ->
-                                    val field = simpleTextFields.getValue(textDefinition.code)
-                                    MetadataInputField(
-                                        label = stringResource(textDefinition.titleRes),
-                                        state = field.state,
-                                        isModified = !editedValue(editingTagData, field)
-                                            .isEqualIgnoringBlank(editedValue(originalTagData, field)),
-                                        onRevert = {
-                                            revertSimpleTextField(textDefinition, field, originalTagData, editingTagData)
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-        }
+        onRatingChange = { value -> viewModel.updateTag { copy(rating = value) } },
+        onLyricsRevert = {
+            revertField(
+                fieldLabel = context.getString(R.string.label_lyrics),
+                currentValue = editingTagData?.lyrics ?: "",
+                originalValue = originalTagData?.lyrics ?: "",
+            ) { copy(lyrics = it) }
+        },
+        onTrackRevert = {
+            revertField(
+                fieldLabel = context.getString(R.string.label_track_number),
+                currentValue = editingTagData?.trackNumber ?: "",
+                originalValue = originalTagData?.trackNumber ?: "",
+            ) { copy(trackNumber = it) }
+        },
+        onDiscRevert = {
+            revertField(
+                fieldLabel = context.getString(R.string.label_disc_number),
+                currentValue = editingTagData?.discNumber,
+                originalValue = originalTagData?.discNumber,
+            ) { copy(discNumber = it) }
+        },
+        onSimpleRevert = { definition, field ->
+            revertSimpleTextField(definition, field, originalTagData, editingTagData)
+        },
+        onShowLyricsOptions = { showLyricsActionBottomSheet = true },
+    )
+    val fields: LazyListScope.(@Composable () -> Unit) -> Unit = { replayGainHeader ->
+        editMetadataFieldItems(fieldsState, fieldsActions, replayGainHeader)
+    }
+    val title = uiState.songInfo?.tagData?.title
+        ?: uiState.songInfo?.tagData?.fileName
+        ?: stringResource(R.string.edit_metadata_default_title)
+    val onBack = {
+        if (externalEditRequestId == null || !uiState.isSaving) closeEditor(saved = uiState.saveSuccess == true)
     }
     val fabMenuItemCount = remember(editingTagData) {
         var count = 3 // 固定项：添加自定义标签、播放、字段显示设置
-
-        if (editingTagData != null) {
-            count += 3 // 歌词操作、封面操作、艺术家图片操作
-        }
-
+        if (editingTagData != null) count += 3 // 歌词操作、封面操作、艺术家图片操作
         count
     }
+    val snackbarHost: @Composable () -> Unit = { SnackbarHost(snackbarHostState) }
+    val searchFab: @Composable BoxScope.() -> Unit = {
     val searchMenuItemCount = remember(mainSearchSources, lyricsSearchSources, coverSearchSources) {
         listOf(mainSearchSources, lyricsSearchSources, coverSearchSources).count { it.isNotEmpty() }
     }
@@ -1246,6 +922,8 @@ Box(modifier = Modifier.fillMaxSize()) {
             }
         }
     }
+    }
+    val fab: @Composable BoxScope.() -> Unit = {
     ExpandableFabMenu(
         modifier = Modifier
             .padding(bottom = 48.dp),
@@ -1317,6 +995,18 @@ Box(modifier = Modifier.fillMaxSize()) {
         )
     }
 }
+    EditMetadataPage(
+        uiState = uiState,
+        title = title,
+        onBack = onBack,
+        onSave = viewModel::saveMetadata,
+        snackbarHost = snackbarHost,
+        fields = fields,
+        onCalculateReplayGain = viewModel::calculateReplayGain,
+        onCancelReplayGain = viewModel::cancelScan,
+        searchFab = searchFab,
+        fab = fab,
+    )
     // 歌词操作
     LyricsActionSheet(
         show = showLyricsActionBottomSheet,
@@ -1563,4 +1253,36 @@ Box(modifier = Modifier.fillMaxSize()) {
             showLyricsProcessingSheet = false
         }
     )
+}
+
+@Composable
+private fun rememberPosterMessage(snackbarHostState: SnackbarHostState): (String) -> Unit =
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> rememberPosterMessageSalt()
+        UiEngine.MIUIX -> rememberPosterMessageMiuix(snackbarHostState)
+    }
+
+@Composable
+private fun EditMetadataPage(
+    uiState: EditMetadataUiState,
+    title: String = "",
+    onBack: () -> Unit = {},
+    onSave: () -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
+    fields: LazyListScope.(@Composable () -> Unit) -> Unit = {},
+    onCalculateReplayGain: () -> Unit = {},
+    onCancelReplayGain: () -> Unit = {},
+    searchFab: @Composable BoxScope.() -> Unit = {},
+    fab: @Composable BoxScope.() -> Unit = {},
+) {
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> EditMetadataPageSalt(
+            title, uiState, onBack, onSave, snackbarHost, fields,
+            onCalculateReplayGain, onCancelReplayGain, searchFab, fab,
+        )
+        UiEngine.MIUIX -> EditMetadataPageMiuix(
+            title, uiState, onBack, onSave, snackbarHost, fields,
+            onCalculateReplayGain, onCancelReplayGain, searchFab, fab,
+        )
+    }
 }

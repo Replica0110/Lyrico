@@ -66,7 +66,6 @@
     <string name="all_files_access_granted">已允許</string>
     <string name="all_files_access_not_granted">未允許</string>
     <string name="all_files_access_settings_unavailable">目前系統無法開啟所有檔案存取權限設定</string>
-    <string name="folder_manage_hint">用於掃描音訊檔案</string>
     <string name="folder_found">已發現 %1$d 個資料夾</string>
     <string name="folder_ignored">，已忽略 %1$d 個</string>
     <string name="ignore_short_audio">不掃描 60 秒以下的音訊</string>
@@ -78,7 +77,6 @@
     <string name="search_load_more">載入更多</string>
     <string name="search_load_more_failed">載入失敗，點擊重試</string>
     <string name="show_all_search_result_fields">顯示空值欄位</string>
-    <string name="show_all_search_result_fields_summary">在搜尋結果詳細資料中顯示欄位值為空的欄位</string>
     <string name="search_result_empty_value">（空）</string>
     <string name="search_source_tab_style">搜尋來源標籤樣式</string>
     <string name="search_source_tab_style_icon_only">僅圖示</string>
@@ -104,7 +102,7 @@
 
     <!-- 元數據 -->
     <string name="artist_separator">多位藝術家分隔符</string>
-    <string name="artist_separator_hint">寫入標籤時，用於連接多位藝術家名稱</string>
+    <string name="artist_separator_hint">寫入標籤時連接多個演出者名稱</string>
     <string name="replay_gain_no_songs">沒有可用於回放增益掃描的歌曲</string>
     <string name="action_calculate_replay_gain">計算回放增益</string>
     <string name="replay_gain_calculate_in_progress">中止計算</string>
@@ -123,7 +121,6 @@
     <string name="album_replay_gain_write_permission_required">需要授權才能寫入專輯回放增益</string>
     <string name="album_replay_gain_write_failed">寫入專輯回放增益失敗：%1$s</string>
     <string name="settings_replay_gain_target_loudness">目標響度</string>
-    <string name="settings_replay_gain_target_loudness_summary">計算回放增益時使用的目標響度</string>
     <string name="settings_replay_gain_peak_mode">回放增益峰值類型</string>
     <string name="replay_gain_peak_mode_sample">取樣峰值</string>
     <string name="replay_gain_peak_mode_true">真實峰值</string>
@@ -192,14 +189,8 @@
     <string name="color_default">系統預設</string>
     <string name="monet">莫奈配色</string>
     <string name="key_color">主題色</string>
-    <string name="floating_bottom_bar">懸浮導航欄</string>
-    <string name="floating_bottom_bar_summary">在手機上使用懸浮底部導航欄</string>
-    <string name="bar_blur">導覽列模糊</string>
-    <string name="bar_blur_summary">啟用頂欄和底欄的模糊效果</string>
-    <string name="floating_bar_effect">懸浮導航欄效果</string>
-    <string name="floating_bar_effect_none">無</string>
-    <string name="floating_bar_effect_frosted_glass">毛玻璃</string>
-    <string name="floating_bar_effect_liquid_glass">液態玻璃</string>
+    <string name="interface_effect_none">無</string>
+    <string name="interface_effect_frosted_glass">毛玻璃</string>
 
     <!-- 統計文字 -->
     <string name="batch_match_stat_format">
@@ -214,7 +205,7 @@
     <string name="common_delete">刪除</string>
 
     <!-- Top Bar -->
-    <string name="song_list_title">歌曲（%d）</string>
+    <string name="song_list_title">歌曲</string>
     <string name="song_list_empty_title">尚未新增資料夾</string>
     <string name="song_list_empty_desc">新增音樂資料夾後，Lyrico 會掃描其中的音訊檔案</string>
     <string name="action_add_folder">新增資料夾</string>
@@ -380,7 +371,7 @@
     <string name="batch_match_config_concurrency">並行數</string>
 
     <string name="only_translation_if_available">僅保留翻譯歌詞</string>
-    <string name="only_translation_if_available_hint">有翻譯時僅保留譯文</string>
+    <string name="only_translation_if_available_hint">無譯文時保留原文</string>
     <string name="remove_empty_lines">移除空白行</string>
     <string name="remove_empty_lines_hint">刪除歌詞和其他多行文字欄位中的空白行</string>
 
@@ -388,8 +379,6 @@
     <string name="import_config">匯入設定</string>
     <string name="section_backup">設定備份</string>
     <string name="export_config">匯出設定</string>
-    <string name="export_config_hint">將目前設定儲存為 JSON 檔案</string>
-    <string name="import_config_hint">從 JSON 檔案還原設定</string>
     <string name="export_success">設定匯出成功</string>
     <string name="export_failed">設定匯出失敗：%1$s</string>
     <string name="import_success">設定匯入成功</string>
@@ -480,7 +469,7 @@
     <string name="chinese_conversion_mode_traditional_to_simplified">繁體轉簡體</string>
     <string name="chinese_conversion_mode_simplified_to_traditional">簡體轉繁體</string>
     <string name="conversion_mode">中文文字轉換</string>
-    <string name="conversion_mode_hint">套用於搜尋到的文字元數據和歌詞</string>
+    <string name="conversion_mode_hint">用於搜尋結果的文字標籤及歌詞</string>
     <string name="offset_adjust_hint">調整位移</string>
     <string name="label_lyrics_offset">歌詞位移（毫秒）</string>
     <string name="action_manual_input">手動輸入</string>
@@ -591,7 +580,7 @@
     <string name="lyrics_remove_tag_lines_settings_hint">使用設定中的“非歌詞內容過濾規則”處理目前歌詞</string>
     <string name="lyrics_remove_empty_lines_manual_hint">手動刪除目前歌詞中無內容或僅包含佔位符的行</string>
     <string name="non_lyrics_cleanup_rules_title">非歌詞內容過濾規則</string>
-    <string name="non_lyrics_cleanup_rules_summary">用於單曲或批次“移除非歌詞內容”操作</string>
+    <string name="non_lyrics_cleanup_rules_summary">用於單曲及批次歌詞清理</string>
     <string name="non_lyrics_cleanup_rules_section">過濾規則</string>
     <string name="non_lyrics_cleanup_rules_hint">這些規則用於單曲或批次“移除非歌詞內容”操作；規則會依完整文字比對原始歌詞行，逐字歌詞會先拼成整行後再判斷</string>
     <string name="add_non_lyrics_cleanup_rule">新增規則</string>
@@ -656,7 +645,7 @@
     <string name="msg_save_failed_with_reason">儲存失敗：%1$s</string>
     <string name="unknown_error_simple">未知錯誤</string>
     <string name="app_log_title">應用程式日誌</string>
-    <string name="app_log_summary">檢視當機、元數據和批次操作日誌</string>
+    <string name="app_log_summary">崩潰、標籤編輯及批次工作</string>
     <string name="app_log_empty">尚無日誌</string>
     <string name="action_copy_log">複製日誌</string>
     <string name="action_copy_lyrics">複製歌詞</string>
@@ -721,8 +710,9 @@
     <string name="library_tab_songs">歌曲</string>
     <string name="library_tab_artists">演出者</string>
     <string name="library_tab_albums">專輯</string>
-    <string name="artist_list_title">演出者（%1$d）</string>
-    <string name="album_list_title">專輯（%1$d）</string>
+    <string name="artist_list_title">演出者</string>
+    <string name="artist_count">%1$d 位演出者</string>
+    <string name="album_list_title">專輯</string>
     <string name="label_name">名稱</string>
     <string name="label_song_count">歌曲數量</string>
     <string name="label_album_count">專輯數量</string>
@@ -738,10 +728,10 @@
     <string name="sort_ascending">遞增</string>
     <string name="sort_descending">遞減</string>
     <string name="artist_split_settings_title">演出者拆分規則</string>
-    <string name="artist_split_settings_summary">設定分隔符號與不拆分的演出者</string>
+    <string name="artist_split_settings_summary">分隔符及不拆分的演出者</string>
     <string name="artist_split_general_section">演出者拆分</string>
     <string name="artist_split_enabled">啟用演出者拆分</string>
-    <string name="artist_split_enabled_summary">啟用後，多位演出者會在演出者檢視中分別歸類</string>
+    <string name="artist_split_enabled_summary">在演出者檢視中分別分類</string>
     <string name="section_artist_separators">分隔符號</string>
     <string name="section_no_split_artists">不拆分演出者</string>
     <string name="add_custom_separator">新增分隔符號</string>
@@ -855,7 +845,7 @@
     <string name="log_recording_start">開始記錄</string>
     <string name="log_recording_stop">停止記錄</string>
     <string name="log_recording_export">匯出重現記錄</string>
-    <string name="log_recording_summary">暫時記錄問題重現過程，完成後匯出</string>
+    <string name="log_recording_summary">記錄操作及日誌，便於排查問題</string>
     <string name="log_recording_active">正在記錄，共 %1$d 筆</string>
     <string name="log_recording_finished">已停止，共 %1$d 筆，請及時匯出</string>
     <string name="log_recording_limit">緩衝區已滿，保留 %1$d 筆</string>
@@ -958,7 +948,7 @@
     <string name="settings_section_general">基本設定</string>
     <string name="settings_section_maintenance">音樂庫維護</string>
     <string name="rebuild_library_indexes">重建音樂庫索引</string>
-    <string name="rebuild_library_indexes_summary">根據歌曲記錄重新建立藝術家和專輯關聯</string>
+    <string name="rebuild_library_indexes_summary">從歌曲記錄重建演出者及專輯關聯</string>
     <string name="rebuild_library_indexes_confirmation">將根據現有歌曲記錄重建藝術家和專輯索引，不會修改音訊檔案</string>
     <string name="library_indexes_rebuilding">正在重建索引…</string>
     <string name="library_indexes_rebuilt">音樂庫索引已重建</string>
@@ -977,4 +967,17 @@
     <string name="image_viewer_view">查看大圖</string>
     <string name="custom_tag_display_name">名稱（可選）</string>
     <string name="custom_tag_edit_name">修改名稱</string>
+    <string name="top_bar_effect">頂欄效果</string>
+    <string name="bottom_bar_style">底欄樣式</string>
+    <string name="floating_bar_effect">懸浮底欄效果</string>
+    <string name="bar_effect_standard">一般</string>
+    <string name="bar_effect_native_glass">原生玻璃</string>
+    <string name="bar_effect_glass_progressive">玻璃與漸進模糊</string>
+    <string name="bar_effect_mask">遮罩模糊</string>
+    <string name="bar_effect_progressive">漸進模糊</string>
+    <string name="bar_style_floating">懸浮</string>
+    <string name="bar_effect_plain_fill">一般填色</string>
+    <string name="bar_effect_color_fill">色彩填色</string>
+    <string name="bar_effect_regular_glass">標準玻璃</string>
+    <string name="bar_effect_transparent_glass">透明玻璃</string>
 </resources>

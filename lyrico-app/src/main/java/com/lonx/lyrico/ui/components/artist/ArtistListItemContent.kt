@@ -18,11 +18,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lonx.audiotag.model.AudioPictureType
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.ArtistEntity
 import com.lonx.lyrico.data.artwork.CoverCandidate
+import com.lonx.lyrico.data.db.entity.ArtistEntity
 import com.lonx.lyrico.ui.components.cover.CoverImage
 import com.lonx.lyrico.ui.components.library.LibraryItemText as Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.lonx.lyrico.ui.components.library.libraryItemPalette
 
 @Composable
 fun ArtistListItemContent(
@@ -31,6 +31,7 @@ fun ArtistListItemContent(
     coverCandidates: List<CoverCandidate> = emptyList(),
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
+    val palette = libraryItemPalette()
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -73,7 +74,7 @@ fun ArtistListItemContent(
                         artist.albumCount,
                         artist.songCount
                     ),
-                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    color = palette.secondary,
                     fontSize = 13.sp,
                     maxLines = 1,
                     fontWeight = FontWeight.Bold,

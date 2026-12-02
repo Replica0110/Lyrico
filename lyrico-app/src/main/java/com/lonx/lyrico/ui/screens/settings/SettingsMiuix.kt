@@ -6,22 +6,36 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
-import com.lonx.lyrico.ui.components.blur.*
+import com.lonx.lyrico.ui.components.bar.MiuixTopBarContainer
+import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
+import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
+import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
+import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.SliderPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+
 
 @Composable
 internal fun SettingsPageMiuix(
@@ -31,18 +45,18 @@ internal fun SettingsPageMiuix(
     content: SettingsItemsScope.() -> Unit,
 ) {
     val listState = rememberLazyListState()
-    val behavior = MiuixScrollBehavior()
-    val backdrop = rememberBarBlurBackdrop()
-    top.yukonga.miuix.kmp.basic.Scaffold(
+    val behavior = rememberPageScrollBehavior { listState.canScrollBackward }
+    val backdrop = rememberMiuixTopBarBackdrop()
+    Scaffold(
         topBar = {
-            BlurredTopBar(backdrop) {
-                top.yukonga.miuix.kmp.basic.SmallTopAppBar(
+            MiuixTopBarContainer(backdrop) {
+                com.lonx.lyrico.ui.components.bar.MiuixTopAppBar(
                     title = title,
                     color = Color.Transparent,
                     defaultWindowInsetsPadding = false,
                     navigationIcon = {
-                        top.yukonga.miuix.kmp.basic.IconButton(onClick = onBack) {
-                            top.yukonga.miuix.kmp.basic.Icon(
+                        com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton(onClick = onBack) {
+                            Icon(
                                 LucideIcons.ArrowLeft,
                                 stringResource(R.string.action_back),
                             )
@@ -54,13 +68,13 @@ internal fun SettingsPageMiuix(
         }
     ) { padding ->
         if (initialized) {
-            Box(Modifier.fillMaxSize().blurSource(backdrop)) {
+            Box(Modifier.fillMaxSize().miuixTopBarSource(backdrop)) {
                 LazyColumn(
                     state = listState,
                     modifier =
                         Modifier.fillMaxSize()
                             .scrollEndHaptic()
-                            .overScrollVertical()
+                            .pageOverscrollMiuix(behavior)
                             .nestedScroll(behavior.nestedScrollConnection),
                     contentPadding = scaffoldContentPadding(padding, bottomExtra = 12.dp),
                     overscrollEffect = null,
@@ -70,7 +84,7 @@ internal fun SettingsPageMiuix(
             }
         } else
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                top.yukonga.miuix.kmp.basic.CircularProgressIndicator(size = 32.dp)
+                CircularProgressIndicator(size = 32.dp)
             }
     }
 }
@@ -78,12 +92,12 @@ internal fun SettingsPageMiuix(
 internal object MiuixSettingsItems : SettingsItemPresentation {
     @Composable
     override fun SectionTitle(text: String) {
-        top.yukonga.miuix.kmp.basic.SmallTitle(text)
+        SmallTitle(text)
     }
 
     @Composable
     override fun Group(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
-        top.yukonga.miuix.kmp.basic.Card(
+        Card(
             modifier = modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
             content = content,
         )
@@ -100,16 +114,16 @@ internal object MiuixSettingsItems : SettingsItemPresentation {
         enabled: Boolean,
         onClick: () -> Unit,
     ) {
-        top.yukonga.miuix.kmp.preference.ArrowPreference(
+        ArrowPreference(
             title = title,
             summary = summary,
             startAction = { icon?.let { PreferenceIcon(it, tone) } },
             endActions = {
                 value?.let {
-                    top.yukonga.miuix.kmp.basic.Text(
+                    Text(
                         text = it,
-                        fontSize = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.body2.fontSize,
-                        color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceVariantActions,
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                     )
                 }
             },
@@ -129,7 +143,7 @@ internal object MiuixSettingsItems : SettingsItemPresentation {
         icon: ImageVector?,
         tone: PreferenceIconTone,
     ) {
-        top.yukonga.miuix.kmp.preference.SwitchPreference(
+        SwitchPreference(
             title = title,
             summary = summary,
             checked = checked,
@@ -150,7 +164,7 @@ internal object MiuixSettingsItems : SettingsItemPresentation {
         tone: PreferenceIconTone,
         enabled: Boolean,
     ) {
-        top.yukonga.miuix.kmp.preference.WindowDropdownPreference(
+        MiuixDropdownPreference(
             title = title,
             summary = summary,
             enabled = enabled,
@@ -170,17 +184,9 @@ internal object MiuixSettingsItems : SettingsItemPresentation {
         icon: ImageVector?,
         tone: PreferenceIconTone,
     ) {
-        top.yukonga.miuix.kmp.preference.WindowSpinnerPreference(
+        MiuixDropdownPreference(
             title = title,
-            items =
-                items.map { option ->
-                    top.yukonga.miuix.kmp.basic.DropdownItem(
-                        title = option.title,
-                        icon = {
-                            Box(Modifier.padding(end = 12.dp).size(20.dp).background(option.color))
-                        },
-                    )
-                },
+            items = items.map { it.title },
             selectedIndex = selectedIndex,
             onSelectedIndexChange = onSelectedIndexChange,
             startAction = { icon?.let { PreferenceIcon(it, tone) } },
@@ -200,7 +206,7 @@ internal object MiuixSettingsItems : SettingsItemPresentation {
         icon: ImageVector?,
         tone: PreferenceIconTone,
     ) {
-        top.yukonga.miuix.kmp.preference.SliderPreference(
+        SliderPreference(
             title = title,
             value = value,
             onValueChange = onValueChange,

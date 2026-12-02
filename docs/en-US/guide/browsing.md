@@ -29,8 +29,8 @@ Song lists in album detail pages also support tap-to-edit, long-press multi-sele
 
 **Track numbers**: In the album detail and artist detail song lists, each song shows its track number on the left; when the tags include a disc number, it is shown as `track (disc)`. Songs without a track number show `—`.
 
-::: tip Floating navigation bar
-If the bottom bar takes up too much room, enable **Floating Navigation Bar** in `Settings` → `Appearance` and pick a frosted-glass or liquid-glass effect. The floating bar, its effects and blur are available only with the **Miuix** interface style; with **SaltUI** the bar is fixed and these settings no longer appear. See [Appearance](./settings/appearance.md#floating-navigation-bar).
+::: tip Bottom bar style
+Choose Standard or Floating under **Settings → Appearance → Bottom bar style**. Each interface style keeps its own style and floating bar effect. See [Appearance](./settings/appearance.md#bottom-bar-style).
 :::
 
 ## Artist Posters

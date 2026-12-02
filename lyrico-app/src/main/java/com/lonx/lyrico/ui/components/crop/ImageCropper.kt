@@ -41,7 +41,8 @@ import androidx.compose.ui.unit.toSize
 import androidx.core.graphics.scale
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.ui.components.input.salt.SaltDropdownRow
+import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
+import com.lonx.lyrico.ui.components.input.SaltDropdownRow
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.RoundedColumn
 import kotlin.math.abs
@@ -50,9 +51,8 @@ import kotlin.math.min
 import kotlin.math.sqrt
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.preference.WindowSpinnerPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
 
 // ============================================================
 // 裁剪状态持有者 —— 供外部读取和触发裁剪
@@ -222,19 +222,15 @@ fun ImageCropper(
                     )
                 }
             } else {
-                val spinnerItems = remember {
-                    ratioOptions.map { (_, label) ->
-                        DropdownItem(title = label)
-                    }
-                }
                 Card(
                     modifier = Modifier.padding(bottom = 8.dp),
                     colors = CardDefaults.defaultColors(
                         color = MiuixTheme.colorScheme.secondaryContainer
                     )
                 ) {
-                    WindowSpinnerPreference(
-                        items = spinnerItems,
+                    MiuixDropdownPreference(
+                        items = ratioOptions.map { it.second },
+                        useWindowHost = true,
                         selectedIndex = selectedIndex,
                         title = stringResource(R.string.label_image_ratio),
                         onSelectedIndexChange = onRatioSelected

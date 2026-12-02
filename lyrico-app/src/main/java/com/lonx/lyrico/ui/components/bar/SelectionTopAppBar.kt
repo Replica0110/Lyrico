@@ -9,17 +9,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.ui.components.bar.LocalTopBarInsets
+import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopAppBarInsetsPadding
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
+import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+
 @Composable
-fun SongSelectionTopAppBar(
+internal fun SongSelectionTopAppBar(
     songs: List<SongEntity>,
     selectedSongUris: Set<String>,
-    scrollBehavior: ScrollBehavior,
+    scrollBehavior: PageScrollBehavior,
     color: Color = Color.Unspecified,
     applyInsets: Boolean = true,
     onSelectAll: (List<SongEntity>) -> Unit,
@@ -37,10 +39,10 @@ fun SongSelectionTopAppBar(
 }
 
 @Composable
-fun SelectionTopAppBar(
+internal fun SelectionTopAppBar(
     selectedCount: Int,
     allSelected: Boolean,
-    scrollBehavior: ScrollBehavior,
+    scrollBehavior: PageScrollBehavior,
     color: Color = Color.Unspecified,
     applyInsets: Boolean = true,
     onToggleAll: () -> Unit,
@@ -49,10 +51,10 @@ fun SelectionTopAppBar(
     BoxWithConstraints {
         val compactTopBar = maxWidth < 360.dp
 
-        SmallTopAppBar(
+        MiuixTopAppBar(
             title = "",
             color = color,
-            modifier = if (applyInsets) {
+            modifier = if (applyInsets && !LocalTopBarInsets.current) {
                 Modifier.scaffoldTopAppBarInsetsPadding()
             } else {
                 Modifier

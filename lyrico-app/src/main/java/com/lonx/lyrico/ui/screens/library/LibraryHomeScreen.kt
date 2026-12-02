@@ -20,13 +20,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.lonx.lyrico.data.settings.FloatingBarEffect
+import com.lonx.lyrico.data.settings.BottomBarStyle
 import com.lonx.lyrico.data.settings.SettingsRepository
-
+import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.effect.LocalUiAppearance
 import com.lonx.lyrico.ui.screens.artist.ArtistBatchSelectionActions
 import com.lonx.lyrico.ui.screens.batch.SongBatchSelectionActions
-import com.lonx.lyrico.ui.components.blur.rememberBarBlurEnabled
-
+import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinActivityViewModel
+
 
 @SuppressLint("LocalContextGetResourceValueCall")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,12 +52,11 @@ fun LibraryHomeScreen(navigator: DestinationsNavigator) {
     val artistEditor: com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterEditViewModel = koinViewModel()
     val artistSelectionMode by artistSelectionViewModel.isSelectionMode.collectAsState()
 
-    val settingsRepository: SettingsRepository = koinInject()
-    val floatingBottomBarEnabled by
-        settingsRepository.floatingBottomBarEnabled.collectAsState(initial = true)
-    val barBlurEnabled = rememberBarBlurEnabled()
-    val floatingBarEffect by
-        settingsRepository.floatingBarEffect.collectAsState(initial = FloatingBarEffect.NONE)
+    val appearance = LocalUiAppearance.current
+    val floatingBottomBarEnabled = when (LocalUiEngine.current) {
+        UiEngine.MIUIX -> appearance.miuixBottomBar
+        UiEngine.SALT -> appearance.saltBottomBar
+    } == BottomBarStyle.FLOATING
     val songs by viewModel.songs.collectAsState()
     val isSelectionMode by selectionViewModel.isSelectionMode.collectAsState(initial = false)
     val selectedSongUris by selectionViewModel.selectedSongUris.collectAsState()
@@ -111,8 +111,6 @@ fun LibraryHomeScreen(navigator: DestinationsNavigator) {
                 selectedTab = selectedTab,
                 useNavigationRail = useNavigationRail,
                 floatingBottomBarEnabled = floatingBottomBarEnabled,
-                floatingBarEffect = floatingBarEffect,
-                barBlurEnabled = barBlurEnabled,
                 onTabSelected = ::selectTab,
                 onBottomPaddingChange = { bottomBarPadding = it },
                 content = pagerContent,

@@ -1,5 +1,3 @@
-@file:OptIn(com.moriafly.salt.ui.UnstableSaltUiApi::class)
-
 package com.lonx.lyrico.ui.screens.about
 
 import android.widget.Toast
@@ -53,10 +51,6 @@ import com.lonx.lyrico.App.Companion.TELEGRAM_GROUP_LINK
 import com.lonx.lyrico.BuildConfig
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.ui.update.UpdatePromptEffect
-import com.lonx.lyrico.ui.components.blur.BlurredTopBar
-import com.lonx.lyrico.ui.components.blur.blurSource
-import com.lonx.lyrico.ui.components.blur.rememberBarBlurBackdrop
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
@@ -66,8 +60,7 @@ import com.lonx.lyrico.ui.components.pro.ProDeactivationDialog
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.screen.ScreenCard
+import com.lonx.lyrico.ui.update.UpdatePromptEffect
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.OpensourceLicenceDestination
@@ -76,20 +69,7 @@ import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import java.io.IOException
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+
 
 @Composable
 @Destination<RootGraph>(route = "about")
@@ -128,297 +108,55 @@ fun AboutScreen(
         UiError.LoadFailed -> stringResource(R.string.load_failed)
         is UiError.Message -> e.text
     }
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
-    val topBarBackdrop = rememberBarBlurBackdrop()
-    val salt = LocalUiEngine.current == UiEngine.SALT
-    PageScaffold(
-        title = stringResource(R.string.about_title),
-        onBack = { navigator.popBackStack() },
-        miuixTopBar = {
-            BlurredTopBar(backdrop = topBarBackdrop) {
-                SmallTopAppBar(
-                    color = Color.Transparent,
-                    defaultWindowInsetsPadding = false,
-                    title = stringResource(R.string.about_title),
-                    navigationIcon = {
-                        IconButton(
-                            onClick = { navigator.popBackStack() }
-                        ) {
-                            Icon(
-                                LucideIcons.ArrowLeft,
-                                contentDescription = stringResource(R.string.action_back)
-                            )
-                        }
-                    },
-                    scrollBehavior = topAppBarScrollBehavior
-                )
-            }
-        }
-    ) { paddingValues ->
-        val outerMargin = if (salt) SaltTheme.dimens.padding else 12.dp
-        val pagePadding = scaffoldContentPadding(paddingValues = paddingValues, bottomExtra = 12.dp)
-        val layoutDirection = LocalLayoutDirection.current
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val availableWidth = maxWidth - pagePadding.calculateLeftPadding(layoutDirection) -
-                pagePadding.calculateRightPadding(layoutDirection) - outerMargin * 2
-            val minCellWidth = 104.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-            val columnCount = ((availableWidth + 8.dp) / (minCellWidth + 8.dp)).toInt().coerceAtLeast(1)
-            val contributorRows = remember(contributors, columnCount) { contributors.chunked(columnCount) }
-            LazyColumn(
-                modifier = (if (salt) Modifier else Modifier
-                    .blurSource(topBarBackdrop)
-                    .scrollEndHaptic()
-                    .overScrollVertical()
-                    .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection))
-                    .fillMaxHeight(),
-                contentPadding = pagePadding,
-                overscrollEffect = if (salt) rememberOverscrollEffect() else null,
-            ) {
-                item {
-                    if (salt) {
-                        SaltAboutAppInfo(
-                            proActivated = proActivated,
-                            onPro = { navigator.navigate(ProDestination()) },
-                            version = version,
-                            onVersionClick = onVersionClick,
-                            checkUpdateEnabled = checkUpdateEnabled,
-                            updateSummary = stringResource(updateEffect.messageRes, *updateEffect.formatArgs.toTypedArray()),
-                            onProject = { viewModel.openBrowser(context, "https://github.com/$OWNER_ID/$REPO_NAME") },
-                            onTelegram = { viewModel.openBrowser(context, TELEGRAM_GROUP_LINK) },
-                            onLicences = { navigator.navigate(OpensourceLicenceDestination()) },
-                            onCheckUpdateEnabled = viewModel::setCheckUpdateEnabled,
-                            onCheckUpdate = viewModel::checkUpdate
-                        )
-                    } else {
-                        SmallTitle(text = stringResource(R.string.about_app_info))
-                        Card(
-                            modifier = Modifier.padding(horizontal = 12.dp)
-                        ) {
-                            BasicComponent(
-                                startAction = { PreferenceIcon(LucideIcons.Info, PreferenceIconTone.Appearance) },
-                                title = stringResource(R.string.about_app_version),
-                                summary = version,
-                                onClick = onVersionClick,
-                            )
-                            if (proActivated) {
-                                AboutProEntry(onClick = { navigator.navigate(ProDestination()) })
-                            }
-                            ArrowPreference(
-                                startAction = { PreferenceIcon(LucideIcons.CodeXml, PreferenceIconTone.Tools) },
-                                title = stringResource(R.string.about_project_url),
-                                summary = stringResource(R.string.about_project_url_sub),
-                                onClick = {
-                                    viewModel.openBrowser(
-                                        context,
-                                        "https://github.com/$OWNER_ID/$REPO_NAME"
-                                    )
-                                }
-                            )
-                            ArrowPreference(
-                                startAction = { PreferenceIcon(LucideIcons.Send, PreferenceIconTone.Library) },
-                                title = "Telegram",
-                                summary = TELEGRAM_GROUP_LINK,
-                                onClick = {
-                                    viewModel.openBrowser(context, TELEGRAM_GROUP_LINK)
-                                }
-                            )
-                            ArrowPreference(
-                                startAction = { PreferenceIcon(LucideIcons.Scale, PreferenceIconTone.Lyrics) },
-                                title = stringResource(R.string.title_opensource_licence),
-                                onClick = {
-                                    navigator.navigate(OpensourceLicenceDestination())
-                                }
-                            )
-                            SwitchPreference(
-                                startAction = { PreferenceIcon(LucideIcons.CloudDownload, PreferenceIconTone.Pink) },
-                                title = stringResource(R.string.about_auto_check_update),
-                                summary = stringResource(R.string.about_auto_check_update_sub),
-                                checked = checkUpdateEnabled,
-                                onCheckedChange = viewModel::setCheckUpdateEnabled
-                            )
-                            ArrowPreference(
-                                startAction = { PreferenceIcon(LucideIcons.Download, PreferenceIconTone.Teal) },
-                                title = stringResource(R.string.about_check_update),
-                                summary = stringResource(
-                                    updateEffect.messageRes,
-                                    *updateEffect.formatArgs.toTypedArray()
-                                ),
-                                onClick = viewModel::checkUpdate
-                            )
-                        }
-                    }
-                }
+    val updateSummary = stringResource(
+        updateEffect.messageRes,
+        *updateEffect.formatArgs.toTypedArray()
+    )
+    val projectUrl = "https://github.com/$OWNER_ID/$REPO_NAME"
 
-                item {
-                    if (salt) com.moriafly.salt.ui.ItemOuterTitle(stringResource(R.string.about_contributors))
-                    else SmallTitle(text = stringResource(R.string.about_contributors))
-                }
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> AboutPageSalt(
+            proActivated = proActivated,
+            version = version,
+            checkUpdateEnabled = checkUpdateEnabled,
+            updateSummary = updateSummary,
+            contributors = contributors,
+            loading = loading,
+            errorText = errorText,
+            onBack = { navigator.popBackStack() },
+            onPro = { navigator.navigate(ProDestination()) },
+            onVersionClick = onVersionClick,
+            onProject = { viewModel.openBrowser(context, projectUrl) },
+            onTelegram = { viewModel.openBrowser(context, TELEGRAM_GROUP_LINK) },
+            onLicences = { navigator.navigate(OpensourceLicenceDestination()) },
+            onContributor = { viewModel.openBrowser(context, it) },
+            onCheckUpdateEnabled = viewModel::setCheckUpdateEnabled,
+            onCheckUpdate = viewModel::checkUpdate,
+            onRefreshContributors = viewModel::loadContributors,
+        )
 
-                when {
-                    loading -> {
-                        item {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(vertical = 32.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (salt) androidx.compose.material3.CircularProgressIndicator(
-                                    modifier = Modifier.size(32.dp),
-                                    color = SaltTheme.colors.highlight,
-                                    trackColor = SaltTheme.colors.stroke
-                                ) else CircularProgressIndicator(size = 32.dp)
-                            }
-                        }
-                    }
-
-                    errorText != null -> {
-                        item {
-                            IllustratedEmptyState(
-                                kind = EmptyStateKind.Artists,
-                                title = errorText,
-                                modifier = Modifier.fillMaxWidth(),
-                                actionText = stringResource(R.string.refresh),
-                                icon = LucideIcons.RefreshCw,
-                                onAction = viewModel::loadContributors,
-                            )
-                        }
-                    }
-
-                    contributors.isEmpty() -> {
-                        item {
-                            IllustratedEmptyState(
-                                kind = EmptyStateKind.Artists,
-                                title = stringResource(R.string.about_no_contributors),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-
-                    else -> {
-                        items(
-                            items = contributorRows,
-                            key = { row -> row.first().id }
-                        ) { row ->
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = outerMargin, vertical = 6.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                row.forEach { contributor ->
-                                    ContributorGridItem(
-                                        name = contributor.login,
-                                        avatarUrl = contributor.avatarUrl,
-                                        onClick = { viewModel.openBrowser(context, contributor.profileUrl) },
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                                repeat(columnCount - row.size) { Spacer(Modifier.weight(1f)) }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        UiEngine.MIUIX -> AboutPageMiuix(
+            proActivated = proActivated,
+            version = version,
+            checkUpdateEnabled = checkUpdateEnabled,
+            updateSummary = updateSummary,
+            contributors = contributors,
+            loading = loading,
+            errorText = errorText,
+            onBack = { navigator.popBackStack() },
+            onPro = { navigator.navigate(ProDestination()) },
+            onVersionClick = onVersionClick,
+            onProject = { viewModel.openBrowser(context, projectUrl) },
+            onTelegram = { viewModel.openBrowser(context, TELEGRAM_GROUP_LINK) },
+            onLicences = { navigator.navigate(OpensourceLicenceDestination()) },
+            onContributor = { viewModel.openBrowser(context, it) },
+            onCheckUpdateEnabled = viewModel::setCheckUpdateEnabled,
+            onCheckUpdate = viewModel::checkUpdate,
+            onRefreshContributors = viewModel::loadContributors,
+        )
     }
     ProDeactivationDialog(
         show = showDisablePro,
         onDismissRequest = { showDisablePro = false },
     )
-}
-
-@Composable
-private fun ContributorGridItem(name: String, avatarUrl: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val salt = LocalUiEngine.current == UiEngine.SALT
-    val style = if (salt) SaltTheme.textStyles.main.copy(fontSize = 14.sp) else MiuixTheme.textStyles.body2
-    val color = if (salt) SaltTheme.colors.text else MiuixTheme.colorScheme.onSurface
-    val background = if (salt) SaltTheme.colors.subBackground else MiuixTheme.colorScheme.surfaceContainer
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(background)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 8.dp, end = 8.dp, top = 16.dp, bottom = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        AsyncImage(
-            model = avatarUrl,
-            contentDescription = null,
-            modifier = Modifier.size(48.dp).clip(CircleShape),
-            contentScale = ContentScale.Crop,
-        )
-        Text(
-            text = name,
-            modifier = Modifier.fillMaxWidth(),
-            style = style,
-            color = color,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun SaltAboutAppInfo(
-    proActivated: Boolean,
-    onPro: () -> Unit,
-    version: String,
-    onVersionClick: () -> Unit,
-    checkUpdateEnabled: Boolean,
-    updateSummary: String,
-    onProject: () -> Unit,
-    onTelegram: () -> Unit,
-    onLicences: () -> Unit,
-    onCheckUpdateEnabled: (Boolean) -> Unit,
-    onCheckUpdate: () -> Unit,
-) {
-    val versionLabel = stringResource(R.string.about_app_version)
-    ScreenCard(header = stringResource(R.string.about_app_info)) {
-        com.moriafly.salt.ui.Item(
-            text = versionLabel,
-            sub = version,
-            iconPainter = rememberVectorPainter(LucideIcons.Info),
-            iconColor = PreferenceIconTone.Appearance.color(),
-            arrowType = com.moriafly.salt.ui.ItemArrowType.None,
-            onClick = onVersionClick,
-        )
-        if (proActivated) AboutProEntry(onClick = onPro)
-        com.moriafly.salt.ui.Item(
-            text = stringResource(R.string.about_project_url),
-            sub = stringResource(R.string.about_project_url_sub),
-            iconPainter = rememberVectorPainter(LucideIcons.CodeXml),
-            iconColor = PreferenceIconTone.Tools.color(),
-            onClick = onProject
-        )
-        com.moriafly.salt.ui.Item(
-            text = "Telegram",
-            sub = TELEGRAM_GROUP_LINK,
-            iconPainter = rememberVectorPainter(LucideIcons.Send),
-            iconColor = PreferenceIconTone.Library.color(),
-            onClick = onTelegram
-        )
-        com.moriafly.salt.ui.Item(
-            text = stringResource(R.string.title_opensource_licence),
-            iconPainter = rememberVectorPainter(LucideIcons.Scale),
-            iconColor = PreferenceIconTone.Lyrics.color(),
-            onClick = onLicences
-        )
-        com.moriafly.salt.ui.ItemSwitcher(
-            text = stringResource(R.string.about_auto_check_update),
-            sub = stringResource(R.string.about_auto_check_update_sub),
-            iconPainter = rememberVectorPainter(LucideIcons.CloudDownload),
-            iconColor = PreferenceIconTone.Pink.color(),
-            state = checkUpdateEnabled,
-            onChange = onCheckUpdateEnabled
-        )
-        com.moriafly.salt.ui.Item(
-            text = stringResource(R.string.about_check_update),
-            sub = updateSummary,
-            iconPainter = rememberVectorPainter(LucideIcons.Download),
-            iconColor = PreferenceIconTone.Teal.color(),
-            onClick = onCheckUpdate
-        )
-    }
 }

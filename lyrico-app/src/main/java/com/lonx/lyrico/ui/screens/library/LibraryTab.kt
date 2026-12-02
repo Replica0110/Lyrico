@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 
+
 enum class LibraryTab(
     @param:StringRes val titleRes: Int,
     val icon: ImageVector,

@@ -4,14 +4,16 @@ import androidx.compose.foundation.Indication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.lonx.lyrico.data.settings.SaltTopBarEffect
 import com.lonx.lyrico.data.settings.ThemeMode
-import com.lonx.lyrico.ui.components.blur.rememberBarBlurEnabled
-import com.moriafly.salt.ui.UnstableSaltUiApi
-import com.moriafly.salt.ui.screen.BasicScreenStyle
+import com.lonx.lyrico.ui.components.effect.LocalUiAppearance
+import com.lonx.lyrico.ui.components.effect.SaltPopupMenuBackdrop
 import com.moriafly.salt.ui.SaltColors
 import com.moriafly.salt.ui.SaltConfigs
 import com.moriafly.salt.ui.SaltDynamicColors
 import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.UnstableSaltUiApi
+import com.moriafly.salt.ui.screen.BasicScreenStyle
 
 @OptIn(UnstableSaltUiApi::class)
 @Composable
@@ -40,12 +42,14 @@ internal fun LyricoSaltTheme(
                     else SaltColors.defaultDark(),
             ),
         basicScreenStyle = BasicScreenStyle.default(
-            titleBarBackdropType = if (rememberBarBlurEnabled()) {
-                BasicScreenStyle.TitleBarBackdropType.default()
-            } else {
-                BasicScreenStyle.TitleBarBackdropType.None
+            titleBarBackdropType = when (LocalUiAppearance.current.saltTopBar) {
+                SaltTopBarEffect.NONE -> BasicScreenStyle.TitleBarBackdropType.None
+                SaltTopBarEffect.MASK -> BasicScreenStyle.TitleBarBackdropType.Mask
+                SaltTopBarEffect.PROGRESSIVE -> BasicScreenStyle.TitleBarBackdropType.Progressive
             },
         ),
-        content = content,
-    )
+    ) {
+        // 保持组合树结构稳定，避免切换 UiEngine 时重建下游页面并重置导航栈；是否启用由内部 enabled 控制。
+        SaltPopupMenuBackdrop { content() }
+    }
 }

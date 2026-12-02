@@ -3,6 +3,7 @@ package com.lonx.lyrico.data.log
 import androidx.annotation.StringRes
 import com.lonx.lyrico.R
 
+
 enum class AppLogType(
     @field:StringRes val labelRes: Int
 ) {

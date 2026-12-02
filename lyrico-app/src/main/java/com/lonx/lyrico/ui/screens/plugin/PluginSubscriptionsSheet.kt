@@ -1,5 +1,4 @@
 @file:OptIn(
-    com.moriafly.salt.ui.UnstableSaltUiApi::class,
     androidx.compose.foundation.layout.ExperimentalLayoutApi::class
 )
 
@@ -12,25 +11,20 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -41,14 +35,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.entity.PluginSubscriptionEntity
@@ -58,33 +47,27 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.plugin.distribution.PluginCatalog
 import com.lonx.lyrico.plugin.distribution.PluginRelease
 import com.lonx.lyrico.plugin.distribution.PluginTransferState
-import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
-import com.lonx.lyrico.ui.components.progress.AppLinearProgressIndicator
 import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.button.PillButtonSize
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
-import com.lonx.lyrico.ui.components.button.salt.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.input.salt.SaltTextInput
 import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.plugin.PluginImportEntry
 import com.lonx.lyrico.ui.components.plugin.PluginImportSectionTitle
 import com.lonx.lyrico.ui.components.plugin.PluginSheetError
+import com.lonx.lyrico.ui.components.progress.AppLinearProgressIndicator
+import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.lonx.lyrico.ui.theme.isDarkTheme
-import com.moriafly.salt.ui.RoundedColumn
-import com.moriafly.salt.ui.SaltTheme
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.DropdownEntry
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.menu.WindowIconDropdownMenu
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+internal data class SubscriptionActionItem(
+    val text: String,
+    val summary: String? = null,
+    val onClick: (() -> Unit)? = null,
+)
+
+internal data class SubscriptionActions(val items: List<SubscriptionActionItem>)
 
 @Composable
 internal fun PluginSubscriptionsSheet(
@@ -238,24 +221,24 @@ internal fun PluginSubscriptionsSheet(
                             PluginSubscriptionItem(
                                 source = item,
                                 status = status,
-                                actions = DropdownEntry(
+                                actions = SubscriptionActions(
                                     items = listOf(
-                                        DropdownItem(
+                                        SubscriptionActionItem(
                                             text = stringResource(R.string.plugin_subscription_refresh),
                                             onClick = { viewModel.refreshSubscription(item.url) }
                                         ),
-                                        DropdownItem(
+                                        SubscriptionActionItem(
                                             text = stringResource(R.string.common_edit),
                                             onClick = { edit(item) }
                                         ),
-                                        DropdownItem(
+                                        SubscriptionActionItem(
                                             text = stringResource(
                                                 if (item.enabled) R.string.plugin_subscription_disable
                                                 else R.string.plugin_subscription_enable
                                             ),
                                             onClick = { viewModel.setSubscriptionEnabled(item.id, !item.enabled) }
                                         ),
-                                        DropdownItem(
+                                        SubscriptionActionItem(
                                             text = stringResource(R.string.common_delete),
                                             onClick = {
                                                 deleting = item
@@ -383,121 +366,13 @@ private fun subscriptionStatus(
 private fun PluginSubscriptionItem(
     source: PluginSubscriptionEntity,
     status: String,
-    actions: DropdownEntry,
+    actions: SubscriptionActions,
     onOpen: () -> Unit
 ) {
-    val enabled = source.enabled
-    val salt = LocalUiEngine.current == UiEngine.SALT
-
-    if (salt) {
-        val popup = com.moriafly.salt.ui.popup.rememberPopupState()
-        RoundedColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (!enabled) Modifier.alpha(0.6f) else Modifier)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onOpen)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    com.moriafly.salt.ui.Text(
-                        text = source.name,
-                        style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.SemiBold),
-                        color = SaltTheme.colors.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    com.moriafly.salt.ui.Text(
-                        text = source.url,
-                        style = SaltTheme.textStyles.sub,
-                        color = SaltTheme.colors.subText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    com.moriafly.salt.ui.Text(
-                        text = status,
-                        style = SaltTheme.textStyles.sub,
-                        color = SaltTheme.colors.subText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Box(contentAlignment = Alignment.Center) {
-                    SaltIconButton(
-                        icon = LucideIcons.EllipsisVertical,
-                        label = stringResource(R.string.cd_more_actions),
-                        onClick = popup::expend
-                    )
-                    com.moriafly.salt.ui.popup.PopupMenu(
-                        expanded = popup.expend,
-                        onDismissRequest = popup::dismiss
-                    ) {
-                        actions.items.forEach { item ->
-                            com.moriafly.salt.ui.popup.PopupMenuItem(
-                                text = item.text,
-                                sub = item.summary,
-                                onClick = {
-                                    popup.dismiss()
-                                    item.onClick?.invoke()
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        return
-    }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (!enabled) Modifier.alpha(0.6f) else Modifier),
-        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onOpen)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = source.name,
-                    style = MiuixTheme.textStyles.body1,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = source.url,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = status,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            WindowIconDropdownMenu(entry = actions) {
-                Icon(LucideIcons.EllipsisVertical, stringResource(R.string.cd_more_actions))
-            }
-        }
+    if (LocalUiEngine.current == UiEngine.SALT) {
+        PluginSubscriptionItemSalt(source, status, actions, onOpen)
+    } else {
+        PluginSubscriptionItemMiuix(source, status, actions, onOpen)
     }
 }
 
@@ -507,51 +382,10 @@ private fun SubscriptionDetailHeader(
     source: PluginSubscriptionEntity,
     status: String
 ) {
-    val salt = LocalUiEngine.current == UiEngine.SALT
-    if (salt) {
-        RoundedColumn(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                com.moriafly.salt.ui.Text(
-                    text = source.url,
-                    style = SaltTheme.textStyles.sub,
-                    color = SaltTheme.colors.subText
-                )
-                com.moriafly.salt.ui.Text(
-                    text = status,
-                    style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Medium),
-                    color = SaltTheme.colors.text
-                )
-            }
-        }
+    if (LocalUiEngine.current == UiEngine.SALT) {
+        SubscriptionDetailHeaderSalt(source, status)
     } else {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = source.url,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                )
-                Text(
-                    text = status,
-                    style = MiuixTheme.textStyles.body1,
-                    fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onSurface
-                )
-            }
-        }
+        SubscriptionDetailHeaderMiuix(source, status)
     }
 }
 
@@ -612,13 +446,7 @@ private fun PluginCatalogItem(
         enabled = enabled,
         trailingContent = {
             val salt = LocalUiEngine.current == UiEngine.SALT
-            val contentColor = if (salt) SaltTheme.colors.text
-                else MiuixTheme.colorScheme.onSurface.copy(alpha = if (isDarkTheme) 0.7f else 0.9f)
-            val colors = PillButtonDefaults.colors(
-                contentColor = contentColor,
-                containerColor = if (salt) SaltTheme.colors.text.copy(alpha = 0.08f)
-                    else MiuixTheme.colorScheme.surface
-            )
+            val colors = if (salt) PluginCatalogActionColorsSalt() else PluginCatalogActionColorsMiuix()
             PillButton(
                 text = actionText,
                 enabled = enabled,
@@ -626,12 +454,8 @@ private fun PluginCatalogItem(
                 style = PillButtonDefaults.style(PillButtonSize.Small),
                 colors = colors,
                 leading = {
-                    Icon(
-                        imageVector = actionIcon,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = colors.contentColor(selected = false, enabled = enabled)
-                    )
+                    if (salt) PluginCatalogActionIconSalt(actionIcon, Modifier, colors.contentColor(false, enabled))
+                    else PluginCatalogActionIconMiuix(actionIcon, Modifier, colors.contentColor(false, enabled))
                 }
             )
         }
@@ -660,41 +484,9 @@ private fun PluginSubscriptionEditor(
         content = {
             LaunchedEffect(show) { if (show) focus.requestFocus() }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (LocalUiEngine.current == UiEngine.SALT) {
-                    RoundedColumn(paddingValues = PaddingValues(0.dp)) {
-                        SaltTextInput(
-                            state = name,
-                            hint = stringResource(R.string.plugin_subscription_name),
-                            readOnly = state.saving
-                        )
-                    }
-                    RoundedColumn(paddingValues = PaddingValues(0.dp)) {
-                        SaltTextInput(
-                            state = url,
-                            hint = stringResource(R.string.plugin_online_url),
-                            readOnly = state.saving,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                            modifier = Modifier.focusRequester(focus)
-                        )
-                    }
-                } else {
-                    TextField(
-                        state = name,
-                        label = stringResource(R.string.plugin_subscription_name),
-                        useLabelAsPlaceholder = true,
-                        readOnly = state.saving,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    TextField(
-                        state = url,
-                        label = stringResource(R.string.plugin_online_url),
-                        useLabelAsPlaceholder = true,
-                        readOnly = state.saving,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        modifier = Modifier.fillMaxWidth().focusRequester(focus)
-                    )
+                when (LocalUiEngine.current) {
+                    UiEngine.SALT -> SubscriptionEditorFieldsSalt(name, url, state.saving, focus)
+                    UiEngine.MIUIX -> SubscriptionEditorFieldsMiuix(name, url, state.saving, focus)
                 }
                 state.error?.let {
                     PluginSheetError(stringResource(when (it) {

@@ -3,57 +3,22 @@ package com.lonx.lyrico.ui.components.song
 import android.content.ClipData
 import android.text.format.Formatter
 import android.widget.Toast
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.BuildConfig
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.entity.SongEntity
-import com.lonx.lyrico.data.db.entity.getUri
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.data.artwork.CoverRequest
-import com.lonx.lyrico.ui.components.button.salt.SaltIconButton
-import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.image.PreviewableImage
-import com.lonx.lyrico.ui.components.sheet.miuix.MiuixBottomSheet
-import com.lonx.lyrico.ui.components.sheet.salt.SaltBottomSheet
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.moriafly.salt.ui.ItemValue
-import com.moriafly.salt.ui.RoundedColumn
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.innerPadding
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SongDetailBottomSheet(
@@ -67,7 +32,6 @@ fun SongDetailBottomSheet(
     val dateFormat = remember {
         SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
     }
-    val salt = LocalUiEngine.current == UiEngine.SALT
     val copiedMessage = stringResource(R.string.msg_copied_to_clipboard)
     val copyToClipboard: (String) -> Unit = { text ->
         coroutineScope.launch {
@@ -119,188 +83,24 @@ fun SongDetailBottomSheet(
     val title = song.title.takeIf { !it.isNullOrBlank() } ?: song.fileName
     val artist = song.artist.takeIf { !it.isNullOrBlank() } ?: stringResource(R.string.unknown_artist)
 
-    if (salt) {
-        SaltBottomSheet(
+    when (LocalUiEngine.current) {
+        UiEngine.SALT -> SongDetailBottomSheetSalt(
             show = show,
+            song = song,
+            title = title,
+            artist = artist,
+            rows = rows,
             onDismissRequest = onDismissRequest,
-            onDismissFinished = {},
-            scrollContent = true,
-        ) {
-            RoundedColumn {
-                Row(
-                    modifier = Modifier.fillMaxWidth().innerPadding(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    PreviewableImage(
-                        model = CoverRequest(song.getUri, song.fileLastModified),
-                        contentDescription = song.title ?: song.fileName,
-                        modifier = Modifier
-                            .size(104.dp)
-                            .clip(RoundedCornerShape(12.dp)),
-                        contentScale = ContentScale.Crop,
-                        placeholder = painterResource(R.drawable.ic_album_24dp),
-                        error = painterResource(R.drawable.ic_album_24dp)
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        com.moriafly.salt.ui.Text(
-                            text = title,
-                            style = SaltTheme.textStyles.main,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        com.moriafly.salt.ui.Text(
-                            text = artist,
-                            style = SaltTheme.textStyles.main,
-                            color = SaltTheme.colors.highlight,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-            RoundedColumn {
-                rows.forEach { (label, value) ->
-                    SaltSongDetailItem(label = label, value = value, onCopy = copyToClipboard)
-                }
-            }
-        }
-        return
-    }
-
-    MiuixBottomSheet(
-        show = show,
-        enableNestedScroll = false,
-        onDismissRequest = {
-            onDismissRequest()
-        }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                PreviewableImage(
-                    model = CoverRequest(song.getUri, song.fileLastModified),
-                    contentDescription = song.title ?: song.fileName,
-                    modifier = Modifier
-                        .size(100.dp)
-                        .clip(RoundedCornerShape(12.dp)),
-                    contentScale = ContentScale.Crop,
-                    placeholder = painterResource(R.drawable.ic_album_24dp),
-                    error = painterResource(R.drawable.ic_album_24dp)
-                )
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = title,
-                        style = MiuixTheme.textStyles.title3,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = artist,
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            Card(
-                modifier = Modifier.padding(bottom = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.secondaryContainer,
-                )
-            ) {
-                rows.forEach { (label, value) ->
-                    SongDetailItem(label = label, value = value, onCopy = copyToClipboard)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SaltSongDetailItem(
-    label: String,
-    value: String?,
-    onCopy: ((String) -> Unit)? = null
-) {
-    if (value.isNullOrBlank()) return
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(end = SaltTheme.dimens.padding),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.weight(1f)) {
-            ItemValue(text = label, sub = value)
-        }
-        if (onCopy != null) {
-            SaltIconButton(
-                icon = LucideIcons.Copy,
-                label = stringResource(R.string.msg_copied_to_clipboard),
-                onClick = { onCopy(value) },
-                size = 32.dp,
-                iconSize = 16.dp
-            )
-        }
-    }
-}
-
-@Composable
-fun SongDetailItem(
-    label: String,
-    value: String?,
-    onCopy: ((String) -> Unit)? = null
-) {
-    if (value.isNullOrBlank()) return
-
-    Column(
-        modifier = Modifier
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .fillMaxWidth()
-    ) {
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.footnote1,
+            onCopy = copyToClipboard,
         )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = value,
-                style = MiuixTheme.textStyles.main,
-                modifier = Modifier.weight(1f)
-            )
-
-            if (onCopy != null) {
-                IconButton(
-                    modifier = Modifier.size(20.dp),
-                    onClick = { onCopy(value) }
-                ) {
-                    Icon(
-                        modifier = Modifier.size(16.dp),
-                        imageVector = LucideIcons.Copy,
-                        contentDescription = "复制"
-                    )
-                }
-            }
-        }
+        UiEngine.MIUIX -> SongDetailBottomSheetMiuix(
+            show = show,
+            song = song,
+            title = title,
+            artist = artist,
+            rows = rows,
+            onDismissRequest = onDismissRequest,
+            onCopy = copyToClipboard,
+        )
     }
 }

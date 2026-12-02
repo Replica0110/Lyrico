@@ -3,6 +3,7 @@ package com.lonx.lyrico.domain.rename
 import androidx.annotation.StringRes
 import com.lonx.lyrico.R
 
+
 enum class TagField(
     val index: Int,
     @field:StringRes val description: Int

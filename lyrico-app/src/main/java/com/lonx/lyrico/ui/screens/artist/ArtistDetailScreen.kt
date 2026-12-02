@@ -47,16 +47,16 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.audiotag.model.AudioPictureType
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.artwork.CoverCandidate
 import com.lonx.lyrico.data.db.entity.AlbumEntity
 import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.data.artwork.CoverCandidate
 import com.lonx.lyrico.ui.components.album.AlbumListItem
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.bar.SongSelectionTopAppBar
-import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.button.AppIconButton
 import com.lonx.lyrico.ui.components.cover.CoverImage
+import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.image.ImageViewer
 import com.lonx.lyrico.ui.components.library.AlbumActionBottomSheet
@@ -78,7 +78,6 @@ import com.lonx.lyrico.ui.screens.album.AlbumActionsViewModel
 import com.lonx.lyrico.ui.screens.batch.SongBatchSelectionActions
 import com.lonx.lyrico.ui.screens.library.SongSelectionViewModel
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.moriafly.salt.ui.SaltTheme
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.AlbumDetailDestination
@@ -87,13 +86,7 @@ import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+
 
 @Composable
 @Destination<RootGraph>(route = "artist_detail")
@@ -134,7 +127,6 @@ fun ArtistDetailScreen(
     } else {
         null
     }
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(pageCount = { 2 })
@@ -178,148 +170,39 @@ fun ArtistDetailScreen(
         }
     ) else null
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        PageScaffold(
-            title = artistName.ifBlank { stringResource(R.string.artist_detail_title) },
-            onBack = { navigator.popBackStack() },
-            selection = selection,
-            miuixTopBar = {
-                AnimatedContent(
-                    targetState = isSelectionMode,
-                    label = "ArtistDetailTopBarAnimation",
-                    transitionSpec = {
-                        val animationDuration = 300
-                        val enter = fadeIn(tween(animationDuration)) +
-                                slideInVertically(
-                                    animationSpec = tween(
-                                        animationDuration,
-                                        easing = FastOutSlowInEasing
-                                    ),
-                                    initialOffsetY = { -it / 3 }
-                                )
-                        val exit = fadeOut(tween(animationDuration)) +
-                                slideOutVertically(
-                                    animationSpec = tween(
-                                        animationDuration,
-                                        easing = FastOutSlowInEasing
-                                    ),
-                                    targetOffsetY = { -it / 3 }
-                                )
-
-                        (enter togetherWith exit).using(null)
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) { selectionMode ->
-                    if (selectionMode) {
-                        SongSelectionTopAppBar(
-                            songs = songs,
-                            selectedSongUris = selectedSongUris,
-                            scrollBehavior = topAppBarScrollBehavior,
-                            onSelectAll = selectionViewModel::selectAll,
-                            onDeselectAll = selectionViewModel::deselectAll,
-                            onClose = selectionViewModel::exitSelectionMode
-                        )
-                    } else {
-                        SmallTopAppBar(
-                            title = artistName.ifBlank { stringResource(R.string.artist_detail_title) },
-                            navigationIcon = {
-                                IconButton(onClick = { navigator.popBackStack() }) {
-                                    Icon(
-                                        imageVector = LucideIcons.ArrowLeft,
-                                        contentDescription = stringResource(R.string.action_back)
-                                    )
-                                }
-                            },
-                            scrollBehavior = topAppBarScrollBehavior
-                        )
-                    }
-                }
-            }
-        ) { paddingValues ->
-            Box {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(scaffoldTopHorizontalPadding(paddingValues))
-                ) {
-                    ArtistDetailHeader(
-                        artist = artistName,
-                        songCount = songs.size,
-                        albums = albums,
-                        coverUri = artist?.coverSongUri,
-                        coverLastModified = artist?.coverSongLastModified ?: 0L,
-                        coverCandidates = songs.map { song ->
-                            CoverCandidate(
-                                uri = song.uri.toUri(),
-                                lastUpdate = song.fileLastModified
-                            )
-                        },
-                        onAvatarClick = { showArtistPosterSheet = true }
-                    )
-
-                    AppTabs(
-                        tabs = listOf(
-                            stringResource(R.string.artist_tab_songs),
-                            stringResource(R.string.artist_tab_albums)
-                        ),
-                        selectedIndex = pagerState.currentPage,
-                        onSelected = { index ->
-                            scope.launch { pagerState.animateScrollToPage(index) }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    HorizontalPager(
-                        state = pagerState,
-                        userScrollEnabled = false,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                    ) { page ->
-                        if (page == 0) {
-                            ArtistSongsPage(
-                                songs = songs,
-                                isSelectionMode = isSelectionMode,
-                                selectedSongUris = selectedSongUris,
-                                swipeSelectionLabel = swipeSelectionLabel,
-                                swipeSelectionSecondaryLabel = swipeSelectionSecondaryLabel,
-                                topAppBarScrollBehavior = topAppBarScrollBehavior,
-                                bottomPadding = paddingValues.calculateBottomPadding(),
-                                onSongClick = { song ->
-                                    selectionViewModel.exitSelectionMode()
-                                    navigator.navigate(EditMetadataDestination(songFileUri = song.uri))
-                                },
-                                onToggleSelection = { song ->
-                                    selectionViewModel.toggleSelection(song.uri)
-                                },
-                                onSwipeSelection = { song ->
-                                    selectionViewModel.swipeSelect(song, songs)
-                                },
-                                onShowSongMenu = { song ->
-                                    selectedSong = song
-                                    showMenuSheet = true
-                                }
-                            )
-                        } else {
-                            ArtistAlbumsPage(
-                                albums = albums,
-                                topAppBarScrollBehavior = topAppBarScrollBehavior,
-                                bottomPadding = paddingValues.calculateBottomPadding(),
-                                onAlbumClick = { album ->
-                                    selectionViewModel.exitSelectionMode()
-                                    navigator.navigate(
-                                        AlbumDetailDestination(albumId = album.id)
-                                    )
-                                },
-                                onAlbumActionClick = { album ->
-                                    selectedAlbum = album
-                                    showAlbumActionSheet = true
-                                }
-                            )
-                        }
-                    }
-                }
-
+    val layoutState = ArtistDetailLayoutState(
+        artist = artist,
+        artistName = artistName,
+        songs = songs,
+        albums = albums,
+        isSelectionMode = isSelectionMode,
+        selectedSongUris = selectedSongUris,
+        swipeSelectionLabel = swipeSelectionLabel,
+        swipeSelectionSecondaryLabel = swipeSelectionSecondaryLabel,
+        selection = selection,
+        pagerState = pagerState,
+    )
+    val actions = ArtistDetailActions(
+        onBack = { navigator.popBackStack() },
+        onTabSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+        onAvatarClick = { showArtistPosterSheet = true },
+        onSongClick = { song ->
+            selectionViewModel.exitSelectionMode()
+            navigator.navigate(EditMetadataDestination(songFileUri = song.uri))
+        },
+        onToggleSelection = { song -> selectionViewModel.toggleSelection(song.uri) },
+        onSwipeSelection = { song -> selectionViewModel.swipeSelect(song, songs) },
+        onShowSongMenu = { song -> selectedSong = song; showMenuSheet = true },
+        onAlbumClick = { album ->
+            selectionViewModel.exitSelectionMode()
+            navigator.navigate(AlbumDetailDestination(albumId = album.id))
+        },
+        onAlbumActionClick = { album -> selectedAlbum = album; showAlbumActionSheet = true },
+        onSelectAll = { selectionViewModel.selectAll(songs) },
+        onDeselectAll = { selectionViewModel.deselectAll() },
+        onCloseSelection = { selectionViewModel.exitSelectionMode() },
+    )
+    val songActions: @Composable () -> Unit = {
                 SongActionSheets(
                     selectedSong = selectedSong,
                     showMenuSheet = showMenuSheet,
@@ -344,7 +227,12 @@ fun ArtistDetailScreen(
                         selectionViewModel.renameSong(song, newFileName)
                     }
                 )
-            }
+    }
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (LocalUiEngine.current == UiEngine.SALT) {
+            ArtistDetailPageSalt(layoutState, actions, songActions)
+        } else {
+            ArtistDetailPageMiuix(layoutState, actions, songActions)
         }
         selectedAlbum?.let { album ->
             AlbumActionBottomSheet(
@@ -445,212 +333,5 @@ fun ArtistDetailScreen(
         com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterExportHost(
             removalViewModel, pendingPosterExport, { pendingPosterExport = emptySet() }
         )
-    }
-}
-
-@Composable
-private fun ArtistSongsPage(
-    songs: List<SongEntity>,
-    isSelectionMode: Boolean,
-    selectedSongUris: Set<String>,
-    swipeSelectionLabel: String,
-    swipeSelectionSecondaryLabel: String?,
-    topAppBarScrollBehavior: ScrollBehavior,
-    bottomPadding: Dp,
-    onSongClick: (SongEntity) -> Unit,
-    onToggleSelection: (SongEntity) -> Unit,
-    onSwipeSelection: (SongEntity) -> Unit,
-    onShowSongMenu: (SongEntity) -> Unit
-) {
-    val listState = rememberLazyListState()
-
-    LazyColumn(
-        modifier = Modifier
-            .pageScroll(topAppBarScrollBehavior)
-            .fillMaxHeight(),
-        state = listState,
-        contentPadding = PaddingValues(bottom = bottomPadding + 12.dp),
-        overscrollEffect = if (LocalUiEngine.current == UiEngine.SALT) androidx.compose.foundation.rememberOverscrollEffect() else null
-    ) {
-        if (songs.isEmpty()) {
-            item("empty") {
-                IllustratedEmptyState(
-                    kind = EmptyStateKind.Songs,
-                    title = stringResource(R.string.empty_songs_title),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        items(
-            items = songs,
-            key = { song -> song.uri.takeIf { it.isNotBlank() && it != "0" } ?: "song-${song.id}" }
-        ) { song ->
-            SelectableLibraryItem(
-                itemKey = song.uri,
-                isSelectionMode = isSelectionMode,
-                isSelected = selectedSongUris.contains(song.uri),
-                swipeSelectionLabel = swipeSelectionLabel,
-                swipeSelectionSecondaryLabel = swipeSelectionSecondaryLabel,
-                onClick = { onSongClick(song) },
-                onToggleSelection = { onToggleSelection(song) },
-                onSwipeSelection = { onSwipeSelection(song) }
-            ) {
-                SongListItemContent(
-                    song = song,
-                    showTrackNumbers = true,
-                    trailingContent = {
-                        Box(modifier = Modifier.padding(end = 8.dp)) {
-                            SongListItemActions(
-                                isSelectionMode = isSelectionMode,
-                                isSelected = selectedSongUris.contains(song.uri),
-                                onToggleSelection = { onToggleSelection(song) },
-                                onShowMenu = { onShowSongMenu(song) }
-                            )
-                        }
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ArtistAlbumsPage(
-    albums: List<AlbumEntity>,
-    topAppBarScrollBehavior: ScrollBehavior,
-    bottomPadding: Dp,
-    onAlbumClick: (AlbumEntity) -> Unit,
-    onAlbumActionClick: (AlbumEntity) -> Unit
-) {
-    LazyColumn(
-        modifier = Modifier
-            .pageScroll(topAppBarScrollBehavior)
-            .fillMaxHeight(),
-        contentPadding = PaddingValues(bottom = bottomPadding + 12.dp),
-        overscrollEffect = if (LocalUiEngine.current == UiEngine.SALT) androidx.compose.foundation.rememberOverscrollEffect() else null
-    ) {
-        if (albums.isEmpty()) {
-            item("empty") {
-                IllustratedEmptyState(
-                    kind = EmptyStateKind.Albums,
-                    title = stringResource(R.string.empty_albums_title),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        items(
-            items = albums,
-            key = { album -> album.id }
-        ) { album ->
-            AlbumListItem(
-                album = album,
-                onClick = { onAlbumClick(album) },
-                trailingContent = {
-                    Box(modifier = Modifier.padding(end = 8.dp)) {
-                        AppIconButton(
-                            icon = LucideIcons.EllipsisVertical,
-                            description = stringResource(R.string.cd_more_actions),
-                            onClick = { onAlbumActionClick(album) }
-                        )
-                    }
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun ArtistDetailHeader(
-    artist: String,
-    songCount: Int,
-    albums: List<AlbumEntity>,
-    coverUri: String?,
-    coverLastModified: Long,
-    coverCandidates: List<CoverCandidate>,
-    onAvatarClick: () -> Unit
-) {
-    val salt = LocalUiEngine.current == UiEngine.SALT
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // 图片角标沿用单曲编辑页的图片语义，同时保留整张海报的点击热区。
-        Box(contentAlignment = Alignment.BottomEnd) {
-            CoverImage(
-                uri = coverUri,
-                lastModified = coverLastModified,
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape),
-                previewEnabled = true,
-                onClick = onAvatarClick,
-                onClickLabel = stringResource(R.string.label_set_artist_poster),
-                shape = CircleShape,
-                contentDescription = artist,
-                pictureType = AudioPictureType.Artist,
-                fallbackPictureTypes = listOf(
-                    AudioPictureType.LeadArtist,
-                    AudioPictureType.Band
-                ),
-                fallbackToAny = true,
-                candidates = coverCandidates,
-                artistName = artist
-            )
-            val badgeModifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(if (salt) SaltTheme.colors.subBackground else MiuixTheme.colorScheme.secondaryContainer)
-                .padding(5.dp)
-            if (salt) {
-                com.moriafly.salt.ui.Icon(
-                    painter = rememberVectorPainter(LucideIcons.Image),
-                    contentDescription = null,
-                    tint = SaltTheme.colors.highlight,
-                    modifier = badgeModifier
-                )
-            } else {
-                Icon(
-                    imageVector = LucideIcons.Image,
-                    contentDescription = null,
-                    tint = MiuixTheme.colorScheme.primary,
-                    modifier = badgeModifier
-                )
-            }
-        }
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            val title = artist.ifBlank { stringResource(R.string.artist_detail_title) }
-            val summary = stringResource(R.string.album_song_count, albums.size, songCount)
-            if (salt) {
-                AppText(
-                    text = title,
-                    tone = AppTextTone.Title,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                AppText(
-                    text = summary,
-                    tone = AppTextTone.Secondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            } else {
-                Text(
-                    text = title,
-                    style = MiuixTheme.textStyles.title3,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = summary,
-                    style = MiuixTheme.textStyles.main,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
     }
 }

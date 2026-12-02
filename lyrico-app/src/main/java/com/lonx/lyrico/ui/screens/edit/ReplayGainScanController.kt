@@ -14,6 +14,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
+
 /** 一次 ReplayGain 扫描的结果，交给 ViewModel 写进编辑态。 */
 sealed interface ReplayGainScanEvent {
     data class Progress(val percent: Float) : ReplayGainScanEvent

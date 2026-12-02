@@ -20,6 +20,7 @@ import com.lonx.lyrico.ui.screens.artist.ArtistDetailViewModel
 import com.lonx.lyrico.ui.screens.artist.ArtistImageSource
 import kotlinx.parcelize.Parcelize
 
+
 /** Shared local image picker, destination, permission retry and write progress. */
 @Composable
 fun ArtistPosterAddHost(

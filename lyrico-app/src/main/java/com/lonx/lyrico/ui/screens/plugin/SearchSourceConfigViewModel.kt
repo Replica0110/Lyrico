@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+
 data class SearchSourceConfigUiState(
     val pluginId: String = "",
     val title: String = "",

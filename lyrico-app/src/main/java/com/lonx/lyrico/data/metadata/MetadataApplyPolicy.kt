@@ -6,6 +6,7 @@ import com.lonx.lyrico.R
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
 
+
 @Serializable
 enum class MetadataWriteMode(
     @field:StringRes val labelRes: Int

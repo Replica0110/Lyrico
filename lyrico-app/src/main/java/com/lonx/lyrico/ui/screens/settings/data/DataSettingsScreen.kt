@@ -13,15 +13,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
-import com.lonx.lyrico.ui.screens.settings.SettingsPage
-import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
+import com.lonx.lyrico.platform.storage.DownloadsFileWriter
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+import com.lonx.lyrico.ui.screens.settings.SettingsPage
+import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.lonx.lyrico.platform.storage.DownloadsFileWriter
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+
 
 @Composable
 @Destination<RootGraph>(route = "settings_data")
@@ -90,7 +91,6 @@ fun DataSettingsScreen(navigator: DestinationsNavigator) {
                 Action(
                     icon = LucideIcons.FileUp, tone = PreferenceIconTone.Appearance,
                     title = stringResource(R.string.export_config),
-                    summary = stringResource(R.string.export_config_hint),
                     onClick = {
                         val currentTime = System.currentTimeMillis()
                         if (DownloadsFileWriter.canWrite(context)) {
@@ -103,7 +103,6 @@ fun DataSettingsScreen(navigator: DestinationsNavigator) {
                 Action(
                     icon = LucideIcons.FileDown, tone = PreferenceIconTone.Tools,
                     title = stringResource(R.string.import_config),
-                    summary = stringResource(R.string.import_config_hint),
                     onClick = {
                         importLauncher.launch(arrayOf("application/json"))
                     }

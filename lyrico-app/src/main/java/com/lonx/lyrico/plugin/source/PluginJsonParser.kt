@@ -2,15 +2,15 @@ package com.lonx.lyrico.plugin.source
 
 import android.util.Log
 import com.lonx.lyrico.data.lyrics.LyricsAgentEntry
-import com.lonx.lyrico.data.lyrics.LyricsLine
 import com.lonx.lyrico.data.lyrics.LyricsCandidateResult
+import com.lonx.lyrico.data.lyrics.LyricsLine
 import com.lonx.lyrico.data.lyrics.LyricsMetadataElement
 import com.lonx.lyrico.data.lyrics.LyricsPayloadType
 import com.lonx.lyrico.data.lyrics.LyricsResult
 import com.lonx.lyrico.data.lyrics.LyricsRubySyllable
 import com.lonx.lyrico.data.lyrics.LyricsWord
-import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.data.lyrics.isWordByWord
+import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.data.song.search.sanitizePluginInternal
 import com.lonx.lyrico.data.song.search.sanitizeStandardFields
 import com.lonx.lyrico.domain.lyrics.document.TtmlTime
@@ -22,6 +22,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
+
 
 class PluginJsonParser(
     private val json: Json

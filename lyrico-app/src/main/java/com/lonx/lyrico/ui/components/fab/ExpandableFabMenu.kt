@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.moriafly.salt.ui.Icon as SaltIcon
 import top.yukonga.miuix.kmp.basic.Icon
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.theme.LocalUiEngine
@@ -201,7 +202,7 @@ private fun CollapsedFabIcon(
     style: ExpandableFabMenuStyle
 ) {
     if (LocalUiEngine.current == UiEngine.SALT) {
-        com.moriafly.salt.ui.Icon(
+        SaltIcon(
             painter = rememberVectorPainter(style.mainIcon),
             contentDescription = "Actions",
             tint = style.mainContentColor,

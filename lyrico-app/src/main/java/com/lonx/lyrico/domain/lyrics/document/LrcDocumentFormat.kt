@@ -2,8 +2,8 @@ package com.lonx.lyrico.domain.lyrics.document
 
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsLineTrack
-import com.lonx.lyrico.data.lyrics.document.LyricsDocument
 import com.lonx.lyrico.data.lyrics.document.LyricsAgent
+import com.lonx.lyrico.data.lyrics.document.LyricsDocument
 import com.lonx.lyrico.data.lyrics.document.LyricsDocumentLine
 import com.lonx.lyrico.data.lyrics.document.LyricsDocumentWord
 import com.lonx.lyrico.data.lyrics.document.LyricsMetadata
@@ -11,6 +11,7 @@ import com.lonx.lyrico.data.lyrics.document.LyricsTrack
 import com.lonx.lyrico.data.lyrics.document.LyricsTrackType
 import com.lonx.lyrico.data.lyrics.normalizedLyricsLineOrder
 import com.lonx.lyrico.domain.lyrics.LyricsTimestamp
+
 
 private val VOCAL_AGENT = Regex("v\\d+")
 private val VOCAL_PREFIX = Regex("^(\\[\\d{2,}:\\d{2}\\.\\d{2,3}])\\s*(v\\d+):")

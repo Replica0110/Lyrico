@@ -40,7 +40,6 @@
     <string name="search_load_more">Load more</string>
     <string name="search_load_more_failed">Load failed. Tap to retry</string>
     <string name="show_all_search_result_fields">Show empty fields</string>
-    <string name="show_all_search_result_fields_summary">Show empty fields in search result details</string>
     <string name="search_result_empty_value">(empty)</string>
     <string name="search_source_tab_style">Search source tab style</string>
     <string name="search_source_tab_style_icon_only">Icon only</string>
@@ -84,7 +83,6 @@
     <string name="all_files_access_granted">Allowed</string>
     <string name="all_files_access_not_granted">Not allowed</string>
     <string name="all_files_access_settings_unavailable">Unable to open all files access settings on this system</string>
-    <string name="folder_manage_hint">Used to scan audio files</string>
     <string name="folder_found">%1$d folders found</string>
     <string name="folder_ignored">, %1$d ignored</string>
     <string name="ignore_short_audio">Ignore audio shorter than 60 seconds</string>
@@ -108,7 +106,7 @@
 
     <!-- Metadata -->
     <string name="artist_separator">Multi-artist separator</string>
-    <string name="artist_separator_hint">Used to join multiple artist names when writing tags</string>
+    <string name="artist_separator_hint">Joins artist names when writing tags</string>
     <string name="replay_gain_no_songs">No songs available for ReplayGain scanning</string>
     <string name="action_calculate_replay_gain">Calculate ReplayGain</string>
     <string name="replay_gain_calculate_in_progress">Abort calculation</string>
@@ -127,7 +125,6 @@
     <string name="album_replay_gain_write_permission_required">Permission required to write album ReplayGain</string>
     <string name="album_replay_gain_write_failed">Failed to write album ReplayGain: %1$s</string>
     <string name="settings_replay_gain_target_loudness">Target loudness</string>
-    <string name="settings_replay_gain_target_loudness_summary">Target loudness used for ReplayGain calculation</string>
     <string name="settings_replay_gain_peak_mode">ReplayGain peak type</string>
     <string name="replay_gain_peak_mode_sample">Sample peak</string>
     <string name="replay_gain_peak_mode_true">True peak</string>
@@ -193,14 +190,8 @@
     <string name="color_default">Default</string>
     <string name="monet">Monet colors</string>
     <string name="key_color">Theme color</string>
-    <string name="floating_bottom_bar">Floating navigation bar</string>
-    <string name="floating_bottom_bar_summary">Use a floating glass bar on phones</string>
-    <string name="bar_blur">Navigation bar blur</string>
-    <string name="bar_blur_summary">Enable blur effect on the top and bottom bars</string>
-    <string name="floating_bar_effect">Floating bar effect</string>
-    <string name="floating_bar_effect_none">None</string>
-    <string name="floating_bar_effect_frosted_glass">Frosted glass</string>
-    <string name="floating_bar_effect_liquid_glass">Liquid glass</string>
+    <string name="interface_effect_none">None</string>
+    <string name="interface_effect_frosted_glass">Frosted glass</string>
 
     <!-- Stats -->
     <string name="batch_match_stat_format">
@@ -214,7 +205,7 @@
     <string name="common_delete">Delete</string>
 
     <!-- Top Bar -->
-    <string name="song_list_title">Songs (%d)</string>
+    <string name="song_list_title">Songs</string>
     <string name="song_list_empty_title">No folders added</string>
     <string name="song_list_empty_desc">Add a music folder to scan audio files with Lyrico</string>
     <string name="action_add_folder">Add folder</string>
@@ -395,7 +386,7 @@
     <string name="batch_match_config_concurrency">Concurrency</string>
 
     <string name="only_translation_if_available">Translated lyrics only</string>
-    <string name="only_translation_if_available_hint">Keep translated lyrics only when a translation is available</string>
+    <string name="only_translation_if_available_hint">Keeps the original when no translation is available</string>
     <string name="remove_empty_lines">Remove Empty Lines</string>
     <string name="remove_empty_lines_hint">Remove blank lines from lyrics and other multiline text fields</string>
 
@@ -403,8 +394,6 @@
     <string name="import_config">Import Settings</string>
     <string name="section_backup">Settings backup</string>
     <string name="export_config">Export Settings</string>
-    <string name="export_config_hint">Save current settings to a JSON file</string>
-    <string name="import_config_hint">Restore settings from a JSON file</string>
     <string name="export_success">Configuration exported</string>
     <string name="export_failed">Export failed: %1$s</string>
     <string name="import_success">Configuration imported</string>
@@ -492,7 +481,7 @@
     <string name="chinese_conversion_mode_traditional_to_simplified">CHT -> CHS</string>
     <string name="chinese_conversion_mode_simplified_to_traditional">CHS -> CHT</string>
     <string name="conversion_mode">Chinese Text Conversion</string>
-    <string name="conversion_mode_hint">Applies to searchable text metadata and lyrics.</string>
+    <string name="conversion_mode_hint">Applies to search metadata and lyrics</string>
     <string name="offset_adjust_hint">Adjust Offset</string>
     <string name="label_lyrics_offset">Lyrics Offset (ms)</string>
     <string name="action_manual_input">Enter Manually</string>
@@ -599,7 +588,7 @@
     <string name="lyrics_remove_tag_lines_settings_hint">Use Non-Lyric Content Rules from Settings on the current lyrics</string>
     <string name="lyrics_remove_empty_lines_manual_hint">Delete lyric lines that are empty or contain only placeholders</string>
     <string name="non_lyrics_cleanup_rules_title">Non-Lyric Content Rules</string>
-    <string name="non_lyrics_cleanup_rules_summary">Used by single-song or batch Remove non-lyric content</string>
+    <string name="non_lyrics_cleanup_rules_summary">Single-song and batch lyric cleanup</string>
     <string name="non_lyrics_cleanup_rules_section">Filter Rules</string>
     <string name="non_lyrics_cleanup_rules_hint">These rules are used by single-song or batch Remove non-lyric content. Rules match complete text in the raw lyric line. Word-by-word lyrics are joined into full lines before matching</string>
     <string name="add_non_lyrics_cleanup_rule">Add rule</string>
@@ -649,7 +638,7 @@
     <string name="batch_task_detail_no_records">No records</string>
     <string name="msg_save_failed_with_reason">Save failed: %1$s</string>
     <string name="app_log_title">App Logs</string>
-    <string name="app_log_summary">View crash, metadata, and batch operation logs</string>
+    <string name="app_log_summary">Crashes, tag edits, and batch tasks</string>
     <string name="app_log_empty">No logs yet</string>
     <string name="action_copy_log">Copy log</string>
     <string name="action_copy_lyrics">Copy lyrics</string>
@@ -714,8 +703,9 @@
     <string name="library_tab_songs">Songs</string>
     <string name="library_tab_artists">Artists</string>
     <string name="library_tab_albums">Albums</string>
-    <string name="artist_list_title">Artists (%1$d)</string>
-    <string name="album_list_title">Albums (%1$d)</string>
+    <string name="artist_list_title">Artists</string>
+    <string name="artist_count">%1$d artists</string>
+    <string name="album_list_title">Albums</string>
     <string name="label_name">Name</string>
     <string name="label_song_count">Song count</string>
     <string name="label_album_count">Album count</string>
@@ -734,7 +724,7 @@
     <string name="artist_split_settings_summary">Separators and artists to keep together</string>
     <string name="artist_split_general_section">Artist split</string>
     <string name="artist_split_enabled">Enable artist splitting</string>
-    <string name="artist_split_enabled_summary">When enabled, multiple artists are listed separately in the artist view</string>
+    <string name="artist_split_enabled_summary">Lists each artist separately</string>
     <string name="section_artist_separators">Separators</string>
     <string name="section_no_split_artists">No-split artists</string>
     <string name="add_custom_separator">Add separator</string>
@@ -814,7 +804,8 @@
     <string name="poster_artist_unmatched">No unique artist match</string>
     <string name="poster_export_embedded">Export embedded posters</string>
     <string name="poster_export_confirm">Export embedded posters for %1$d artists to the poster folder? Matching posters will be replaced</string>
-    <string name="poster_pick_folder">Select a poster folder first</string>    <string name="ui_engine">Interface style</string>
+    <string name="poster_pick_folder">Select a poster folder first</string>
+    <string name="ui_engine">Interface style</string>
     <string name="common_edit">Edit</string>
     <string name="ui_engine_miuix" translatable="false">Miuix</string>
     <string name="ui_engine_salt" translatable="false">SaltUI</string>
@@ -836,7 +827,7 @@
     <string name="log_recording_start">Start recording</string>
     <string name="log_recording_stop">Stop recording</string>
     <string name="log_recording_export">Export recording</string>
-    <string name="log_recording_summary">Temporarily record the problem, then export</string>
+    <string name="log_recording_summary">Records actions and logs for troubleshooting</string>
     <string name="log_recording_active">Recording: %1$d entries</string>
     <string name="log_recording_finished">Stopped: %1$d entries. Export to keep</string>
     <string name="log_recording_limit">Buffer full: %1$d entries retained</string>
@@ -939,7 +930,7 @@
     <string name="settings_section_general">General settings</string>
     <string name="settings_section_maintenance">Library maintenance</string>
     <string name="rebuild_library_indexes">Rebuild library indexes</string>
-    <string name="rebuild_library_indexes_summary">Rebuild artist and album associations from existing song records</string>
+    <string name="rebuild_library_indexes_summary">Artist and album associations from song records</string>
     <string name="rebuild_library_indexes_confirmation">Rebuild artist and album indexes from the current song records? Audio files will not be changed.</string>
     <string name="library_indexes_rebuilding">Rebuilding library indexes…</string>
     <string name="library_indexes_rebuilt">Library indexes rebuilt</string>
@@ -958,4 +949,17 @@
     <string name="image_viewer_view">View full image</string>
     <string name="custom_tag_display_name">Name (optional)</string>
     <string name="custom_tag_edit_name">Edit name</string>
+    <string name="top_bar_effect">Top bar effect</string>
+    <string name="bottom_bar_style">Bottom bar style</string>
+    <string name="floating_bar_effect">Floating bar effect</string>
+    <string name="bar_effect_standard">Standard</string>
+    <string name="bar_effect_native_glass">Native glass</string>
+    <string name="bar_effect_glass_progressive">Glass with progressive blur</string>
+    <string name="bar_effect_mask">Masked blur</string>
+    <string name="bar_effect_progressive">Progressive blur</string>
+    <string name="bar_style_floating">Floating</string>
+    <string name="bar_effect_plain_fill">Plain fill</string>
+    <string name="bar_effect_color_fill">Color fill</string>
+    <string name="bar_effect_regular_glass">Regular glass</string>
+    <string name="bar_effect_transparent_glass">Transparent glass</string>
 </resources>

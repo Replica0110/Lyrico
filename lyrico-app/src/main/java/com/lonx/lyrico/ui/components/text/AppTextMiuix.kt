@@ -3,6 +3,7 @@ package com.lonx.lyrico.ui.components.text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -13,7 +14,7 @@ internal fun AppTextMiuix(
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
 ) {
-    top.yukonga.miuix.kmp.basic.Text(
+    Text(
         text,
         modifier = modifier,
         style =

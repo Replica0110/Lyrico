@@ -3,9 +3,10 @@ package com.lonx.lyrico.platform.player
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
-import android.provider.MediaStore
 import android.graphics.drawable.Drawable
+import android.provider.MediaStore
 import com.lonx.lyrico.BuildConfig
+
 
 data class AudioPlayerApp(val component: String, val label: String, val icon: Drawable?)
 

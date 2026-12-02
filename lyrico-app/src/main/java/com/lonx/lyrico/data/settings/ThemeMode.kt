@@ -3,6 +3,7 @@ package com.lonx.lyrico.data.settings
 import androidx.annotation.StringRes
 import com.lonx.lyrico.R
 
+
 enum class ThemeMode(
     @field:StringRes val labelRes: Int
 ) {

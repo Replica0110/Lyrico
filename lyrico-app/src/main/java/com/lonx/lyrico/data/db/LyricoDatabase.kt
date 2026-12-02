@@ -9,8 +9,9 @@ import com.lonx.lyrico.data.db.dao.AppLogDao
 import com.lonx.lyrico.data.db.dao.BatchTaskDao
 import com.lonx.lyrico.data.db.dao.FolderDao
 import com.lonx.lyrico.data.db.dao.LibraryIndexDao
-import com.lonx.lyrico.data.db.dao.SongDao
+import com.lonx.lyrico.data.db.dao.PluginSubscriptionDao
 import com.lonx.lyrico.data.db.dao.SongCustomTagKeyDao
+import com.lonx.lyrico.data.db.dao.SongDao
 import com.lonx.lyrico.data.db.dao.SourcePluginDao
 import com.lonx.lyrico.data.db.entity.AlbumEntity
 import com.lonx.lyrico.data.db.entity.AlbumSongCrossRef
@@ -19,14 +20,14 @@ import com.lonx.lyrico.data.db.entity.ArtistEntity
 import com.lonx.lyrico.data.db.entity.ArtistSongCrossRef
 import com.lonx.lyrico.data.db.entity.BatchTaskEntity
 import com.lonx.lyrico.data.db.entity.BatchTaskItemEntity
-import com.lonx.lyrico.data.db.entity.FolderEntity
-import com.lonx.lyrico.data.db.entity.SongEntity
-import com.lonx.lyrico.data.db.entity.SongCustomTagKeyEntity
-import com.lonx.lyrico.data.db.entity.SourcePluginEntity
-import com.lonx.lyrico.data.db.dao.PluginSubscriptionDao
 import com.lonx.lyrico.data.db.entity.DEFAULT_PLUGIN_CAPABILITIES_SQL
+import com.lonx.lyrico.data.db.entity.FolderEntity
 import com.lonx.lyrico.data.db.entity.PluginCatalogCacheEntity
 import com.lonx.lyrico.data.db.entity.PluginSubscriptionEntity
+import com.lonx.lyrico.data.db.entity.SongCustomTagKeyEntity
+import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.entity.SourcePluginEntity
+
 
 @Database(
     entities = [

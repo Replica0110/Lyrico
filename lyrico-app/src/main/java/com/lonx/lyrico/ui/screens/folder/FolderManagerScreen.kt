@@ -1,5 +1,3 @@
-@file:OptIn(com.moriafly.salt.ui.UnstableSaltUiApi::class)
-
 package com.lonx.lyrico.ui.screens.folder
 
 import android.content.Intent
@@ -50,14 +48,16 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.song.library.SongSortBy
 import com.lonx.lyrico.data.song.library.SongSortInfo
 import com.lonx.lyrico.data.song.library.SortOrder
+import com.lonx.lyrico.domain.folder.FolderBreadcrumb
 import com.lonx.lyrico.domain.folder.breadcrumbsTo
 import com.lonx.lyrico.domain.folder.buildFolderTree
 import com.lonx.lyrico.domain.folder.folderDisplayName
 import com.lonx.lyrico.platform.storage.UriUtils
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.bar.SongSelectionTopAppBar
+import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
+import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
-import com.lonx.lyrico.ui.components.button.salt.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
@@ -67,34 +67,17 @@ import com.lonx.lyrico.ui.components.tabs.AppTabs
 import com.lonx.lyrico.ui.screens.batch.SongBatchSelectionActions
 import com.lonx.lyrico.ui.screens.library.SongSelectionViewModel
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
-import com.moriafly.salt.ui.popup.rememberPopupState
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.EditMetadataDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.DropdownEntry
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+
 
 /** 顶层目录没有对应实体，用负数占位与数据库自增 id 区分。 */
 private const val ROOT_FOLDER_ID = -1L
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 @Destination<RootGraph>(route = "folder_manager")
 fun FolderManagerScreen(
@@ -191,7 +174,7 @@ fun FolderManagerScreen(
         }
     }
 
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
+    val topAppBarScrollBehavior = rememberPageScrollBehavior()
 
     fun navigateToFolder(folderId: Long, forward: Boolean) {
         if (folderId != currentFolderId) {
@@ -220,7 +203,6 @@ fun FolderManagerScreen(
         }
     }
 
-    val salt = LocalUiEngine.current == UiEngine.SALT
     val folderTitle = if (currentFolderId == ROOT_FOLDER_ID) {
         stringResource(R.string.folder_manager_title)
     } else {
@@ -235,7 +217,7 @@ fun FolderManagerScreen(
     }
     val allCurrentSongsSelected =
         currentSongs.isNotEmpty() && selectedSongUris.containsAll(currentSongs.map { it.uri })
-    val saltSelectionState = if (salt && isSelectionMode) {
+    val selectionState = if (isSelectionMode) {
         SelectionTopBarState(
             title = stringResource(R.string.selection_mode_selected_count, selectedSongUris.size),
             allSelected = allCurrentSongsSelected,
@@ -245,8 +227,9 @@ fun FolderManagerScreen(
                 else selectionViewModel.selectAll(currentSongs)
             },
         )
-    } else null
-    val sortPopupState = rememberPopupState()
+    } else {
+        null
+    }
     val showSortAction =
         currentFolder != null && pagerState.currentPage == SONG_TAB_INDEX && currentSongs.isNotEmpty()
 
@@ -257,245 +240,137 @@ fun FolderManagerScreen(
         viewModel.onSortChange(SongSortInfo(sortBy = sortType, order = order))
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        PageScaffold(
-            title = folderTitle,
-            onBack = navigateUpAction,
-            selection = saltSelectionState,
-            actions = {
-                if (currentFolderId == ROOT_FOLDER_ID) {
-                    SaltIconButton(
-                        icon = LucideIcons.FolderPlus,
-                        label = stringResource(R.string.folder_manager_title),
-                        onClick = { folderPickerLauncher.launch(null) },
-                    )
-                }
-                if (showSortAction) {
-                    SaltIconButton(
-                        icon = LucideIcons.Sort,
-                        label = stringResource(R.string.cd_sort),
-                        onClick = { sortPopupState.expend() },
-                    )
-                    PopupMenu(
-                        expanded = sortPopupState.expend,
-                        onDismissRequest = sortPopupState::dismiss,
-                    ) {
-                        SongSortBy.entries.forEach { sortType ->
-                            val isSelected = sortInfo.sortBy == sortType
-                            PopupMenuItem(
-                                text = stringResource(sortType.labelRes),
-                                selected = isSelected,
-                                sub = if (isSelected) sortOrderLabel(sortInfo.order) else null,
-                                onClick = {
-                                    sortPopupState.dismiss()
-                                    onSortSelected(sortType)
-                                },
-                            )
-                        }
-                    }
-                }
-            },
-            miuixTopBar = {
-                AnimatedContent(
-                    targetState = isSelectionMode,
-                    label = "FolderManagerTopBarAnimation",
-                    transitionSpec = {
-                        val animationDuration = 300
-                        val enter = fadeIn(tween(animationDuration)) +
-                            slideInVertically(
-                                animationSpec = tween(
-                                    durationMillis = animationDuration,
-                                    easing = FastOutSlowInEasing,
-                                ),
-                                initialOffsetY = { -it / 3 },
-                            )
-                        val exit = fadeOut(tween(animationDuration)) +
-                            slideOutVertically(
-                                animationSpec = tween(
-                                    durationMillis = animationDuration,
-                                    easing = FastOutSlowInEasing,
-                                ),
-                                targetOffsetY = { -it / 3 },
-                            )
-
-                        (enter togetherWith exit).using(SizeTransform(clip = false))
+    val presentationState = FolderManagerPresentationState(
+        title = folderTitle,
+        isRoot = currentFolderId == ROOT_FOLDER_ID,
+        breadcrumbs = currentBreadcrumbs,
+        folderCount = currentChildFolders.size,
+        songCount = currentSongs.size,
+        error = uiState.error,
+        foldersLabel = stringResource(R.string.folder_tab_folders),
+        songsLabel = stringResource(R.string.folder_tab_songs),
+        selectedTab = pagerState.currentPage,
+        isSelectionMode = isSelectionMode,
+        currentSongs = currentSongs,
+        selectedSongUris = selectedSongUris,
+        sortInfo = sortInfo,
+        showSortAction = showSortAction,
+        selection = selectionState,
+        folderToRemove = folderToRemove,
+        showRemoveFolderDialog = showRemoveFolderDialog,
+    )
+    val folderContent: @Composable (Modifier) -> Unit = { modifier ->
+        FolderContentPager(
+            currentFolderId = currentFolderId,
+            currentFolderSongs = currentSongs,
+            transition = folderContentTransition,
+            pagerState = pagerState,
+            onTransitionFinished = { folderContentTransition = null },
+            modifier = modifier.fillMaxWidth(),
+        ) { page, snapshot, layerModifier ->
+            when (page) {
+                FOLDER_TAB_INDEX -> FolderChildrenPage(
+                    active = page == pagerState.currentPage && snapshot.folderId == currentFolderId,
+                    folders = folderTree.childFoldersOf(snapshot.folderId),
+                    folderTree = folderTree,
+                    scanningFolderIds = uiState.scanningFolderIds,
+                    queuedFolderIds = uiState.queuedFolderIds,
+                    isSelectionMode = isSelectionMode,
+                    topAppBarScrollBehavior = topAppBarScrollBehavior,
+                    onFolderClick = { folder -> navigateToFolder(folder.id, forward = true) },
+                    onDeleteFolder = { folder ->
+                        folderToRemove = folder
+                        showRemoveFolderDialog = true
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { selectionMode ->
-                    if (selectionMode) {
-                        SongSelectionTopAppBar(
-                            songs = currentSongs,
-                            selectedSongUris = selectedSongUris,
-                            scrollBehavior = topAppBarScrollBehavior,
-                            onSelectAll = selectionViewModel::selectAll,
-                            onDeselectAll = selectionViewModel::deselectAll,
-                            onClose = selectionViewModel::exitSelectionMode,
-                        )
-                    } else {
-                        SmallTopAppBar(
-                            title = folderTitle,
-                            navigationIcon = {
-                                IconButton(onClick = navigateUpAction) {
-                                    Icon(
-                                        imageVector = LucideIcons.ArrowLeft,
-                                        contentDescription = null,
-                                    )
-                                }
-                            },
-                            actions = {
-                                if (currentFolderId == ROOT_FOLDER_ID) {
-                                    IconButton(onClick = { folderPickerLauncher.launch(null) }) {
-                                        Icon(
-                                            imageVector = LucideIcons.FolderPlus,
-                                            contentDescription = null,
-                                        )
-                                    }
-                                }
-
-                                if (showSortAction) {
-                                    OverlayIconDropdownMenu(
-                                        entries = listOf(
-                                            DropdownEntry(
-                                                items = SongSortBy.entries.map { sortType ->
-                                                    val isSelected = sortInfo.sortBy == sortType
-                                                    DropdownItem(
-                                                        text = stringResource(sortType.labelRes),
-                                                        selected = isSelected,
-                                                        summary = if (isSelected) {
-                                                            sortOrderLabel(sortInfo.order)
-                                                        } else {
-                                                            null
-                                                        },
-                                                        onClick = { onSortSelected(sortType) },
-                                                    )
-                                                },
-                                            )
-                                        ),
-                                    ) {
-                                        Icon(
-                                            imageVector = LucideIcons.Sort,
-                                            contentDescription = stringResource(R.string.cd_sort),
-                                        )
-                                    }
-                                }
-                            },
-                            scrollBehavior = topAppBarScrollBehavior,
-                        )
-                    }
-                }
-            },
-        ) { paddingValues ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(
-                        if (salt) scaffoldContentPadding(paddingValues)
-                        else scaffoldTopHorizontalPadding(paddingValues)
-                    ),
-            ) {
-                FolderPathHeader(
-                    breadcrumbs = currentBreadcrumbs,
-                    folderCount = currentChildFolders.size,
-                    songCount = currentSongs.size,
-                    onBreadcrumbClick = { folderId ->
-                        navigateToFolder(folderId, forward = false)
-                    },
+                    onRefreshFolder = viewModel::refreshFolder,
+                    onIgnoredChange = viewModel::setFolderIgnored,
+                    modifier = layerModifier,
                 )
 
-                uiState.error?.let { error ->
-                    val message = stringResource(R.string.folder_operation_failed, error)
-                    if (salt) com.moriafly.salt.ui.ItemTip(message) else Text(
-                        text = message,
-                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
-                        color = MiuixTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
-                }
-
-                FolderTabs(
-                    foldersLabel = stringResource(R.string.folder_tab_folders),
-                    songsLabel = stringResource(R.string.folder_tab_songs),
-                    folderCount = currentChildFolders.size,
-                    songCount = currentSongs.size,
-                    selectedIndex = pagerState.currentPage,
-                    onSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                else -> FolderSongsPage(
+                    active = page == pagerState.currentPage && snapshot.folderId == currentFolderId,
+                    songs = snapshot.songs,
+                    isSelectionMode = isSelectionMode,
+                    selectedSongUris = selectedSongUris,
+                    swipeSelectionLabel = swipeSelectionLabel,
+                    swipeSelectionSecondaryLabel = swipeSelectionSecondaryLabel,
+                    topAppBarScrollBehavior = topAppBarScrollBehavior,
+                    onSongClick = { song ->
+                        navigator.navigate(EditMetadataDestination(songFileUri = song.uri))
+                    },
+                    onToggleSelection = { song ->
+                        selectionViewModel.toggleSelection(song.uri)
+                    },
+                    onSwipeSelection = { song ->
+                        selectionViewModel.swipeSelect(song, snapshot.songs)
+                    },
+                    onShowSongMenu = { song ->
+                        selectedSong = song
+                        showMenuSheet = true
+                    },
+                    modifier = layerModifier,
                 )
-
-                FolderContentPager(
-                    currentFolderId = currentFolderId,
-                    currentFolderSongs = currentSongs,
-                    transition = folderContentTransition,
-                    pagerState = pagerState,
-                    onTransitionFinished = { folderContentTransition = null },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                ) { page, snapshot, layerModifier ->
-                    when (page) {
-                        FOLDER_TAB_INDEX -> FolderChildrenPage(
-                            folders = folderTree.childFoldersOf(snapshot.folderId),
-                            folderTree = folderTree,
-                            scanningFolderIds = uiState.scanningFolderIds,
-                            queuedFolderIds = uiState.queuedFolderIds,
-                            isSelectionMode = isSelectionMode,
-                            topAppBarScrollBehavior = topAppBarScrollBehavior,
-                            onFolderClick = { folder -> navigateToFolder(folder.id, forward = true) },
-                            onDeleteFolder = { folder ->
-                                folderToRemove = folder
-                                showRemoveFolderDialog = true
-                            },
-                            onRefreshFolder = viewModel::refreshFolder,
-                            onIgnoredChange = viewModel::setFolderIgnored,
-                            modifier = layerModifier,
-                        )
-
-                        else -> FolderSongsPage(
-                            songs = snapshot.songs,
-                            isSelectionMode = isSelectionMode,
-                            selectedSongUris = selectedSongUris,
-                            swipeSelectionLabel = swipeSelectionLabel,
-                            swipeSelectionSecondaryLabel = swipeSelectionSecondaryLabel,
-                            topAppBarScrollBehavior = topAppBarScrollBehavior,
-                            onSongClick = { song ->
-                                navigator.navigate(EditMetadataDestination(songFileUri = song.uri))
-                            },
-                            onToggleSelection = { song ->
-                                selectionViewModel.toggleSelection(song.uri)
-                            },
-                            onSwipeSelection = { song ->
-                                selectionViewModel.swipeSelect(song, snapshot.songs)
-                            },
-                            onShowSongMenu = { song ->
-                                selectedSong = song
-                                showMenuSheet = true
-                            },
-                            modifier = layerModifier,
-                        )
-                    }
-                }
             }
+        }
 
-            SongActionSheets(
-                selectedSong = selectedSong,
-                showMenuSheet = showMenuSheet,
-                showDetailSheet = showDetailSheet,
-                showDeleteDialog = showDeleteDialog,
-                showRenameDialog = showRenameDialog,
-                onDismissMenu = { showMenuSheet = false },
-                onDismissMenuFinished = {
-                    if (!showMenuSheet && !showDetailSheet && !showDeleteDialog && !showRenameDialog) {
-                        selectedSong = null
-                    }
+        SongActionSheets(
+            selectedSong = selectedSong,
+            showMenuSheet = showMenuSheet,
+            showDetailSheet = showDetailSheet,
+            showDeleteDialog = showDeleteDialog,
+            showRenameDialog = showRenameDialog,
+            onDismissMenu = { showMenuSheet = false },
+            onDismissMenuFinished = {
+                if (!showMenuSheet && !showDetailSheet && !showDeleteDialog && !showRenameDialog) {
+                    selectedSong = null
+                }
+            },
+            onDismissDetail = { showDetailSheet = false },
+            onDismissDelete = { showDeleteDialog = false },
+            onDismissRename = { showRenameDialog = false },
+            onShowDetail = { showDetailSheet = true },
+            onShowDelete = { showDeleteDialog = true },
+            onShowRename = { showRenameDialog = true },
+            onPlay = { song -> selectionViewModel.play(context, song) },
+            onDelete = { song -> selectionViewModel.delete(song) },
+            onRename = { song, newFileName -> selectionViewModel.renameSong(song, newFileName) },
+        )
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        when (LocalUiEngine.current) {
+            UiEngine.SALT -> FolderManagerSalt(
+                state = presentationState,
+                onBack = navigateUpAction,
+                onAddFolder = { folderPickerLauncher.launch(null) },
+                onBreadcrumbClick = { folderId -> navigateToFolder(folderId, forward = false) },
+                onTabSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                onSortSelected = ::onSortSelected,
+                onDismissRemove = { showRemoveFolderDialog = false },
+                onConfirmRemove = {
+                    showRemoveFolderDialog = false
+                    folderToRemove?.let(::removeFolder)
                 },
-                onDismissDetail = { showDetailSheet = false },
-                onDismissDelete = { showDeleteDialog = false },
-                onDismissRename = { showRenameDialog = false },
-                onShowDetail = { showDetailSheet = true },
-                onShowDelete = { showDeleteDialog = true },
-                onShowRename = { showRenameDialog = true },
-                onPlay = { song -> selectionViewModel.play(context, song) },
-                onDelete = { song -> selectionViewModel.delete(song) },
-                onRename = { song, newFileName -> selectionViewModel.renameSong(song, newFileName) },
+                content = folderContent,
+            )
+
+            UiEngine.MIUIX -> FolderManagerMiuix(
+                state = presentationState,
+                scrollBehavior = topAppBarScrollBehavior,
+                onBack = navigateUpAction,
+                onAddFolder = { folderPickerLauncher.launch(null) },
+                onBreadcrumbClick = { folderId -> navigateToFolder(folderId, forward = false) },
+                onTabSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                onSortSelected = ::onSortSelected,
+                onSelectAll = selectionViewModel::selectAll,
+                onDeselectAll = selectionViewModel::deselectAll,
+                onExitSelection = selectionViewModel::exitSelectionMode,
+                onDismissRemove = { showRemoveFolderDialog = false },
+                onConfirmRemove = {
+                    showRemoveFolderDialog = false
+                    folderToRemove?.let(::removeFolder)
+                },
+                content = folderContent,
             )
         }
 
@@ -511,117 +386,24 @@ fun FolderManagerScreen(
             onBatchShare = selectionViewModel::batchShare,
         )
     }
-
-    RemoveFolderDialog(
-        folder = folderToRemove,
-        show = showRemoveFolderDialog,
-        onDismissRequest = { showRemoveFolderDialog = false },
-        onConfirm = {
-            showRemoveFolderDialog = false
-            folderToRemove?.let(::removeFolder)
-        },
-    )
 }
 
-@Composable
-private fun sortOrderLabel(order: SortOrder): String = stringResource(
-    when (order) {
-        SortOrder.ASC -> R.string.sort_ascending
-        SortOrder.DESC -> R.string.sort_descending
-    }
+internal data class FolderManagerPresentationState(
+    val title: String,
+    val isRoot: Boolean,
+    val breadcrumbs: List<FolderBreadcrumb>,
+    val folderCount: Int,
+    val songCount: Int,
+    val error: String?,
+    val foldersLabel: String,
+    val songsLabel: String,
+    val selectedTab: Int,
+    val isSelectionMode: Boolean,
+    val currentSongs: List<SongEntity>,
+    val selectedSongUris: Set<String>,
+    val sortInfo: SongSortInfo,
+    val showSortAction: Boolean,
+    val selection: SelectionTopBarState?,
+    val folderToRemove: FolderEntity?,
+    val showRemoveFolderDialog: Boolean,
 )
-
-/** 子目录／歌曲两个分页的标签栏；两套主题的容器不同，标签文案与选中状态一致。 */
-@Composable
-private fun FolderTabs(
-    foldersLabel: String,
-    songsLabel: String,
-    folderCount: Int,
-    songCount: Int,
-    selectedIndex: Int,
-    onSelected: (Int) -> Unit,
-) {
-    val labels = listOf("$foldersLabel ($folderCount)", "$songsLabel ($songCount)")
-    if (LocalUiEngine.current == UiEngine.SALT) {
-        AppTabs(
-            tabs = labels,
-            selectedIndex = selectedIndex,
-            onSelected = onSelected,
-        )
-        return
-    }
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 8.dp)
-    ) {
-        TabRowWithContour(
-            tabs = labels,
-            selectedTabIndex = selectedIndex,
-            onTabSelected = onSelected,
-        )
-    }
-}
-
-/** 移除已添加目录的确认框；内容在关闭动画期间仍需可见，因此按 [folder] 是否为空渲染。 */
-@Composable
-private fun RemoveFolderDialog(
-    folder: FolderEntity?,
-    show: Boolean,
-    onDismissRequest: () -> Unit,
-    onConfirm: () -> Unit,
-) {
-    val target = folder ?: return
-    val title = stringResource(R.string.dialog_remove_folder_title)
-    if (LocalUiEngine.current == UiEngine.SALT) {
-        YesNoDialog(
-            show = show,
-            title = title,
-            summary = target.path + "\n\n" + stringResource(R.string.dialog_remove_folder_content_tip),
-            onDismissRequest = onDismissRequest,
-            onConfirm = onConfirm,
-        )
-        return
-    }
-    WindowDialog(
-        title = title,
-        show = show,
-        onDismissRequest = onDismissRequest,
-    ) {
-        Column {
-            Text(
-                text = target.path,
-                modifier = Modifier.fillMaxWidth(),
-                color = MiuixTheme.colorScheme.onBackground,
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = stringResource(R.string.dialog_remove_folder_content_tip),
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                fontSize = MiuixTheme.textStyles.body2.fontSize,
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(
-                    text = stringResource(R.string.cancel),
-                    onClick = onDismissRequest,
-                    modifier = Modifier.weight(1f),
-                )
-
-                Spacer(Modifier.width(20.dp))
-
-                TextButton(
-                    text = stringResource(R.string.confirm),
-                    onClick = onConfirm,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
-        }
-    }
-}

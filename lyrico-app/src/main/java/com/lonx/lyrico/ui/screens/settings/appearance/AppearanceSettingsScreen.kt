@@ -1,5 +1,6 @@
 package com.lonx.lyrico.ui.screens.settings.appearance
 
+import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -16,28 +17,31 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.settings.FloatingBarEffect
+import com.lonx.lyrico.data.settings.BottomBarStyle
+import com.lonx.lyrico.data.settings.SettingsRepository
+import com.lonx.lyrico.data.settings.ThemeColor
 import com.lonx.lyrico.data.settings.ThemeMode
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.data.settings.SettingsRepository
+import com.lonx.lyrico.ui.components.effect.forPlatform
+import com.lonx.lyrico.ui.components.effect.miuixFloatingBarEffects
+import com.lonx.lyrico.ui.components.effect.miuixTopBarEffects
+import com.lonx.lyrico.ui.components.effect.saltFloatingBarEffects
+import com.lonx.lyrico.ui.components.effect.saltTopBarEffects
+import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.screens.settings.PaletteOption
 import com.lonx.lyrico.ui.screens.settings.SettingsPage
 import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
-import com.lonx.lyrico.ui.theme.systemAccentColor
-import com.lonx.lyrico.ui.components.blur.isBarBlurSupported
-import com.lonx.lyrico.ui.components.blur.isLiquidGlassSupported
-import com.lonx.lyrico.ui.components.blur.resolveFloatingBarEffect
-import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
-import com.lonx.lyrico.data.settings.ThemeColor
+import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.lonx.lyrico.ui.theme.color
 import com.lonx.lyrico.ui.theme.nameResId
-import com.lonx.lyrico.ui.theme.LocalUiEngine
+import com.lonx.lyrico.ui.theme.systemAccentColor
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+
 
 @Composable
 @Destination<RootGraph>(route = "settings_appearance")
@@ -53,15 +57,8 @@ fun AppearanceSettingsScreen(navigator: DestinationsNavigator) {
     val selectedThemeModeIndex = ThemeMode.entries.indexOf(themeMode).coerceAtLeast(0)
     val monetEnable = settingsUiState.monetEnable
     val currentKeyColor = settingsUiState.keyColor
-    val barBlurEnabled = settingsUiState.barBlurEnabled
-    val floatingBottomBarEnabled = settingsUiState.floatingBottomBarEnabled
-    val floatingBarEffect = settingsUiState.floatingBarEffect
-    val floatingBarEffects = if (isLiquidGlassSupported) {
-        listOf(FloatingBarEffect.FROSTED_GLASS, FloatingBarEffect.LIQUID_GLASS)
-    } else {
-        listOf(FloatingBarEffect.FROSTED_GLASS)
-    }
-    val floatingBarEffectItems = floatingBarEffects.map { stringResource(it.labelRes) }
+    val appearance = settingsUiState.uiAppearance.forPlatform(Build.VERSION.SDK_INT)
+    val bottomStyle = if (uiEngine == UiEngine.MIUIX) appearance.miuixBottomBar else appearance.saltBottomBar
     val monetVisibilityState = remember(settingsUiState.isInitialized) { MutableTransitionState(monetEnable) }
     LaunchedEffect(monetEnable) { monetVisibilityState.targetState = monetEnable }
 
@@ -139,7 +136,7 @@ fun AppearanceSettingsScreen(navigator: DestinationsNavigator) {
                     Spinner(
                         items = options,
                         selectedIndex = currentSelectedIndex,
-                        icon = LucideIcons.Palette, tone = PreferenceIconTone.Appearance,
+                        icon = LucideIcons.Pipette, tone = PreferenceIconTone.Appearance,
                         title = stringResource(R.string.key_color),
                         onSelectedIndexChange = {
                             val selectedKeyColor = ThemeColor.entries[it]
@@ -152,34 +149,69 @@ fun AppearanceSettingsScreen(navigator: DestinationsNavigator) {
         item(key = "interface") {
             SectionTitle(text = stringResource(R.string.settings_section_interface))
             Group {
-                Toggle(
-                    icon = LucideIcons.Blend, tone = PreferenceIconTone.Lyrics,
-                    title = stringResource(R.string.bar_blur),
-                    summary = stringResource(R.string.bar_blur_summary),
-                    checked = barBlurEnabled && isBarBlurSupported,
-                    enabled = isBarBlurSupported,
-                    onCheckedChange = settingsViewModel::setBarBlurEnabled,
-                )
-                Toggle(
-                    icon = LucideIcons.PanelBottom, tone = PreferenceIconTone.Pink,
-                    title = stringResource(R.string.floating_bottom_bar),
-                    summary = stringResource(R.string.floating_bottom_bar_summary),
-                    checked = floatingBottomBarEnabled,
-                    onCheckedChange = { settingsViewModel.setFloatingBottomBarEnabled(it) }
-                )
-                AnimatedVisibility(visible = floatingBottomBarEnabled && (barBlurEnabled || !isBarBlurSupported)) {
+                if (uiEngine == UiEngine.MIUIX) {
+                    val effects = miuixTopBarEffects(Build.VERSION.SDK_INT)
                     Choice(
-                        icon = LucideIcons.Layers, tone = PreferenceIconTone.Teal,
-                        title = stringResource(R.string.floating_bar_effect),
-                        items = floatingBarEffectItems,
-                        selectedIndex = floatingBarEffects.indexOf(
-                            resolveFloatingBarEffect(barBlurEnabled, floatingBarEffect)
-                        ),
-                        enabled = floatingBarEffects.size > 1,
+                        icon = LucideIcons.Blend, tone = PreferenceIconTone.Lyrics,
+                        title = stringResource(R.string.top_bar_effect),
+                        items = effects.map { stringResource(it.labelRes) },
+                        selectedIndex = effects.indexOf(appearance.miuixTopBar),
+                        enabled = effects.size > 1,
                         onSelectedIndexChange = { index ->
-                            settingsViewModel.setFloatingBarEffect(floatingBarEffects[index])
+                            settingsViewModel.updateUiAppearance { it.copy(miuixTopBar = effects[index]) }
                         },
                     )
+                } else {
+                    val effects = saltTopBarEffects(Build.VERSION.SDK_INT)
+                    Choice(
+                        icon = LucideIcons.Blend, tone = PreferenceIconTone.Lyrics,
+                        title = stringResource(R.string.top_bar_effect),
+                        items = effects.map { stringResource(it.labelRes) },
+                        selectedIndex = effects.indexOf(appearance.saltTopBar),
+                        enabled = effects.size > 1,
+                        onSelectedIndexChange = { index ->
+                            settingsViewModel.updateUiAppearance { it.copy(saltTopBar = effects[index]) }
+                        },
+                    )
+                }
+                Choice(
+                    icon = LucideIcons.PanelBottom, tone = PreferenceIconTone.Pink,
+                    title = stringResource(R.string.bottom_bar_style),
+                    items = BottomBarStyle.entries.map { stringResource(it.labelRes) },
+                    selectedIndex = BottomBarStyle.entries.indexOf(bottomStyle),
+                    onSelectedIndexChange = { index ->
+                        settingsViewModel.updateUiAppearance {
+                            if (uiEngine == UiEngine.MIUIX) it.copy(miuixBottomBar = BottomBarStyle.entries[index])
+                            else it.copy(saltBottomBar = BottomBarStyle.entries[index])
+                        }
+                    },
+                )
+                if (bottomStyle == BottomBarStyle.FLOATING) {
+                    if (uiEngine == UiEngine.MIUIX) {
+                        val effects = miuixFloatingBarEffects(Build.VERSION.SDK_INT)
+                        Choice(
+                            icon = LucideIcons.Layers, tone = PreferenceIconTone.Tools,
+                            title = stringResource(R.string.floating_bar_effect),
+                            items = effects.map { stringResource(it.labelRes) },
+                            selectedIndex = effects.indexOf(appearance.miuixFloatingBar),
+                            enabled = effects.size > 1,
+                            onSelectedIndexChange = { index ->
+                                settingsViewModel.updateUiAppearance { it.copy(miuixFloatingBar = effects[index]) }
+                            },
+                        )
+                    } else {
+                        val effects = saltFloatingBarEffects(Build.VERSION.SDK_INT)
+                        Choice(
+                            icon = LucideIcons.Layers, tone = PreferenceIconTone.Tools,
+                            title = stringResource(R.string.floating_bar_effect),
+                            items = effects.map { stringResource(it.labelRes) },
+                            selectedIndex = effects.indexOf(appearance.saltFloatingBar),
+                            enabled = effects.size > 1,
+                            onSelectedIndexChange = { index ->
+                                settingsViewModel.updateUiAppearance { it.copy(saltFloatingBar = effects[index]) }
+                            },
+                        )
+                    }
                 }
             }
         }

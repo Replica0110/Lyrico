@@ -1,39 +1,41 @@
 package com.lonx.lyrico.ui.screens.search
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.entity.AlbumEntity
 import com.lonx.lyrico.data.db.entity.ArtistEntity
 import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.song.search.LocalLyricSearchResult
 import com.lonx.lyrico.data.song.search.LocalSearchField
+import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.album.AlbumListItem
 import com.lonx.lyrico.ui.components.artist.ArtistListItemContent
-import com.lonx.lyrico.ui.components.text.SectionHeader
+import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
+import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.SelectableLibraryItem
+import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.song.SongListItemActions
 import com.lonx.lyrico.ui.components.song.SongListItemContent
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.utils.overScrollVertical
+import com.lonx.lyrico.ui.components.text.SectionHeader
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+
 
 /** 结果分页：两引擎共用同一套分页与分组逻辑。 */
 @Composable
@@ -46,7 +48,7 @@ internal fun LocalSearchPages(
     selectedSongUris: Set<String>,
     swipeSelectionLabel: String,
     swipeSelectionSecondaryLabel: String?,
-    topAppBarScrollBehavior: ScrollBehavior,
+    topAppBarScrollBehavior: PageScrollBehavior,
     contentPaddingValues: PaddingValues,
     salt: Boolean,
     onArtistClick: (ArtistEntity) -> Unit,
@@ -62,6 +64,7 @@ internal fun LocalSearchPages(
         modifier = Modifier.fillMaxSize()
     ) { page ->
         LocalSearchResultsPage(
+            active = page == pagerState.currentPage,
             tab = searchTabs.getOrElse(page) { LocalSearchTab.All },
             uiState = uiState,
             searchQuery = searchQuery,
@@ -85,13 +88,14 @@ internal fun LocalSearchPages(
 @Composable
 private fun LocalSearchResultsPage(
     tab: LocalSearchTab,
+    active: Boolean,
     uiState: LocalSearchUiState,
     searchQuery: String,
     isSelectionMode: Boolean,
     selectedSongUris: Set<String>,
     swipeSelectionLabel: String,
     swipeSelectionSecondaryLabel: String?,
-    topAppBarScrollBehavior: ScrollBehavior,
+    topAppBarScrollBehavior: PageScrollBehavior,
     contentPaddingValues: PaddingValues,
     salt: Boolean,
     onArtistClick: (ArtistEntity) -> Unit,
@@ -102,13 +106,14 @@ private fun LocalSearchResultsPage(
     onShowSongMenu: (SongEntity) -> Unit
 ) {
     val listState = rememberLazyListState()
+    BindMiuixTopBarScrollState(topAppBarScrollBehavior, active) { listState.canScrollBackward }
     val pageSongs = visibleSongsForTab(tab, uiState, searchQuery)
     val hasResults = hasResultsForTab(tab, uiState, searchQuery)
 
     LazyColumn(
         modifier = (if (salt) Modifier else Modifier
             .scrollEndHaptic()
-            .overScrollVertical()
+            .pageOverscrollMiuix(topAppBarScrollBehavior, active)
             .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection))
             .fillMaxHeight(),
         state = listState,

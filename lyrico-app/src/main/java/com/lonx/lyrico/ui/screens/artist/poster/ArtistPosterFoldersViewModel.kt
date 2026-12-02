@@ -9,14 +9,14 @@ import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.artwork.ArtistPosterFile
 import com.lonx.lyrico.data.artwork.ArtistPosterFileWriter
 import com.lonx.lyrico.data.db.entity.ArtistEntity
-import com.lonx.lyrico.data.artwork.ArtistPosterFile
 import com.lonx.lyrico.data.log.AppLog
 import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogType
-import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import com.lonx.lyrico.data.settings.SettingsRepository
+import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import com.lonx.lyrico.domain.poster.ArtistPosterMatcher
 import com.lonx.lyrico.platform.storage.SafDocumentRow
 import com.lonx.lyrico.platform.storage.SafDocuments
@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
 
 data class ArtistPosterFolder(
     val uri: String,

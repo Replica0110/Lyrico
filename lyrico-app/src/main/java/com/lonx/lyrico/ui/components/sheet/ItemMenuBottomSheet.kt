@@ -2,8 +2,8 @@ package com.lonx.lyrico.ui.components.sheet
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
-import com.lonx.lyrico.ui.components.sheet.miuix.MiuixBottomSheet
-import com.lonx.lyrico.ui.components.sheet.salt.SaltMenuBottomSheet
+import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
+import com.lonx.lyrico.ui.components.sheet.SaltMenuBottomSheet
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme

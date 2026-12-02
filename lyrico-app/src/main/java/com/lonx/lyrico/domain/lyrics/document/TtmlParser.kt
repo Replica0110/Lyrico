@@ -505,7 +505,6 @@ object TtmlParser : LyricsFormatParser {
 }
 
 
-
 private fun Element.attr(localName: String, namespace: String? = null): String? {
     if (namespace != null) {
         getAttributeNS(namespace, localName).takeIf { it.isNotBlank() }?.let { return it }

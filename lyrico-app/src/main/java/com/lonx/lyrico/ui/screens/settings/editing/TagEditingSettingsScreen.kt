@@ -10,23 +10,24 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.settings.ArtistSeparator
-import com.lonx.lyrico.data.text.ConversionMode
-import com.lonx.lyrico.data.settings.ReplayGainPeakMode
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.visibleLyricsLineTracks
-import com.lonx.lyrico.ui.screens.settings.SettingsPage
-import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
-import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
+import com.lonx.lyrico.data.settings.ArtistSeparator
+import com.lonx.lyrico.data.settings.ReplayGainPeakMode
+import com.lonx.lyrico.data.text.ConversionMode
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.lyrics.LyricsLineOrderBottomSheetContent
+import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
+import com.lonx.lyrico.ui.screens.settings.SettingsPage
+import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.EditFieldSettingsDestination
 import com.ramcosta.composedestinations.generated.destinations.LyricsCleanupRulesDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+
 
 @Composable
 @Destination<RootGraph>(route = "settings_editing")
@@ -108,14 +109,12 @@ fun TagEditingSettingsScreen(navigator: DestinationsNavigator) {
                 Toggle(
                     icon = LucideIcons.Type, tone = PreferenceIconTone.Orange,
                     title = stringResource(R.string.roma),
-                    summary = stringResource(R.string.roma_hint),
                     checked = romaEnabled,
                     onCheckedChange = { settingsViewModel.setRomaEnabled(it) }
                 )
                 Toggle(
                     icon = LucideIcons.Languages, tone = PreferenceIconTone.Appearance,
                     title = stringResource(R.string.translation),
-                    summary = stringResource(R.string.translation_hint),
                     checked = translationEnabled,
                     onCheckedChange = { settingsViewModel.setTranslationEnabled(it) }
                 )
@@ -172,7 +171,6 @@ fun TagEditingSettingsScreen(navigator: DestinationsNavigator) {
                 Action(
                     icon = LucideIcons.Volume2, tone = PreferenceIconTone.Teal,
                     title = stringResource(R.string.settings_replay_gain_target_loudness),
-                    summary = stringResource(R.string.settings_replay_gain_target_loudness_summary),
                     value = formatLoudnessValue(settingsUiState.replayGainTargetLoudness),
                     onClick = { showRgTargetDialog = true },
                     holdDownState = showRgTargetDialog

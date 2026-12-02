@@ -7,6 +7,7 @@ import com.lonx.lyrico.data.song.search.isEnabledFor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+
 class SearchSourceProvider(
     private val pluginManager: PluginSearchSourceManager
 ) {

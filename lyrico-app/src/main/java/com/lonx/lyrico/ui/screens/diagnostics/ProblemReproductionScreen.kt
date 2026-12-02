@@ -2,8 +2,8 @@
 
 package com.lonx.lyrico.ui.screens.diagnostics
 
-import android.widget.Toast
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
@@ -18,27 +18,29 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.ui.screens.settings.SettingsPage
-import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
+import com.lonx.lyrico.ui.screens.settings.SettingsPage
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-
 import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.Text
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import androidx.compose.ui.platform.LocalLocale
+
 
 private enum class RecordingConfirmation { RESTART, CLEAR }
 
@@ -192,7 +194,7 @@ fun ProblemReproductionScreen(navigator: DestinationsNavigator) {
 private fun ReproductionText(text: String, modifier: Modifier, monospace: Boolean = false) {
     val family = if (monospace) FontFamily.Monospace else FontFamily.Default
     if (LocalUiEngine.current == UiEngine.SALT) {
-        com.moriafly.salt.ui.Text(
+        Text(
             text = text,
             modifier = modifier,
             fontFamily = family,
@@ -200,7 +202,7 @@ private fun ReproductionText(text: String, modifier: Modifier, monospace: Boolea
             color = SaltTheme.colors.subText,
         )
     } else {
-        top.yukonga.miuix.kmp.basic.Text(
+        MiuixText(
             text = text,
             modifier = modifier,
             fontFamily = family,

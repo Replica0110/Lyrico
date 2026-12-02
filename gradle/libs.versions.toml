@@ -24,22 +24,23 @@ documentfile = "1.1.0"
 room = "2.8.5"
 work = "2.12.0"
 tinypinyin = "2.0.3"
-miuix = "0.9.4"
-saltUi = "3.0.0"
-haze = "2.1.0"
+miuix = "0.9.5-rc03"
+saltUi = "3.1.0-beta01"
 lottie = "6.7.1"
+workTesting = "2.12.0"
 zoomable = "2.16.0"
 junit = "4.13.2"
 androidxTestRunner = "1.7.0"
-robolectric = "4.18"
+robolectric = "4.18.1"
 
 [libraries]
+androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "workTesting" }
 junit = { module = "junit:junit", version.ref = "junit" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 salt-ui = { module = "io.github.moriafly:salt-ui", version.ref = "saltUi" }
-haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
-haze-glass = { module = "dev.chrisbanes.haze:haze-glass", version.ref = "haze" }
+miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur", version.ref = "miuix" }
+miuix-glass = { module = "top.yukonga.miuix.kmp:miuix-glass", version.ref = "miuix" }
 zoomable = { module = "net.engawapg.lib:zoomable", version.ref = "zoomable" }
 lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottie" }
 aboutlibraries-compose-core = { module = "com.mikepenz:aboutlibraries-compose-core", version.ref = "aboutLibraries" }

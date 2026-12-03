@@ -31,6 +31,7 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal val LocalTopBarBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
@@ -61,8 +62,8 @@ internal fun MiuixTopAppBar(
     scrollBehavior: PageScrollBehavior? = null,
     defaultWindowInsetsPadding: Boolean = true,
     titlePadding: Dp = TopAppBarDefaults.TitlePadding,
-    navigationIconPadding: Dp = TopAppBarDefaults.NavigationIconPadding,
-    actionIconPadding: Dp = TopAppBarDefaults.ActionIconPadding,
+    navigationIconPadding: Dp = GlassTopAppBarDefaults.HorizontalPadding,
+    actionIconPadding: Dp = GlassTopAppBarDefaults.HorizontalPadding,
     centerObstructionStart: Dp = Dp.Unspecified,
     bottomContent: @Composable () -> Unit = {},
 ) {
@@ -75,20 +76,44 @@ internal fun MiuixTopAppBar(
     val barModifier = if (height == null) modifier else modifier
         .heightIn(min = height.minimum)
         .onSizeChanged { height.include(with(density) { it.height.toDp() }) }
-    if (effect != MiuixTopBarEffect.STANDARD && backdrop != null) {
-        CompositionLocalProvider(LocalGlassTopBar provides true) {
-            GlassTopAppBar(
+    CompositionLocalProvider(LocalTopBarButtonSize provides GlassTopAppBarDefaults.ButtonSize) {
+        if (effect != MiuixTopBarEffect.STANDARD && backdrop != null) {
+            CompositionLocalProvider(LocalGlassTopBar provides true) {
+                GlassTopAppBar(
+                    title = title,
+                    isContentScrolled = scrollBehavior?.isContentScrolled?.invoke() ?: false,
+                    subtitle = subtitle,
+                    modifier = barModifier,
+                    contentModifier = if (applyInsets || defaultWindowInsetsPadding) Modifier.scaffoldTopAppBarInsetsPadding() else Modifier,
+                    expandable = false,
+                    progressiveBlur = effect == MiuixTopBarEffect.GLASS_BLUR,
+                    backdrop = backdrop,
+                    defaultWindowInsetsPadding = false,
+                    scrollBehavior = nativeScrollBehavior,
+                    centerObstructionStart = centerObstructionStart,
+                    navigationIcon = navigationIcon,
+                    actions = {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            content = actions,
+                        )
+                    },
+                    bottomContent = bottomContent,
+                )
+            }
+        } else {
+            TopAppBar(
                 title = title,
-                isContentScrolled = scrollBehavior?.isContentScrolled?.invoke() ?: false,
-                subtitle = subtitle,
-                modifier = barModifier,
-                contentModifier = if (applyInsets || defaultWindowInsetsPadding) Modifier.scaffoldTopAppBarInsetsPadding() else Modifier,
                 expandable = false,
-                progressiveBlur = effect == MiuixTopBarEffect.GLASS_BLUR,
-                backdrop = backdrop,
-                defaultWindowInsetsPadding = false,
-                scrollBehavior = nativeScrollBehavior,
-                centerObstructionStart = centerObstructionStart,
+                modifier = barModifier.then(
+                    if (applyInsets) Modifier.background(MiuixTheme.colorScheme.surface).scaffoldTopAppBarInsetsPadding()
+                    else Modifier,
+                ),
+                color = if (applyInsets) MiuixTheme.colorScheme.surface else color,
+                titleColor = titleColor,
+                subtitle = subtitle,
+                subtitleColor = subtitleColor,
                 navigationIcon = navigationIcon,
                 actions = {
                     Row(
@@ -97,37 +122,15 @@ internal fun MiuixTopAppBar(
                         content = actions,
                     )
                 },
+                scrollBehavior = nativeScrollBehavior,
+                defaultWindowInsetsPadding = !applyInsets && defaultWindowInsetsPadding,
+                titlePadding = titlePadding,
+                navigationIconPadding = navigationIconPadding,
+                actionIconPadding = actionIconPadding,
+                centerObstructionStart = centerObstructionStart,
                 bottomContent = bottomContent,
             )
         }
-    } else {
-        TopAppBar(
-            title = title,
-            expandable = false,
-            modifier = barModifier.then(
-                if (applyInsets) Modifier.background(MiuixTheme.colorScheme.surface).scaffoldTopAppBarInsetsPadding()
-                else Modifier,
-            ),
-            color = if (applyInsets) MiuixTheme.colorScheme.surface else color,
-            titleColor = titleColor,
-            subtitle = subtitle,
-            subtitleColor = subtitleColor,
-            navigationIcon = navigationIcon,
-            actions = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    content = actions,
-                )
-            },
-            scrollBehavior = nativeScrollBehavior,
-            defaultWindowInsetsPadding = !applyInsets && defaultWindowInsetsPadding,
-            titlePadding = titlePadding,
-            navigationIconPadding = navigationIconPadding,
-            actionIconPadding = actionIconPadding,
-            centerObstructionStart = centerObstructionStart,
-            bottomContent = bottomContent,
-        )
     }
 }
 

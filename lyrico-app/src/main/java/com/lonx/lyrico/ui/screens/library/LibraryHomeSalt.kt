@@ -11,6 +11,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -169,6 +171,9 @@ internal fun LibraryHomeSalt(
     content: @Composable () -> Unit,
 ) {
     val systemBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomBarColor = SaltTheme.colors.subBackground
+        .compositeOver(SaltTheme.colors.background)
+        .copy(alpha = 0.95f)
     val density = LocalDensity.current
     var floatingBarHeight by remember(density, systemBottom) {
         mutableStateOf(56.dp + 12.dp + systemBottom)
@@ -227,7 +232,10 @@ internal fun LibraryHomeSalt(
         } else if (floatingBottomBarEnabled) {
             val source = rememberGlassSource()
             val surfaceEffect = when (LocalUiAppearance.current.saltFloatingBar) {
-                SaltFloatingBarEffect.SOLID -> GlassEffect.Solid()
+                SaltFloatingBarEffect.SOLID -> GlassEffect.Solid(
+                    lightColor = bottomBarColor,
+                    darkColor = bottomBarColor,
+                )
                 SaltFloatingBarEffect.BLUR -> GlassEffect.Blur
                 SaltFloatingBarEffect.REGULAR -> GlassEffect.Regular()
                 SaltFloatingBarEffect.TRANSPARENT -> GlassEffect.Transparent
@@ -275,7 +283,10 @@ internal fun LibraryHomeSalt(
                     )
                 }
                 BottomBar(
-                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                        .background(bottomBarColor)
+                        .navigationBarsPadding(),
+                    backgroundColor = Color.Transparent,
                 ) {
                     tabs.forEach { tab ->
                         BottomBarItem(

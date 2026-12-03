@@ -1,9 +1,9 @@
 package com.lonx.lyrico.ui.screens.library
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -82,23 +82,26 @@ internal fun LibraryBlurBottomBar(
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         onTabSelected(it)
     }
-    if (LocalUiAppearance.current.miuixFloatingBar == MiuixFloatingBarEffect.GLASS && backdrop != null) {
-        GlassNavigationBar(
-            items = tabs.map { GlassNavigationItem(it.icon, label = stringResource(it.titleRes)) },
-            selectedIndex = tabs.indexOf(selectedTab),
-            onSelect = { onSelect(tabs[it]) },
-            backdrop = backdrop,
-            modifier = modifier,
-        )
-    } else {
-        FloatingNavigationBar(modifier = modifier) {
-            tabs.forEach { tab ->
-                FloatingNavigationBarItem(
-                    selected = tab == selectedTab,
-                    onClick = { onSelect(tab) },
-                    icon = tab.icon,
-                    label = stringResource(tab.titleRes),
-                )
+    // FloatingNavigationBar applies its modifier to an inner Row, so parent alignment
+    // and size observation belong on our own root for both materials.
+    Box(modifier = modifier) {
+        if (LocalUiAppearance.current.miuixFloatingBar == MiuixFloatingBarEffect.GLASS && backdrop != null) {
+            GlassNavigationBar(
+                items = tabs.map { GlassNavigationItem(it.icon, label = stringResource(it.titleRes)) },
+                selectedIndex = tabs.indexOf(selectedTab),
+                onSelect = { onSelect(tabs[it]) },
+                backdrop = backdrop,
+            )
+        } else {
+            FloatingNavigationBar {
+                tabs.forEach { tab ->
+                    FloatingNavigationBarItem(
+                        selected = tab == selectedTab,
+                        onClick = { onSelect(tab) },
+                        icon = tab.icon,
+                        label = stringResource(tab.titleRes),
+                    )
+                }
             }
         }
     }

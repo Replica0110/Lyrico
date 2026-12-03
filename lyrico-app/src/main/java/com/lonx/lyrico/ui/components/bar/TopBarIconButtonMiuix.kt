@@ -1,6 +1,8 @@
 package com.lonx.lyrico.ui.components.bar
 
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -10,6 +12,8 @@ import androidx.compose.ui.unit.Dp
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.IconButtonDefaults
 import top.yukonga.miuix.kmp.glass.GlassIconButton
+
+internal val LocalTopBarButtonSize = staticCompositionLocalOf<Dp> { Dp.Unspecified }
 
 /** Glass headers supply the native button material; other locations retain the basic button. */
 @Composable
@@ -33,6 +37,9 @@ internal fun MiuixTopBarIconButton(
             content = content,
         )
     } else {
-        IconButton(onClick, modifier, enabled, holdDownState, backgroundColor, cornerRadius, minHeight, minWidth, content)
+        val buttonSize = LocalTopBarButtonSize.current
+        val buttonModifier = if (buttonSize == Dp.Unspecified) modifier else modifier
+            .sizeIn(minWidth = buttonSize, minHeight = buttonSize)
+        IconButton(onClick, buttonModifier, enabled, holdDownState, backgroundColor, cornerRadius, minHeight, minWidth, content)
     }
 }

@@ -5,11 +5,11 @@ coil = "3.6.3"
 core = "2.3.0"
 kotlin = "2.4.21"
 ksp = "2.3.6"
-composeMarkdown = "0.5.7"
+composeMarkdown = "0.7.3"
 coreKtx = "1.19.1"
 koinAndroid = "4.2.2"
 koinAndroidxCompose = "4.2.2"
-lazycolumnscrollbar = "2.2.0"
+lazycolumnscrollbar = "3.0.0"
 lifecycleRuntimeKtx = "2.11.0"
 activityCompose = "1.13.0"
 appcompat = "1.8.0"
@@ -60,7 +60,7 @@ androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-toolin
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 compose-destinations-ksp = { module = "io.github.raamcosta.compose-destinations:ksp", version.ref = "core" }
-lazycolumnscrollbar = { module = "com.github.nanihadesuka:LazyColumnScrollbar", version.ref = "lazycolumnscrollbar" }
+lazycolumnscrollbar = { module = "com.github.nanihadesuka.LazyColumnScrollbar:lazycolumnscrollbar", version.ref = "lazycolumnscrollbar" }
 miuix-preference-android = { module = "top.yukonga.miuix.kmp:miuix-preference-android", version.ref = "miuix" }
 miuix-ui-android = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }
 opencc4j = { module = "com.github.houbb:opencc4j", version.ref = "opencc4j" }

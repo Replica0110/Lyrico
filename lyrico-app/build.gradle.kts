@@ -72,6 +72,17 @@ android {
         }
     }
 
+    androidResources {
+        localeFilters += listOf("en", "zh-rCN", "zh-rTW", "zh-rHK")
+    }
+
+    packaging {
+        resources {
+            // OpenCC supplies its own trie; nlp-common's general word-frequency dictionary is unused.
+            excludes += "nlp/word_freq_dict.txt"
+        }
+    }
+
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {

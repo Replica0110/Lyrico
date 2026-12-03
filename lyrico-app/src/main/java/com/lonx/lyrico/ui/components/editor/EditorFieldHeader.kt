@@ -1,6 +1,5 @@
 package com.lonx.lyrico.ui.components.editor
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -31,11 +30,8 @@ internal fun EditorFieldHeader(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val salt = LocalUiEngine.current == UiEngine.SALT
-    val background = if (salt) SaltTheme.colors.text.copy(alpha = 0.06f)
-        else MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f)
     val titleModifier = Modifier
         .clip(PillButtonDefaults.style(PillButtonSize.Small).shape)
-        .background(background)
         .then(headerModifier)
         .padding(horizontal = 8.dp, vertical = 4.dp)
     Row(

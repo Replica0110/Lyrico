@@ -1,35 +1,14 @@
-# Configuration And Result Fields
+# Configuration & Runtime Fields
 
-This document covers three aspects of data flow:
+How data flows between the plugin and Lyrico host: `request.config` (user settings), `fields` (standard metadata), and `internal` (private context).
 
-1. **User config injection**: How `configFields` values reach plugin functions
-2. **Plugin return data**: The role and specification of `fields` and `internal` JSON objects
-3. **Host write policy**: How Lyrico applies `fields` values to audio tags based on user preferences
+## 1. User Configuration (`request.config`)
 
----
-
-## 1. User Config Injection
-
-Values saved by users in the plugin config UI are passed to every plugin function call through `request.config`.
-
-Given these `configFields` in the manifest:
+Values saved in the plugin settings UI are passed via `request.config` on every plugin call:
 
 ```json
 {
-  "key": "api_key", "title": "API Key", "type": "password", "required": true,
-  "key": "lyrics_source", "title": "Lyrics source", "type": "dropdown", "defaultValue": "official",
-  "options": [
-    { "value": "official", "label": "Official lyrics" },
-    { "value": "translated", "label": "Translated lyrics" }
-  ]
-}
-```
-
-After the user saves `api_key = "abc123"` and keeps the lyrics source at its default, a call to `searchSongs` receives:
-
-```json
-{
-  "keyword": "Song Artist",
+  "keyword": "晴天 周杰伦",
   "page": 1,
   "pageSize": 20,
   "config": {
@@ -39,175 +18,62 @@ After the user saves `api_key = "abc123"` and keeps the lyrics source at its def
 }
 ```
 
-**Important notes**:
+- Every value in `request.config` is a **`string`**, including `switch` (`"true"` / `"false"`) and `number` (`"15"`).
+- `type: "markdown"` items are display-only and omitted from `config`.
+- Fields hidden by `dependency` still retain their saved or default values in `config`.
 
-- Every value in `config` is a `string`, including `switch` (`"true"` / `"false"`) and `number` (`"15"`).
-- Fields with `type: "markdown"` never appear in `config` — they are for display only.
-- Fields hidden by unsatisfied dependencies still appear in `config` with their last saved (or default) values.
+## 2. Standard Metadata Fields (`fields`)
 
----
+Return taggable metadata in `searchSongs` results under `fields`. Unknown keys are ignored with a warning in debug logs:
 
-## 2. fields — Standard Metadata Fields
-
-In `searchSongs` return values, plugins use the `fields` object for host-recognized standard metadata.
-
-### Return Format
-
-```json
-{
-  "id": "12345",
-  "title": "Song Title",
-  "artist": "Artist Name",
-  "fields": {
-    "title": "Song Title",
-    "artist": "Artist Name",
-    "album": "Album Name",
-    "date": "2003",
-    "track_number": "3",
-    "cover_url": "https://img.example.com/cover/12345.jpg"
-  },
-  "internal": {
-    "song_id": "12345"
-  }
-}
-```
-
-Values in `fields` work like their top-level counterparts (`title`, `artist`). The difference is that `fields` can include keys not supported at the top level (e.g. `genre`, `composer`).
-
-When a lyrics request is triggered, the `lyrics` field inside `fields` serves as a candidate lyrics source.
-
-### Standard Field Reference
-
-Only the following predefined keys are accepted in `fields`. Unknown keys are silently discarded and produce a debug warning.
-
-| key | Meaning | Example value |
-|-----|---------|---------------|
-| `title` | Song title | `"Song Title"` |
-| `artist` | Artist | `"Artist Name"` |
-| `album` | Album name | `"Album Name"` |
-| `album_artist` | Album artist | `"Artist Name"` |
+| key | Meaning | Example |
+| --- | --- | --- |
+| `title` | Track title | `"晴天"` |
+| `artist` | Artist | `"周杰伦"` |
+| `album` | Album name | `"叶惠美"` |
+| `album_artist` | Album artist | `"周杰伦"` |
 | `genre` | Genre | `"Pop"` |
 | `date` | Release date | `"2003-07-31"` |
 | `track_number` | Track number | `"3"` |
 | `disc_number` | Disc number | `"1"` |
-| `composer` | Composer | `"Artist Name"` |
-| `lyricist` | Lyricist | `"Lyricist Name"` |
+| `composer` | Composer | `"周杰伦"` |
+| `lyricist` | Lyricist | `"方文山"` |
 | `comment` | Comment | `"..."` |
-| `lyrics` | Lyrics (LRC text) | `"[00:00.00]Song\n..."` |
+| `lyrics` | Lyrics (LRC text) | `"[00:00.00]晴天\n..."` |
 | `cover_url` | Cover image URL | `"https://..."` |
 | `language` | Language | `"Chinese"` |
-| `copyright` | Copyright info | `"© 2003 Label"` |
-| `rating` | Rating (0-100) | `"85"` |
+| `copyright` | Copyright | `"© 2003 JVR Music"` |
+| `rating` | Rating (0–100) | `"85"` |
 | `replaygain_track_gain` | Track gain (dB) | `"-8.50 dB"` |
 | `replaygain_track_peak` | Track peak | `"0.98"` |
 | `replaygain_album_gain` | Album gain (dB) | `"-7.20 dB"` |
 | `replaygain_album_peak` | Album peak | `"0.95"` |
 | `replaygain_reference_loudness` | Reference loudness (LUFS) | `"-14.00 LUFS"` |
 
-Any key outside this list is ignored. Do not put platform IDs, hashes, or tokens in `fields` — they belong in `internal`.
+::: tip
+Put platform song IDs, hashes, cookies, or tokens in `internal`, not `fields`.
+:::
 
----
+## 3. Plugin Private Context (`internal`)
 
-## 3. internal — Plugin-Private Context
-
-The `internal` object returned by `searchSongs` holds contextual data that is not standard metadata.
-
-### Use Cases
-
-- Platform-specific song/album/lyrics IDs
-- Request hashes, signatures, cookie tokens
-- Routing information for subsequent requests
-- Any data that should not be shown to users, written to tags, or shared across plugins
-
-### Return Format
+`internal` stores private data for **the same plugin** to use in follow-up calls (such as `getLyrics` after `searchSongs`). It is never shown to users, never written to audio tags, and never passed to other plugins:
 
 ```json
 {
   "id": "12345",
-  "title": "Song Title",
-  "fields": { "title": "Song Title" },
+  "title": "晴天",
+  "fields": { "title": "晴天" },
   "internal": {
     "song_id": "12345",
-    "album_id": "67890",
     "lyrics_id": "abc"
   }
 }
 ```
 
-### Constraints
+In `getLyrics(request)`, read it back from `request.song.internal.lyrics_id`.
 
-| Constraint | Value |
-|------------|-------|
-| Max key length | 64 characters |
-| Max value length | 4096 characters |
-| Max retained entries | 64 |
+**Limits**: key ≤ `64` chars, value ≤ `4096` chars, max `64` entries (excess entries are silently dropped).
 
-Entries exceeding these limits are silently dropped.
+## 4. Host Write Policy
 
-### Passing Rules
-
-- `internal` is **not displayed** to users
-- `internal` is **not written** to audio tags
-- `internal` is **not offered** in batch matching field selection
-- `internal` is **not shared** with other plugins
-- `internal` is **passed back unchanged** to the same plugin in subsequent requests
-
-For example, `searchSongs` returns a song with `internal.lyrics_id = "abc"`. When `getLyrics` is called for that song, the ID appears in `request.song.internal.lyrics_id`:
-
-```json
-{
-  "song": {
-    "id": "12345",
-    "title": "Song Title",
-    "fields": { "title": "Song Title" },
-    "internal": { "lyrics_id": "abc" }
-  },
-  "config": { ... }
-}
-```
-
-JS:
-```javascript
-function getLyrics(request) {
-  var lyricsId = request.song.internal.lyrics_id;
-  if (!lyricsId) return null;
-  var response = Platform.http.getText(
-    "https://api.example.com/lyrics?id=" + encodeURIComponent(lyricsId),
-    { headers: { "Authorization": "Bearer " + request.config.api_key } }
-  );
-  return response;
-}
-```
-
----
-
-## 4. Write Policy
-
-Whether `fields` values are written to audio tags, which tag field they map to, and how they are written — all of this is controlled by Lyrico. Plugins have no control over the write process.
-
-### Three-State Write Mode
-
-In batch matching, users can choose a write mode for each standard field:
-
-| Mode | Behavior |
-|------|----------|
-| Disabled | Do not write this field |
-| Supplement | Write only when the local tag is empty |
-| Overwrite | Always replace with the plugin value |
-
-### Data Flow Summary
-
-```
-manifest.json                    JS Plugin                       Lyrico Host
-─────────────                    ────────                       ──────────
-configFields ──────────► request.config ────►  API request
-                           (user values)
-                                                          ▲
-                        return JSON                      │
-                   ┌──── fields ─────────► display / write candidate
-                   │
-                   └──── internal ──────► passed back to same plugin
-                                            (next request)
-```
-
-Plugin developers only need to read `request.config` and construct `fields` and `internal`. Write policy is controlled by users in Lyrico's UI.
+Whether `fields` values are written to audio files—and whether they only fill missing tags or overwrite existing ones—is controlled by the user in single-song apply or batch matching settings.

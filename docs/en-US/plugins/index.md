@@ -1,35 +1,30 @@
 # Lyrico Plugins
 
-Lyrico uses plugins to provide online music information. Plugins can extend song search, lyrics lookup, cover search, and source-specific configuration.
+Online search in Lyrico is powered by JavaScript plugins running inside an embedded QuickJS engine on Android.
 
-The plugin documentation is for two audiences:
+## For Users
 
-- **Users** who want to install, enable, configure, disable, or remove plugins.
-- **Developers** who want to build or maintain source plugins.
+- [Using Plugins](./using.md) — Import local ZIPs, add online subscriptions, enable/reorder sources, configure settings, and troubleshoot.
 
-## I Want To Use Plugins
+## For Developers
 
-| Page | Use it for |
-|------|------------|
-| [Using Plugins](./using.md) | Importing, enabling, configuring, disabling, and uninstalling plugins |
-| [Configuration and Result Fields](./config-metadata.md) | Understanding `configFields`, `fields`, and `internal` |
+Recommended reading order:
 
-## I Want To Build Plugins
+1. [Writing a Plugin from Scratch](./examples.md) — Complete working example and packaging walkthrough
+2. [Plugin Package Structure](./composition.md) — Directory layout, entry script, `includeDirs`, and size limits
+3. [Plugin Functions](./plugin-functions.md) — `searchSongs`, `getLyrics`, and `searchCovers` contracts
+4. [Configuration & Runtime Fields](./config-metadata.md) — `request.config`, standard `fields`, and `internal` context
+5. [Manifest Reference](./manifest.md) — All `manifest.json` fields, config UI controls, `dependency`, and update catalogs
+6. [Host API Reference](./host-api.md) — `Platform.*` native APIs (HTTP, crypto, encoding, cache, XML, logging)
 
-| Order | Page | Contents |
-|------|------|----------|
-| 1 | [Build a Plugin](./examples.md) | A complete plugin from manifest to packaged ZIP |
-| 2 | [Plugin Package Structure](./composition.md) | File layout, entry scripts, helper folders, and ZIP rules |
-| 3 | [Plugin Functions](./plugin-functions.md) | Implement `searchSongs`, `getLyrics`, and `searchCovers` |
-| 4 | [API Version History](./api-versions.md) | Compare plugin protocol API1 through API5 and host capability versions |
-| 5 | [Manifest Reference](./manifest.md) | Manifest fields, values, and validation rules |
-| 6 | [Host API Reference](./host-api.md) | HTTP, crypto, encoding, compression, XML, and logging APIs |
+Additional references:
 
-## I Want To Understand The Runtime
+- [API Versions & Migration](./api-versions.md) — `apiVersion` (1–5) vs `minHostApiVersion` (1–4), migration guides, and troubleshooting
+- [Plugin Internationalization](./i18n.md) — `@` key references, `locales/*.json`, and `Platform.i18n`
+- [Local Debugging](./debugging.md) — Validate, test, and pack plugins on desktop with `plugin-devkit`
+- [Architecture & Lifecycle](./overview.md) — How Lyrico validates, isolates, loads, and runs plugins
 
-Read [Architecture and Lifecycle](./overview.md) to learn how Lyrico imports, validates, installs, loads, executes, and unloads plugins.
-
-## Minimal Plugin Shape
+## Minimal Plugin Example
 
 ```text
 com.example.source/
@@ -37,11 +32,8 @@ com.example.source/
 └── source.js
 ```
 
-`manifest.json` declares plugin identity, capabilities, entry file, and configuration fields. `source.js` implements the plugin functions.
-
-Minimal `manifest.json`:
-
 ```json
+// manifest.json
 {
   "id": "com.example.source",
   "name": "Example Plugin",
@@ -51,23 +43,9 @@ Minimal `manifest.json`:
 }
 ```
 
-Minimal `source.js`:
-
 ```javascript
+// source.js (must define global functions; ES Module import/export is not supported)
 function searchSongs(request) {
-  return [
-    {
-      id: "12345",
-      title: "Example Song",
-      artist: "Example Artist"
-    }
-  ];
+  return [{ id: "12345", title: "Example Song", artist: "Example Artist" }];
 }
 ```
-
-## Runtime
-
-- Plugins are written in JavaScript and run in Android's embedded QuickJS runtime.
-- Plugin functions are global functions. ES modules are not supported.
-- Plugins access host APIs through `globalThis.Platform`.
-- Plugins have execution time and memory limits, so they should focus on search, parsing, and lightweight conversion.

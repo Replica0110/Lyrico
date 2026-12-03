@@ -1,29 +1,13 @@
-# Online search
+# Online Search
 
-Open **Settings → Online search**.
+Path: **Settings → Online Search**
 
-## Sources
+## Search Sources
 
-<a id="plugin-management"></a>
+- **Plugin Management**: Import, subscribe, enable, reorder, configure, or uninstall search plugins. See [Using Plugins](../plugins.md).
+- **Search Source Tag Style**: Choose how source badges appear on search results (Icon Only, Text Only, or Icon & Text).
 
-### Plugin Manager
+## Result Display
 
-Import, enable, disable, reorder, configure or uninstall source plugins. See [Using Plugins](../plugins.md).
-
-### Search source tab style
-
-Choose icon only, text only, or icon and text for source tabs on the results page.
-
-## Result display
-
-### Results per load
-
-Set how many candidates each source loads at a time. Use Load more at the bottom of the results list to fetch more candidates.
-
-Larger values increase network traffic and image-cache use.
-
-<a id="show-all-fields"></a>
-
-### Show empty fields
-
-When enabled, fields without values appear as "(empty)" in result details. Otherwise, only populated fields are shown.
+- **Results Per Load**: Number of candidates fetched per source per page ("Load More" at the bottom fetches the next page). Larger values increase network usage and image caching.
+- **Show Empty Fields**: Displays empty fields as "(Empty)" in result details instead of hiding them.

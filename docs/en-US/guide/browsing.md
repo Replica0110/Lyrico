@@ -1,126 +1,49 @@
 # Browsing Your Library
 
-Lyrico provides three browsing dimensions—Songs, Artists, Albums—plus local search, to help you quickly find music.
+Lyrico organizes your library into three main tabs—**Songs**, **Artists**, and **Albums**—along with local search.
 
-## Three Main Views
+## Main Views
 
-The bottom navigation bar has three tabs:
+- **Songs**: Lists all scanned tracks with an A–Z index bar on the right. Tap a song to open [Single Song Editing](./single-song.md); long-press or swipe left/right to enter [Multi-Select Mode](./batch.md#entering-multi-select-mode).
+- **Artists**: Groups tracks by artist. With [Artist Splitting](./settings/library.md#artist-splitting-rules) enabled, collaborations appear under each artist. Tap an artist to view **Songs** and **Albums**.
+- **Albums**: Displays albums in a cover grid (column count is adjustable in-page). Tap an album to view its tracks.
 
-### Songs
+In Artist and Album detail views, track numbers appear on the left (`track (disc)` when a disc number is present, or `—` when missing).
 
-All scanned songs listed by title by default, with an alphabet sidebar for quick scrolling.
+## Sorting and Local Search
 
-- Tap a song to [edit metadata](./single-song.md).
-- Long-press or swipe a song to enter multi-select mode (for [batch operations](./batch.md#entering-selection-mode)).
+- **Sorting**: Tap the sort button at the top of any list to change sort order (Songs: title, artist, album, date modified, date added, file size, duration, extension; Artists: name, song count, album count; Albums: name, artist, song count, year).
+- **Local Search**: Tap the search icon in the top bar to match across **title, artist, album, and filename** (and lyrics if [Lyrics Indexing](./settings/library.md#lyrics-indexing) is enabled).
 
-### Artists
-
-Artists grouped by name. If artist splitting is enabled (`Settings` → `Library management` → `Artist Split Rules`), songs with multiple artists are listed under each artist separately.
-
-Tap an artist to see the artist detail page, which has **Songs** and **Albums** tabs showing all tracks and albums by that artist.
-
-Long-press an artist or swipe left or right to enter multi-select mode; the button at the bottom right removes artist posters for the selected artists in one go. The round cover at the top of the detail page is the poster entry—it opens **Artist poster options**. See [Artist posters](#artist-posters).
-
-### Albums
-
-Album covers displayed in a grid. Tap an album to see its detail page with all songs in that album.
-
-Song lists in album detail pages also support tap-to-edit, long-press multi-select, and other operations.
-
-**Track numbers**: In the album detail and artist detail song lists, each song shows its track number on the left; when the tags include a disc number, it is shown as `track (disc)`. Songs without a track number show `—`.
-
-::: tip Bottom bar style
-Choose Standard or Floating under **Settings → Appearance → Bottom bar style**. Each interface style keeps its own style and floating bar effect. See [Appearance](./settings/appearance.md#bottom-bar-style).
+::: tip
+Songs inside hidden folders do not appear in lists or local search. Restore them in **Settings → Library Management → Audio Folders**.
 :::
 
-## Artist Posters
+## Song Menu and Playback
 
-The more menu (⋮) on each artist row offers **View artist poster**, **Crop artist poster** and **Remove artist posters**. For video posters the crop item says **Video posters cannot be cropped**. If the artist has no usable poster, the menu shows **No artist poster** with a **Select Artist Poster** entry.
+Tap **⋮** on any song row for quick actions (replaced by checkboxes in multi-select mode):
 
-On the artist detail page, tap the round cover at the top to open **Artist poster options**:
+| Action | Description |
+| --- | --- |
+| Play Music | Open the track in your chosen or system external player |
+| Song Info | View duration, bitrate, sample rate, channels, file path, and size (copyable) |
+| Share Song | Send the audio file via the Android share sheet |
+| Rename File | Rename the file on disk while keeping its extension (does not edit the title tag) |
+| Delete Song | Permanently delete the local audio file (**cannot be undone**) |
 
-- **View artist poster**: open the current poster full screen.
-- **Choose Artist Poster from This Device**: after picking an image, choose **Embed in songs** or **Add local poster to folder**. The latter does not change song files.
-- **Remove artist posters**: removes this artist's embedded posters from its songs and deletes this artist's files from the poster folder. Asks for confirmation.
-- **Export embedded posters**: saves the embedded poster as an image file named after the artist. A poster with the same name is replaced; nothing is written when the artist has no embedded poster.
+## Artist Posters and Image Viewer
 
-If no poster folder is set, exporting first asks you to choose one, and that folder becomes the poster folder. Removal and export report how many items succeeded, were unchanged, or failed.
+Open **⋮** on an artist row or tap the circular header image on an artist detail page to manage posters:
 
-When you select several artists in the artist list, the bottom-right button only offers **Remove artist posters**, with the same result as removing one artist. Exporting is done from each artist detail page.
+- **View Poster**: Open the full-screen viewer.
+- **Select Artist Poster from Local**: On the artist detail page, choose whether to **embed into songs** or **add to poster folder** (without modifying audio files).
+- **Export Embedded Poster to Folder**: Save embedded artist posters to your poster folder by artist name.
+- **Remove Artist Poster**: Delete the artist's embedded posters from their songs and remove their file in the poster folder (batch removal is supported in Artists multi-select mode).
 
-### Image Preview
+### Full-Screen Image Viewer
 
-All poster previews share the same screen, and actions apply to the poster currently shown:
+Long-press any cover/poster in the editor or open a poster from an artist page:
 
-- Pinch to zoom; drag to pan when zoomed in.
-- Swipe left or right to move between posters; with more than one, the thumbnail strip at the bottom also works.
-- Tap the image to show or hide the top and bottom bars.
-- Drag up on the image to open **Image info**; drag down to close it. You can also tap **Image info** at the bottom.
-- Bottom buttons: **Share**, **Crop**, **Image info**.
-
-Image info shows dimensions, file size and format, plus whether the source is **Embedded** or **Poster file**, along with its file name or path.
-
-MP4 posters play as video with playback controls. Videos cannot be cropped, so the crop button is not shown.
-
-Cropping changes only the current poster: an embedded poster rewrites the song file it comes from, while a poster file is replaced in place.
-
-## Sorting
-
-Songs, artists, and albums all support sorting. Tap the sort button at the top of each list to change the sort order:
-
-**Song sort options:**
-- Title
-- Artist
-- Album
-- Date modified
-- Date added
-- File size
-- Duration
-- Extension
-
-**Artist sort options:**
-- Name
-- Song count
-- Album count
-
-**Album sort options:**
-- Name
-- Artist
-- Song count
-- Year
-
-Album grid column count can also be adjusted on the albums page.
-
-## Local Search
-
-Tap the search icon in the navigation bar to open **Local Search**.
-
-Local search matches **title, artist, album, and filename** simultaneously. Results are grouped into Artists, Albums, and Songs sections.
-
-::: warning
-Songs in hidden folders do not appear in normal lists or local search results. To restore visibility, go to `Settings` → `Library management` → `Audio folders`.
-:::
-
-## Playing Songs
-
-Lyrico is a tag editor, not a music player. Tapping a song opens the editor by default, not playback.
-
-To play a song:
-- In the song list, tap the **more menu** (⋮) and select **Play Music**.
-- In the editor screen, tap the play button.
-
-Both entry points open the **Play with** sheet, where you can choose an installed player or the system picker.
-
-## Song Menu Options
-
-The more menu (⋮) on each song row provides:
-
-| Option | Description |
-|--------|-------------|
-| Play Music | Open the audio file in an external player |
-| Song Info | View title, artist, album, duration, bitrate, sample rate, channels, file path, size, etc. Content can be copied |
-| Share Song | Send the audio file via the system share sheet |
-| Rename File | Rename the file while keeping the original extension. **Does not modify the title tag** |
-| Delete Song | Delete the local audio file. **Cannot be undone** |
-
-In multi-select mode, the more menu is replaced by checkboxes. Tapping a song toggles its selection.
+- Pinch to zoom, drag to pan, and swipe left/right (or tap bottom thumbnails) to switch images.
+- Tap once to toggle top/bottom bars; swipe up or tap **Image Info** to view dimensions, size, format, and source (**Embedded** or **External file**).
+- Bottom actions: **Share**, **Crop** (edits the current poster directly; not available for MP4 video posters), and **Image Info**.

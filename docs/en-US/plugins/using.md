@@ -1,98 +1,54 @@
 # Using Plugins
 
-The current version supports API 1–5 plugins. API5 plugins require a compatible Lyrico version; update the app if installation reports an unsupported protocol. API1–4 plugins remain supported.
+Plugins provide online song, lyrics, and cover search for Lyrico. The current version supports API 1–5 plugins; if an API 5 plugin reports an unsupported protocol version during installation, update Lyrico first.
 
-This page explains how plugins work in Lyrico. You do not need to understand JavaScript, manifests, or host APIs to use plugins.
+## Importing Local ZIP Packages
 
-Plugins provide online search capabilities. Once enabled, Lyrico can use them to search song metadata, lyrics, and cover artwork.
+Official plugins are available in [Lyrico-Plugins](https://github.com/Replica0110/Lyrico-Plugins). Plugins are distributed as `.zip` archives (a single ZIP can contain multiple plugins).
 
-## Plugin Packages
+1. Go to **Settings → Online Search → Plugin Management**.
+2. Tap the import button in the top-right corner and select the `.zip` file.
+3. Check the detected plugins you want to install and tap **Install** (invalid plugins display their error reason).
 
-Lyrico plugins are usually distributed as ZIP archives. A package contains at least:
+## Online Subscriptions & Updates
 
-```text
-plugin.zip
-└── com.example.source/
-    ├── manifest.json
-    └── source.js
-```
+You can also install and update plugins from online catalogs:
 
-Some ZIP files may contain multiple plugins. During import, Lyrico scans for `manifest.json` files and lists installable plugins.
+1. In **Plugin Management**, open **Online Subscriptions** from the top-right menu and add an HTTP/HTTPS catalog URL (name optional).
+2. Open a subscription to view available plugins and versions, then tap **Install / Update / Downgrade** directly.
+3. Tap **Refresh** in Plugin Management or Subscriptions to check for updates (including each installed plugin's own `updateUrl`).
+4. If multiple sources offer the same version with different packages, you will be prompted to pick a source.
 
-## Import A Plugin
+::: tip Note
+Disabling or deleting a subscription never uninstalls plugins or clears their settings. Downloads and installs can be cancelled anytime without affecting existing installations.
+:::
 
-1. Open the plugin management page in Lyrico.
-2. Select a plugin ZIP archive.
-3. Review detected plugins and import results.
-4. Confirm the plugins you want to install.
+## Enabling & Reordering
 
-If a package does not match the required structure, Lyrico rejects it and shows the failure reason.
+Plugin Management has three independent tabs: **Metadata Sources**, **Lyrics Sources**, and **Cover Sources**.
 
-## Enable And Disable
+- Newly installed plugins are **disabled by default**—enable the switch in each tab where you want the plugin active.
+- **Metadata Sources** controls both single-song Main Search and batch Match Tags; **Lyrics Sources** and **Cover Sources** control their respective single and batch flows.
+- Long-press and drag items to adjust priority; higher items are queried first.
 
-The plugin manager has only Metadata, Lyrics, and Covers tabs. Metadata enabled state and order control both single-song Main Search and batch metadata matching. Lyrics and Covers are shared by their corresponding single-song and batch entries. Declared source types are shown beneath each plugin name.
+## Configuring Plugins
 
-Disabling one type keeps the plugin files and settings and does not affect its other types. Use uninstall when you want to remove it completely.
+Tap a plugin item to open its settings:
 
-## Configure Plugins
+- Fill in parameters such as Token, API Key, region, or cover size, then tap **✓** to save (applies to the next search).
+- If a plugin declares no config fields, the page shows only its installation source info.
 
-Plugins can declare source-specific settings such as:
+::: warning Note
+Password fields are masked in the UI but still passed to the plugin at runtime. Only enter sensitive credentials in plugins you trust.
+:::
 
-- API URL
-- Token or API key
-- Region
-- Cover size
-- Search preference
+## Disabling, Updating & Uninstalling
 
-Lyrico generates the settings UI from `configFields` in the plugin manifest. Saved settings are passed to the plugin the next time it searches songs, fetches lyrics, or searches covers.
+- **Disable**: Turn off the switch in the corresponding tab; files and settings are preserved.
+- **Update**: Update from Online Subscriptions or import a newer ZIP package.
+- **Uninstall**: Permanently deletes plugin files and settings.
 
-If a plugin has no settings entry, it usually means the plugin does not declare configurable fields.
+## Troubleshooting
 
-## Metadata Application
-
-Plugin search results can return standard metadata fields such as release date, album, cover URL, composer, lyricist, and comment. Lyrico decides which fields can be applied in single-song and batch flows, and whether each field should supplement or overwrite existing tags.
-
-Platform IDs, hashes, lyrics IDs, and other private values are only used by the same plugin for later requests. They are not shown as writable tag fields.
-
-## Update And Uninstall
-
-When importing another package with the same plugin ID, Lyrico compares version numbers and treats it as an update, overwrite, or downgrade.
-
-Uninstalling a plugin removes plugin files and clears its settings.
-
-## FAQ
-
-### A Plugin Is Enabled But Returns No Results
-
-Possible reasons:
-
-- The plugin does not implement the requested capability.
-- The plugin requires a token, API key, cookie, or other setting.
-- Network requests failed.
-- The remote service changed its response format and the plugin needs an update.
-
-### Saved Settings Do Not Affect Existing Results
-
-Settings are passed on the next plugin call. Existing search results are not refreshed automatically; search again to use new settings.
-
-### Plugin Import Failed
-
-Common causes:
-
-- No valid `manifest.json` exists in the archive.
-- The plugin ID format is invalid.
-- The plugin API version is incompatible.
-- The entry script is missing or has an unsafe path.
-- The archive or plugin directory exceeds size limits.
-
-## Online subscriptions and updates
-
-Choose **Online subscriptions** from the import menu at the top right of plugin management. Add and refresh actions are at the top. Tap a subscription to open its plugin list, then tap **Back** to return to subscriptions. A subscription accepts an HTTP/HTTPS catalog URL and an optional name. Duplicate URLs are rejected. Each subscription menu supports refresh, edit, enable/disable, and deletion. **Refresh** on the subscription list checks all enabled subscriptions and installed plugins' update URLs; inside a subscription, it refreshes only that source.
-
-The plugin list shows each source release and the version change when a different version is installed. Use the install, update, or downgrade button on the right to start the operation directly, without a changelog. Downgrades are labeled explicitly. Matching versions show **Installed**, and incompatible releases cannot be installed. The action button shows download percentage, verification, and installation status. You can request cancellation during a transfer and retry failed or cancelled operations. Cancelling a download does not uninstall an existing plugin. Only one installation per plugin ID runs at a time.
-
-Opening plugin management or the subscription Sheet loads cached results and refreshes missing catalogs or results at least five minutes old in the background. Previously failed catalogs are retried too. Manual refresh bypasses this age limit. Concurrent requests for the same URL are shared. Refresh failures retain the last successful list with an error indication.
-
-Update checks combine enabled subscriptions and plugin-declared `updateUrl` addresses, fetching each URL once. Plugin management offers the highest compatible update version. Tap **Update** to confirm the version, download size, and source; no changelog is shown. If that highest version has packages with different SHA-256 hashes, choose a source in the confirmation Sheet. Each subscription's plugin list compares its own release against the installed version. Installation origin and package hash are recorded without replacing the manifest update URL; the origin is visible in plugin configuration.
-
-Disabling a subscription stops automatic checks through that subscription. The same URL is still checked if an installed plugin declares it as its own update URL. Deleting a subscription preserves installed plugins, their configuration, and their declared update URLs. Closing the Sheet leaves tasks running in the current application process. Reopen the subscription to view status or cancel a task; updates to installed plugins also show progress in plugin management. Downloads do not resume automatically after application process termination; start the installation or update again.
+- **No search results**: Verify the switch is enabled in the matching tab, check if the plugin supports that capability, ensure required tokens/keys are saved, check your network, or inspect **Settings → Troubleshooting → App Logs** filtered by **Plugin / Network**.
+- **Import failed**: Usually caused by a missing/invalid `manifest.json`, invalid plugin ID, unsupported `apiVersion`, illegal entry script path, or exceeding size limits.

@@ -1,41 +1,22 @@
-# Library management
+# Library Management
 
-Open **Settings → Library management**.
+Path: **Settings → Library Management**
 
-## File scanning
+## File Scanning
 
-### Audio folders
+- **Audio Folders**: Add, refresh, hide, or remove scanned music directories. See [Audio Folder Management](../library.md#folder-management).
+- **All Files Access** (Android 11+): Opens the system permission page to allow reading and writing shared storage. You still need to add folders manually, and system permissions are not included in settings backups.
+- **Skip Audio Under 60 Seconds**: Ignores short clips such as notification tones and samples during scans.
+- **Lyrics Indexing**: Indexes embedded lyrics during scans so Local Search can match lyric text. Increases scan time; existing songs require a folder refresh to be indexed.
 
-Add, refresh, hide or remove scanned folders. See [Folder Management](../library.md#folder-management) for the full workflow.
+## Artist Management
 
-Removing a folder removes its library records. Hiding it preserves the records. Neither action deletes audio files.
+- **Artist Splitting Rules**: Controls whether tracks with multiple artists are grouped separately by delimiter.
+  - Edit or remove built-in and custom delimiters ("Restore Defaults" restores built-in delimiters and clears custom ones).
+  - Add exceptions to **Do Not Split List** for group/artist names that contain delimiters.
+  - Tap **Rebuild Artist Index** after editing rules to update grouping.
+- **Artist Poster Folder**: Select the folder used for external artist posters. See [Artist Posters](../library.md#artist-posters).
 
-### Ignore audio shorter than 60 seconds
+## Playback
 
-Skip short audio during scanning, for example notification sounds and short clips.
-
-### Lyrics indexing
-
-Build lyric search data while scanning so local search can match lyric content. This adds scanning work. Rescan existing songs to populate the index.
-
-## Artist management
-
-### Artist split rules
-
-Open **Settings → Library management → Artist Split Rules**. The main switch controls whether multi-artist songs are grouped under separate artists.
-
-- Listed built-in and custom separators are active. Remove a separator to stop using it.
-- Tap custom separators or no-split artist names to edit them. Use their delete actions to remove them.
-- Removing a built-in separator disables that rule. Resetting separators restores built-ins and removes custom separators.
-
-After editing rules, use **Rebuild Artist Index**. To rebuild album associations as well, use [Rebuild library indexes](./diagnostics.md#rebuild-library-indexes).
-
-### Artist poster folder
-
-Choose the folder used to read and save artist posters. See [Artist Posters](../library.md#artist-posters) for selection, naming and file operations.
-
-## Song playback
-
-### Default player
-
-Choose an installed app that can play audio. Returning to this page refreshes the saved player label. If the saved player is unavailable, choose another one.
+- **Default Player**: Choose which installed audio player opens when you tap "Play Music".

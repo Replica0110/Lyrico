@@ -1,18 +1,18 @@
 # External Editing Integration
 
-Players can use an Intent to open Lyrico's single-song editor for audio tags, lyrics, and cover art.
+Third-party music players can launch Lyrico's single-song editor via Intent to edit tags, lyrics, and cover art.
 
-## 1. Prepare the file
+## 1. Prepare the Audio URI
 
-Obtain a `content://` URI for the original audio file from MediaStore, SAF, or FileProvider. It must support reading and opening a seekable file descriptor in `rw` mode. A custom provider must support URI grants and reading and writing the original file.
+Obtain a `content://` URI (MediaStore, SAF, or FileProvider) that supports opening a seekable file descriptor in `rw` mode. Custom providers must support URI read/write grants.
 
-## 2. Open the editor
+## 2. Launch the Editor
 
-Call from an Activity, with `audioUri` set to the URI obtained above:
+From your Activity:
 
 ```kotlin
 val intent = Intent("com.lonx.lyrico.action.EDIT_TAG").apply {
-    setPackage("com.lonx.lyrico")
+    setPackage("com.lonx.lyrico") // Use "com.lonx.lyrico.debug" for debug builds
     setDataAndType(audioUri, "audio/*")
     clipData = ClipData.newRawUri("audio", audioUri)
     addFlags(
@@ -23,13 +23,13 @@ val intent = Intent("com.lonx.lyrico.action.EDIT_TAG").apply {
 startActivity(intent)
 ```
 
-Catch `ActivityNotFoundException` and prompt the user to install Lyrico if it is unavailable. For Debug builds, use the package name `com.lonx.lyrico.debug`.
+Catch `ActivityNotFoundException` and prompt the user to install Lyrico if missing.
 
-## 3. Refresh on return
+## 3. Handle the Result and Refresh
 
-When the user taps the **✓** button in the top-right, Lyrico writes the changes and closes the editor. When the player returns to the foreground, reload the edited song's tags, lyrics, and cover art, and update its cache.
+When the user taps **✓**, Lyrico writes the file and closes the editor. Your player should reload the song's tags, lyrics, and cover upon returning to the foreground.
 
-To receive a save result, register a callback in the Activity and replace `startActivity(intent)` above with `editLauncher.launch(intent)`:
+To explicitly check whether changes were saved, use `ActivityResultContracts.StartActivityForResult`:
 
 ```kotlin
 private val editLauncher = registerForActivityResult(
@@ -37,12 +37,14 @@ private val editLauncher = registerForActivityResult(
 ) { result ->
     if (result.resultCode == Activity.RESULT_OK) {
         result.data?.data?.let { uri ->
-            // Reload the song at uri and refresh its cache
+            // Reload tags and refresh cache for uri
         }
     }
 }
 ```
 
-A successful save returns `RESULT_OK` with the original audio URI in `Intent.data`. Exiting without saving returns `RESULT_CANCELED`. A failed save keeps the editor open for retry. Players using `startActivity()` need no changes and can continue refreshing when returning to the foreground.
+- Saved: returns `RESULT_OK` with the original audio URI in `Intent.data`.
+- Cancelled: returns `RESULT_CANCELED`.
+- Save failed: stays in the editor and shows the error so the user can retry.
 
-Verify opening, saving, cancelling, and refreshing on return. To join the [supported players list](https://github.com/Replica0110/Lyrico#已适配-lyrico-外部编辑功能的播放器), submit a PR with the player name, link, and minimum supported version.
+To add your player to the [supported players list](https://github.com/Replica0110/Lyrico#已适配-lyrico-外部编辑功能的播放器), open a PR with the player name, link, and minimum supported version.

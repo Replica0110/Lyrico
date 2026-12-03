@@ -3,14 +3,14 @@ layout: home
 
 hero:
   name: "Lyrico"
-  text: "Android music tag editor"
-  tagline: Edit audio tags and extend online metadata search with JavaScript plugins.
+  text: "Android Local Music Tag Editor"
+  tagline: Edit audio tags, lyrics, and covers locally, with JavaScript plugins for online search
   actions:
     - theme: brand
       text: User Guide
       link: /en-US/guide/
     - theme: alt
-      text: Learn Plugins
+      text: Plugin Docs
       link: /en-US/plugins/
     - theme: alt
       text: GitHub
@@ -18,21 +18,21 @@ hero:
 
 features:
   - icon: 🎧
-    title: Library management
-    details: Scan local music files and browse them by song, artist, album, and folder.
+    title: Local Music Library
+    details: Scan selected folders and browse or search your library by song, artist, or album.
   - icon: 🏷️
-    title: Metadata editing
-    details: Read and write common audio tags such as title, artist, album, lyrics, and cover art.
+    title: Tag Editing
+    details: Read and write title, artist, album, track number, lyrics, cover art, and custom tags.
   - icon: 🔁
-    title: Batch cleanup
-    details: Match songs in batches, fill missing fields, and process lyrics and covers consistently.
+    title: Batch Processing
+    details: Multi-select tracks to match metadata, edit tags, rename files, convert lyrics, or calculate ReplayGain.
   - icon: 📝
-    title: Lyrics and covers
-    details: Search lyrics, translations, romanization, and cover artwork through plugins.
+    title: Lyrics & Artwork
+    details: Search, import, export, and clean up LRC, verbatim lyrics, and TTML, plus manage covers and artist posters.
   - icon: 🧩
-    title: Online sources
-    details: Extend song search, lyrics lookup, and cover search with JavaScript source plugins.
+    title: Plugin Extensions
+    details: Online search is powered by JavaScript plugins installed via local ZIP files or online subscriptions.
   - icon: ⚙️
-    title: Flexible setup
-    details: Switch between Miuix and SaltUI interface styles, and save runtime options such as language, cover size, region, cookies, and tokens per source.
+    title: Dual UI Styles
+    details: Switch between Miuix and SaltUI styles with instant effect.
 ---

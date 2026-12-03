@@ -1,83 +1,45 @@
 # Getting Started
 
-Set up Lyrico for the first time and see your music library.
+Follow these steps to install Lyrico, grant storage access, and scan your music folders.
 
-## Download and Install
+## 1. Download and Install
 
-Download the latest APK from [GitHub Releases](https://github.com/Replica0110/Lyrico/releases). Lyrico publishes separate packages for each device ABI instead of a universal APK:
+Download the APK matching your device architecture from [GitHub Releases](https://github.com/Replica0110/Lyrico/releases):
 
-- `arm64-v8a`: For most modern Android devices; choose this one in most cases.
-- `armeabi-v7a`: For older devices that still use a 32-bit ARM architecture.
+- `arm64-v8a`: Recommended for almost all modern Android devices.
+- `armeabi-v7a`: Only for older 32-bit ARM devices.
 
-APK names follow `Lyrico-<version>-<ABI>.apk`, for example `Lyrico-1.4.0-a1b2c3d-arm64-v8a.apk`. The short suffix in the version is the Git commit hash used to identify the exact source revision of the build. Debug builds also include `-debug`.
+APK filenames follow `Lyrico-<version>-<commit>-<ABI>.apk` (debug builds include `-debug`).
 
-## First Launch and Permissions
+## 2. Grant Permissions
 
-On first launch, Lyrico requests any required permissions that have not already been granted:
+On first launch, Lyrico requests:
 
-- **Music and audio**: Used to scan, read, and manage local audio files. If denied, Lyrico cannot build the library normally or process audio that requires direct access.
-- **Notifications** (Android 13 and later): Used to show progress for batch jobs and other background processing. Denying it does not prevent normal browsing, but related task notifications may not appear.
+- **Music and audio** (Required): To scan, read, and write local audio files.
+- **Notifications** (Optional on Android 13+): To show progress for background batch tasks.
 
-On Android 13 and later, notification and audio permissions are submitted as one startup permission request. Android 12 and earlier request only the applicable audio read permission. Permissions already granted are not requested again. To restore a denied permission, open system `Settings` → `Apps` → `Lyrico` → `Permissions`.
+If you denied a permission by mistake, re-enable it in system **Settings → Apps → Lyrico → Permissions**. On Android 11+, you can also grant **All files access** under **Settings → Library Management** if needed for restricted folders.
 
-## Add A Music Folder
+## 3. Add Music Folders
 
-Lyrico does not scan your entire device automatically. You need to manually specify which folders to manage.
+Lyrico does not scan your entire device automatically—you choose which folders to manage:
 
-**Steps:**
+1. On the **Songs** tab, tap **Add Folder** (you can add more later in **Settings → Library Management → Audio Folders**).
+2. Select your music folder in the system picker and tap **Use this folder**.
+3. Wait for the scan to finish. Large libraries may take a few minutes on the first scan.
 
-1. Open Lyrico, complete the first-launch permission request, and go to the Songs tab. If no folders have been added yet, you'll see "No folders added".
-2. Tap the **Add Folder** button.
-3. In the system file picker, find and select your music folder, then tap "Use this folder" to grant access.
-4. Lyrico starts scanning audio files in the folder. Progress will show status like "Scanning folder…", "Reading tags 1 / 100", "Updating library…".
+## 4. Edit Your First Song
 
-Once scanning completes, your songs appear in the list. Initial scanning may take a few minutes for large libraries.
+1. Tap any song in the **Songs** list to open the editor.
+2. Modify any field (such as title or artist).
+3. Tap **✓** in the top-right corner to write the changes to the file.
 
-::: tip
-You can add more folders in `Settings` → `Library management` → `Audio folders`. Lyrico only scans folders you explicitly add—it will not scan other directories on your device.
-:::
+## 5. Install a Search Plugin
 
-## Browse Your Library
+Lyrico has no built-in online search. To search for metadata, lyrics, or covers:
 
-After scanning, the bottom navigation has three views:
+1. Download a plugin `.zip` from [Lyrico-Plugins](https://github.com/Replica0110/Lyrico-Plugins), or copy an online subscription URL.
+2. Go to **Settings → Online Search → Plugin Management** and tap the import button in the top-right corner.
+3. After installing, switch on the plugin under the **Metadata Sources**, **Lyrics Sources**, or **Cover Sources** tabs.
 
-- **Songs**: All scanned songs in a list. Tap a song to edit it.
-- **Artists**: Grouped by artist. If artist splitting is enabled, multiple artists are listed separately.
-- **Albums**: Grid view of album covers.
-
-For more on sorting, local search, and detail pages, see [Browsing Your Library](./browsing.md).
-
-## Edit Your First Song
-
-Tap any song in the list to open the **Edit Metadata** screen—Lyrico's core editing interface.
-
-**Quick try:**
-
-1. Tap a song to open the editor.
-2. Modify the title or artist field.
-3. Tap the **✓** button in the top-right.
-4. After seeing "Saved successfully", changes are written to the audio file.
-
-For full editing operations (lyrics, covers, ReplayGain, etc.), see [Single Song Editing](./single-song.md).
-
-## Install Search Source Plugins
-
-Lyrico does not include built-in online search. Lyrics, cover, and metadata search require **plugins**.
-
-**Steps:**
-
-1. Download a plugin ZIP (e.g., from [Lyrico-Plugins](https://github.com/Replica0110/Lyrico-Plugins)).
-2. Go to `Settings` → `Online search` → `Plugin Manager`.
-3. Tap **Import Plugin** and select the downloaded ZIP file.
-4. In the "Plugin Package Found" dialog, check the plugins you want and tap **Install**.
-5. Back in the plugin management list, turn on the plugin's **enable switch**.
-
-Once enabled, open the floating search menu in the editor and choose Main Search. Enter or adjust the keywords on the search page.
-
-For more plugin details, see [Using Plugins](./plugins.md).
-
-## Next Steps
-
-- All editing features → [Single Song Editing](./single-song.md)
-- Process multiple songs at once → [Batch Operations](./batch.md)
-- Adjust app settings → [Settings Overview](./settings/)
+See [Using Plugins](./plugins.md) for details.

@@ -1,51 +1,22 @@
-# Appearance settings
+# Appearance Settings
 
-Open **Settings → Appearance settings**.
+Path: **Settings → Appearance**
 
-## General settings
+## General
 
-### Interface style
+- **UI Style**: Switch between **Miuix** and **SaltUI** with immediate effect.
+- **App Language**: Follow System, English, Simplified Chinese, Traditional Chinese (Taiwan), or Traditional Chinese (Hong Kong). Changes UI text only; audio tags are untouched.
 
-Choose **Miuix** or **SaltUI**. The selected style takes effect immediately.
+## Theme & Colors
 
-### App language
+- **Theme Mode**: Follow System, Light, or Dark.
+- **Monet Colors**: Generates an app palette from the selected accent color.
+- **Accent Color**: Choose a preset color or extract colors from your system wallpaper when Monet Colors is enabled.
 
-Choose the system language, English, Simplified Chinese, Traditional Chinese (Taiwan) or Traditional Chinese (Hong Kong).
+## UI Effects
 
-This changes interface text, not song tags.
+Miuix and SaltUI save their top and bottom bar effects independently; only options supported by the active engine and Android version are shown:
 
-## Theme colors
-
-### Theme Mode
-
-Choose the system theme, light mode or dark mode.
-
-### Monet colors
-
-Enable generated colors based on the selected theme color.
-
-### Theme color
-
-Available when Monet colors are enabled. Choose a preset color, or the wallpaper option to use the system wallpaper color.
-
-## Interface effects
-
-Miuix and SaltUI keep separate top and bottom bar choices. Switching interface styles shows the options supported by that engine and the current system.
-
-### Top bar effect
-
-- **Miuix**: Standard, Native glass, or Glass with progressive blur. The buttons use native glass; the background uses a gradient with optional progressive blur.
-- **SaltUI**: None, Masked blur, or Progressive blur.
-
-<a id="floating-navigation-bar"></a>
-
-### Bottom bar style
-
-Choose Standard or Floating. The tabs keep the same functions.
-
-### Floating bar effect
-
-Available with the Floating style:
-
-- **Miuix**: Plain fill or Native glass.
-- **SaltUI**: Color fill, Frosted glass, Regular glass, or Transparent glass.
+- **Top Bar Effect**: Miuix offers Normal, Native Glass, Glass, and Progressive Blur; SaltUI offers None, Mask Blur, and Progressive Blur.
+- **Bottom Bar Style**: Normal or Floating.
+- **Floating Bottom Bar Effect**: Available when Floating is selected. Miuix offers Normal Fill and Native Glass; SaltUI offers Color Fill, Frosted Glass, Standard Glass, and Transparent Glass.

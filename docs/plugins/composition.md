@@ -1,60 +1,43 @@
 # 插件包结构
 
-本文说明一个插件包在文件系统中的组织方式，包括 `manifest.json`、入口脚本、辅助脚本、图标和多插件 ZIP 包。写插件前建议先了解这一页的结构规则。
+本页说明插件在文件系统中的目录组织、`entry` 入口文件、`includeDirs` 拼接机制及大小限制。
 
-## 文件结构
+## 标准目录结构
 
-一个完整的 Lyrico 插件包含以下文件：
-
-```
+```text
 <plugin-root>/
-├── manifest.json       # 【必填】插件声明文件
-├── source.js           # 【必填】插件入口脚本（或通过 manifest.entry 指定其他名称）
-├── lib/                # 【可选】辅助脚本目录（需在 manifest.includeDirs 中声明）
-│   ├── 01_http.js      #   按文件名排序后逐个拼接
+├── manifest.json       # [必填] 插件声明
+├── source.js           # [必填] 入口脚本（可通过 manifest.entry 修改）
+├── lib/                # [可选] 辅助脚本目录（需在 manifest.includeDirs 中声明）
+│   ├── 01_http.js
 │   └── 02_parser.js
-└── icon.png            # 【可选】插件图标（需在 manifest.icon 中声明）
+├── locales/            # [可选] 国际化资源目录（需在 manifest.i18n 中声明）
+│   ├── en.json
+│   └── zh-Hans.json
+└── icon.png            # [可选] 插件图标（需在 manifest.icon 中声明）
 ```
 
-## 入口文件
+## 入口脚本（`entry`）
 
-### 指定入口
+在 `manifest.json` 中通过 `entry` 指定入口脚本，默认为 `"source.js"`：
 
-通过 `manifest.json` 的 `entry` 字段指定入口文件名：
-
-```json
-{
-  "entry": "source.js"
-}
-```
-
-- **默认值**：`"source.js"`
-- **限制**：必须是 `.js` 扩展名，路径相对于插件根目录
-- **校验规则**：
-  - 不允许包含 `..`、`\`、`\0`
-  - 不允许以 `/` 或 `\` 开头
-  - 必须位于插件根目录内（不能通过符号链接逃逸）
-  - 文件大小 ≤ 1 MB
-
-### 入口脚本职责
-
-入口脚本必须定义 **全局函数**（非模块导出），QuickJS 不支持 ES Module：
+- 必须为 `.js` 扩展名，且为插件根目录内的相对路径（不能包含 `..`、`\`、`\0` 或以 `/` 开头）。
+- 文件大小不能超过 **1 MB**。
+- QuickJS 运行环境**不支持 ES Module**（不能用 `import` / `export`），入口脚本必须定义全局函数：
 
 ```javascript
-// ✅ 正确：全局函数声明
+// ✅ 正确：全局函数
 function searchSongs(request) {
-  return [...];
+  return [];
 }
 
 // ❌ 错误：不支持 export
 export function searchSongs(request) { ... }
 ```
 
-## Include 包含系统
+## 辅助脚本（`includeDirs` 与 `include()`）
 
-插件可以将公共逻辑拆分到 `lib/` 目录下的辅助文件中，运行时将 lib/ 目录下文件的内容 **拼接** 为一个完整脚本执行。
-
-### 声明包含目录
+如果逻辑较多，可以把辅助代码拆分到 `lib/` 等目录，并在 `manifest.json` 中声明：
 
 ```json
 {
@@ -62,120 +45,40 @@ export function searchSongs(request) { ... }
 }
 ```
 
-- **类型**：`string[]`
-- **默认值**：`[]`
-- **限制**：
-  - 目录必须是插件根目录下的相对路径
-  - 不能是 `"."`
-  - 不能在插件根目录之外
-  - 必须真实存在且为目录
+- `includeDirs` 中的路径必须是插件根目录下的相对子目录（不能为 `"."` 或指向外部）。
+- **加载与拼接规则**：运行时会按 `includeDirs` 顺序，将各目录内的 `.js` 文件按相对路径排序后拼接在入口脚本之前，并附带 `//# sourceURL=...` 方便调试。
+- 辅助脚本中可调用 `include("lib/01_http.js")` 声明依赖。由于所有脚本在启动时已经预拼接，该函数本质上是路径校验——引用未在 `includeDirs` 中声明的文件会抛出错误。
 
-### 拼接规则
+## 图标（`icon`）
 
-1. 按 `includeDirs` 声明顺序遍历每个目录
-2. 目录内的 `.js` 文件按**相对路径排序**
-3. 所有辅助脚本拼接在入口脚本 **之前**
-4. 每个脚本前添加 `sourceURL` 注释用于调试
+通过 `"icon": "icon.png"` 指定相对路径，支持 `png`、`jpg`、`jpeg`、`webp` 格式。
 
-**拼接后的脚本结构：**
+## 多插件 ZIP 包
 
-```
-[bootstrap: include() 实现]
-[semicolon 分隔]
-// ===== Platform include: lib/01_http.js =====
-[01_http.js 内容]
-//# sourceURL=lib/01_http.js
-[semicolon 分隔]
-// ===== Platform include: lib/02_parser.js =====
-[02_parser.js 内容]
-//# sourceURL=lib/02_parser.js
-[semicolon 分隔]
-// ===== Platform entry: source.js =====
-[source.js 内容]
-//# sourceURL=source.js
-```
+一个 ZIP 压缩包可以包含多个插件目录，导入时宿主会扫描所有合法的 `manifest.json`：
 
-### include() 函数
-
-辅助脚本可以通过 `include(path)` 声明对其他辅助脚本的依赖：
-
-```javascript
-// lib/02_parser.js
-include("lib/01_http.js");  // 已声明于 => OK
-
-include("lib/secret.js");   // 未声明于 includeDirs => 抛出 Error
-```
-
-- `include()` 本质上是 **路径验证**：因为所有辅助脚本已经拼接完毕
-- 传入未在 `includeDirs` 中声明的路径会抛出异常
-- `include()` 在 bootstrap 中被注入为 `globalThis.include`
-
-## 图标
-
-```json
-{
-  "icon": "icon.png"
-}
-```
-
-- **类型**：`string | null`
-- **默认值**：`null`
-- **支持的格式**：`png`、`jpg`、`jpeg`、`webp`
-- **限制**：图标文件必须在插件根目录内、真实存在
-
-## 完整文件结构示例
-
-### 示例音乐源插件
-
-```
-com.example.source/
-├── manifest.json        # 插件声明
-├── source.js            # 入口：searchSongs/getLyrics/searchCovers
-└── lib/
-    ├── 01_http.js       # API 加密通信、签名、请求封装
-    └── 02_lrc.js        # LRC 歌词解析、行对齐合并
-```
-
-### 带配置项的插件示例
-
-```
-com.example.source/
-├── manifest.json        # 含多个配置项（API 类型、Token、封面大小）
-├── source.js            # 入口：搜索、歌词获取、封面
-└── lib/
-    └── 01_api.js        # JWT Token 验证、请求封装
-```
-
-## 包内多插件组织
-
-单个 ZIP 可以包含多个插件，每个插件有各自的 `manifest.json`：
-
-```
-multi-plugins.zip
+```text
+plugins.zip
 ├── com.plugin1.source/
 │   ├── manifest.json
-│   ├── source.js
-│   └── lib/
-├── com.plugin2.source/
-│   ├── manifest.json
-│   ├── source.js
-│   └── lib/
-└── shared-lib/              # 注意：不在任何插件根目录内，不会被安装
-    └── common.js
+│   └── source.js
+└── com.plugin2.source/
+    ├── manifest.json
+    └── source.js
 ```
 
-**安装时的排除规则**：如果一个插件的根目录位于另一个插件的根目录之下，安装时会自动排除嵌套子目录，防止重复安装。
+::: warning 注意
+- 不属于任何插件根目录的共享文件夹（如包根目录下的 `shared/`）不会被安装。
+- 禁止在一个插件目录内嵌套另一个插件（安装时会自动排除嵌套子目录）。
+- 在线订阅分发的包必须只包含**单个**插件。
+:::
 
-## 文件限制速查
+## 限制速查
 
 | 限制项 | 上限值 |
-|--------|--------|
-| manifest.json 大小 | 128 KB |
-| 入口脚本大小 | 1 MB |
+| --- | --- |
+| `manifest.json` | 128 KB |
+| 入口脚本 | 1 MB |
 | 单个插件总大小 | 5 MB |
-| 压缩包总大小 | 30 MB |
-| 单包文件数 | 1000 |
-| 单包插件数 | 20 |
-| ZIP 条目深度 | 16 层 |
-| 入口脚本扩展名 | 必须是 `.js` |
-| 图标扩展名 | `.png` / `.jpg` / `.jpeg` / `.webp` |
+| ZIP 解压后总大小 | 30 MB |
+| 单包文件数 / 插件数 / 路径深度 | 1000 个 / 20 个 / 16 层 |

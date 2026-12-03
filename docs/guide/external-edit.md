@@ -1,18 +1,18 @@
 # 外部编辑接入
 
-播放器可通过 Intent 打开 Lyrico 的单曲编辑页，修改音频标签、歌词和封面。
+第三方音乐播放器可通过 Intent 调起 Lyrico 的单曲编辑页，直接修改歌曲标签、歌词和封面。
 
-## 1. 准备文件
+## 1. 准备音频 URI
 
-取得原始音频的 `content://` URI（MediaStore、SAF 或 FileProvider），确保可读取并以 `rw` 模式打开可定位的文件描述符。自有 Provider 需支持 URI 授权及原文件读写。
+获取目标音频的 `content://` URI（MediaStore、SAF 或 FileProvider），确保它支持以 `rw` 模式打开可定位的文件描述符。若使用自有 Provider，需支持 URI 读写授权。
 
-## 2. 启动编辑
+## 2. 调起编辑页
 
-从 Activity 调用，`audioUri` 为上一步取得的 URI：
+从 Activity 发起调用：
 
 ```kotlin
 val intent = Intent("com.lonx.lyrico.action.EDIT_TAG").apply {
-    setPackage("com.lonx.lyrico")
+    setPackage("com.lonx.lyrico") // 测试 Debug 版请改为 "com.lonx.lyrico.debug"
     setDataAndType(audioUri, "audio/*")
     clipData = ClipData.newRawUri("audio", audioUri)
     addFlags(
@@ -23,13 +23,13 @@ val intent = Intent("com.lonx.lyrico.action.EDIT_TAG").apply {
 startActivity(intent)
 ```
 
-未安装 Lyrico 时，捕获 `ActivityNotFoundException` 并提示安装。测试 Debug 版时，包名改为 `com.lonx.lyrico.debug`。
+建议捕获 `ActivityNotFoundException`，在未安装 Lyrico 时提示用户安装。
 
-## 3. 返回后刷新
+## 3. 接收保存结果并刷新
 
-用户点击右上角的 **✓** 按钮后，Lyrico 写入文件并退出编辑页。播放器返回前台时，应重新读取本次编辑歌曲的标签、歌词和封面，并更新缓存。
+用户点击右上角 **✓** 保存后，Lyrico 会写入文件并退出编辑页。播放器返回前台时应重新读取该歌曲的标签、歌词和封面并刷新缓存。
 
-如需获取保存结果，在 Activity 中注册回调，并将上面的 `startActivity(intent)` 改为 `editLauncher.launch(intent)`：
+若需明确判断是否保存成功，可用 `ActivityResultContracts.StartActivityForResult` 替代 `startActivity()`：
 
 ```kotlin
 private val editLauncher = registerForActivityResult(
@@ -43,6 +43,8 @@ private val editLauncher = registerForActivityResult(
 }
 ```
 
-保存成功返回 `RESULT_OK`，`Intent.data` 为原始音频 URI；未保存退出返回 `RESULT_CANCELED`。保存失败会留在编辑页，允许重试。继续使用 `startActivity()` 的播放器无需调整，仍按返回前台的方式刷新。
+- 保存成功：返回 `RESULT_OK`，`Intent.data` 为原始音频 URI。
+- 未保存退出：返回 `RESULT_CANCELED`。
+- 保存失败：留在编辑页提示错误，允许用户重试。
 
-接入后验证打开、保存、取消及返回刷新流程。如需加入 [已适配列表](https://github.com/Replica0110/Lyrico#已适配-lyrico-外部编辑功能的播放器)，请提交 PR，注明播放器名称、链接和最低适配版本。
+接入并验证通过后，欢迎提交 PR 将播放器加入 [已适配列表](https://github.com/Replica0110/Lyrico#已适配-lyrico-外部编辑功能的播放器)（注明播放器名称、项目链接和最低适配版本）。

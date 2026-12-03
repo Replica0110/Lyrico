@@ -18,9 +18,10 @@ internal fun RenameSongInputSalt(
     nameState: TextFieldState,
     oldName: String,
     extensionDot: String,
+    modifier: Modifier = Modifier,
 ) {
     RoundedColumn(paddingValues = PaddingValues(0.dp)) {
-        SaltTextInput(state = nameState, hint = oldName)
+        SaltTextInput(state = nameState, hint = oldName, modifier = modifier)
     }
     if (extensionDot.isNotEmpty()) {
         Text(

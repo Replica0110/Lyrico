@@ -16,10 +16,11 @@ internal fun RenameSongInputMiuix(
     nameState: TextFieldState,
     oldName: String,
     extensionDot: String,
+    modifier: Modifier = Modifier,
 ) {
     TextField(
         state = nameState,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         trailingIcon = {
             if (extensionDot.isNotEmpty()) {
                 Text(

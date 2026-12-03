@@ -11,6 +11,7 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
+import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 @Composable
@@ -112,9 +113,10 @@ private fun RenameSongDialog(
             }
         },
         content = {
+            val inputModifier = dialogInputFocusModifier(nameState, show)
             when (LocalUiEngine.current) {
-                UiEngine.SALT -> RenameSongInputSalt(nameState, oldName, extensionDot)
-                UiEngine.MIUIX -> RenameSongInputMiuix(nameState, oldName, extensionDot)
+                UiEngine.SALT -> RenameSongInputSalt(nameState, oldName, extensionDot, inputModifier)
+                UiEngine.MIUIX -> RenameSongInputMiuix(nameState, oldName, extensionDot, inputModifier)
             }
         },
     )

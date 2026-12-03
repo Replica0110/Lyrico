@@ -4,10 +4,7 @@ package com.lonx.lyrico.ui.components.dialog
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.ui.components.input.SaltTextInput
 import com.moriafly.salt.ui.RoundedColumn
@@ -40,8 +37,7 @@ internal fun SaltInputDialog(
         dismissOnConfirm = false,
         confirmEnabled = confirmEnabled,
     ) {
-        val focus = remember { FocusRequester() }
-        LaunchedEffect(Unit) { focus.requestFocus() }
+        val inputModifier = dialogInputFocusModifier(state, show)
         RoundedColumn(paddingValues = PaddingValues(0.dp)) {
             SaltTextInput(
                 state = state,
@@ -49,7 +45,7 @@ internal fun SaltInputDialog(
                 hintMaxLines = 3,
                 readOnly = readOnly,
                 keyboardOptions = keyboardOptions,
-                modifier = Modifier.focusRequester(focus),
+                modifier = inputModifier,
             )
         }
         status?.invoke()

@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.SaltConfirmDialog
+import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.input.SaltTextInput
 import com.moriafly.salt.ui.Button
 import com.moriafly.salt.ui.ButtonAppearance
@@ -113,6 +114,7 @@ internal fun LyricsOffsetInputDialogSalt(
         cancelText = stringResource(R.string.cancel), confirmText = stringResource(R.string.confirm),
         confirmEnabled = isValid, dismissOnConfirm = false,
     ) {
+        val inputModifier = dialogInputFocusModifier(magnitudeState, show)
         RoundedColumn(paddingValues = PaddingValues(0.dp)) {
             Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Button(
@@ -121,7 +123,7 @@ internal fun LyricsOffsetInputDialogSalt(
                 )
                 SaltTextInput(
                     state = magnitudeState,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).then(inputModifier),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
             }

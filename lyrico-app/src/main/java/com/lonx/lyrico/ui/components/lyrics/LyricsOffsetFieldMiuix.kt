@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
+import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -190,6 +191,7 @@ internal fun LyricsOffsetInputDialogMiuix(
         title = stringResource(R.string.label_lyrics_offset),
         onDismissRequest = onDismiss
     ) {
+        val inputModifier = dialogInputFocusModifier(magnitudeState, show)
         Column(modifier = modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -212,7 +214,7 @@ internal fun LyricsOffsetInputDialogMiuix(
                 Spacer(modifier = Modifier.width(10.dp))
                 TextField(
                     state = magnitudeState,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).then(inputModifier),
                     label = stringResource(R.string.label_lyrics_offset),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     lineLimits = TextFieldLineLimits.SingleLine,

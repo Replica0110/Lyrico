@@ -2,8 +2,21 @@ package com.lonx.lyrico.ui.screens.batch
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.editor.EditorIconAction
+import com.lonx.lyrico.ui.components.editor.EditorUndoAction
+import com.lonx.lyrico.ui.components.editor.TagEditorField
+import com.lonx.lyrico.ui.components.editor.TagEditorFieldDefaults
 import com.lonx.lyrico.ui.components.editor.rememberEditorTextFieldState
+import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 /**
@@ -21,32 +34,17 @@ internal fun BatchEditFieldItem(
     value: String,
     onValueChange: (String) -> Unit,
     onSelectFromSongs: () -> Unit,
-    isMultiline: Boolean = false
 ) {
-    val fieldState = rememberEditorTextFieldState(value, onValueChange)
-    when (LocalUiEngine.current) {
-        UiEngine.SALT -> BatchEditFieldItemSalt(
-            field = field,
-            value = value,
-            onValueChange = onValueChange,
-            onSelectFromSongs = onSelectFromSongs,
-            isMultiline = isMultiline,
-            fieldState = fieldState,
-        )
-        UiEngine.MIUIX -> BatchEditFieldItemMiuix(
-            field = field,
-            value = value,
-            onValueChange = onValueChange,
-            onSelectFromSongs = onSelectFromSongs,
-            isMultiline = isMultiline,
-            fieldState = fieldState,
-        )
-    }
+    BatchTagEditorField(
+        label = stringResource(field.labelResId),
+        value = value,
+        onValueChange = onValueChange,
+        onKeep = { onValueChange("<keep>") },
+        onSelectFromSongs = onSelectFromSongs,
+        textStyle = if (field == BatchEditField.LYRICS) TagEditorFieldDefaults.compactTextStyle() else null,
+    )
 }
 
-/**
- * 自定义标签编辑字段
- */
 @Composable
 internal fun BatchEditCustomFieldItem(
     keyName: String,
@@ -55,26 +53,48 @@ internal fun BatchEditCustomFieldItem(
     onKeep: () -> Unit,
     onSelectFromSongs: () -> Unit,
 ) {
-    val fieldState = rememberEditorTextFieldState(value, onValueChange)
-    when (LocalUiEngine.current) {
-        UiEngine.SALT -> BatchEditCustomFieldItemSalt(
-            keyName = keyName,
-            value = value,
-            onValueChange = onValueChange,
-            onKeep = onKeep,
-            onSelectFromSongs = onSelectFromSongs,
-            fieldState = fieldState,
+    BatchTagEditorField(keyName, value, onValueChange, onKeep, onSelectFromSongs)
+}
+
+@Composable
+private fun BatchTagEditorField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    onKeep: () -> Unit,
+    onSelectFromSongs: () -> Unit,
+    textStyle: TextStyle? = null,
+) {
+    val state = rememberEditorTextFieldState(value, onValueChange)
+    val keep = value == "<keep>"
+    var revertedValue by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(value) {
+        if (!keep) revertedValue = null
+    }
+    TagEditorField(
+        label = if (keep) stringResource(R.string.batch_edit_unchanged_field_label, label) else label,
+        state = state,
+        grouped = false,
+        textStyle = textStyle,
+    ) {
+        EditorUndoAction(
+            visible = !keep,
+            onUndo = {
+                revertedValue = value
+                onKeep()
+            },
+            onCancelUndo = revertedValue?.takeIf { keep }?.let { previous ->
+                {
+                    revertedValue = null
+                    onValueChange(previous)
+                }
+            },
         )
-        UiEngine.MIUIX -> BatchEditCustomFieldItemMiuix(
-            keyName = keyName,
-            value = value,
-            onValueChange = onValueChange,
-            onKeep = onKeep,
-            onSelectFromSongs = onSelectFromSongs,
-            fieldState = fieldState,
-        )
+        EditorIconAction(LucideIcons.ListCheck,
+            stringResource(R.string.batch_edit_select_from_selected_songs), onSelectFromSongs)
     }
 }
+
 
 /**
  * 封面编辑区

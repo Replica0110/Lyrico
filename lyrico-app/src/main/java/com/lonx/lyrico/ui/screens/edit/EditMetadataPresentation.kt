@@ -1,7 +1,6 @@
 package com.lonx.lyrico.ui.screens.edit
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.text.input.TextFieldState
@@ -15,8 +14,9 @@ import com.lonx.lyrico.data.editfield.EditFieldBlock
 import com.lonx.lyrico.data.editfield.EditFieldDefinition
 import com.lonx.lyrico.data.editfield.EditFieldKind
 import com.lonx.lyrico.data.editfield.EditFieldRegistry
-import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.ui.theme.LocalUiEngine
+import com.lonx.lyrico.ui.components.editor.EditorIconAction
+import com.lonx.lyrico.ui.components.editor.TagEditorFieldDefaults
+import com.lonx.lyrico.ui.components.icons.LucideIcons
 
 
 internal class EditMetadataFieldsState(
@@ -30,7 +30,7 @@ internal class EditMetadataFieldsState(
     val discNumberState: TextFieldState,
     val picturePages: List<PicturePagerItem>,
     val coverPagerState: PagerState,
-    val limitLyricsInputLines: Boolean,
+    val fieldUndo: EditMetadataUndoState,
 )
 
 internal class EditMetadataFieldsActions(
@@ -86,7 +86,8 @@ private fun EditMetadataFieldBlock(
                 isModified = originalField?.let { field != it } ?: field.value.isNotEmpty(),
                 onValueChange = { newValue -> actions.onCustomValueChange(key, newValue) },
                 onRemove = { actions.onCustomRemove(key) },
-                onRevert = { actions.onCustomRevert(key, previousField, definition.customTagTitle) },
+                onRevert = { actions.onCustomRevert(key, previousField, definition.code) },
+                onCancelUndo = state.fieldUndo.restoreAction(definition.code),
             )
         }
         block.kind == EditFieldKind.Cover -> CoverSection(
@@ -104,26 +105,31 @@ private fun EditMetadataFieldBlock(
         definition.code == "lyrics" -> MetadataInputField(
             label = stringResource(R.string.label_lyrics),
             state = state.lyricsState,
+            textStyle = TagEditorFieldDefaults.compactTextStyle(),
             isModified = !editingTagData?.lyrics.isEqualIgnoringBlank(originalTagData?.lyrics),
             onRevert = actions.onLyricsRevert,
+            onCancelUndo = state.fieldUndo.restoreAction(definition.code),
             actionButtons = {
-                if (LocalUiEngine.current == UiEngine.SALT) LyricsOptionsActionSalt(actions.onShowLyricsOptions)
-                else LyricsOptionsActionMiuix(actions.onShowLyricsOptions)
+                EditorIconAction(
+                    LucideIcons.EllipsisVertical,
+                    stringResource(R.string.action_lyrics_options),
+                    actions.onShowLyricsOptions,
+                )
             },
-            isMultiline = true,
-            limitMultilineLines = state.limitLyricsInputLines,
         )
         definition.code == "track_number" -> MetadataInputField(
             label = stringResource(R.string.label_track_number),
             state = state.trackNumberState,
             isModified = !editingTagData?.trackNumber.isEqualIgnoringBlank(originalTagData?.trackNumber),
             onRevert = actions.onTrackRevert,
+            onCancelUndo = state.fieldUndo.restoreAction(definition.code),
         )
         definition.code == "disc_number" -> MetadataInputField(
             label = stringResource(R.string.label_disc_number),
             state = state.discNumberState,
             isModified = editingTagData?.discNumber != originalTagData?.discNumber,
             onRevert = actions.onDiscRevert,
+            onCancelUndo = state.fieldUndo.restoreAction(definition.code),
         )
         definition.simpleTextInput -> block.fields.forEach { textDefinition ->
             val field = state.simpleTextFields.getValue(textDefinition.code)
@@ -133,6 +139,7 @@ private fun EditMetadataFieldBlock(
                 isModified = !editedValue(editingTagData, field)
                     .isEqualIgnoringBlank(editedValue(originalTagData, field)),
                 onRevert = { actions.onSimpleRevert(textDefinition, field) },
+                onCancelUndo = state.fieldUndo.restoreAction(textDefinition.code),
             )
         }
     }

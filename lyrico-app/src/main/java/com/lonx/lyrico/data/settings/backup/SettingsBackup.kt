@@ -42,7 +42,6 @@ internal data class SettingsBackup(
     @SerialName("ui_engine") val uiEngine: String? = null,
     @SerialName("theme_mode") val themeMode: String? = null,
     @SerialName("only_translation_if_available") val onlyTranslationIfAvailable: Boolean? = null,
-    @SerialName("limit_lyrics_input_lines") val limitLyricsInputLines: Boolean? = null,
     @SerialName("character_mapping_config") val characterMappingConfig: CharacterMappingConfig? = null,
     @SerialName("batch_match_config") val batchMatchConfig: BatchMatchConfig? = null,
     @SerialName("metadata_field_write_rules") val metadataFieldWriteRules: List<PluginMetadataFieldWriteRule>? = null,

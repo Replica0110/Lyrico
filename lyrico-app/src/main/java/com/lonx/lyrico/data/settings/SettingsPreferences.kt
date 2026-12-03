@@ -16,7 +16,6 @@ internal object SettingsPreferenceKeys {
     val RENAME_FORMAT = stringPreferencesKey("rename_format")
     val REMOVE_EMPTY_LINES = booleanPreferencesKey("remove_empty_lines")
     val LYRICS_TAG_LINE_KEYWORDS = stringPreferencesKey("lyrics_tag_line_keywords")
-    val LIMIT_LYRICS_INPUT_LINES = booleanPreferencesKey("limit_lyrics_input_lines")
     val LYRIC_FORMAT = stringPreferencesKey("lyric_display_mode")
     val LAST_SCAN_TIME = longPreferencesKey("last_scan_time")
     val SORT_BY = stringPreferencesKey("sort_by")

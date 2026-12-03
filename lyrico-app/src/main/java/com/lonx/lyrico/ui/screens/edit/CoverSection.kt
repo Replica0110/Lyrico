@@ -15,14 +15,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,12 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,7 +45,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
-import coil3.compose.AsyncImage
 import com.lonx.audiotag.model.AudioPicture
 import com.lonx.audiotag.model.type
 import com.lonx.lyrico.R
@@ -61,17 +54,13 @@ import com.lonx.lyrico.data.artwork.CoverSourceType
 import com.lonx.lyrico.data.artwork.getCoverSourceType
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.domain.poster.ResolvedArtistPoster
-import com.lonx.lyrico.ui.components.PagerDotsIndicator
 import com.lonx.lyrico.ui.components.image.ImageViewerItem
-import com.lonx.lyrico.ui.components.image.PreviewableImage
-import com.lonx.lyrico.ui.components.image.rememberTintedPainter
 import com.lonx.lyrico.ui.components.image.resolveForPreview
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.lonx.lyrico.ui.theme.LyricoColors
 import com.moriafly.salt.ui.Text as SaltText
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.Text
@@ -102,7 +91,8 @@ internal data class PicturePagerItem(
     val isUnmatched: Boolean = false,
     val sourceLabel: String? = null,
     val onClick: () -> Unit,
-    val onRevertClick: () -> Unit
+    val onRevertClick: () -> Unit,
+    val onCancelUndoClick: (() -> Unit)? = null,
 )
 
 @Composable
@@ -208,17 +198,20 @@ internal fun BoxScope.PictureOverlayBadges(
                 )
             }
             AnimatedVisibility(
-                visible = item.isModified,
+                visible = item.isModified || item.onCancelUndoClick != null,
                 enter = scaleIn() + fadeIn(),
                 exit = scaleOut() + fadeOut(),
             ) {
                 Box(
                     modifier = Modifier.padding(start = 4.dp).clip(CircleShape)
                         .background(LyricoColors.modifiedBadgeBackground.copy(alpha = 0.95f))
-                        .clickable { item.onRevertClick() }
+                        .clickable { (item.onCancelUndoClick ?: item.onRevertClick)() }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
-                    PictureBadgeText(stringResource(R.string.action_undo), LyricoColors.modifiedText)
+                    PictureBadgeText(
+                        stringResource(if (item.onCancelUndoClick != null) R.string.action_cancel_undo else R.string.action_undo),
+                        LyricoColors.modifiedText,
+                    )
                 }
             }
         }

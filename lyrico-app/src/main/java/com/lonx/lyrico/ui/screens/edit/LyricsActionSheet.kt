@@ -11,13 +11,11 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.lyrics.LyricsOperation
-import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.editor.EditorSheet
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.lyrics.LyricsOrganizationMenu
 import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
-import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 
 @Composable
@@ -35,8 +33,6 @@ internal fun LyricsActionSheet(
     onConvertFormat: () -> Unit,
     onOrganizeLyrics: (LyricsOperation) -> Unit,
     onViewPlainLyrics: () -> Unit,
-    limitLyricsInputLines: Boolean,
-    onLimitLyricsInputLinesChange: (Boolean) -> Unit,
 ) {
     EditorSheet(
         show = show,
@@ -51,11 +47,6 @@ internal fun LyricsActionSheet(
                     onExportLyrics, onConvertSimplifiedToTraditional, onConvertTraditionalToSimplified,
                     onAdjustOffset, onConvertFormat, onOrganizeLyrics, onViewPlainLyrics,
                 )
-                if (LocalUiEngine.current == UiEngine.SALT) {
-                    LyricsInputLimitSwitchSalt(limitLyricsInputLines, onLimitLyricsInputLinesChange)
-                } else {
-                    LyricsInputLimitSwitchMiuix(limitLyricsInputLines, onLimitLyricsInputLinesChange)
-                }
             }
         }
     }

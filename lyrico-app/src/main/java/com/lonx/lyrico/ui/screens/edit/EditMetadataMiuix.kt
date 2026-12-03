@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -152,28 +151,6 @@ private fun ReplayGainHeaderMiuix(
                 )
             }
         }
-}
-
-@Composable
-internal fun LyricsOptionsActionMiuix(onClick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
-    ) {
-        Box(
-            modifier = Modifier.clip(CircleShape).background(MiuixTheme.colorScheme.primary)
-                .clickable { onClick() }.padding(horizontal = 10.dp, vertical = 5.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(R.string.action_lyrics_options),
-                fontSize = 11.sp,
-                color = MiuixTheme.colorScheme.onPrimary,
-                fontWeight = FontWeight.Medium,
-            )
-        }
-    }
 }
 
 @Composable

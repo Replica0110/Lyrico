@@ -26,6 +26,19 @@ class SettingsBackupMapperTest {
     private val mapper = SettingsBackupMapper(json)
 
     @Test
+    fun removedLyricsInputLimitDoesNotPreventRestoringOlderBackups() {
+        val backup = json.decodeFromString<SettingsBackup>(
+            """{"limit_lyrics_input_lines":true,"ui_engine":"salt"}""",
+        )
+        val prefs = mutablePreferencesOf()
+
+        mapper.restore(backup, prefs)
+
+        assertEquals("salt", prefs[SettingsPreferenceKeys.UI_ENGINE])
+        assertFalse(json.encodeToString(backup).contains("limit_lyrics_input_lines"))
+    }
+
+    @Test
     fun customTagNamesSurviveBackupExportAndRestore() {
         val source = mutablePreferencesOf()
         EditFieldConfigRepository.writeConfig(

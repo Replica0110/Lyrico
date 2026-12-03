@@ -109,8 +109,6 @@ internal class SettingsBackupMapper(private val json: Json) {
             onlyTranslationIfAvailable = prefs[SettingsPreferenceKeys.ONLY_TRANSLATION_IF_AVAILABLE]
                 ?: SettingsDefaults.ONLY_TRANSLATION_IF_AVAILABLE,
 
-            limitLyricsInputLines = prefs[SettingsPreferenceKeys.LIMIT_LYRICS_INPUT_LINES]
-                ?: SettingsDefaults.LIMIT_LYRICS_INPUT_LINES,
             characterMappingConfig = characterMapping,
             metadataFieldWriteRules = metadataFieldWriteRules,
             sourceSettings = json.decodeSourceSettingsStore(prefs[SettingsPreferenceKeys.SOURCE_SETTINGS]),
@@ -197,9 +195,6 @@ internal class SettingsBackupMapper(private val json: Json) {
         backup.keyThemeColor?.let { prefs[SettingsPreferenceKeys.KEY_THEME_COLOR] = it }
         backup.onlyTranslationIfAvailable?.let {
             prefs[SettingsPreferenceKeys.ONLY_TRANSLATION_IF_AVAILABLE] = it
-        }
-        backup.limitLyricsInputLines?.let {
-            prefs[SettingsPreferenceKeys.LIMIT_LYRICS_INPUT_LINES] = it
         }
         backup.characterMappingConfig?.let { config ->
             prefs[SettingsPreferenceKeys.CHARACTER_MAPPING_CONFIG] = json.encodeToString(config)

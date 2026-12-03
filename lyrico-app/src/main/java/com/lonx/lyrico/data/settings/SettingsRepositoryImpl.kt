@@ -80,7 +80,6 @@ object SettingsDefaults {
     const val ONLY_TRANSLATION_IF_AVAILABLE = false
     const val REMOVE_EMPTY_LINES = true
     val LYRICS_TAG_LINE_KEYWORDS = LyricsProcessingOptions.defaultTagLineKeywords
-    const val LIMIT_LYRICS_INPUT_LINES = false
     val LOG_RETENTION_OPTION = LogRetentionOption.THIRTY_DAYS
     const val REPLAY_GAIN_TARGET_LOUDNESS = -18.0
     val REPLAY_GAIN_PEAK_MODE = ReplayGainPeakMode.SAMPLE_PEAK
@@ -371,11 +370,6 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         get() = context.settingsDataStore.data.map { preferences ->
             jsonFormatter.decodeLyricsTagLineKeywords(preferences[SettingsPreferenceKeys.LYRICS_TAG_LINE_KEYWORDS])
         }
-    override val limitLyricsInputLines: Flow<Boolean>
-        get() = context.settingsDataStore.data.map { preferences ->
-            preferences[SettingsPreferenceKeys.LIMIT_LYRICS_INPUT_LINES]
-                ?: SettingsDefaults.LIMIT_LYRICS_INPUT_LINES
-        }
     override val logRetentionOption: Flow<LogRetentionOption>
         get() = context.settingsDataStore.data.map { preferences ->
             val optionName = preferences[SettingsPreferenceKeys.LOG_RETENTION_OPTION]
@@ -650,12 +644,6 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         context.settingsDataStore.edit { preferences ->
             preferences[SettingsPreferenceKeys.LYRICS_TAG_LINE_KEYWORDS] =
                 jsonFormatter.encodeToString(normalizeLyricsTagLineKeywords(keywords))
-        }
-    }
-
-    override suspend fun saveLimitLyricsInputLines(enabled: Boolean) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[SettingsPreferenceKeys.LIMIT_LYRICS_INPUT_LINES] = enabled
         }
     }
 

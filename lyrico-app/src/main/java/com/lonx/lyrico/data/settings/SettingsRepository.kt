@@ -65,7 +65,6 @@ interface SettingsRepository {
     val onlyTranslationIfAvailable: Flow<Boolean>
     val removeEmptyLines: Flow<Boolean>
     val lyricsTagLineKeywords: Flow<List<String>>
-    val limitLyricsInputLines: Flow<Boolean>
     val logRetentionOption: Flow<LogRetentionOption>
 
     val lyricRenderConfigFlow: Flow<LyricsRenderConfig>
@@ -107,7 +106,6 @@ interface SettingsRepository {
     suspend fun saveOnlyTranslationIfAvailable(enabled: Boolean)
     suspend fun saveRemoveEmptyLines(enabled: Boolean)
     suspend fun saveLyricsTagLineKeywords(keywords: List<String>)
-    suspend fun saveLimitLyricsInputLines(enabled: Boolean)
     suspend fun saveLogRetentionOption(option: LogRetentionOption)
     suspend fun getLyricRenderConfig(): LyricsRenderConfig
     suspend fun exportSettings(): String

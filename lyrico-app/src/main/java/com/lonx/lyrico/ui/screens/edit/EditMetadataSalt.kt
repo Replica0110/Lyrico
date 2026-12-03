@@ -114,17 +114,6 @@ private fun ReplayGainHeaderSalt(
 }
 
 @Composable
-internal fun LyricsOptionsActionSalt(onClick: () -> Unit) {
-    SaltIconButton(
-        LucideIcons.EllipsisVertical,
-        stringResource(R.string.action_lyrics_options),
-        onClick,
-        size = 32.dp,
-        iconSize = 20.dp,
-    )
-}
-
-@Composable
 private fun ReplayGainProgressSalt(visible: Boolean, progress: Float?) {
     AnimatedVisibility(
         visible = visible,

@@ -14,6 +14,10 @@ import androidx.compose.ui.unit.dp
  */
 internal object LucideIcons {
 
+    val Redo: ImageVector by lazy {
+        lucideIcon("redo", "M21 7v6h-6", "M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2l3 3")
+    }
+
     // User-supplied Lucide 1.70.0: icons/library-big.svg and icons/life-buoy.svg.
     // Archive SHA-256: 6a2cb8661b0015af160cac42eb4e2285d69f8850ac2ae8e82671f1cda954718c
     val LibraryBig: ImageVector by lazy {

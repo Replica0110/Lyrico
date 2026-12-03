@@ -73,8 +73,7 @@ internal fun LazyListScope.BatchEditFieldBlocks(
                                     field = item,
                                     value = item.readDraftValue(uiState),
                                     onValueChange = { newValue -> onFieldValueChange(item, newValue) },
-                                    onSelectFromSongs = { onSelectFieldValues(item) },
-                                    isMultiline = item == BatchEditField.LYRICS
+                                    onSelectFromSongs = { onSelectFieldValues(item) }
                                 )
                             }
                         }

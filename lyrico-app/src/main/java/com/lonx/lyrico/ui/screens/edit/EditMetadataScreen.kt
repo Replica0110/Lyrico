@@ -85,7 +85,6 @@ import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.basic.SnackbarResult
 
 @SuppressLint("LocalContextGetResourceValueCall")
 @OptIn(
@@ -117,9 +116,10 @@ fun EditMetadataScreen(
     val uiState by viewModel.uiState.collectAsState()
     // 字段顺序与显隐来自「编辑字段」配置；字段块按该配置的顺序渲染。
     val visibleFields by viewModel.visibleFields.collectAsState()
-    val limitLyricsInputLines by viewModel.limitLyricsInputLines.collectAsState()
     val originalTagData = uiState.originalTagData
     val editingTagData = uiState.editingTagData
+    val fieldUndo = remember(songFileUri) { EditMetadataUndoState() }
+    LaunchedEffect(uiState) { fieldUndo.discardChangedFields() }
     // 内嵌海报之外，还可以按「文件名 = 艺术家名」去外置艺术家海报文件夹里找
     val artistPosterSource = rememberArtistPosterSource()
     /**
@@ -198,48 +198,37 @@ fun EditMetadataScreen(
 
     val clipboardManager = LocalClipboard.current
 
-    /** 弹一条带「撤销」的提示；用户点撤销时执行 [restoreChange]。 */
-    fun showUndoSnackbar(message: String, restoreChange: () -> Unit) {
-        scope.launch {
-            val result = snackbarHostState.showSnackbar(
-                message = message,
-                actionLabel = context.getString(R.string.action_cancel_undo),
-                duration = SnackbarDuration.Short
-            )
-            if (result == SnackbarResult.ActionPerformed) {
-                restoreChange()
-            }
-        }
-    }
-
-    fun showCancelUndoSnackbar(fieldLabel: String, restoreChange: () -> Unit) {
-        showUndoSnackbar(context.getString(R.string.msg_field_reverted, fieldLabel), restoreChange)
-    }
-
-    fun showPictureUndoSnackbar(message: String, artist: Boolean, restoreChange: () -> Unit) {
+    fun recordPictureUndo(artist: Boolean, restoreChange: () -> Unit) {
         val ticket = pictureEditor.songTicket()
         val afterChange = viewModel.uiState.value
         fun ownedPictures(state: EditMetadataUiState) = state.editingTagData?.pictures.orEmpty().filter {
             if (artist) it.type in artistPictureTypes else it.type == AudioPictureType.FrontCover
         }
         val expected = ownedPictures(afterChange)
-        showUndoSnackbar(message) {
-            val current = viewModel.uiState.value
-            if (pictureEditor.isCurrent(ticket) && ownedPictures(current) == expected &&
-                (artist || current.coverUri == afterChange.coverUri)) restoreChange()
-        }
+        fieldUndo.record(
+            key = if (artist) "artist_pictures" else "picture",
+            isCurrent = {
+                val current = viewModel.uiState.value
+                pictureEditor.isCurrent(ticket) && ownedPictures(current) == expected &&
+                    (artist || current.coverUri == afterChange.coverUri)
+            },
+            restore = restoreChange,
+        )
     }
 
     fun <T> revertField(
-        fieldLabel: String,
+        fieldCode: String,
         currentValue: T,
         originalValue: T,
+        valueOf: (AudioTagData?) -> T,
         applyValue: AudioTagData.(T) -> AudioTagData
     ) {
         viewModel.updateTag { applyValue(originalValue) }
-        showCancelUndoSnackbar(fieldLabel) {
-            viewModel.updateTag { applyValue(currentValue) }
-        }
+        fieldUndo.record(
+            key = fieldCode,
+            isCurrent = { valueOf(viewModel.uiState.value.editingTagData) == originalValue },
+            restore = { viewModel.updateTag { applyValue(currentValue) } },
+        )
     }
 
     fun revertSimpleTextField(
@@ -249,9 +238,10 @@ fun EditMetadataScreen(
         edited: AudioTagData?,
     ) {
         revertField(
-            fieldLabel = context.getString(definition.titleRes),
+            fieldCode = definition.code,
             currentValue = edited?.let(field.valueOf),
             originalValue = original?.let(field.valueOf),
+            valueOf = { it?.let(field.valueOf) },
         ) { value -> field.write(this, value) }
     }
 
@@ -265,6 +255,7 @@ fun EditMetadataScreen(
                 editLabel = stringResource(R.string.edit_cover),
                 source = uiState.coverUri,
                 isModified = uiState.coverUri != uiState.originalCover,
+                onCancelUndoClick = fieldUndo.restoreAction("picture"),
                 onClick = { showCoverOptionsSheet = true },
                 onRevertClick = {
                     val previousCoverUri = uiState.coverUri
@@ -272,10 +263,7 @@ fun EditMetadataScreen(
                     val previousPictures = editingTagData?.pictures.orEmpty()
                     val previousPicUrl = editingTagData?.picUrl
                     pictureEditor.revertCover()
-                    showPictureUndoSnackbar(
-                        context.getString(R.string.msg_field_reverted, context.getString(R.string.label_cover)),
-                        artist = false
-                    ) {
+                    recordPictureUndo(artist = false) {
                         pictureEditor.restoreCoverSnapshot(
                             coverUri = previousCoverUri,
                             picture = previousPicture,
@@ -304,6 +292,7 @@ fun EditMetadataScreen(
                         isModified = entry?.let {
                             isArtistPictureModified(it.picture, originalArtistPictures)
                         } ?: !page.showExternalPoster,
+                        onCancelUndoClick = fieldUndo.restoreAction("artist_pictures"),
                         isUnmatched = entry?.isUnmatched == true,
                         sourceLabel = if (entry != null) {
                             stringResource(R.string.label_image_source_embedded)
@@ -316,10 +305,7 @@ fun EditMetadataScreen(
                         onRevertClick = {
                             val previousPictures = editingTagData?.pictures.orEmpty()
                             pictureEditor.revertArtistImages()
-                            showPictureUndoSnackbar(
-                                context.getString(R.string.msg_field_reverted, context.getString(R.string.label_artist_image)),
-                                artist = true
-                            ) {
+                            recordPictureUndo(artist = true) {
                                 pictureEditor.restoreArtistImageSnapshot(previousPictures)
                             }
                         }
@@ -799,38 +785,50 @@ fun EditMetadataScreen(
         discNumberState = discNumberState,
         picturePages = picturePages,
         coverPagerState = coverPagerState,
-        limitLyricsInputLines = limitLyricsInputLines,
+        fieldUndo = fieldUndo,
     )
     val fieldsActions = EditMetadataFieldsActions(
         onCustomValueChange = viewModel::updateCustomFieldValue,
         onCustomRemove = viewModel::removeCustomFieldValue,
-        onCustomRevert = { key, previousField, label ->
+        onCustomRevert = { key, previousField, fieldCode ->
             viewModel.revertCustomField(key)
-            showCancelUndoSnackbar(label) {
-                if (previousField != null) viewModel.updateCustomFieldValue(key, previousField.value)
-                else viewModel.removeCustomFieldValue(key)
-            }
+            val expected = viewModel.uiState.value.editingTagData?.customFields.orEmpty()
+                .firstOrNull { it.key.equals(key, ignoreCase = true) }
+            fieldUndo.record(
+                key = fieldCode,
+                isCurrent = {
+                    viewModel.uiState.value.editingTagData?.customFields.orEmpty()
+                        .firstOrNull { it.key.equals(key, ignoreCase = true) } == expected
+                },
+                restore = {
+                    if (previousField != null) viewModel.updateCustomFieldValue(key, previousField.value)
+                    else viewModel.removeCustomFieldValue(key)
+                },
+            )
         },
         onRatingChange = { value -> viewModel.updateTag { copy(rating = value) } },
         onLyricsRevert = {
             revertField(
-                fieldLabel = context.getString(R.string.label_lyrics),
+                fieldCode = "lyrics",
                 currentValue = editingTagData?.lyrics ?: "",
                 originalValue = originalTagData?.lyrics ?: "",
+                valueOf = { it?.lyrics ?: "" },
             ) { copy(lyrics = it) }
         },
         onTrackRevert = {
             revertField(
-                fieldLabel = context.getString(R.string.label_track_number),
+                fieldCode = "track_number",
                 currentValue = editingTagData?.trackNumber ?: "",
                 originalValue = originalTagData?.trackNumber ?: "",
+                valueOf = { it?.trackNumber ?: "" },
             ) { copy(trackNumber = it) }
         },
         onDiscRevert = {
             revertField(
-                fieldLabel = context.getString(R.string.label_disc_number),
+                fieldCode = "disc_number",
                 currentValue = editingTagData?.discNumber,
                 originalValue = originalTagData?.discNumber,
+                valueOf = { it?.discNumber },
             ) { copy(discNumber = it) }
         },
         onSimpleRevert = { definition, field ->
@@ -1059,8 +1057,6 @@ fun EditMetadataScreen(
             showLyricsActionBottomSheet = false
             showPlainLyricsSheet = true
         },
-        limitLyricsInputLines = limitLyricsInputLines,
-        onLimitLyricsInputLinesChange = { viewModel.setLimitLyricsInputLines(it) }
     )
     // 歌词文本预览
     var plainLyricsShowRomanization by remember { mutableStateOf(true) }
@@ -1143,9 +1139,7 @@ fun EditMetadataScreen(
         } else {
             pictureEditor.reassignArtistImages(target, artistName)
         }
-        showPictureUndoSnackbar(
-            context.getString(R.string.msg_artist_image_reassigned, artistName), artist = true
-        ) {
+        recordPictureUndo(artist = true) {
             pictureEditor.restoreArtistImageSnapshot(previousPictures)
         }
     }

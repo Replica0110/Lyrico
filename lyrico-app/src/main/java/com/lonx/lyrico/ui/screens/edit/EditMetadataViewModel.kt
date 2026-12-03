@@ -127,11 +127,6 @@ class EditMetadataViewModel(
 ) : ViewModel() {
 
     private val TAG = "EditMetadataVM"
-    val limitLyricsInputLines = settingsRepository.limitLyricsInputLines.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        SettingsDefaults.LIMIT_LYRICS_INPUT_LINES
-    )
     private val lyricRenderConfig = settingsRepository.lyricRenderConfigFlow.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
@@ -327,11 +322,6 @@ class EditMetadataViewModel(
         _currentShiftOffset.value = 0L
     }
 
-    fun setLimitLyricsInputLines( limit: Boolean ) {
-        viewModelScope.launch {
-            settingsRepository.saveLimitLyricsInputLines(limit)
-        }
-    }
     /**
      * 应用绝对偏移量（相对于快照）
      */

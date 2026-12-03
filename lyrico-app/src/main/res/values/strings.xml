@@ -536,8 +536,6 @@
     <string name="search_type_album">Album</string>
     <string name="search_type_filename">File name</string>
     <string name="action_lyrics_options">Lyrics options</string>
-    <string name="limit_lyrics_input_lines">Limit input lines</string>
-    <string name="limit_lyrics_input_lines_hint">Show up to 30 lines; scroll to view the rest</string>
     <string name="label_cover_options">Cover options</string>
     <string name="label_artist_image_options">Artist poster options</string>
     <string name="label_crop_cover">Crop cover</string>
@@ -962,4 +960,9 @@
     <string name="bar_effect_color_fill">Color fill</string>
     <string name="bar_effect_regular_glass">Regular glass</string>
     <string name="bar_effect_transparent_glass">Transparent glass</string>
+    <string name="action_clear_field">Clear content</string>
+    <string name="action_expand_field">Expand field</string>
+    <string name="action_collapse_field">Collapse field</string>
+    <string name="field_expanded">Expanded</string>
+    <string name="field_collapsed">Collapsed</string>
 </resources>

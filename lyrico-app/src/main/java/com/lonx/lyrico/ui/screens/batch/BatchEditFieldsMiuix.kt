@@ -1,26 +1,19 @@
 package com.lonx.lyrico.ui.screens.batch
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -28,10 +21,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.editor.EditorFieldHeader
+import com.lonx.lyrico.ui.components.editor.EditorIconAction
+import com.lonx.lyrico.ui.components.editor.RatingStars
+import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.image.PreviewableImage
 import com.lonx.lyrico.ui.components.image.rememberTintedPainter
 import com.lonx.lyrico.ui.theme.LyricoColors
-import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -99,85 +95,20 @@ internal fun BatchEditRatingItemMiuix(
     rating: Int,
     isModified: Boolean,
     onRatingChange: (Int) -> Unit,
-    onRevert: () -> Unit
+    onRevert: () -> Unit,
 ) {
-    val onSurfaceDim = MiuixTheme.colorScheme.onSurfaceVariantActions
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-    ) {
-        BasicComponent(
-            modifier = Modifier.fillMaxWidth(),
-            insideMargin = PaddingValues(0.dp),
-            endActions = {
-                if (isModified) {
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(MiuixTheme.colorScheme.error.copy(alpha = 0.1f))
-                            .clickable { onRevert() }
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.action_undo_changes),
-                            fontSize = 11.sp,
-                            color = MiuixTheme.colorScheme.error,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.1f))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "<keep>",
-                            fontSize = 11.sp,
-                            color = MiuixTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-            },
-            content = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    for (i in 1..5) {
-                        val isFilled = i <= rating
-
-                        Icon(
-                            painter = painterResource(
-                                if (isFilled)
-                                    R.drawable.ic_filled_star_24dp
-                                else
-                                    R.drawable.ic_outline_star_24dp
-                            ),
-                            contentDescription = null,
-                            tint = if (isFilled)
-                                MiuixTheme.colorScheme.primary
-                            else
-                                onSurfaceDim.copy(alpha = 0.4f),
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) {
-                                    onRatingChange(
-                                        if (rating == i) 0 else i
-                                    )
-                                }
-                        )
-                    }
-                }
+    val label = stringResource(R.string.label_rating)
+    Column(Modifier.fillMaxWidth()) {
+        EditorFieldHeader(
+            label = if (isModified) label else stringResource(R.string.batch_edit_unchanged_field_label, label),
+        ) {
+            if (isModified) {
+                EditorIconAction(LucideIcons.Undo, stringResource(R.string.action_undo_changes), onRevert)
             }
-        )
+        }
+        Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)) {
+            RatingStars(rating, onRatingChange)
+        }
     }
 }
 

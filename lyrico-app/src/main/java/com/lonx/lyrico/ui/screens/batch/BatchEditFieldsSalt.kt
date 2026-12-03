@@ -4,9 +4,9 @@ package com.lonx.lyrico.ui.screens.batch
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,7 +20,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
-import com.lonx.lyrico.ui.components.button.SaltIconButton
+import com.lonx.lyrico.ui.components.editor.EditorFieldHeader
+import com.lonx.lyrico.ui.components.editor.EditorIconAction
+import com.lonx.lyrico.ui.components.editor.RatingStars
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.image.PreviewableImage
 import com.moriafly.salt.ui.Icon as SaltIcon
@@ -56,24 +58,20 @@ internal fun BatchEditRatingItemSalt(
     rating: Int,
     isModified: Boolean,
     onRatingChange: (Int) -> Unit,
-    onRevert: () -> Unit
+    onRevert: () -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(Modifier.weight(1f)) {
-            (1..5).forEach { value ->
-                SaltIconButton(
-                    LucideIcons.Star, "$value",
-                    { onRatingChange(if (rating == value) 0 else value) },
-                    tint = if (value <= rating) SaltTheme.colors.highlight else SaltTheme.colors.subText,
-                    size = 36.dp, iconSize = 24.dp
-                )
+    val label = stringResource(R.string.label_rating)
+    Column(Modifier.fillMaxWidth()) {
+        EditorFieldHeader(
+            label = if (isModified) label else stringResource(R.string.batch_edit_unchanged_field_label, label),
+        ) {
+            if (isModified) {
+                EditorIconAction(LucideIcons.Undo, stringResource(R.string.action_undo_changes), onRevert)
             }
         }
-        if (isModified) SaltIconButton(LucideIcons.Undo, stringResource(R.string.action_undo_changes), onRevert, size = 36.dp)
-        else SaltText("<keep>", style = SaltTheme.textStyles.sub, color = SaltTheme.colors.subText)
+        Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)) {
+            RatingStars(rating, onRatingChange)
+        }
     }
 }
 

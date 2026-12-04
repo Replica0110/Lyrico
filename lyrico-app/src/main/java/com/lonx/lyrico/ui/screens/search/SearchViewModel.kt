@@ -3,7 +3,10 @@ package com.lonx.lyrico.ui.screens.search
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
+import com.lonx.lyrico.data.editfield.EditFieldScene
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
+import com.lonx.lyrico.data.metadata.StandardPluginField
 import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.lyrics.LyricsFormat
@@ -36,6 +39,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -106,14 +110,20 @@ class SearchViewModel(
     searchSourceConfigApplier: SearchSourceConfigApplier,
     private val appLogRepository: AppLogRepository,
     private val appScope: CoroutineScope,
+    editFieldConfigRepository: EditFieldConfigRepository,
 ) : ViewModel() {
+
+    val visibleResultTargets: StateFlow<Set<MetadataFieldTarget>?> =
+        editFieldConfigRepository.configFlow.map { config ->
+            config.visibleFieldsForScene(EditFieldScene.SingleEdit).mapNotNull { it.target }.toSet()
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private val _uncheckedResultFields = MutableStateFlow<Set<MetadataFieldTarget>?>(null)
     val uncheckedResultFields = _uncheckedResultFields.asStateFlow()
 
-    fun setResultFieldSelection(available: Set<MetadataFieldTarget>, selected: Set<MetadataFieldTarget>) {
-        val current = _uncheckedResultFields.value ?: return
-        val next = (current - available) + (available - selected)
+    fun setResultFieldSelection(selected: Set<MetadataFieldTarget>) {
+        if (_uncheckedResultFields.value == null) return
+        val next = uncheckedSearchResultFields(selected)
         _uncheckedResultFields.value = next
         // Queue writes in click order and let them finish after applying a result closes this page.
         appScope.launch(start = CoroutineStart.UNDISPATCHED) { settingsRepository.saveUncheckedSearchResultFields(next) }
@@ -740,3 +750,7 @@ class SearchViewModel(
         const val TAG = "SearchViewModel"
     }
 }
+
+/** Persist the current complete selection using the existing unchecked-field storage format. */
+internal fun uncheckedSearchResultFields(selected: Set<MetadataFieldTarget>): Set<MetadataFieldTarget> =
+    StandardPluginField.entries.map { it.target }.toSet() - selected

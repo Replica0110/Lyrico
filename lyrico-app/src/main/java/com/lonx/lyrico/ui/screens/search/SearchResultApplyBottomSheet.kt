@@ -81,8 +81,9 @@ internal fun SearchResultApplyBottomSheet(
     supportsLyrics: Boolean,
     lyricsState: LyricsUiState,
     showAllFields: Boolean,
+    visibleTargets: Set<MetadataFieldTarget>,
     uncheckedTargets: Set<MetadataFieldTarget>?,
-    onSelectionChange: (available: Set<MetadataFieldTarget>, selected: Set<MetadataFieldTarget>) -> Unit,
+    onSelectionChange: (selected: Set<MetadataFieldTarget>) -> Unit,
     onLoadLyrics: (SongSearchResult) -> Unit,
     onOpenLyricsConfig: () -> Unit,
     onDismissRequest: () -> Unit,
@@ -93,8 +94,11 @@ internal fun SearchResultApplyBottomSheet(
     val clipboardManager = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val applyPagerState = rememberPagerState { if (supportsLyrics) 2 else 1 }
-    val imageSize by rememberArtworkDimensions(song?.picUrl.orEmpty(), enabled = show)
-    LaunchedEffect(song?.id, song?.pluginId, supportsLyrics) {
+    val imageSize by rememberArtworkDimensions(
+        song?.picUrl.orEmpty(), enabled = show && MetadataFieldTarget.COVER in visibleTargets
+    )
+    LaunchedEffect(show, song?.id, song?.pluginId, supportsLyrics) {
+        if (!show) return@LaunchedEffect
         val targetSong = song ?: return@LaunchedEffect
         applyPagerState.scrollToPage(0)
         if (supportsLyrics) onLoadLyrics(targetSong)
@@ -111,11 +115,12 @@ internal fun SearchResultApplyBottomSheet(
         lyricsState.error != null -> lyricsState.error.asString()?.ifBlank { lyricsLoadFailedText } ?: lyricsLoadFailedText
         else -> lyricsEmptyText
     }
-    val options = remember(song, lyricsText, lyricsState.isLoading, lyricsState.error, lyricsStatusText, imageSize, showAllFields, emptyFieldText, supportsLyrics) {
+    val options = remember(song, lyricsText, lyricsState.isLoading, lyricsState.error, lyricsStatusText, imageSize, showAllFields, emptyFieldText, supportsLyrics, visibleTargets) {
         val targetSong = song ?: return@remember emptyList()
         val fields = targetSong.normalizedFields().toMutableMap()
         lyricsText?.let { fields["lyrics"] = it }
         val fieldOptions = StandardPluginField.entries.asSequence()
+            .filter { it.target in visibleTargets }
             .filter { it.target != MetadataFieldTarget.LYRICS }
             .sortedBy { if (it.target == MetadataFieldTarget.COVER) 0 else 1 }
             .mapNotNull { field ->
@@ -139,18 +144,20 @@ internal fun SearchResultApplyBottomSheet(
     }
     val enabledTargets = options.filter { it.enabled }.map { it.target }.toSet()
     val selectedTargets = enabledTargets - uncheckedTargets.orEmpty()
-    val updateSelection: (Set<MetadataFieldTarget>) -> Unit = { onSelectionChange(enabledTargets, it) }
     val allSelected = enabledTargets.isNotEmpty() && selectedTargets.containsAll(enabledTargets)
     val dataOptions = options.filter { it.target != MetadataFieldTarget.LYRICS }
     val lyricsOption = options.firstOrNull { it.target == MetadataFieldTarget.LYRICS }
-    val toggleAll = { updateSelection(if (allSelected) emptySet() else enabledTargets) }
+    val toggleAll = { onSelectionChange(if (allSelected) emptySet() else enabledTargets) }
     val applySelection = {
-        song?.let { onApply(it, lyricsText?.takeIf { MetadataFieldTarget.LYRICS in selectedTargets }, selectedTargets) }
+        song?.let {
+            onSelectionChange(selectedTargets)
+            onApply(it, lyricsText?.takeIf { MetadataFieldTarget.LYRICS in selectedTargets }, selectedTargets)
+        }
         Unit
     }
     val applyLyricsOnly = {
         song?.let {
-            onSelectionChange(enabledTargets + MetadataFieldTarget.LYRICS, setOf(MetadataFieldTarget.LYRICS))
+            onSelectionChange(setOf(MetadataFieldTarget.LYRICS))
             if (lyricsText.isNullOrBlank()) onLoadLyrics(it) else onApply(it, lyricsText, setOf(MetadataFieldTarget.LYRICS))
         }
         Unit
@@ -194,12 +201,12 @@ internal fun SearchResultApplyBottomSheet(
                     )
                 ) { page ->
                     when (page) {
-                        0 -> if (salt) SearchResultApplyDataPageSalt(dataOptions, selectedTargets) { updateSelection(it) }
-                        else SearchResultApplyDataPageMiuix(dataOptions, selectedTargets) { updateSelection(it) }
+                        0 -> if (salt) SearchResultApplyDataPageSalt(dataOptions, selectedTargets, onSelectionChange)
+                        else SearchResultApplyDataPageMiuix(dataOptions, selectedTargets, onSelectionChange)
                         1 -> {
                             val onSelectedChange: (Boolean) -> Unit = { selected ->
                                 if (lyricsOption?.enabled == true) {
-                                    updateSelection(
+                                    onSelectionChange(
                                         if (selected) selectedTargets + MetadataFieldTarget.LYRICS
                                         else selectedTargets - MetadataFieldTarget.LYRICS
                                     )

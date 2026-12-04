@@ -1,6 +1,6 @@
 # 插件函数
 
-插件入口脚本必须定义全局函数（不支持 `export`）。宿主传入 JavaScript 对象，插件应直接返回对象、数组、字符串或 `null`，**切勿对返回值调用 `JSON.stringify()`**。
+普通脚本（`scriptType: "script"`，默认）通过全局函数提供回调；ESM（`scriptType: "module"`）通过入口模块的具名导出提供回调，需要 Host API 5，见 [ESM 模块入口](./manifest.md#esm-模块入口-host-api5)。宿主传入 JavaScript 对象，插件应直接返回对象、数组、字符串或 `null`，也可返回完成后得到这些值的 Promise；**切勿对返回值调用 `JSON.stringify()`**。
 
 | 函数 | 对应能力 | 返回值 |
 | --- | --- | --- |

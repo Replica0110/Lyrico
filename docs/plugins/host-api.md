@@ -83,8 +83,9 @@ var ua = Platform.app.getUserAgent();  // "Lyrico/0.0.0"
 
 ```json
 {
-  "pluginApiVersion": 4,
-  "hostApiVersion": 4,
+  "pluginApiVersion": 5,
+  "hostApiVersion": 5,
+  "supportedScriptTypes": ["script", "module"],
   "engine": "quickjs",
   "engineVersion": null,
   "supportedHostApis": [

@@ -5,7 +5,7 @@ Lyrico organizes your library into three main tabs—**Songs**, **Artists**, and
 ## Main Views
 
 - **Songs**: Lists all scanned tracks with an A–Z index bar on the right. Tap a song to open [Single Song Editing](./single-song.md); long-press or swipe left/right to enter [Multi-Select Mode](./batch.md#entering-multi-select-mode).
-- **Artists**: Groups tracks by artist. With [Artist Splitting](./settings/library.md#artist-splitting-rules) enabled, collaborations appear under each artist. Tap an artist to view **Songs** and **Albums**.
+- **Artists**: Groups tracks by artist. With [Artist Splitting](./settings/library.md#artist-management) enabled, collaborations appear under each artist. Tap an artist to view **Songs** and **Albums**.
 - **Albums**: Displays albums in a cover grid (column count is adjustable in-page). Tap an album to view its tracks.
 
 In Artist and Album detail views, track numbers appear on the left (`track (disc)` when a disc number is present, or `—` when missing).
@@ -13,7 +13,7 @@ In Artist and Album detail views, track numbers appear on the left (`track (disc
 ## Sorting and Local Search
 
 - **Sorting**: Tap the sort button at the top of any list to change sort order (Songs: title, artist, album, date modified, date added, file size, duration, extension; Artists: name, song count, album count; Albums: name, artist, song count, year).
-- **Local Search**: Tap the search icon in the top bar to match across **title, artist, album, and filename** (and lyrics if [Lyrics Indexing](./settings/library.md#lyrics-indexing) is enabled).
+- **Local Search**: Tap the search icon in the top bar to match across **title, artist, album, and filename** (and lyrics if [Lyrics Indexing](./settings/library.md#file-scanning) is enabled).
 
 ::: tip
 Songs inside hidden folders do not appear in lists or local search. Restore them in **Settings → Library Management → Audio Folders**.

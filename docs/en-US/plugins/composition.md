@@ -1,6 +1,6 @@
 # Plugin Package Structure
 
-How files are organized inside a plugin package, how `entry` and `includeDirs` work, and size limits.
+How files are organized inside a plugin package, how `entry`, classic script assembly, and ESM loading work, and size limits.
 
 ## Standard Directory Layout
 
@@ -8,7 +8,7 @@ How files are organized inside a plugin package, how `entry` and `includeDirs` w
 <plugin-root>/
 ├── manifest.json       # [Required] Plugin manifest
 ├── source.js           # [Required] Entry script (configurable via manifest.entry)
-├── lib/                # [Optional] Helper scripts (declared in manifest.includeDirs)
+├── lib/                # [Optional] Helpers (includeDirs for scripts, relative imports for ESM)
 │   ├── 01_http.js
 │   └── 02_parser.js
 ├── locales/            # [Optional] i18n resources (declared in manifest.i18n)
@@ -21,23 +21,22 @@ How files are organized inside a plugin package, how `entry` and `includeDirs` w
 
 Specified via `entry` in `manifest.json` (defaults to `"source.js"`):
 
-- Must end with `.js` and be a safe relative path inside the plugin root (no `..`, `\`, `\0`, or leading `/`).
+- Classic entries must end with `.js`; ESM entries accept `.js` / `.mjs`. Both must be safe relative paths inside the plugin root (no `..`, `\`, `\0`, or leading `/`).
 - File size ≤ **1 MB**.
-- QuickJS **does not support ES Modules** (`import` / `export` will fail). Define global functions instead:
+- `scriptType` defaults to `script`, with callbacks exposed as global functions:
 
 ```javascript
-// ✅ Correct: global function
+// source.js (classic script)
 function searchSongs(request) {
   return [];
 }
-
-// ❌ Wrong: export is not supported
-export function searchSongs(request) { ... }
 ```
+
+For ESM, declare `scriptType: "module"` and `minHostApiVersion: 5`, and expose named exports such as `export function searchSongs(request) { ... }`. Import helpers via relative paths inside the package instead of `includeDirs` or `include()`. See [ESM Module Entry](./manifest.md#esm-module-entry-host-api5) for examples and import restrictions.
 
 ## Helper Scripts (`includeDirs` & `include()`)
 
-Split shared code into subdirectories such as `lib/` and declare them in `manifest.json`:
+The following assembly mechanism applies only to classic scripts (`scriptType: "script"`). Split shared code into subdirectories such as `lib/` and declare them in `manifest.json`:
 
 ```json
 {
@@ -79,6 +78,7 @@ plugins.zip
 | --- | --- |
 | `manifest.json` size | 128 KB |
 | Entry script size | 1 MB |
+| Each ESM module | 1 MiB |
 | Single plugin total size | 5 MB |
 | Unzipped archive total size | 30 MB |
 | Files / plugins / path depth per ZIP | 1000 / 20 / 16 |

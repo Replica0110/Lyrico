@@ -11,11 +11,12 @@
 | `versionCode` | `int` | 是 | - | 版本号（整数，≥ 1，用于版本升级比较） |
 | `versionName` | `string` | 是 | - | 展示用的版本名 |
 | `apiVersion` | `int` | 是 | - | 插件协议版本（当前支持 `1`–`5`） |
-| `minHostApiVersion` | `int` | 否 | `1` | 所需的最低宿主 API 版本（当前最高 `4`） |
+| `minHostApiVersion` | `int` | 否 | `1` | 所需的最低宿主 API 版本（当前最高 `5`） |
 | `author` | `string` | 否 | `""` | 作者 |
 | `description` | `string` | 否 | `""` | 插件描述 |
-| `entry` | `string` | 否 | `"source.js"` | 入口脚本相对路径 |
-| `includeDirs` | `string[]` | 否 | `[]` | 需预拼接的辅助脚本目录列表 |
+| `entry` | `string` | 否 | `"source.js"` | 入口脚本相对路径；`scriptType` 为 `module` 时可为 `.js` / `.mjs` |
+| `scriptType` | `"script" \| "module"` | 否 | `"script"` | 执行格式；ESM 需要 Host API5，见 [ESM 模块入口](#esm-模块入口-host-api5) |
+| `includeDirs` | `string[]` | 否 | `[]` | 需预拼接的辅助脚本目录列表，仅 `script` 格式可用 |
 | `icon` | `string \| null` | 否 | `null` | 图标相对路径（`png`/`jpg`/`jpeg`/`webp`） |
 | `capabilities` | `string[]` | 否 | `[]` | 声明的能力：`searchSongs`、`getLyrics`、`searchCovers` |
 | `configFields` | `ConfigField[]` | 否 | `[]` | 配置界面字段定义 |
@@ -29,6 +30,48 @@
 - `searchSongs`：元数据源（用于单曲主搜索与批量标签匹配）
 - `getLyrics`：歌词源（用于独立搜词与批量匹配歌词）
 - `searchCovers`：封面源（用于独立搜封面与批量匹配封面）
+
+## ESM 模块入口（Host API5）
+
+使用 ESM 时设置 `scriptType: "module"`、`minHostApiVersion: 5`，并移除 `includeDirs`。`apiVersion` 仍按回调结果协议独立选择：
+
+```json
+{
+  "id": "com.example.esm",
+  "name": "ESM Example",
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "apiVersion": 5,
+  "minHostApiVersion": 5,
+  "scriptType": "module",
+  "entry": "source.mjs",
+  "capabilities": ["searchSongs"]
+}
+```
+
+```javascript
+// lib/keyword.js
+export const normalizeKeyword = value => value.trim();
+```
+
+```javascript
+// source.mjs
+import { normalizeKeyword } from "./lib/keyword.js";
+
+export function searchSongs(request) {
+  const keyword = normalizeKeyword(request.keyword);
+  Platform.log.debug("ESM", keyword);
+  return [];
+}
+```
+
+- 入口通过具名导出提供回调，默认导出对象和同名全局函数不会被调用。`Platform` 等全局宿主 API 仍可使用，模块局部变量不会成为全局变量。
+- 静态导入与动态 `import()` 均须以 `./` 或 `../` 开头，写出 `.js` / `.mjs` 扩展名；解析符号链接后的路径必须位于插件根目录内。每个模块最多 1 MiB，整个插件沿用安装大小限制。
+- 同一规范化模块在一个运行时中只初始化一次，支持循环依赖与重导出。`import.meta.url` 为路径经过 URL 编码的 `lyrico-plugin:/...` 标识；入口的 `import.meta.main` 为 `true`，依赖为 `false`。
+- 支持顶层 await 和 Promise 回调结果，初始化或结果完成后才继续调用、序列化；拒绝会传播原因与堆栈。仅驱动 QuickJS 微任务，`Platform.http` 仍为同步，不提供定时器或原生异步 I/O；队列为空但 Promise 仍挂起时会报错。
+- 不支持 import attributes、JSON/C 模块、网络模块、裸包名或 Node.js `require`；第三方依赖需预先转换为本地 ESM 随包分发。
+
+省略 `scriptType` 时继续使用原有脚本拼接、`include()` 和全局回调。执行限制及取消后的实例处理见 [运行时限制与取消](./overview.md#_4-运行时限制与取消)。
 
 ## 配置项（`configFields`）
 

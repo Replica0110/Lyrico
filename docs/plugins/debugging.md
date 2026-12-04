@@ -17,6 +17,12 @@ node tools/plugin-devkit/src/cli.js pack ./my-plugin
 
 或者进入 `tools/plugin-devkit` 执行 `npm link` 后直接使用 `lyrico-plugin` 命令。
 
+ESM 插件需要支持 Host API 5 的 Devkit；执行 `test` 时启用 Node VM 模块：
+
+```bash
+node --experimental-vm-modules tools/plugin-devkit/src/cli.js test ./my-plugin searchSongs --keyword "晴天"
+```
+
 ## 常用命令
 
 ### 1. 校验结构与契约（`validate`）
@@ -35,7 +41,7 @@ lyrico-plugin inspect ./my-plugin
 lyrico-plugin inspect ./my-plugin --locales zh-CN,en --json
 ```
 
-输出插件元数据、能力声明、配置项和脚本拼接顺序。
+输出插件元数据、能力声明、配置项，以及普通脚本的拼接顺序或 ESM 入口文件；ESM 依赖在执行时按导入关系加载。
 
 ### 3. 测试插件函数（`test`）
 

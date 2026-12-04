@@ -22,7 +22,7 @@ Tap **+** in the top-right corner, pick a suggested key or type one (e.g., `SOUR
 
 ### Multi-Artist Separator
 
-Choose the separator used when writing multiple artists (`、` `/` `,` `;`). Independent from [Artist Splitting Rules](./library.md#artist-splitting-rules).
+Choose the separator used when writing multiple artists (`、` `/` `,` `;`). Independent from [Artist Splitting Rules](./library.md#artist-management).
 
 ## Lyrics Content
 

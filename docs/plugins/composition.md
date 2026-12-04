@@ -1,6 +1,6 @@
 # 插件包结构
 
-本页说明插件在文件系统中的目录组织、`entry` 入口文件、`includeDirs` 拼接机制及大小限制。
+本页说明插件在文件系统中的目录组织、`entry` 入口文件、普通脚本拼接与 ESM 加载方式及大小限制。
 
 ## 标准目录结构
 
@@ -8,7 +8,7 @@
 <plugin-root>/
 ├── manifest.json       # [必填] 插件声明
 ├── source.js           # [必填] 入口脚本（可通过 manifest.entry 修改）
-├── lib/                # [可选] 辅助脚本目录（需在 manifest.includeDirs 中声明）
+├── lib/                # [可选] 辅助代码（普通脚本用 includeDirs，ESM 用相对导入）
 │   ├── 01_http.js
 │   └── 02_parser.js
 ├── locales/            # [可选] 国际化资源目录（需在 manifest.i18n 中声明）
@@ -21,23 +21,22 @@
 
 在 `manifest.json` 中通过 `entry` 指定入口脚本，默认为 `"source.js"`：
 
-- 必须为 `.js` 扩展名，且为插件根目录内的相对路径（不能包含 `..`、`\`、`\0` 或以 `/` 开头）。
+- 普通脚本入口使用 `.js`，ESM 入口可使用 `.js` / `.mjs`；均须为插件根目录内的相对路径（不能包含 `..`、`\`、`\0` 或以 `/` 开头）。
 - 文件大小不能超过 **1 MB**。
-- QuickJS 运行环境**不支持 ES Module**（不能用 `import` / `export`），入口脚本必须定义全局函数：
+- `scriptType` 默认为 `script`，入口通过全局函数提供回调：
 
 ```javascript
-// ✅ 正确：全局函数
+// source.js（普通脚本）
 function searchSongs(request) {
   return [];
 }
-
-// ❌ 错误：不支持 export
-export function searchSongs(request) { ... }
 ```
+
+使用 ESM 时声明 `scriptType: "module"` 和 `minHostApiVersion: 5`，入口改用 `export function searchSongs(request) { ... }` 等具名导出。辅助模块通过包内相对路径 `import`，不使用 `includeDirs` 或 `include()`；完整示例和导入限制见 [ESM 模块入口](./manifest.md#esm-模块入口-host-api5)。
 
 ## 辅助脚本（`includeDirs` 与 `include()`）
 
-如果逻辑较多，可以把辅助代码拆分到 `lib/` 等目录，并在 `manifest.json` 中声明：
+以下拼接机制仅适用于普通脚本（`scriptType: "script"`）。可把辅助代码拆分到 `lib/` 等目录，并在 `manifest.json` 中声明：
 
 ```json
 {
@@ -79,6 +78,7 @@ plugins.zip
 | --- | --- |
 | `manifest.json` | 128 KB |
 | 入口脚本 | 1 MB |
+| 单个 ESM 模块 | 1 MiB |
 | 单个插件总大小 | 5 MB |
 | ZIP 解压后总大小 | 30 MB |
 | 单包文件数 / 插件数 / 路径深度 | 1000 个 / 20 个 / 16 层 |

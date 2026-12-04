@@ -1,6 +1,6 @@
 # Using Plugins
 
-Plugins provide online song, lyrics, and cover search for Lyrico. The current version supports API 1–5 plugins; if an API 5 plugin reports an unsupported protocol version during installation, update Lyrico first.
+Plugins provide online song, lyrics, and cover search for Lyrico. The current version supports plugin protocol API 1–5 and Host API 1–5; ESM plugins require Host API 5. If installation reports an unsupported protocol or host version, update Lyrico first.
 
 ## Importing Local ZIP Packages
 

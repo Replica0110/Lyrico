@@ -17,6 +17,12 @@ node tools/plugin-devkit/src/cli.js pack ./my-plugin
 
 Or run `npm link` inside `tools/plugin-devkit` to use `lyrico-plugin` globally.
 
+ESM plugins require a Devkit with Host API 5 support. Enable Node VM modules when running `test`:
+
+```bash
+node --experimental-vm-modules tools/plugin-devkit/src/cli.js test ./my-plugin searchSongs --keyword "晴天"
+```
+
 ## Common Commands
 
 ### 1. Validate (`validate`)
@@ -35,7 +41,7 @@ lyrico-plugin inspect ./my-plugin
 lyrico-plugin inspect ./my-plugin --locales zh-CN,en --json
 ```
 
-Prints plugin metadata, capabilities, config fields, and script assembly order.
+Prints plugin metadata, capabilities, config fields, and either classic script assembly order or the ESM entry file. ESM dependencies are loaded through imports during execution.
 
 ### 3. Test Functions (`test`)
 

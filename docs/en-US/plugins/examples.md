@@ -6,6 +6,8 @@ The manifest only declares plugin identity, entry, capabilities, and required co
 
 The example plugin is named **"MusicLib"** and connects to a fictional `https://api.musiclib.example.com` music API.
 
+This example uses the default classic script format (`scriptType: "script"`), with helpers assembled through `includeDirs`. For `import` / `export`, see [ESM Module Entry](./manifest.md#esm-module-entry-host-api5).
+
 ## Plugin Goals
 
 - Support song search, lyrics retrieval, and cover search
@@ -444,7 +446,7 @@ var artist = artists
 
 ### Q: How can the entry file access helper scripts before it runs?
 
-All helper scripts are concatenated before the entry script and executed first. Put shared logic on a global object, such as `window` or your own namespace:
+This classic script example concatenates helpers before the entry script, making them accessible through a shared namespace. ESM uses `import` / `export` instead and does not share module-local variables:
 
 ```javascript
 // lib/01_api.js

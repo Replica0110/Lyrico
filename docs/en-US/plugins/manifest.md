@@ -11,11 +11,12 @@
 | `versionCode` | `int` | Yes | - | Integer version code (≥ 1, used for upgrade comparison) |
 | `versionName` | `string` | Yes | - | Human-readable version string |
 | `apiVersion` | `int` | Yes | - | Plugin protocol version (`1`–`5`) |
-| `minHostApiVersion` | `int` | No | `1` | Minimum required Host API version (currently up to `4`) |
+| `minHostApiVersion` | `int` | No | `1` | Minimum required Host API version (currently up to `5`) |
 | `author` | `string` | No | `""` | Author name |
 | `description` | `string` | No | `""` | Plugin description |
-| `entry` | `string` | No | `"source.js"` | Relative path to entry script |
-| `includeDirs` | `string[]` | No | `[]` | Helper script directories to pre-assemble |
+| `entry` | `string` | No | `"source.js"` | Relative path to entry script; `.js` / `.mjs` when `scriptType` is `module` |
+| `scriptType` | `"script" \| "module"` | No | `"script"` | Execution format; ESM requires Host API5, see [ESM Module Entry](#esm-module-entry-host-api5) |
+| `includeDirs` | `string[]` | No | `[]` | Helper script directories to pre-assemble; `script` format only |
 | `icon` | `string \| null` | No | `null` | Relative path to icon (`png`/`jpg`/`jpeg`/`webp`) |
 | `capabilities` | `string[]` | No | `[]` | Supported callbacks: `searchSongs`, `getLyrics`, `searchCovers` |
 | `configFields` | `ConfigField[]` | No | `[]` | User configuration fields |
@@ -29,6 +30,48 @@ Plugins can declare any combination of the three capabilities independently (omi
 - `searchSongs`: Metadata source (single-song Main Search & batch Match Tags)
 - `getLyrics`: Lyrics source (standalone lyrics search & batch Match Lyrics)
 - `searchCovers`: Cover source (standalone cover search & batch Match Covers)
+
+## ESM Module Entry (Host API5)
+
+For ESM, set `scriptType: "module"` and `minHostApiVersion: 5`, and remove `includeDirs`. Choose `apiVersion` independently according to the callback result protocol:
+
+```json
+{
+  "id": "com.example.esm",
+  "name": "ESM Example",
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "apiVersion": 5,
+  "minHostApiVersion": 5,
+  "scriptType": "module",
+  "entry": "source.mjs",
+  "capabilities": ["searchSongs"]
+}
+```
+
+```javascript
+// lib/keyword.js
+export const normalizeKeyword = value => value.trim();
+```
+
+```javascript
+// source.mjs
+import { normalizeKeyword } from "./lib/keyword.js";
+
+export function searchSongs(request) {
+  const keyword = normalizeKeyword(request.keyword);
+  Platform.log.debug("ESM", keyword);
+  return [];
+}
+```
+
+- Entry callbacks must be named exports; default-export objects and same-named globals are not called. Global host APIs such as `Platform` remain available, while module-local variables do not become globals.
+- Static imports and dynamic `import()` must start with `./` or `../` and include the `.js` / `.mjs` extension. Paths must stay inside the plugin root after resolving symlinks. Each module is limited to 1 MiB; existing package size limits still apply.
+- Each canonical module initializes once per runtime, with circular imports and re-exports supported. `import.meta.url` is a `lyrico-plugin:/...` identifier with a URL-encoded path; `import.meta.main` is `true` for the entry and `false` for dependencies.
+- Top-level await and Promise callback results are supported; initialization or results must settle before calls or serialization continue. Rejections propagate their reason and stack. Only QuickJS microtasks are driven; `Platform.http` stays synchronous, with no timers or native async I/O. A pending Promise with an empty job queue raises an error.
+- Import attributes, JSON/C modules, network modules, bare package names, and Node.js `require` are unsupported. Convert third-party dependencies to local ESM before packaging.
+
+Omitting `scriptType` preserves script concatenation, `include()`, and global callbacks. See [Runtime Limits & Cancellation](./overview.md#_4-runtime-limits-cancellation) for execution limits and runtime disposal.
 
 ## Config Fields (`configFields`)
 

@@ -6,6 +6,8 @@ manifest 只声明插件身份、入口、能力和必要配置。插件应在�
 
 示例插件名为 **"MusicLib"**，对接一个虚构的 `https://api.musiclib.example.com` 音乐 API。
 
+本例使用默认的普通脚本格式（`scriptType: "script"`），通过 `includeDirs` 拼接辅助代码。使用 `import` / `export` 的写法见 [ESM 模块入口](./manifest.md#esm-模块入口-host-api5)。
+
 ## 插件目标
 
 - 支持歌曲搜索、歌词获取、封面搜索
@@ -444,7 +446,7 @@ var artist = artists
 
 ### Q: 入口文件未运行时辅助脚本如何访问？
 
-所有辅助脚本已拼接在入口脚本之前执行。只需将共享逻辑挂载到全局对象（如 `window` 或自定义命名空间）：
+本例的普通脚本会将所有辅助脚本拼接在入口之前执行，可通过共享命名空间访问；ESM 则使用 `import` / `export`，不共享模块局部变量：
 
 ```javascript
 // lib/01_api.js

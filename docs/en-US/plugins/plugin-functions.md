@@ -1,6 +1,6 @@
 # Plugin Functions
 
-Entry scripts must define global functions (`export` is not supported). The host passes a JS object and expects a JS object, array, string, or `null` back—**never call `JSON.stringify()` on the return value**.
+Classic scripts (`scriptType: "script"`, the default) expose global functions. ESM entries (`scriptType: "module"`, requiring Host API5) expose named exports such as `export function searchSongs(request) { ... }`; default exports and global functions are not used as ESM callbacks. See [ESM module entries](./manifest.md#esm-module-entry-host-api5). The host passes a JS object and expects a JS object, array, string, or `null`, or a Promise resolving to one of these values—**never call `JSON.stringify()` on the return value**.
 
 | Function | Capability | Return Value |
 | --- | --- | --- |

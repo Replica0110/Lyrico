@@ -107,7 +107,11 @@ class SettingsViewModel(
         }
     }
 
-    private val _categorizedCacheSize = MutableStateFlow<Map<CacheCategory, Long>>(emptyMap())
+    private val categorizedCacheSize = cacheManager.categorizedCacheSize
+    private var cacheRefreshJob: kotlinx.coroutines.Job? = null
+    private var cachePageJob: kotlinx.coroutines.Job? = null
+    private val _cacheBusy = MutableStateFlow(false)
+    val cacheBusy = _cacheBusy.asStateFlow()
     private val defaultPlayerRefresh = MutableStateFlow(0L)
     private data class DefaultPlayerState(val component: String?, val label: String?)
     private val defaultPlayerState = combine(
@@ -186,7 +190,7 @@ class SettingsViewModel(
 
     private val baseUiState = combine(
         settingsBaseState,
-        _categorizedCacheSize,
+        categorizedCacheSize,
         settingsRepository.lyricIndexEnabled,
         defaultPlayerState,
         settingsRepository.artistPosterFolder,
@@ -227,7 +231,10 @@ class SettingsViewModel(
     val uiState: StateFlow<SettingsUiState> = baseUiState.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = SettingsUiState()
+        initialValue = SettingsUiState(
+            categorizedCacheSize = categorizedCacheSize.value,
+            totalCacheSize = categorizedCacheSize.value.values.sum(),
+        )
     )
     private val _events = MutableSharedFlow<SettingsEvent>()
     val events = _events.asSharedFlow()
@@ -236,22 +243,47 @@ class SettingsViewModel(
             settingsRepository.saveLyricDisplayMode(mode)
         }
     }
-    fun refreshCache() {
-        viewModelScope.launch {
+    fun prepareCache(onReady: () -> Unit) {
+        if (cachePageJob?.isActive == true) return
+        cachePageJob = viewModelScope.launch {
             try {
-                _categorizedCacheSize.value = cacheManager.getCategorizedCacheSize()
+                if (categorizedCacheSize.value.isEmpty()) {
+                    cacheRefreshJob?.join()
+                    if (categorizedCacheSize.value.isEmpty()) cacheManager.getCategorizedCacheSize()
+                }
+                onReady()
             } catch (error: Exception) {
                 reportCacheFailure(error)
             }
         }
     }
-    fun clearCache() {
-        viewModelScope.launch {
+
+    fun refreshCache() {
+        if (_cacheBusy.value || cacheRefreshJob?.isActive == true) return
+        cacheRefreshJob = viewModelScope.launch {
             try {
-                cacheManager.clearAllCache()
-                _categorizedCacheSize.value = cacheManager.getCategorizedCacheSize()
+                cacheManager.getCategorizedCacheSize()
             } catch (error: Exception) {
                 reportCacheFailure(error)
+            }
+        }
+    }
+    fun clearCache(categories: Set<CacheCategory>) {
+        val selected = categories.toSet()
+        if (_cacheBusy.value || selected.isEmpty()) return
+        _cacheBusy.value = true
+        viewModelScope.launch {
+            try {
+                cacheManager.clearCache(selected)
+                _events.emit(SettingsEvent.ShowToast(UiMessage.StringResource(R.string.storage_cache_cleared)))
+            } catch (error: Exception) {
+                // A partially completed cleanup must not leave the chart showing the old sizes.
+                if (error !is kotlinx.coroutines.CancellationException) {
+                    runCatching { cacheManager.getCategorizedCacheSize() }
+                }
+                reportCacheFailure(error)
+            } finally {
+                _cacheBusy.value = false
             }
         }
     }

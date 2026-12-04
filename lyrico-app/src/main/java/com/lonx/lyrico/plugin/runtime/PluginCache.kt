@@ -2,6 +2,7 @@ package com.lonx.lyrico.plugin.runtime
 
 import com.lonx.lyrico.data.log.AppLog
 import com.lonx.lyrico.data.log.AppLogType
+import com.lonx.lyrico.data.cache.CacheDirectories
 import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -18,7 +19,15 @@ internal class PluginCache(
         const val CACHE_LOG_TAG = "PlatformPluginCache"
     }
 
-    fun get(key: String): String {
+    fun get(key: String): String = synchronized(CacheDirectories) { read(key) }
+
+    fun set(key: String, value: String, ttlMs: Long?) = synchronized(CacheDirectories) { write(key, value, ttlMs) }
+
+    fun remove(key: String) = synchronized(CacheDirectories) { removeEntry(key) }
+
+    fun clear() = synchronized(CacheDirectories) { clearEntries() }
+
+    private fun read(key: String): String {
         val normalizedKey = key.trim()
         val file = cacheFile(normalizedKey) ?: run {
             logCache("get ignored blank key")
@@ -50,7 +59,7 @@ internal class PluginCache(
         return entry.string("value")
     }
 
-    fun set(key: String, value: String, ttlMs: Long?) {
+    private fun write(key: String, value: String, ttlMs: Long?) {
         val normalizedKey = key.trim()
         val file = cacheFile(normalizedKey) ?: run {
             logCache("set ignored blank key")
@@ -78,13 +87,13 @@ internal class PluginCache(
         )
     }
 
-    fun remove(key: String) {
+    private fun removeEntry(key: String) {
         val normalizedKey = key.trim()
         val removed = cacheFile(normalizedKey)?.delete() == true
         logCache("remove plugin=$pluginId key=$normalizedKey removed=$removed")
     }
 
-    fun clear() {
+    private fun clearEntries() {
         val cleared = pluginCacheDir()?.deleteRecursively() == true
         logCache("clear plugin=$pluginId cleared=$cleared")
     }

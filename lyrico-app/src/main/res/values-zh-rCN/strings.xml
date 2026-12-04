@@ -39,11 +39,7 @@
 
     <!-- 缓存 -->
     <string name="clear_cache">清理缓存</string>
-    <string name="calculating_cache">正在计算缓存大小…</string>
-    <string name="clear_cache_confirm">确定要清理所有缓存吗？</string>
-    <string name="cache_item">%1$s: %2$s</string>
     <string name="cache_total">总计：%1$s</string>
-    <string name="cache_size_label">缓存大小：%1$s</string>
     <string name="cache_operation_failed">缓存操作失败：%1$s</string>
 
     <!-- 分组标题 -->
@@ -970,4 +966,15 @@
     <string name="action_collapse_field">收起字段</string>
     <string name="field_expanded">已展开</string>
     <string name="field_collapsed">已收起</string>
+    <string name="storage_cache_title">存储与缓存</string>
+    <string name="storage_cache_usage">缓存占用</string>
+    <string name="cache_category_plugin">插件数据缓存</string>
+    <string name="cache_category_audio">音频临时文件</string>
+    <string name="cache_category_download">插件下载缓存</string>
+    <string name="cache_category_share">分享文件</string>
+    <string name="storage_cache_cleared">缓存已清理</string>
+    <string name="storage_cache_clear_action">清理</string>
+    <string name="storage_cache_clear_selected">清理所选</string>
+    <string name="storage_cache_clear_confirmation">确定清理所选缓存吗？</string>
+    <string name="storage_cache_clearing">正在清理缓存…</string>
 </resources>

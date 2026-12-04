@@ -8,6 +8,8 @@ import com.lonx.audiotag.model.AudioTagData
 import com.lonx.audiotag.model.type
 import com.lonx.audiotag.rw.AudioTagReader
 import com.lonx.audiotag.rw.AudioTagWriter
+import com.lonx.lyrico.data.cache.CacheCategory
+import com.lonx.lyrico.data.cache.CacheDirectories
 import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.log.AppLogLevel
@@ -17,7 +19,6 @@ import com.lonx.lyrico.data.song.file.AudioFileAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import java.io.File
 
 class AudioTagRepositoryImpl(
     private val context: Context,
@@ -206,10 +207,7 @@ class AudioTagRepositoryImpl(
             return AudioTagData(fileName = displayName)
         }
 
-        val cacheDir = File(context.cacheDir, "external-audio-read-cache").apply { mkdirs() }
-        val tempFile = withContext(ioDispatcher) {
-            File.createTempFile("audio-", ".tmp", cacheDir)
-        }
+        val tempFile = CacheDirectories.createTemporary(context.cacheDir, CacheCategory.AUDIO, "audio-", ".tmp")
 
         try {
             context.contentResolver.openInputStream(uri)?.use { input ->
@@ -230,7 +228,7 @@ class AudioTagRepositoryImpl(
                 ).copy(fileName = displayName)
             }
         } finally {
-            if (!tempFile.delete()) {
+            if (!CacheDirectories.release(tempFile)) {
                 Log.w(TAG, "Unable to delete temp audio cache: ${tempFile.absolutePath}")
             }
         }

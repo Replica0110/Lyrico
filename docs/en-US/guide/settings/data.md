@@ -13,4 +13,7 @@ Settings backup does **not** include audio files, lyrics/cover data, the library
 
 ## Cache Management
 
-- **Clear Cache**: Inspect image, network, external, and temporary cache sizes and clear them. Never deletes audio files or saved tags.
+Path: **Settings → Data Management → Storage and cache**
+
+- View total cache usage and category proportions, select the categories to remove, then tap **Clear selected**.
+- Some images and online data need to reload after cleanup.

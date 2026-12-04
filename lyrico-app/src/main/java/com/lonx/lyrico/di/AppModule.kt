@@ -3,6 +3,8 @@ package com.lonx.lyrico.di
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.lonx.lyrico.data.cache.CacheCategory
+import com.lonx.lyrico.data.cache.CacheDirectories
 import com.lonx.lyrico.BuildConfig
 import com.lonx.lyrico.data.artwork.ArtistPosterReader
 import com.lonx.lyrico.data.artwork.ArtworkDimensionsReader
@@ -141,8 +143,8 @@ val appModule = module {
     }
     // OkHttpClient
     single {
-        val cacheDir = File(androidContext().cacheDir, "http_cache")
-        val cache = Cache(cacheDir, 15 * 1024 * 1024) // 10MB 缓存
+        val cacheDir = CacheDirectories.directory(androidContext().cacheDir, CacheCategory.NETWORK)
+        val cache = Cache(cacheDir, 15 * 1024 * 1024) // 15 MiB
 
         OkHttpClient.Builder()
             .connectionPool(ConnectionPool(20, 5, TimeUnit.MINUTES)) // 高并发连接池
@@ -175,7 +177,7 @@ val appModule = module {
                         okHttpClient = okHttpClient,
                         pluginId = plugin.id,
                         pluginStrings = strings,
-                        cacheRootDir = File(context.cacheDir, "plugin_cache")
+                        cacheRootDir = CacheDirectories.directory(context.cacheDir, CacheCategory.PLUGIN)
                     )
                 )
             }

@@ -11,6 +11,8 @@ import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import com.lonx.lyrico.data.cache.CacheCategory
+import com.lonx.lyrico.data.cache.CacheDirectories
 import com.lonx.lyrico.data.artwork.ArtistPosterReader
 import com.lonx.lyrico.data.artwork.readArtwork
 import com.lonx.lyrico.data.artwork.validArtwork
@@ -191,9 +193,8 @@ internal suspend fun ImageViewerItem.shareIntent(context: Context, reader: Artis
     val sharedItem = if (bytes != null) item.copy(source = ImageViewerSource.Bytes(bytes, item.origin)) else item
     val mime = sharedItem.readInfo(context, reader, fetcher).mime
     val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: if (isVideo) "mp4" else "img"
-    val directory = File(context.cacheDir, "image-shares").apply { mkdirs() }
-    directory.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 24 * 60 * 60 * 1000L }
-        ?.forEach { it.delete() }
+    val directory = CacheDirectories.directory(context.cacheDir, CacheCategory.SHARE).apply { mkdirs() }
+    CacheDirectories.clearFiles(directory, System.currentTimeMillis() - CacheDirectories.SHARE_RETENTION_MS)
     val file = File.createTempFile("image-", ".$extension", directory)
     try {
         file.outputStream().use { output ->

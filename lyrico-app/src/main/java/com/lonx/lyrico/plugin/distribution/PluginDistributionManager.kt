@@ -1,5 +1,7 @@
 package com.lonx.lyrico.plugin.distribution
 
+import com.lonx.lyrico.data.cache.CacheCategory
+import com.lonx.lyrico.data.cache.CacheDirectories
 import com.lonx.lyrico.plugin.requirePluginUrl
 
 import android.content.Context
@@ -56,7 +58,7 @@ class PluginDistributionManager(
     val client: PluginDistributionClient = catalogs.client
 ) : AutoCloseable {
     private val installRoot = File(context.filesDir, "plugins/sources")
-    private val downloads = File(context.cacheDir, "plugin_downloads")
+    private val cacheRoot = context.cacheDir
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val jobs = mutableMapOf<String, Job>()
     private val _tasks = MutableStateFlow<Map<String, PluginTransferState>>(emptyMap())
@@ -154,8 +156,7 @@ class PluginDistributionManager(
                     val candidates = mutableListOf<PluginInstallCandidate>()
                     for (release in releases) {
                         require(release.compatible) { "Plugin requires a newer or different host API: ${release.id}" }
-                        downloads.mkdirs()
-                        val zip = File(downloads, "${UUID.randomUUID()}.zip")
+                        val zip = CacheDirectories.createTemporary(cacheRoot, CacheCategory.DOWNLOAD, "plugin-", ".zip")
                         try {
                             client.download(release, zip) { progress(release.id, it) }
                             onVerifying(release.id)
@@ -166,7 +167,7 @@ class PluginDistributionManager(
                             val candidate = session.candidates.single()
                             release.verify(candidate.manifest)
                             candidates += candidate.copy(relativeRootInArchive = release.id)
-                        } finally { zip.delete() }
+                        } finally { CacheDirectories.release(zip) }
                     }
                     PluginImportSession(root, installRoot, candidates, emptyList())
                 }

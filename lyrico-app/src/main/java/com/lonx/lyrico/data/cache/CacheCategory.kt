@@ -9,6 +9,10 @@ enum class CacheCategory(
 ) {
     IMAGE(R.string.cache_category_image),
     NETWORK(R.string.cache_category_network),
+    PLUGIN(R.string.cache_category_plugin),
+    AUDIO(R.string.cache_category_audio),
+    DOWNLOAD(R.string.cache_category_download),
+    SHARE(R.string.cache_category_share),
     EXTERNAL(R.string.cache_category_external),
     OTHER(R.string.cache_category_other)
 }

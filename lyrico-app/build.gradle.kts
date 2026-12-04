@@ -153,6 +153,7 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 dependencies {
+    implementation(libs.vico.compose)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.runner)
     testImplementation(libs.robolectric)

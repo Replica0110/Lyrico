@@ -1,17 +1,13 @@
 package com.lonx.lyrico.ui.screens.settings.data
 
-import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.lonx.lyrico.R
 import com.lonx.lyrico.platform.storage.DownloadsFileWriter
 import com.lonx.lyrico.ui.components.icons.LucideIcons
@@ -21,6 +17,7 @@ import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
+import com.ramcosta.composedestinations.generated.destinations.SettingsStorageDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
 
@@ -30,8 +27,10 @@ fun DataSettingsScreen(navigator: DestinationsNavigator) {
     val settingsViewModel = settingsViewModelWithEvents()
     val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var showClearCacheDialog by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { settingsViewModel.refreshCache() }
+    LifecycleResumeEffect(settingsViewModel) {
+        settingsViewModel.refreshCache()
+        onPauseOrDispose { }
+    }
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
@@ -42,41 +41,6 @@ fun DataSettingsScreen(navigator: DestinationsNavigator) {
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         uri?.let { settingsViewModel.importSettings(context, it) }
-    }
-
-    val calculatingText = stringResource(R.string.calculating_cache)
-    val confirmText = stringResource(R.string.clear_cache_confirm)
-
-    val cacheContent = remember(
-        settingsUiState.categorizedCacheSize,
-        settingsUiState.totalCacheSize
-    ) {
-        if (settingsUiState.categorizedCacheSize.isEmpty()) {
-            calculatingText
-        } else {
-            val details = settingsUiState.categorizedCacheSize
-                .map { (category, size) ->
-                    context.getString(
-                        R.string.cache_item,
-                        context.getString(category.labelRes),
-                        Formatter.formatFileSize(context, size)
-                    )
-                }
-                .joinToString(separator = "\n")
-
-            buildString {
-                append(confirmText)
-                append("\n\n")
-                append(details)
-                append("\n\n")
-                append(
-                    context.getString(
-                        R.string.cache_total,
-                        Formatter.formatFileSize(context, settingsUiState.totalCacheSize)
-                    )
-                )
-            }
-        }
     }
 
     SettingsPage(
@@ -109,30 +73,18 @@ fun DataSettingsScreen(navigator: DestinationsNavigator) {
                 )
             }
         }
-        item(key = "cache") {
+        item(key = "storage") {
             SectionTitle(text = stringResource(R.string.settings_section_storage))
             Group {
-                val cacheSummary = stringResource(
-                    R.string.cache_size_label,
-                    Formatter.formatFileSize(context, settingsUiState.totalCacheSize)
-                )
                 Action(
-                    icon = LucideIcons.Eraser, tone = PreferenceIconTone.Teal,
-                    title = stringResource(R.string.clear_cache),
-                    summary = cacheSummary,
-                    onClick = { showClearCacheDialog = true },
-                    holdDownState = showClearCacheDialog
+                    title = stringResource(R.string.storage_cache_title),
+                    icon = LucideIcons.Database,
+                    tone = PreferenceIconTone.Teal,
+                    onClick = {
+                        settingsViewModel.prepareCache { navigator.navigate(SettingsStorageDestination()) }
+                    },
                 )
             }
         }
     }
-    SettingsCacheDialog(
-        show = showClearCacheDialog,
-        text = cacheContent,
-        onDismiss = { showClearCacheDialog = false },
-        onConfirm = {
-            settingsViewModel.clearCache()
-            showClearCacheDialog = false
-        },
-    )
 }

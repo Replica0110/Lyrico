@@ -8,7 +8,7 @@ Lyrico settings are organized into the following sections:
 | [Library Management](./library.md) | Audio folders, all files access, short audio filter, lyrics indexing, artist splitting, poster folder, default player |
 | [Online Search](./search.md) | Plugin management, source badge style, batch size per request, show empty fields |
 | [Tag Editing](./editing.md) | Edit fields & custom tags, multi-artist separator, lyrics format/order/filters, Chinese conversion, ReplayGain |
-| [Data Management](./data.md) | Export/import settings backup, clear cache |
+| [Data Management](./data.md) | Export/import settings backup, view and clear cache |
 
 ## Tools & Maintenance
 

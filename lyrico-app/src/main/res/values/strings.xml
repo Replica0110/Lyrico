@@ -56,11 +56,7 @@
 
     <!-- Cache -->
     <string name="clear_cache">Clear Cache</string>
-    <string name="calculating_cache">Calculating cache size…</string>
-    <string name="clear_cache_confirm">Clear all cache?</string>
-    <string name="cache_item">%1$s: %2$s</string>
     <string name="cache_total">Total: %1$s</string>
-    <string name="cache_size_label">Cache size: %1$s</string>
     <string name="cache_operation_failed">Cache operation failed: %1$s</string>
 
     <!-- Sections -->
@@ -965,4 +961,15 @@
     <string name="action_collapse_field">Collapse field</string>
     <string name="field_expanded">Expanded</string>
     <string name="field_collapsed">Collapsed</string>
+    <string name="storage_cache_title">Storage and cache</string>
+    <string name="storage_cache_usage">Cache usage</string>
+    <string name="cache_category_plugin">Plugin data</string>
+    <string name="cache_category_audio">Audio temporary files</string>
+    <string name="cache_category_download">Plugin downloads</string>
+    <string name="cache_category_share">Shared files</string>
+    <string name="storage_cache_cleared">Cache cleared</string>
+    <string name="storage_cache_clear_action">Clear</string>
+    <string name="storage_cache_clear_selected">Clear selected</string>
+    <string name="storage_cache_clear_confirmation">Clear the selected cache?</string>
+    <string name="storage_cache_clearing">Clearing cache…</string>
 </resources>

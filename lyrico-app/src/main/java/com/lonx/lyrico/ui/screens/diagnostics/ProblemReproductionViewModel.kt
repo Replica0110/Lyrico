@@ -7,6 +7,8 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lonx.lyrico.data.cache.CacheCategory
+import com.lonx.lyrico.data.cache.CacheDirectories
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogRepository
@@ -94,7 +96,7 @@ class ProblemReproductionViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val report = recorder.report(session)
-                val directory = File(application.cacheDir, "diagnostic-reports").apply {
+                val directory = CacheDirectories.directory(application.cacheDir, CacheCategory.SHARE).apply {
                     check(isDirectory || mkdirs()) { "Unable to create report directory" }
                 }
                 val file = File(directory, "lyrico_recording_$session.log")

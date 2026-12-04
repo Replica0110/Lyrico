@@ -36,6 +36,8 @@ internal fun BatchEditSaltContent(
     tabLabels: List<String>,
     pagerState: PagerState,
     fieldBlocks: List<EditFieldBlock>,
+    collapsedFields: Set<String>,
+    onFieldExpandedChange: (String, Boolean) -> Unit,
     uiState: BatchEditUiState,
     previews: List<BatchEditPreview>,
     paddingValues: PaddingValues,
@@ -65,7 +67,7 @@ internal fun BatchEditSaltContent(
                         ItemOuterTitle(stringResource(R.string.batch_edit_song_count, uiState.songCount))
                     }
                     BatchEditFieldBlocks(
-                        fieldBlocks, uiState, onCustomValueChange, onKeepCustomField,
+                        fieldBlocks, collapsedFields, onFieldExpandedChange, uiState, onCustomValueChange, onKeepCustomField,
                         onSelectCustomValues, onCoverClick, onRatingChange, onResetRating,
                         onOffsetChange, onFieldValueChange, onSelectFieldValues
                     )

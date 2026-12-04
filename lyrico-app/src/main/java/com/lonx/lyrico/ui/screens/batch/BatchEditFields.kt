@@ -31,12 +31,16 @@ import com.lonx.lyrico.ui.theme.LocalUiEngine
 @Composable
 internal fun BatchEditFieldItem(
     field: BatchEditField,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     value: String,
     onValueChange: (String) -> Unit,
     onSelectFromSongs: () -> Unit,
 ) {
     BatchTagEditorField(
         label = stringResource(field.labelResId),
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
         value = value,
         onValueChange = onValueChange,
         onKeep = { onValueChange("<keep>") },
@@ -48,16 +52,20 @@ internal fun BatchEditFieldItem(
 @Composable
 internal fun BatchEditCustomFieldItem(
     keyName: String,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     value: String,
     onValueChange: (String) -> Unit,
     onKeep: () -> Unit,
     onSelectFromSongs: () -> Unit,
 ) {
-    BatchTagEditorField(keyName, value, onValueChange, onKeep, onSelectFromSongs)
+    BatchTagEditorField(expanded, onExpandedChange, keyName, value, onValueChange, onKeep, onSelectFromSongs)
 }
 
 @Composable
 private fun BatchTagEditorField(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
@@ -74,6 +82,8 @@ private fun BatchTagEditorField(
     TagEditorField(
         label = if (keep) stringResource(R.string.batch_edit_unchanged_field_label, label) else label,
         state = state,
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
         grouped = false,
         textStyle = textStyle,
     ) {

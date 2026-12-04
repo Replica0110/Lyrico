@@ -8,6 +8,27 @@ class EditFieldCustomTagNamesTest {
     private val key = "A91A0BCE-DCAC-3205-8810-C49F51430E2A"
 
     @Test
+    fun collapsedFieldsRoundTripAndRemovingCustomTagClearsItsPreference() {
+        val code = EditFieldRegistry.customTagCode(key)
+        val original = EditFieldConfig().withAddedCustomTag(key)
+            .copy(collapsedFields = setOf("lyrics", code))
+        val restored = EditFieldConfigJson.decode(EditFieldConfigJson.from(original).encode(), null, null)
+
+        assertEquals(setOf("lyrics", code), restored.collapsedFields)
+        assertEquals(setOf("lyrics"), restored.withRemovedCustomTag(key).collapsedFields)
+        assertEquals(emptySet<String>(), EditFieldConfigJson.decode("""{"version":6}""", null, null).collapsedFields)
+    }
+
+    @Test
+    fun importedCollapsedFieldsNormalizeKeysAndDiscardUnknownFields() {
+        val config = EditFieldConfigJson(
+            customTags = listOf("SOURCE"),
+            collapsedFields = setOf("tag:source", "lyrics", "unknown"),
+        ).toConfig()
+        assertEquals(setOf("tag:SOURCE", "lyrics"), config.collapsedFields)
+    }
+
+    @Test
     fun oldConfigRetainsKeyAsTitleAndVisibility() {
         val config = EditFieldConfigJson.decode(
             """{"version":5,"customTags":["$key"],"overrides":{"tag:$key":false}}""",

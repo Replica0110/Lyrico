@@ -21,6 +21,7 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 
 internal class EditMetadataFieldsState(
     val uiState: EditMetadataUiState,
+    val collapsedFields: Set<String>,
     val editingTagData: AudioTagData?,
     val originalTagData: AudioTagData?,
     val fieldBlocks: List<EditFieldBlock>,
@@ -34,6 +35,7 @@ internal class EditMetadataFieldsState(
 )
 
 internal class EditMetadataFieldsActions(
+    val onFieldExpandedChange: (String, Boolean) -> Unit,
     val onCustomValueChange: (String, String) -> Unit,
     val onCustomRemove: (String) -> Unit,
     val onCustomRevert: (String, CustomTagField?, String) -> Unit,
@@ -82,6 +84,8 @@ private fun EditMetadataFieldBlock(
                 .firstOrNull { it.key.equals(key, ignoreCase = true) }?.copy(key = key)
             CustomMetadataFieldEditor(
                 field = field,
+                expanded = definition.code !in state.collapsedFields,
+                onExpandedChange = { actions.onFieldExpandedChange(definition.code, it) },
                 label = definition.customTagTitle,
                 isModified = originalField?.let { field != it } ?: field.value.isNotEmpty(),
                 onValueChange = { newValue -> actions.onCustomValueChange(key, newValue) },
@@ -103,6 +107,8 @@ private fun EditMetadataFieldBlock(
             onRatingChange = actions.onRatingChange,
         )
         definition.code == "lyrics" -> MetadataInputField(
+            expanded = definition.code !in state.collapsedFields,
+            onExpandedChange = { actions.onFieldExpandedChange(definition.code, it) },
             label = stringResource(R.string.label_lyrics),
             state = state.lyricsState,
             textStyle = TagEditorFieldDefaults.compactTextStyle(),
@@ -118,6 +124,8 @@ private fun EditMetadataFieldBlock(
             },
         )
         definition.code == "track_number" -> MetadataInputField(
+            expanded = definition.code !in state.collapsedFields,
+            onExpandedChange = { actions.onFieldExpandedChange(definition.code, it) },
             label = stringResource(R.string.label_track_number),
             state = state.trackNumberState,
             isModified = !editingTagData?.trackNumber.isEqualIgnoringBlank(originalTagData?.trackNumber),
@@ -125,6 +133,8 @@ private fun EditMetadataFieldBlock(
             onCancelUndo = state.fieldUndo.restoreAction(definition.code),
         )
         definition.code == "disc_number" -> MetadataInputField(
+            expanded = definition.code !in state.collapsedFields,
+            onExpandedChange = { actions.onFieldExpandedChange(definition.code, it) },
             label = stringResource(R.string.label_disc_number),
             state = state.discNumberState,
             isModified = editingTagData?.discNumber != originalTagData?.discNumber,
@@ -134,6 +144,8 @@ private fun EditMetadataFieldBlock(
         definition.simpleTextInput -> block.fields.forEach { textDefinition ->
             val field = state.simpleTextFields.getValue(textDefinition.code)
             MetadataInputField(
+                expanded = textDefinition.code !in state.collapsedFields,
+                onExpandedChange = { actions.onFieldExpandedChange(textDefinition.code, it) },
                 label = stringResource(textDefinition.titleRes),
                 state = field.state,
                 isModified = !editedValue(editingTagData, field)

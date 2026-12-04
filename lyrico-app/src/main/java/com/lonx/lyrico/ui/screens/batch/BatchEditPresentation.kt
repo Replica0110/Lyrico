@@ -11,6 +11,8 @@ import com.lonx.lyrico.ui.components.lyrics.LyricsOffsetField
 
 internal fun LazyListScope.BatchEditFieldBlocks(
     fieldBlocks: List<EditFieldBlock>,
+    collapsedFields: Set<String>,
+    onFieldExpandedChange: (String, Boolean) -> Unit,
     uiState: BatchEditUiState,
     onCustomValueChange: (String, String) -> Unit,
     onKeepCustomField: (String) -> Unit,
@@ -32,6 +34,8 @@ internal fun LazyListScope.BatchEditFieldBlocks(
                     BatchEditorGroup {
                         Column {
                             BatchEditCustomFieldItem(
+                                expanded = fieldCode !in collapsedFields,
+                                onExpandedChange = { onFieldExpandedChange(fieldCode, it) },
                                 keyName = field.customTagTitle,
                                 value = uiState.customFields.firstOrNull { it.key == key }?.value ?: "<keep>",
                                 onValueChange = { value -> onCustomValueChange(key, value) },
@@ -71,6 +75,8 @@ internal fun LazyListScope.BatchEditFieldBlocks(
                                 val item = requireNotNull(editField)
                                 BatchEditFieldItem(
                                     field = item,
+                                    expanded = member.code !in collapsedFields,
+                                    onExpandedChange = { onFieldExpandedChange(member.code, it) },
                                     value = item.readDraftValue(uiState),
                                     onValueChange = { newValue -> onFieldValueChange(item, newValue) },
                                     onSelectFromSongs = { onSelectFieldValues(item) }

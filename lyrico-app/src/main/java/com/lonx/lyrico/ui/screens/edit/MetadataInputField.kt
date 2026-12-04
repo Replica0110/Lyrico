@@ -21,6 +21,8 @@ import com.lonx.lyrico.ui.theme.LocalUiEngine
 internal fun MetadataInputField(
     label: String,
     state: TextFieldState,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     textStyle: TextStyle? = null,
     isModified: Boolean = false,
@@ -34,6 +36,8 @@ internal fun MetadataInputField(
     TagEditorField(
         label = fieldLabel,
         state = state,
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
         modifier = modifier,
         textStyle = textStyle,
     ) {
@@ -51,6 +55,8 @@ internal fun RatingField(rating: Int?, onRatingChange: (Int) -> Unit) {
 @Composable
 internal fun CustomMetadataFieldEditor(
     field: CustomTagField,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     label: String,
     isModified: Boolean,
     onValueChange: (String) -> Unit,
@@ -59,7 +65,7 @@ internal fun CustomMetadataFieldEditor(
     onCancelUndo: (() -> Unit)? = null,
 ) {
     val fieldState = rememberEditorTextFieldState(value = field.value, onValueChange = onValueChange)
-    TagEditorField(label = label, state = fieldState) {
+    TagEditorField(label = label, state = fieldState, expanded = expanded, onExpandedChange = onExpandedChange) {
         EditorUndoAction(visible = isModified, onUndo = onRevert, onCancelUndo = onCancelUndo)
         EditorIconAction(LucideIcons.Trash, stringResource(R.string.action_delete), onRemove)
     }

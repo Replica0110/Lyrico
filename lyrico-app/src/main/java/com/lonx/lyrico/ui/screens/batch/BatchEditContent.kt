@@ -13,6 +13,8 @@ internal fun BatchEditContent(
     tabLabels: List<String>,
     pagerState: PagerState,
     fieldBlocks: List<EditFieldBlock>,
+    collapsedFields: Set<String>,
+    onFieldExpandedChange: (String, Boolean) -> Unit,
     uiState: BatchEditUiState,
     previews: List<BatchEditPreview>,
     paddingValues: PaddingValues,
@@ -30,7 +32,7 @@ internal fun BatchEditContent(
 ) {
     if (salt) {
         BatchEditSaltContent(
-            tabs, tabLabels, pagerState, fieldBlocks, uiState, previews, paddingValues,
+            tabs, tabLabels, pagerState, fieldBlocks, collapsedFields, onFieldExpandedChange, uiState, previews, paddingValues,
             onTabSelected, onCustomValueChange, onKeepCustomField, onSelectCustomValues,
             onCoverClick, onRatingChange, onResetRating, onOffsetChange, onFieldValueChange, onSelectFieldValues
         )
@@ -40,6 +42,8 @@ internal fun BatchEditContent(
             tabLabels = tabLabels,
             pagerState = pagerState,
             fieldBlocks = fieldBlocks,
+            collapsedFields = collapsedFields,
+            onFieldExpandedChange = onFieldExpandedChange,
             uiState = uiState,
             previews = previews,
             paddingValues = paddingValues,

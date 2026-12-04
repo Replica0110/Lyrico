@@ -177,6 +177,13 @@ class EditMetadataViewModel(
     private var metadataReadJob: Job? = null
 
     /** 单曲编辑页按配置排序后的可见字段。 */
+    val collapsedFields = editFieldConfigRepository.configFlow.map { it.collapsedFields }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    fun setFieldExpanded(code: String, expanded: Boolean) {
+        viewModelScope.launch { editFieldConfigRepository.setExpanded(code, expanded) }
+    }
+
     val visibleFields: StateFlow<List<EditFieldDefinition>> =
         editFieldConfigRepository.configFlow
             .map { config ->
@@ -270,6 +277,10 @@ class EditMetadataViewModel(
 
             copy(customFields = fields)
         }
+    }
+
+    fun removeCustomTag(key: String) {
+        viewModelScope.launch { editFieldConfigRepository.removeCustomTag(key) }
     }
 
     fun removeCustomFieldValue(key: String) {

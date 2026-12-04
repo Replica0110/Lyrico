@@ -25,10 +25,8 @@ import androidx.compose.material3.CircularProgressIndicator as MaterialCircularP
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,7 +73,7 @@ internal data class SearchResultApplyOption(
     val enabled: Boolean = true
 )
 
-/** 页面持有歌词状态与回调；面板持有勾选、页签与封面尺寸，主题只分发布局。 */
+/** 页面持有歌词与字段选择状态；面板持有页签与封面尺寸，主题只分发布局。 */
 @Composable
 internal fun SearchResultApplyBottomSheet(
     show: Boolean,
@@ -83,6 +81,8 @@ internal fun SearchResultApplyBottomSheet(
     supportsLyrics: Boolean,
     lyricsState: LyricsUiState,
     showAllFields: Boolean,
+    uncheckedTargets: Set<MetadataFieldTarget>?,
+    onSelectionChange: (available: Set<MetadataFieldTarget>, selected: Set<MetadataFieldTarget>) -> Unit,
     onLoadLyrics: (SongSearchResult) -> Unit,
     onOpenLyricsConfig: () -> Unit,
     onDismissRequest: () -> Unit,
@@ -94,8 +94,6 @@ internal fun SearchResultApplyBottomSheet(
     val scope = rememberCoroutineScope()
     val applyPagerState = rememberPagerState { if (supportsLyrics) 2 else 1 }
     val imageSize by rememberArtworkDimensions(song?.picUrl.orEmpty(), enabled = show)
-    var selectedTargets by remember(song?.id, song?.pluginId) { mutableStateOf(emptySet<MetadataFieldTarget>()) }
-    var knownTargets by remember(song?.id, song?.pluginId) { mutableStateOf(emptySet<MetadataFieldTarget>()) }
     LaunchedEffect(song?.id, song?.pluginId, supportsLyrics) {
         val targetSong = song ?: return@LaunchedEffect
         applyPagerState.scrollToPage(0)
@@ -139,24 +137,20 @@ internal fun SearchResultApplyBottomSheet(
         }
         fieldOptions.sortedBy { if (it.target == MetadataFieldTarget.COVER) 0 else 1 }
     }
-    LaunchedEffect(options) {
-        val targets = options.filter { it.enabled }.map { it.target }.toSet()
-        val newTargets = targets - knownTargets
-        selectedTargets = if (knownTargets.isEmpty()) targets else (selectedTargets intersect targets) + newTargets
-        knownTargets = targets
-    }
     val enabledTargets = options.filter { it.enabled }.map { it.target }.toSet()
+    val selectedTargets = enabledTargets - uncheckedTargets.orEmpty()
+    val updateSelection: (Set<MetadataFieldTarget>) -> Unit = { onSelectionChange(enabledTargets, it) }
     val allSelected = enabledTargets.isNotEmpty() && selectedTargets.containsAll(enabledTargets)
     val dataOptions = options.filter { it.target != MetadataFieldTarget.LYRICS }
     val lyricsOption = options.firstOrNull { it.target == MetadataFieldTarget.LYRICS }
-    val toggleAll = { selectedTargets = if (allSelected) emptySet() else enabledTargets }
+    val toggleAll = { updateSelection(if (allSelected) emptySet() else enabledTargets) }
     val applySelection = {
         song?.let { onApply(it, lyricsText?.takeIf { MetadataFieldTarget.LYRICS in selectedTargets }, selectedTargets) }
         Unit
     }
     val applyLyricsOnly = {
         song?.let {
-            selectedTargets = setOf(MetadataFieldTarget.LYRICS)
+            onSelectionChange(enabledTargets + MetadataFieldTarget.LYRICS, setOf(MetadataFieldTarget.LYRICS))
             if (lyricsText.isNullOrBlank()) onLoadLyrics(it) else onApply(it, lyricsText, setOf(MetadataFieldTarget.LYRICS))
         }
         Unit
@@ -167,7 +161,7 @@ internal fun SearchResultApplyBottomSheet(
         }
     }
     ActionBottomSheet(
-        show = show,
+        show = show && uncheckedTargets != null,
         title = song?.title,
         scrollContent = false,
         onDismissRequest = onDismissRequest,
@@ -200,13 +194,15 @@ internal fun SearchResultApplyBottomSheet(
                     )
                 ) { page ->
                     when (page) {
-                        0 -> if (salt) SearchResultApplyDataPageSalt(dataOptions, selectedTargets) { selectedTargets = it }
-                        else SearchResultApplyDataPageMiuix(dataOptions, selectedTargets) { selectedTargets = it }
+                        0 -> if (salt) SearchResultApplyDataPageSalt(dataOptions, selectedTargets) { updateSelection(it) }
+                        else SearchResultApplyDataPageMiuix(dataOptions, selectedTargets) { updateSelection(it) }
                         1 -> {
                             val onSelectedChange: (Boolean) -> Unit = { selected ->
                                 if (lyricsOption?.enabled == true) {
-                                    selectedTargets = if (selected) selectedTargets + MetadataFieldTarget.LYRICS
-                                    else selectedTargets - MetadataFieldTarget.LYRICS
+                                    updateSelection(
+                                        if (selected) selectedTargets + MetadataFieldTarget.LYRICS
+                                        else selectedTargets - MetadataFieldTarget.LYRICS
+                                    )
                                 }
                             }
                             if (salt) SearchResultApplyLyricsPageSalt(

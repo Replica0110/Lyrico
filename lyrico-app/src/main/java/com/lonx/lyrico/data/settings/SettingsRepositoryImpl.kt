@@ -303,6 +303,18 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
                 ?: SettingsDefaults.SEARCH_SOURCE_TAB_STYLE
         }
 
+    override val uncheckedSearchResultFields: Flow<Set<MetadataFieldTarget>>
+        get() = context.settingsDataStore.data.map { preferences ->
+            preferences[SettingsPreferenceKeys.UNCHECKED_SEARCH_RESULT_FIELDS].orEmpty()
+                .mapNotNull { name -> MetadataFieldTarget.entries.firstOrNull { it.name == name } }.toSet()
+        }
+
+    override suspend fun saveUncheckedSearchResultFields(fields: Set<MetadataFieldTarget>) {
+        context.settingsDataStore.edit { preferences ->
+            preferences[SettingsPreferenceKeys.UNCHECKED_SEARCH_RESULT_FIELDS] = fields.map { it.name }.toSet()
+        }
+    }
+
     override val showAllSearchResultFields: Flow<Boolean>
         get() = context.settingsDataStore.data.map { preferences ->
             preferences[SettingsPreferenceKeys.SHOW_ALL_SEARCH_RESULT_FIELDS]

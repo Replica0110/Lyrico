@@ -12,6 +12,11 @@ import kotlinx.coroutines.flow.map
 class EditFieldConfigRepository(private val context: Context) {
     val configFlow = context.settingsDataStore.data.map(::readConfig)
 
+    suspend fun setExpanded(code: String, expanded: Boolean) = updateConfig { config ->
+        require(config.allFields.any { it.code == code }) { "Unknown edit field: $code" }
+        config.copy(collapsedFields = if (expanded) config.collapsedFields - code else config.collapsedFields + code)
+    }
+
     suspend fun setEnabled(code: String, enabled: Boolean) = updateConfig { config ->
         require(config.allFields.any { it.code == code }) { "Unknown edit field: $code" }
         config.withEnabled(code, enabled)

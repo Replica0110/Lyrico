@@ -105,6 +105,7 @@ fun BatchEditScreen(navigator: DestinationsNavigator) {
     val viewModel: BatchEditViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val visibleFields by viewModel.visibleFields.collectAsStateWithLifecycle()
+    val collapsedFields by viewModel.collapsedFields.collectAsStateWithLifecycle()
     val visibleFieldCodes = visibleFields.map { it.code }.toSet()
     val fieldBlocks = remember(visibleFields) { visibleFields.toEditFieldBlocks() }
     var showCoverMenu by remember { mutableStateOf(false) }
@@ -178,6 +179,8 @@ fun BatchEditScreen(navigator: DestinationsNavigator) {
                 tabLabels = tabLabels,
                 pagerState = pagerState,
                 fieldBlocks = fieldBlocks,
+                collapsedFields = collapsedFields,
+                onFieldExpandedChange = viewModel::setFieldExpanded,
                 uiState = uiState,
                 previews = editPreviews,
                 paddingValues = paddingValues,

@@ -44,10 +44,12 @@ class SettingsBackupMapperTest {
         EditFieldConfigRepository.writeConfig(
             source,
             EditFieldConfigJson(
+                collapsedFields = setOf("lyrics", "tag:CATALOG_ID"),
                 customTags = listOf("CATALOG_ID"),
                 customTagNames = mapOf("CATALOG_ID" to "番号"),
             ).toConfig(),
         )
+        source[SettingsPreferenceKeys.UNCHECKED_SEARCH_RESULT_FIELDS] = setOf("LYRICS", "COVER")
         val backup = mapper.fromPreferences(
             source,
             CharacterMappingConfig(rules = CharacterMappingDefaults.ALL_BUILTIN_RULES),
@@ -59,6 +61,8 @@ class SettingsBackupMapperTest {
         mapper.restore(json.decodeFromString<SettingsBackup>(json.encodeToString(backup)), restoredPreferences)
 
         val restored = EditFieldConfigRepository.readConfig(restoredPreferences)
+        assertEquals(setOf("lyrics", "tag:CATALOG_ID"), restored.collapsedFields)
+        assertEquals(setOf("LYRICS", "COVER"), restoredPreferences[SettingsPreferenceKeys.UNCHECKED_SEARCH_RESULT_FIELDS])
         assertEquals(listOf("CATALOG_ID"), restored.customTags)
         assertEquals("番号", restored.customFields.single().customTagTitle)
     }
@@ -66,6 +70,7 @@ class SettingsBackupMapperTest {
     @Test
     fun missingFieldsPreservePreferencesExceptEnabledSourcesFallback() {
         val prefs = mutablePreferencesOf(
+            SettingsPreferenceKeys.UNCHECKED_SEARCH_RESULT_FIELDS to setOf("LYRICS"),
             SettingsPreferenceKeys.SEARCH_PAGE_SIZE to 37,
             SettingsPreferenceKeys.KEY_THEME_COLOR to 0xFF3482FF.toInt(),
             SettingsPreferenceKeys.ENABLED_SEARCH_SOURCES to "old-source",
@@ -73,6 +78,7 @@ class SettingsBackupMapperTest {
 
         mapper.restore(json.decodeFromString<SettingsBackup>("{}"), prefs)
 
+        assertEquals(setOf("LYRICS"), prefs[SettingsPreferenceKeys.UNCHECKED_SEARCH_RESULT_FIELDS])
         assertEquals(37, prefs[SettingsPreferenceKeys.SEARCH_PAGE_SIZE])
         assertEquals(0xFF3482FF.toInt(), prefs[SettingsPreferenceKeys.KEY_THEME_COLOR])
         assertEquals(

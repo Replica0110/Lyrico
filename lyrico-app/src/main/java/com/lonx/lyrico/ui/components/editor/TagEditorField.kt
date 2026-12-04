@@ -23,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -85,26 +84,26 @@ internal object TagEditorFieldDefaults {
 internal fun TagEditorField(
     label: String,
     state: TextFieldState,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     textStyle: TextStyle? = null,
     grouped: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    var expanded by rememberSaveable { mutableStateOf(true) }
     var focused by remember(state) { mutableStateOf(false) }
     var lineCount by remember(state) { mutableIntStateOf(0) }
     val canCollapse = lineCount > COLLAPSED_TAG_INPUT_LINES
     val toggleLabel = stringResource(if (expanded) R.string.action_collapse_field else R.string.action_expand_field)
     val expansionState = stringResource(if (expanded) R.string.field_expanded else R.string.field_collapsed)
     val headerModifier = if (canCollapse) {
-        Modifier.clickable(role = Role.Button, onClickLabel = toggleLabel) { expanded = !expanded }
+        Modifier.clickable(role = Role.Button, onClickLabel = toggleLabel) { onExpandedChange(!expanded) }
             .semantics { stateDescription = expansionState }
     } else Modifier
     val inputModifier = Modifier.onFocusChanged { focused = it.isFocused }
         .semantics { contentDescription = label }
     val collapsed = canCollapse && !expanded
     val onLineCountChange: (Int) -> Unit = { count ->
-        if (lineCount > COLLAPSED_TAG_INPUT_LINES && count <= COLLAPSED_TAG_INPUT_LINES) expanded = true
         lineCount = count
     }
     val fieldActions: @Composable RowScope.() -> Unit = {

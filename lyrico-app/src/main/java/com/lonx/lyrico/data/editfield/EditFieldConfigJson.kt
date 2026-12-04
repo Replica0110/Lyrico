@@ -3,10 +3,11 @@ package com.lonx.lyrico.data.editfield
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** v6 添加自定义标签显示名称；兼容旧字段代码、显隐和组件总开关。 */
+/** v7 添加字段折叠状态；兼容旧字段代码、显隐和组件总开关。 */
 @Serializable
 data class EditFieldConfigJson(
-    val version: Int = 6,
+    val version: Int = 7,
+    val collapsedFields: Set<String> = emptySet(),
     val fieldOrder: List<String> = emptyList(),
     val customTags: List<String> = emptyList(),
     val overrides: Map<String, Boolean> = emptyMap(),
@@ -31,6 +32,7 @@ data class EditFieldConfigJson(
         }
         if (componentOverrides["component:Lyrics"] == false) visibility["lyrics"] = false
         return EditFieldConfig(
+            collapsedFields = collapsedFields.map(::migrateCode).filter { it in known }.toSet(),
             order = fieldOrder.map(::migrateCode).filter { it in known }.distinct(),
             customTags = tags,
             customTagNames = customTagNames.mapNotNull { (key, name) ->
@@ -50,6 +52,7 @@ data class EditFieldConfigJson(
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
         fun from(config: EditFieldConfig) = EditFieldConfigJson(
+            collapsedFields = config.collapsedFields,
             fieldOrder = config.orderedCodes(), customTags = config.customTags,
             overrides = config.overrides,
             componentOverrides = config.componentOverrides,

@@ -40,6 +40,7 @@ import com.lonx.audiotag.model.AudioTagData
 import com.lonx.audiotag.model.artistPictureTypes
 import com.lonx.audiotag.model.type
 import com.lonx.lyrico.ExternalAudioEditHost
+import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.ArtistPosterReader
 import com.lonx.lyrico.data.artwork.CoverRequest
@@ -116,6 +117,8 @@ fun EditMetadataScreen(
     val uiState by viewModel.uiState.collectAsState()
     // 字段顺序与显隐来自「编辑字段」配置；字段块按该配置的顺序渲染。
     val visibleFields by viewModel.visibleFields.collectAsState()
+    val collapsedFields by viewModel.collapsedFields.collectAsState()
+    var pendingDeleteCustomTag by remember { mutableStateOf<String?>(null) }
     val originalTagData = uiState.originalTagData
     val editingTagData = uiState.editingTagData
     val fieldUndo = remember(songFileUri) { EditMetadataUndoState() }
@@ -774,7 +777,17 @@ fun EditMetadataScreen(
     }
 
     val fieldBlocks = remember(visibleFields) { visibleFields.toEditFieldBlocks() }
+    YesNoDialog(
+        show = pendingDeleteCustomTag != null,
+        title = stringResource(R.string.custom_tag_delete_title),
+        summary = stringResource(R.string.custom_tag_delete_message, pendingDeleteCustomTag.orEmpty()),
+        confirmText = stringResource(R.string.common_delete),
+        onDismissRequest = { pendingDeleteCustomTag = null },
+        onConfirm = { pendingDeleteCustomTag?.let(viewModel::removeCustomTag); pendingDeleteCustomTag = null },
+    )
+
     val fieldsState = EditMetadataFieldsState(
+        collapsedFields = collapsedFields,
         uiState = uiState,
         editingTagData = editingTagData,
         originalTagData = originalTagData,
@@ -789,7 +802,8 @@ fun EditMetadataScreen(
     )
     val fieldsActions = EditMetadataFieldsActions(
         onCustomValueChange = viewModel::updateCustomFieldValue,
-        onCustomRemove = viewModel::removeCustomFieldValue,
+        onFieldExpandedChange = viewModel::setFieldExpanded,
+        onCustomRemove = { pendingDeleteCustomTag = it },
         onCustomRevert = { key, previousField, fieldCode ->
             viewModel.revertCustomField(key)
             val expected = viewModel.uiState.value.editingTagData?.customFields.orEmpty()
@@ -1184,7 +1198,7 @@ fun EditMetadataScreen(
             }
         },
     )
-    com.lonx.lyrico.ui.components.dialog.YesNoDialog(
+    YesNoDialog(
         show = pendingPosterFileDelete != null,
         title = stringResource(R.string.dialog_delete_file_title),
         summary = stringResource(R.string.dialog_delete_file_content, pendingPosterFileDelete?.name.orEmpty()),

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.lonx.lyrico.data.lyrics.LyricsLineTrack
 import com.lonx.lyrico.data.lyrics.normalizedLyricsLineOrder
@@ -37,6 +38,7 @@ internal object SettingsPreferenceKeys {
     val ENABLED_SEARCH_SOURCES = stringPreferencesKey("enabled_search_sources")
     val SEARCH_PAGE_SIZE = intPreferencesKey("search_page_size")
     val SEARCH_SOURCE_TAB_STYLE = stringPreferencesKey("search_source_tab_style")
+    val UNCHECKED_SEARCH_RESULT_FIELDS = stringSetPreferencesKey("unchecked_search_result_fields")
     val SHOW_ALL_SEARCH_RESULT_FIELDS = booleanPreferencesKey("show_all_search_result_fields")
     val THEME_MODE = stringPreferencesKey("theme_mode")
     val UI_ENGINE = stringPreferencesKey("ui_engine")

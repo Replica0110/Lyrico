@@ -3,6 +3,7 @@ package com.lonx.lyrico.ui.screens.search
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.lyrics.LyricsFormat
@@ -25,11 +26,13 @@ import com.lonx.lyrico.plugin.source.SearchSourceConfigApplier
 import com.lonx.lyrico.plugin.source.SearchSourceProvider
 import com.lonx.lyrico.ui.UiMessage
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -101,8 +104,20 @@ class SearchViewModel(
     private val searchSourceProvider: SearchSourceProvider,
     private val settingsRepository: SettingsRepository,
     searchSourceConfigApplier: SearchSourceConfigApplier,
-    private val appLogRepository: AppLogRepository
+    private val appLogRepository: AppLogRepository,
+    private val appScope: CoroutineScope,
 ) : ViewModel() {
+
+    private val _uncheckedResultFields = MutableStateFlow<Set<MetadataFieldTarget>?>(null)
+    val uncheckedResultFields = _uncheckedResultFields.asStateFlow()
+
+    fun setResultFieldSelection(available: Set<MetadataFieldTarget>, selected: Set<MetadataFieldTarget>) {
+        val current = _uncheckedResultFields.value ?: return
+        val next = (current - available) + (available - selected)
+        _uncheckedResultFields.value = next
+        // Queue writes in click order and let them finish after applying a result closes this page.
+        appScope.launch(start = CoroutineStart.UNDISPATCHED) { settingsRepository.saveUncheckedSearchResultFields(next) }
+    }
 
     private val searchState = MutableStateFlow(SearchSourceState())
     private val lyricsState = MutableStateFlow(LyricsUiState())
@@ -146,6 +161,7 @@ class SearchViewModel(
         )
 
     init {
+        viewModelScope.launch { _uncheckedResultFields.value = settingsRepository.uncheckedSearchResultFields.first() }
         searchSourceConfigApplier.observeIn(viewModelScope, allSourcesFlow.filterNotNull())
     }
 

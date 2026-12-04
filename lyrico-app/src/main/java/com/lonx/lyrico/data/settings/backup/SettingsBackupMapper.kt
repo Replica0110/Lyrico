@@ -95,6 +95,7 @@ internal class SettingsBackupMapper(private val json: Json) {
                 ?: SettingsDefaults.SEARCH_PAGE_SIZE,
             searchSourceTabStyle = prefs[SettingsPreferenceKeys.SEARCH_SOURCE_TAB_STYLE]
                 ?: SettingsDefaults.SEARCH_SOURCE_TAB_STYLE.name,
+            uncheckedSearchResultFields = prefs[SettingsPreferenceKeys.UNCHECKED_SEARCH_RESULT_FIELDS].orEmpty(),
             showAllSearchResultFields = prefs[SettingsPreferenceKeys.SHOW_ALL_SEARCH_RESULT_FIELDS]
                 ?: SettingsDefaults.SHOW_ALL_SEARCH_RESULT_FIELDS,
 
@@ -182,6 +183,9 @@ internal class SettingsBackupMapper(private val json: Json) {
             runCatching { SearchSourceTabStyle.valueOf(styleName) }
                 .getOrNull()
                 ?.let { prefs[SettingsPreferenceKeys.SEARCH_SOURCE_TAB_STYLE] = it.name }
+        }
+        backup.uncheckedSearchResultFields?.let {
+            prefs[SettingsPreferenceKeys.UNCHECKED_SEARCH_RESULT_FIELDS] = it
         }
         backup.showAllSearchResultFields?.let {
             prefs[SettingsPreferenceKeys.SHOW_ALL_SEARCH_RESULT_FIELDS] = it

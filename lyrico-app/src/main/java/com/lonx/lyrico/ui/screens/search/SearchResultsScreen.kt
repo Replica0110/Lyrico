@@ -185,7 +185,10 @@ fun SearchResultsScreen(
         content = { padding -> content(padding, topAppBarScrollBehavior) },
     )
 
+    val uncheckedResultFields by viewModel.uncheckedResultFields.collectAsStateWithLifecycle()
     SearchResultApplyBottomSheet(
+        uncheckedTargets = uncheckedResultFields,
+        onSelectionChange = viewModel::setResultFieldSelection,
         show = showApplyBottomSheet,
         song = pendingApplySong,
         supportsLyrics = uiState.availableSources.firstOrNull {

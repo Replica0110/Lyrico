@@ -7,6 +7,7 @@ package com.lonx.lyrico.data.editfield
  */
 data class EditFieldConfig(
     val order: List<String> = emptyList(),
+    val collapsedFields: Set<String> = emptySet(),
     val overrides: Map<String, Boolean> = emptyMap(),
     val customTags: List<String> = emptyList(),
     val componentOverrides: Map<String, Boolean> = emptyMap(),
@@ -132,6 +133,7 @@ data class EditFieldConfig(
         val code = EditFieldRegistry.customTagCode(key)
         return copy(
             customTags = customTags - key,
+            collapsedFields = collapsedFields - code,
             customTagNames = customTagNames - key,
             order = orderedCodes().filterNot { it == code },
             overrides = overrides - code,

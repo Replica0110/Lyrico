@@ -177,6 +177,13 @@ class BatchEditViewModel(
     val uiState: StateFlow<BatchEditUiState> = _uiState.asStateFlow()
 
     /** 批量编辑页按配置排序后的可见字段。 */
+    val collapsedFields = editFieldConfigRepository.configFlow.map { it.collapsedFields }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    fun setFieldExpanded(code: String, expanded: Boolean) {
+        viewModelScope.launch { editFieldConfigRepository.setExpanded(code, expanded) }
+    }
+
     val visibleFields: StateFlow<List<EditFieldDefinition>> =
         editFieldConfigRepository.configFlow
             .map { config ->

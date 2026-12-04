@@ -30,6 +30,7 @@ import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.button.PillButtonSize
 import com.lonx.lyrico.ui.components.button.SaltIconButton
+import com.lonx.lyrico.ui.components.fab.GlassFabBackdrop
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
@@ -56,32 +57,36 @@ internal fun EditMetadataPageSalt(
         }
         return
     }
-    Box(Modifier.fillMaxSize()) {
-        PageScaffold(
-            title = title,
-            onBack = onBack,
-            actions = {
-                if (uiState.isSaving) androidx.compose.material3.CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp), color = SaltTheme.colors.highlight,
-                ) else SaltIconButton(LucideIcons.Check, stringResource(R.string.confirm), onSave)
-            },
-            snackbarHost = snackbarHost,
-        ) { paddingValues ->
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = scaffoldContentPadding(paddingValues, bottomExtra = fabBottomPadding),
-            ) {
-                fields {
-                    ReplayGainHeaderSalt(
-                        uiState, uiState.replayGainCalculateProgress,
-                        onCalculateReplayGain, onCancelReplayGain,
-                    )
+    GlassFabBackdrop(
+        background = {
+            PageScaffold(
+                title = title,
+                onBack = onBack,
+                actions = {
+                    if (uiState.isSaving) androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp), color = SaltTheme.colors.highlight,
+                    ) else SaltIconButton(LucideIcons.Check, stringResource(R.string.confirm), onSave)
+                },
+                snackbarHost = snackbarHost,
+            ) { paddingValues ->
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = scaffoldContentPadding(paddingValues, bottomExtra = fabBottomPadding),
+                ) {
+                    fields {
+                        ReplayGainHeaderSalt(
+                            uiState, uiState.replayGainCalculateProgress,
+                            onCalculateReplayGain, onCancelReplayGain,
+                        )
+                    }
                 }
             }
-        }
-        searchFab()
-        fab()
-    }
+        },
+        overlay = {
+            searchFab()
+            fab()
+        },
+    )
 }
 
 @Composable

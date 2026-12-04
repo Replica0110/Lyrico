@@ -65,6 +65,7 @@ import com.lonx.lyrico.ui.components.editor.rememberEditorTextFieldState
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenu
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenuPosition
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenuStyle
+import com.lonx.lyrico.ui.components.fab.FabIconColors
 import com.lonx.lyrico.ui.components.fab.FabMenuItem
 import com.lonx.lyrico.ui.components.fab.edgePadding
 import com.lonx.lyrico.ui.components.icons.LucideIcons
@@ -897,6 +898,7 @@ fun EditMetadataScreen(
                 FabMenuItem(
                     label = stringResource(R.string.action_main_search),
                     icon = LucideIcons.Search,
+                    iconTint = FabIconColors.indigo,
                     onClick = {
                         isSearchFabMenuExpanded = false
                         val keyword = if (!editingTagData?.title.isNullOrEmpty()) {
@@ -913,6 +915,7 @@ fun EditMetadataScreen(
                 FabMenuItem(
                     label = stringResource(R.string.action_search_lyrics),
                     icon = LucideIcons.Captions,
+                    iconTint = FabIconColors.cyan,
                     onClick = {
                         isSearchFabMenuExpanded = false
                         navigator.navigate(
@@ -930,6 +933,7 @@ fun EditMetadataScreen(
                 FabMenuItem(
                     label = stringResource(R.string.action_search_cover),
                     icon = LucideIcons.ImageSearch,
+                    iconTint = FabIconColors.emerald,
                     onClick = {
                         isSearchFabMenuExpanded = false
                         val keyword = if (!editingTagData?.title.isNullOrEmpty()) {
@@ -963,6 +967,7 @@ fun EditMetadataScreen(
         FabMenuItem(
             label = stringResource(R.string.action_add_custom_tag),
             icon = LucideIcons.Plus,
+            iconTint = FabIconColors.blue,
             onClick = {
                 isFabMenuExpanded = false
                 showAddCustomTagDialog = true
@@ -973,6 +978,7 @@ fun EditMetadataScreen(
             FabMenuItem(
                 label = stringResource(R.string.action_lyrics_options),
                 icon = LucideIcons.Captions,
+                iconTint = FabIconColors.violet,
                 onClick = {
                     isFabMenuExpanded = false
                     showLyricsActionBottomSheet = true
@@ -984,6 +990,7 @@ fun EditMetadataScreen(
             FabMenuItem(
                 label = stringResource(R.string.label_cover_options),
                 icon = LucideIcons.Image,
+                iconTint = FabIconColors.emerald,
                 onClick = {
                     isFabMenuExpanded = false
                     showCoverOptionsSheet = true
@@ -992,6 +999,7 @@ fun EditMetadataScreen(
             FabMenuItem(
                 label = stringResource(R.string.label_artist_image_options),
                 icon = LucideIcons.Users,
+                iconTint = FabIconColors.rose,
                 onClick = {
                     isFabMenuExpanded = false
                     // 通用入口沿用当前海报位；在封面页时由用户选择目标。
@@ -1003,6 +1011,7 @@ fun EditMetadataScreen(
         FabMenuItem(
             label = stringResource(R.string.menu_play_music),
             icon = LucideIcons.Play,
+            iconTint = FabIconColors.amber,
             onClick = {
                 isFabMenuExpanded = false
                 viewModel.play(context)
@@ -1012,6 +1021,7 @@ fun EditMetadataScreen(
         FabMenuItem(
             label = stringResource(R.string.edit_field_settings_title),
             icon = LucideIcons.Settings,
+            iconTint = FabIconColors.cyan,
             onClick = {
                 isFabMenuExpanded = false
                 navigator.navigate(EditFieldSettingsDestination())

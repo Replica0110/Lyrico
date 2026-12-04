@@ -42,7 +42,9 @@ import com.lonx.lyrico.ui.components.dialog.SaltConfirmDialog
 import com.lonx.lyrico.ui.components.editor.CustomTagInputDialog
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenu
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenuStyle
+import com.lonx.lyrico.ui.components.fab.FabIconColors
 import com.lonx.lyrico.ui.components.fab.FabMenuItem
+import com.lonx.lyrico.ui.components.fab.GlassFabBackdrop
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.lyrics.LyricsOffsetField
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
@@ -156,80 +158,87 @@ fun BatchEditScreen(navigator: DestinationsNavigator) {
     BackHandler(enabled = !uiState.isSaving) {
         if (expandedFabMenu) expandedFabMenu = false else navigator.popBackStack()
     }
-    Box(Modifier.fillMaxSize()) {
-        PageScaffold(
-            title = stringResource(R.string.batch_edit_title),
-            onBack = { if (!uiState.isSaving) navigator.popBackStack() },
-            actions = {
-                if (salt) BatchEditSaltAction(!uiState.isSaving, viewModel::saveBatchEdit)
-                else BatchEditMiuixAction(!uiState.isSaving, viewModel::saveBatchEdit)
-            },
-            miuixTopBar = {
-                BatchEditTopBar(
-                    enabled = !uiState.isSaving,
+    GlassFabBackdrop(
+        background = {
+            PageScaffold(
+                title = stringResource(R.string.batch_edit_title),
+                onBack = { if (!uiState.isSaving) navigator.popBackStack() },
+                actions = {
+                    if (salt) BatchEditSaltAction(!uiState.isSaving, viewModel::saveBatchEdit)
+                    else BatchEditMiuixAction(!uiState.isSaving, viewModel::saveBatchEdit)
+                },
+                miuixTopBar = {
+                    BatchEditTopBar(
+                        enabled = !uiState.isSaving,
+                        scrollBehavior = topAppBarScrollBehavior,
+                        onBack = { if (!uiState.isSaving) navigator.popBackStack() },
+                        onSave = viewModel::saveBatchEdit
+                    )
+                }
+            ) { paddingValues ->
+                BatchEditContent(
+                    salt = salt,
+                    tabs = tabs,
+                    tabLabels = tabLabels,
+                    pagerState = pagerState,
+                    fieldBlocks = fieldBlocks,
+                    collapsedFields = collapsedFields,
+                    onFieldExpandedChange = viewModel::setFieldExpanded,
+                    uiState = uiState,
+                    previews = editPreviews,
+                    paddingValues = paddingValues,
                     scrollBehavior = topAppBarScrollBehavior,
-                    onBack = { if (!uiState.isSaving) navigator.popBackStack() },
-                    onSave = viewModel::saveBatchEdit
+                    onTabSelected = { index ->
+                        scope.launch {
+                            expandedFabMenu = false
+                            pagerState.animateScrollToPage(index)
+                        }
+                    },
+                    onCustomValueChange = viewModel::setCustomFieldValue,
+                    onKeepCustomField = viewModel::keepCustomField,
+                    onSelectCustomValues = { key -> openValuePicker(BatchEditValueTarget.CustomTag(key)) { viewModel.getSelectedSongCustomTagValues(key) } },
+                    onCoverClick = { showCoverMenu = true },
+                    onRatingChange = viewModel::updateRating,
+                    onResetRating = viewModel::resetRating,
+                    onOffsetChange = viewModel::updateLyricsOffset,
+                    onFieldValueChange = viewModel::updateField,
+                    onSelectFieldValues = { field -> openValuePicker(BatchEditValueTarget.Field(field)) { viewModel.getSelectedSongFieldValues(field) } }
                 )
             }
-        ) { paddingValues ->
-            BatchEditContent(
-                salt = salt,
-                tabs = tabs,
-                tabLabels = tabLabels,
-                pagerState = pagerState,
-                fieldBlocks = fieldBlocks,
-                collapsedFields = collapsedFields,
-                onFieldExpandedChange = viewModel::setFieldExpanded,
-                uiState = uiState,
-                previews = editPreviews,
-                paddingValues = paddingValues,
-                scrollBehavior = topAppBarScrollBehavior,
-                onTabSelected = { index ->
-                    scope.launch {
-                        expandedFabMenu = false
-                        pagerState.animateScrollToPage(index)
-                    }
-                },
-                onCustomValueChange = viewModel::setCustomFieldValue,
-                onKeepCustomField = viewModel::keepCustomField,
-                onSelectCustomValues = { key -> openValuePicker(BatchEditValueTarget.CustomTag(key)) { viewModel.getSelectedSongCustomTagValues(key) } },
-                onCoverClick = { showCoverMenu = true },
-                onRatingChange = viewModel::updateRating,
-                onResetRating = viewModel::resetRating,
-                onOffsetChange = viewModel::updateLyricsOffset,
-                onFieldValueChange = viewModel::updateField,
-                onSelectFieldValues = { field -> openValuePicker(BatchEditValueTarget.Field(field)) { viewModel.getSelectedSongFieldValues(field) } }
-            )
-        }
-        ExpandableFabMenu(
-            visible = currentTab == BatchEditTab.Config,
-            expanded = expandedFabMenu,
-            enabled = !uiState.isSaving,
-            style = ExpandableFabMenuStyle.default().copy(mainIcon = LucideIcons.Plus),
-            itemCount = 3,
-            onExpandedChange = { expandedFabMenu = it }
-        ) {
-            FabMenuItem(
-                label = stringResource(R.string.action_add_custom_tag),
-                icon = LucideIcons.Plus,
+        },
+        overlay = {
+            ExpandableFabMenu(
+                visible = currentTab == BatchEditTab.Config,
+                expanded = expandedFabMenu,
                 enabled = !uiState.isSaving,
-                onClick = { expandedFabMenu = false; showAddCustomTagDialog = true }
-            )
-            FabMenuItem(
-                label = stringResource(R.string.edit_field_settings_title),
-                icon = LucideIcons.Settings,
-                enabled = !uiState.isSaving,
-                onClick = { expandedFabMenu = false; navigator.navigate(EditFieldSettingsDestination()) }
-            )
-            FabMenuItem(
-                label = stringResource(R.string.batch_edit_info_summary),
-                icon = LucideIcons.Info,
-                enabled = !uiState.isSaving,
-                onClick = { expandedFabMenu = false; showInfoDialog = true }
-            )
-        }
-    }
+                style = ExpandableFabMenuStyle.default().copy(mainIcon = LucideIcons.Plus),
+                itemCount = 3,
+                onExpandedChange = { expandedFabMenu = it }
+            ) {
+                FabMenuItem(
+                    label = stringResource(R.string.action_add_custom_tag),
+                    icon = LucideIcons.Plus,
+                    iconTint = FabIconColors.blue,
+                    enabled = !uiState.isSaving,
+                    onClick = { expandedFabMenu = false; showAddCustomTagDialog = true }
+                )
+                FabMenuItem(
+                    label = stringResource(R.string.edit_field_settings_title),
+                    icon = LucideIcons.Settings,
+                    iconTint = FabIconColors.amber,
+                    enabled = !uiState.isSaving,
+                    onClick = { expandedFabMenu = false; navigator.navigate(EditFieldSettingsDestination()) }
+                )
+                FabMenuItem(
+                    label = stringResource(R.string.batch_edit_info_summary),
+                    icon = LucideIcons.Info,
+                    iconTint = FabIconColors.teal,
+                    enabled = !uiState.isSaving,
+                    onClick = { expandedFabMenu = false; showInfoDialog = true }
+                )
+            }
+        },
+    )
 
     BatchEditCoverMenuSheet(
         show = showCoverMenu,

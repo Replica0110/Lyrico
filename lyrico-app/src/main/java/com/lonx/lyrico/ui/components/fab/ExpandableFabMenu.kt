@@ -1,9 +1,12 @@
+@file:OptIn(com.moriafly.salt.ui.UnstableSaltUiApi::class)
+
 package com.lonx.lyrico.ui.components.fab
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
@@ -12,8 +15,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -30,6 +35,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -38,14 +44,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.moriafly.salt.ui.Icon as SaltIcon
-import top.yukonga.miuix.kmp.basic.Icon
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.theme.LocalUiEngine
+import com.moriafly.salt.ui.Icon as SaltIcon
+import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.material.GlassEffect
+import com.moriafly.salt.ui.material.glass
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.glassPanel
+import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.GlassShadows
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 enum class ExpandableFabMenuPosition {
     BottomEnd,
@@ -70,10 +93,14 @@ fun BoxScope.ExpandableFabMenu(
 ) {
     val effectiveExpanded = visible && expanded && enabled
 
+    BackHandler(enabled = effectiveExpanded) {
+        onExpandedChange(false)
+    }
+
     AnimatedVisibility(
         visible = effectiveExpanded,
-        enter = fadeIn(),
-        exit = fadeOut(),
+        enter = fadeIn(animationSpec = tween(200)),
+        exit = fadeOut(animationSpec = tween(150)),
         modifier = Modifier.fillMaxSize()
     ) {
         Box(
@@ -98,8 +125,15 @@ fun BoxScope.ExpandableFabMenu(
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn() + scaleIn(),
-        exit = fadeOut() + scaleOut(),
+        enter = fadeIn(animationSpec = tween(180)) + scaleIn(
+            initialScale = 0.85f,
+            transformOrigin = position.transformOrigin,
+            animationSpec = spring(dampingRatio = 0.78f, stiffness = 500f)
+        ),
+        exit = fadeOut(animationSpec = tween(140)) + scaleOut(
+            targetScale = 0.85f,
+            transformOrigin = position.transformOrigin
+        ),
         modifier = baseModifier
     ) {
         MorphExpandableFabMenu(
@@ -125,74 +159,224 @@ private fun MorphExpandableFabMenu(
     menuContent: @Composable ColumnScope.() -> Unit
 ) {
     val expandedHeight = style.expandedHeightFor(itemCount)
+    val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed && !expanded && enabled) 0.92f else 1f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 800f),
+        label = "fabPressScale"
+    )
 
     val transition = updateTransition(
         targetState = expanded,
         label = "expandableFabMenuTransition"
     )
+    val morphSpring = spring<Dp>(dampingRatio = 0.76f, stiffness = 460f)
 
     val width by transition.animateDp(
-        transitionSpec = { spring(stiffness = 600f) },
+        transitionSpec = { morphSpring },
         label = "fabMenuWidth"
     ) { isExpanded ->
         if (isExpanded) style.expandedWidth else style.mainFabSize
     }
 
     val height by transition.animateDp(
-        transitionSpec = { spring(stiffness = 600f) },
+        transitionSpec = { morphSpring },
         label = "fabMenuHeight"
     ) { isExpanded ->
         if (isExpanded) expandedHeight else style.mainFabSize
     }
 
+    val cornerRadius by transition.animateDp(
+        transitionSpec = { morphSpring },
+        label = "fabMenuCornerRadius"
+    ) { isExpanded ->
+        if (isExpanded) style.cornerRadius else style.collapsedCornerRadius
+    }
+
+    val shadowElevation by transition.animateDp(
+        transitionSpec = { morphSpring },
+        label = "fabMenuShadowElevation"
+    ) { isExpanded ->
+        if (isExpanded) 14.dp else 8.dp
+    }
+
     val containerColor by transition.animateColor(
-        transitionSpec = { spring(stiffness = 600f) },
+        transitionSpec = { spring(stiffness = 460f) },
         label = "fabMenuContainerColor"
     ) { isExpanded ->
         if (isExpanded) style.expandedContainerColor else style.mainContainerColor
     }
 
+    val isDark = if (LocalUiEngine.current == UiEngine.SALT) {
+        SaltTheme.colors.background.luminance() < 0.5f
+    } else {
+        MiuixTheme.colorScheme.background.luminance() < 0.5f
+    }
+    val shape = RoundedCornerShape(cornerRadius)
+    val edgeStrokeBrush = remember(isDark, expanded) {
+        val topAlpha = when {
+            expanded && !isDark -> 0.72f
+            expanded && isDark -> 0.30f
+            !expanded && !isDark -> 0.45f
+            else -> 0.24f
+        }
+        val midAlpha = if (isDark) 0.08f else 0.20f
+        val bottomColor = if (isDark) Color.White.copy(alpha = 0.03f) else Color.Black.copy(alpha = 0.08f)
+        Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = topAlpha),
+                Color.White.copy(alpha = midAlpha),
+                bottomColor
+            )
+        )
+    }
+
+    val miuixBackdrop = if (LocalUiEngine.current == UiEngine.MIUIX) {
+        LocalGlassFabSurfaceMiuix.current ?: LocalFloatingSearchSurfaceMiuix.current?.backdrop
+    } else {
+        null
+    }
+    val saltGlassSurface = if (LocalUiEngine.current == UiEngine.SALT) {
+        LocalGlassFabSurfaceSalt.current
+    } else {
+        null
+    }
+
+    val fallbackSurfaceModifier = Modifier
+        .shadow(
+            elevation = shadowElevation,
+            shape = shape,
+            clip = false,
+            ambientColor = Color.Black.copy(alpha = 0.22f),
+            spotColor = Color.Black.copy(alpha = 0.28f)
+        )
+        .clip(shape)
+        .background(containerColor)
+        .border(width = 1.dp, brush = edgeStrokeBrush, shape = shape)
+
+    val usesRealMiuixGlass = expanded && miuixBackdrop != null
+    val usesRealSaltGlass = expanded && saltGlassSurface != null && saltGlassSurface.effect !is GlassEffect.Solid
+
+    val containerModifier = when {
+        usesRealMiuixGlass -> {
+            val glassShape = GlassShape(
+                CornerSize(cornerRadius),
+                CornerSize(cornerRadius),
+                CornerSize(cornerRadius),
+                CornerSize(cornerRadius)
+            )
+            Modifier
+                .glassPanel(
+                    backdrop = miuixBackdrop,
+                    shape = glassShape,
+                    style = GlassDefaults.style(isDark),
+                    material = GlassPopupDefaults.material(),
+                    stroke = GlassPopupDefaults.stroke(),
+                    shadow = GlassShadows.Float,
+                    shading = true,
+                    fallback = fallbackSurfaceModifier,
+                )
+                .background(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.62f), shape)
+        }
+        usesRealSaltGlass -> {
+            Modifier
+                .shadow(
+                    elevation = shadowElevation,
+                    shape = shape,
+                    clip = false,
+                    ambientColor = Color.Black.copy(alpha = 0.18f),
+                    spotColor = Color.Black.copy(alpha = 0.22f)
+                )
+                .glass(
+                    source = saltGlassSurface.source,
+                    shape = shape,
+                    effect = saltGlassSurface.effect,
+                )
+                .background(SaltTheme.colors.popup.copy(alpha = 0.68f), shape)
+                .border(width = 1.dp, color = SaltTheme.colors.stroke, shape = shape)
+        }
+        else -> fallbackSurfaceModifier
+    }
+
     Box(
         modifier = Modifier
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .width(width)
             .height(height)
-            .clip(RoundedCornerShape(style.cornerRadius))
-            .background(containerColor)
+            .then(containerModifier)
             .clickable(
                 enabled = enabled && !expanded,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null
             ) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onExpandedChange(true)
             },
-        contentAlignment = Alignment.Center
+        contentAlignment = position.contentAlignment
     ) {
-        Crossfade(
-            targetState = expanded,
-            animationSpec = tween(durationMillis = 120),
-            label = "expandableFabMenuContent"
-        ) { isExpanded ->
-            if (isExpanded) {
-                Column(
-                    modifier = Modifier
-                        .width(style.expandedWidth)
-                        .height(expandedHeight)
-                        .padding(style.contentPadding)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                    horizontalAlignment = position.horizontalContentAlignment,
-                    content = menuContent
-                )
-            } else {
-                Box(
-                    modifier = Modifier.size(style.mainFabSize),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CollapsedFabIcon(
-                        style = style
+        if (expanded && !usesRealMiuixGlass && !usesRealSaltGlass) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = if (isDark) 0.06f else 0.24f),
+                            0.35f to Color.Transparent
+                        )
                     )
-                }
+            )
+        }
+
+        AnimatedVisibility(
+            visible = !expanded,
+            modifier = Modifier.align(Alignment.Center),
+            enter = fadeIn(animationSpec = tween(durationMillis = 150, delayMillis = 60)) + scaleIn(
+                initialScale = 0.72f,
+                animationSpec = spring(dampingRatio = 0.75f, stiffness = 500f)
+            ),
+            exit = fadeOut(animationSpec = tween(durationMillis = 90)) + scaleOut(
+                targetScale = 0.72f,
+                animationSpec = tween(durationMillis = 90)
+            )
+        ) {
+            Box(
+                modifier = Modifier.size(style.mainFabSize),
+                contentAlignment = Alignment.Center
+            ) {
+                CollapsedFabIcon(style = style)
             }
+        }
+
+        AnimatedVisibility(
+            visible = expanded,
+            modifier = Modifier.align(position.contentAlignment),
+            enter = fadeIn(animationSpec = tween(durationMillis = 180, delayMillis = 40)) + scaleIn(
+                initialScale = 0.88f,
+                transformOrigin = position.transformOrigin,
+                animationSpec = spring(dampingRatio = 0.8f, stiffness = 480f)
+            ),
+            exit = fadeOut(animationSpec = tween(durationMillis = 100)) + scaleOut(
+                targetScale = 0.9f,
+                transformOrigin = position.transformOrigin,
+                animationSpec = tween(durationMillis = 100)
+            )
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(style.expandedWidth)
+                    .height(expandedHeight)
+                    .padding(style.contentPadding)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+                horizontalAlignment = position.horizontalContentAlignment,
+                content = menuContent
+            )
         }
     }
 }
@@ -266,16 +450,6 @@ private val ExpandableFabMenuPosition.windowInsets: WindowInsets?
         ExpandableFabMenuPosition.CenterStart,
         ExpandableFabMenuPosition.CenterEnd -> null
     }
-private val ExpandableFabMenuPosition.sizeAnimationAlignment: Alignment
-    get() = when (this) {
-        ExpandableFabMenuPosition.BottomEnd -> Alignment.BottomEnd
-        ExpandableFabMenuPosition.BottomStart -> Alignment.BottomStart
-        ExpandableFabMenuPosition.TopEnd -> Alignment.TopEnd
-        ExpandableFabMenuPosition.TopStart -> Alignment.TopStart
-        ExpandableFabMenuPosition.CenterStart -> Alignment.CenterStart
-        ExpandableFabMenuPosition.CenterEnd -> Alignment.CenterEnd
-    }
-
 private val ExpandableFabMenuPosition.contentAlignment: Alignment
     get() = when (this) {
         ExpandableFabMenuPosition.BottomEnd -> Alignment.BottomEnd
@@ -298,10 +472,10 @@ private val ExpandableFabMenuPosition.horizontalContentAlignment: Alignment.Hori
     }
 @Composable
 fun ExpandableFabMenuStyle.expandedHeightFor(itemCount: Int): Dp {
-
+    val count = itemCount.coerceAtLeast(1)
     val verticalPadding = contentPadding.calculateTopPadding() + contentPadding.calculateBottomPadding()
 
-    return (itemHeight * itemCount.coerceAtLeast(1) + verticalPadding)
+    return (itemHeight * count + verticalPadding)
         .coerceIn(minExpandedHeight, maxExpandedHeight)
 }
 private val ExpandableFabMenuPosition.transformOrigin: TransformOrigin

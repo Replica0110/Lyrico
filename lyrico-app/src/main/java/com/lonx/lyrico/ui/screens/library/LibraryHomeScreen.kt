@@ -24,6 +24,7 @@ import com.lonx.lyrico.data.settings.BottomBarStyle
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.effect.LocalUiAppearance
+import com.lonx.lyrico.ui.components.fab.GlassFabBackdrop
 import com.lonx.lyrico.ui.screens.artist.ArtistBatchSelectionActions
 import com.lonx.lyrico.ui.screens.batch.SongBatchSelectionActions
 import com.lonx.lyrico.ui.theme.LocalUiEngine
@@ -105,39 +106,42 @@ fun LibraryHomeScreen(navigator: DestinationsNavigator) {
             }
         }
 
-        Box(modifier = Modifier.fillMaxSize()) {
-            LibraryHomePresentation(
-                tabs = tabs,
-                selectedTab = selectedTab,
-                useNavigationRail = useNavigationRail,
-                floatingBottomBarEnabled = floatingBottomBarEnabled,
-                onTabSelected = ::selectTab,
-                onBottomPaddingChange = { bottomBarPadding = it },
-                content = pagerContent,
-            )
+        GlassFabBackdrop(
+            background = {
+                LibraryHomePresentation(
+                    tabs = tabs,
+                    selectedTab = selectedTab,
+                    useNavigationRail = useNavigationRail,
+                    floatingBottomBarEnabled = floatingBottomBarEnabled,
+                    onTabSelected = ::selectTab,
+                    onBottomPaddingChange = { bottomBarPadding = it },
+                    content = pagerContent,
+                )
+            },
+            overlay = {
+                ArtistBatchSelectionActions(
+                    selection = artistSelectionViewModel,
+                    editor = artistEditor,
+                    visible = selectedTab == LibraryTab.Artists,
+                    expanded = isFabMenuExpanded,
+                    modifier = Modifier.padding(bottom = bottomBarPadding),
+                    onExpandedChange = { isFabMenuExpanded = it },
+                )
 
-            ArtistBatchSelectionActions(
-                selection = artistSelectionViewModel,
-                editor = artistEditor,
-                visible = selectedTab == LibraryTab.Artists,
-                expanded = isFabMenuExpanded,
-                modifier = Modifier.padding(bottom = bottomBarPadding),
-                onExpandedChange = { isFabMenuExpanded = it },
-            )
-
-            SongBatchSelectionActions(
-                navigator = navigator,
-                songs = songs,
-                show = isSelectionMode && selectedTab == LibraryTab.Songs,
-                expanded = isFabMenuExpanded,
-                selectedSongUris = selectedSongUris,
-                modifier = Modifier.padding(bottom = bottomBarPadding),
-                onExpandedChange = { isFabMenuExpanded = it },
-                onSetSelectionUris = selectionViewModel::setSelectionUris,
-                onBatchDelete = selectionViewModel::batchDelete,
-                onBatchShare = selectionViewModel::batchShare,
-            )
-        }
+                SongBatchSelectionActions(
+                    navigator = navigator,
+                    songs = songs,
+                    show = isSelectionMode && selectedTab == LibraryTab.Songs,
+                    expanded = isFabMenuExpanded,
+                    selectedSongUris = selectedSongUris,
+                    modifier = Modifier.padding(bottom = bottomBarPadding),
+                    onExpandedChange = { isFabMenuExpanded = it },
+                    onSetSelectionUris = selectionViewModel::setSelectionUris,
+                    onBatchDelete = selectionViewModel::batchDelete,
+                    onBatchShare = selectionViewModel::batchShare,
+                )
+            },
+        )
     }
 }
 

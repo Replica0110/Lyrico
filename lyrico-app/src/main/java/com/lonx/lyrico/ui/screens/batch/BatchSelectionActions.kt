@@ -21,6 +21,7 @@ import com.lonx.lyrico.data.export.ExportDestination
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenu
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenuStyle
+import com.lonx.lyrico.ui.components.fab.FabIconColors
 import com.lonx.lyrico.ui.components.fab.FabMenuItem
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.lyrics.LyricsOrganizationMenu
@@ -222,6 +223,7 @@ ExpandableFabMenu(
     FabMenuItem(
         label = stringResource(R.string.action_batch_replay_gain),
         icon = LucideIcons.Volume2,
+        iconTint = FabIconColors.emerald,
         onClick = {
             onExpandedChange(false)
             batchReplayGainViewModel.setSelectionUris(selectedSongUris.toList())
@@ -232,6 +234,7 @@ ExpandableFabMenu(
     FabMenuItem(
         label = stringResource(R.string.lyrics_convert),
         icon = LucideIcons.Convert,
+        iconTint = FabIconColors.violet,
         onClick = {
             onExpandedChange(false)
             batchLyricsFormatViewModel.setSelectionUris(selectedSongUris.toList())
@@ -244,12 +247,18 @@ ExpandableFabMenu(
         batchLyricsFormatViewModel.setSelectionUris(selectedSongUris.toList())
         batchLyricsFormatViewModel.openConfig(batchReplayGainUiState.concurrency, operation)
     }) { open ->
-        FabMenuItem(label = stringResource(R.string.lyrics_organize), icon = LucideIcons.Sort, onClick = open)
+        FabMenuItem(
+            label = stringResource(R.string.lyrics_organize),
+            icon = LucideIcons.Sort,
+            iconTint = FabIconColors.amber,
+            onClick = open
+        )
     }
 
     FabMenuItem(
         label = stringResource(R.string.action_batch_export_lyrics),
         icon = LucideIcons.FileUp,
+        iconTint = FabIconColors.cyan,
         onClick = {
             onExpandedChange(false)
             pendingExportTaskType = BatchTaskType.EXPORT_LYRICS
@@ -260,6 +269,7 @@ ExpandableFabMenu(
     FabMenuItem(
         label = stringResource(R.string.action_batch_export_cover),
         icon = LucideIcons.Image,
+        iconTint = FabIconColors.blue,
         onClick = {
             onExpandedChange(false)
             pendingExportTaskType = BatchTaskType.EXPORT_COVER
@@ -270,6 +280,7 @@ ExpandableFabMenu(
     FabMenuItem(
         label = stringResource(R.string.action_batch_rename),
         icon = LucideIcons.Type,
+        iconTint = FabIconColors.rose,
         onClick = {
             onExpandedChange(false)
             if (onSetSelectionUris()) {
@@ -281,6 +292,7 @@ ExpandableFabMenu(
     FabMenuItem(
         label = stringResource(R.string.batch_edit_title),
         icon = LucideIcons.Pencil,
+        iconTint = FabIconColors.indigo,
         onClick = {
             onExpandedChange(false)
             if (onSetSelectionUris()) {
@@ -292,6 +304,7 @@ ExpandableFabMenu(
     FabMenuItem(
         label = stringResource(R.string.action_batch_match_cover),
         icon = LucideIcons.ImageSearch,
+        iconTint = FabIconColors.emerald,
         onClick = {
             onExpandedChange(false)
             if (onSetSelectionUris()) {
@@ -303,6 +316,7 @@ ExpandableFabMenu(
     FabMenuItem(
         label = stringResource(R.string.action_batch_match_lyrics),
         icon = LucideIcons.TextSearch,
+        iconTint = FabIconColors.amber,
         onClick = {
             onExpandedChange(false)
             if (onSetSelectionUris()) {
@@ -314,6 +328,7 @@ ExpandableFabMenu(
     FabMenuItem(
         label = stringResource(R.string.action_batch_match_metadata),
         icon = LucideIcons.Tags,
+        iconTint = FabIconColors.violet,
         onClick = {
             onExpandedChange(false)
             if (onSetSelectionUris()) {
@@ -325,6 +340,7 @@ ExpandableFabMenu(
     FabMenuItem(
         label = stringResource(R.string.action_delete),
         icon = LucideIcons.Trash,
+        iconTint = FabIconColors.red,
         onClick = {
             onExpandedChange(false)
             showBatchDeleteDialog = true
@@ -334,6 +350,7 @@ ExpandableFabMenu(
     FabMenuItem(
         label = stringResource(R.string.action_share),
         icon = LucideIcons.Share2,
+        iconTint = FabIconColors.blue,
         onClick = {
             onExpandedChange(false)
             onBatchShare(context, songs)

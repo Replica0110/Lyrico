@@ -37,6 +37,7 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
+import com.lonx.lyrico.ui.components.fab.GlassFabBackdrop
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
@@ -71,47 +72,51 @@ internal fun EditMetadataPageMiuix(
     }
     val topBarListState = rememberLazyListState()
     val topAppBarScrollBehavior = rememberPageScrollBehavior { topBarListState.canScrollBackward }
-    Box(Modifier.fillMaxSize()) {
-        PageScaffold(
-            title = title,
-            onBack = onBack,
-            snackbarHost = snackbarHost,
-            miuixTopBar = {
-                MiuixTopAppBar(
-                    title = title,
-                    color = Color.Transparent,
-                    defaultWindowInsetsPadding = false,
-                    navigationIcon = {
-                        MiuixTopBarIconButton(onClick = onBack) {
-                            Icon(imageVector = LucideIcons.ArrowLeft, contentDescription = null)
-                        }
-                    },
-                    actions = {
-                        MiuixTopBarIconButton(onClick = onSave, enabled = !uiState.isSaving) {
-                            if (uiState.isSaving) CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                            else Icon(imageVector = LucideIcons.Check, contentDescription = null)
-                        }
-                    },
-                    scrollBehavior = topAppBarScrollBehavior,
-                )
-            },
-        ) { paddingValues ->
-            LazyColumn(
-                state = topBarListState,
-                modifier = Modifier.imePadding().pageScroll(topAppBarScrollBehavior),
-                contentPadding = scaffoldContentPadding(paddingValues, bottomExtra = fabBottomPadding),
-            ) {
-                fields {
-                    ReplayGainHeaderMiuix(
-                        uiState, uiState.replayGainCalculateProgress,
-                        onCalculateReplayGain, onCancelReplayGain,
+    GlassFabBackdrop(
+        background = {
+            PageScaffold(
+                title = title,
+                onBack = onBack,
+                snackbarHost = snackbarHost,
+                miuixTopBar = {
+                    MiuixTopAppBar(
+                        title = title,
+                        color = Color.Transparent,
+                        defaultWindowInsetsPadding = false,
+                        navigationIcon = {
+                            MiuixTopBarIconButton(onClick = onBack) {
+                                Icon(imageVector = LucideIcons.ArrowLeft, contentDescription = null)
+                            }
+                        },
+                        actions = {
+                            MiuixTopBarIconButton(onClick = onSave, enabled = !uiState.isSaving) {
+                                if (uiState.isSaving) CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                else Icon(imageVector = LucideIcons.Check, contentDescription = null)
+                            }
+                        },
+                        scrollBehavior = topAppBarScrollBehavior,
                     )
+                },
+            ) { paddingValues ->
+                LazyColumn(
+                    state = topBarListState,
+                    modifier = Modifier.imePadding().pageScroll(topAppBarScrollBehavior),
+                    contentPadding = scaffoldContentPadding(paddingValues, bottomExtra = fabBottomPadding),
+                ) {
+                    fields {
+                        ReplayGainHeaderMiuix(
+                            uiState, uiState.replayGainCalculateProgress,
+                            onCalculateReplayGain, onCancelReplayGain,
+                        )
+                    }
                 }
             }
-        }
-        searchFab()
-        fab()
-    }
+        },
+        overlay = {
+            searchFab()
+            fab()
+        },
+    )
 }
 
 @Composable

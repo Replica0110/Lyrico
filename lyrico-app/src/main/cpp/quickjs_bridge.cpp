@@ -6,6 +6,8 @@
 #include <mutex>
 #include <string>
 
+#include "plugin_modules.h"
+
 extern "C" {
 #include "quickjs.h"
 }
@@ -16,6 +18,8 @@ struct QuickJsRuntimeState {
     std::atomic<bool> cancelled{false};
     JSRuntime *runtime = nullptr;
     JSContext *context = nullptr;
+    PluginModules *modules = nullptr;
+    PluginJobs *jobs = nullptr;
     JavaVM *javaVm = nullptr;
     jobject hostApi = nullptr;
     jmethodID hostCallMethod = nullptr;
@@ -84,14 +88,25 @@ std::string valueToString(JSContext *ctx, JSValueConst value) {
     return result;
 }
 
+std::string javaStringToUtf8(JNIEnv *env, JSContext *ctx, jstring value) {
+    const jchar *chars = env->GetStringChars(value, nullptr);
+    if (chars == nullptr) return "";
+    JSValue string = JS_NewStringUTF16(ctx, reinterpret_cast<const uint16_t *>(chars),
+                                      static_cast<size_t>(env->GetStringLength(value)));
+    env->ReleaseStringChars(value, chars);
+    std::string result = valueToString(ctx, string);
+    JS_FreeValue(ctx, string);
+    return result;
+}
+
 std::string exceptionToString(JSContext *ctx) {
     JSValue exception = JS_GetException(ctx);
     std::string message = valueToString(ctx, exception);
-    if (message == "null" || message == "undefined") {
-        message.clear();
+    JSValue stack = JS_IsObject(exception) ? JS_GetPropertyStr(ctx, exception, "stack") : JS_UNDEFINED;
+    if (JS_IsException(stack)) {
+        // A hostile stack getter must not replace the original rejection.
+        JS_FreeValue(ctx, JS_GetException(ctx));
     }
-
-    JSValue stack = JS_GetPropertyStr(ctx, exception, "stack");
     if (!JS_IsException(stack) && !JS_IsUndefined(stack)) {
         std::string stackMessage = valueToString(ctx, stack);
         if (stackMessage == "null" || stackMessage == "undefined") {
@@ -226,11 +241,15 @@ Java_com_lonx_lyrico_plugin_runtime_QuickJsNative_createRuntime(
     }
 
     JS_SetContextOpaque(state->context, state);
+    state->jobs = new PluginJobs(state->context, [state] { return interruptHandler(state->runtime, state) != 0; });
+    state->modules = new PluginModules(state->context, *state->jobs);
 
     if (hostApi != nullptr) {
         state->hostApi = env->NewGlobalRef(hostApi);
         jclass hostClass = env->GetObjectClass(hostApi);
         if (hostClass == nullptr) {
+            delete state->modules;
+            delete state->jobs;
             JS_FreeContext(state->context);
             JS_FreeRuntime(state->runtime);
             if (state->hostApi != nullptr) env->DeleteGlobalRef(state->hostApi);
@@ -245,6 +264,8 @@ Java_com_lonx_lyrico_plugin_runtime_QuickJsNative_createRuntime(
         );
         env->DeleteLocalRef(hostClass);
         if (state->hostCallMethod == nullptr) {
+            delete state->modules;
+            delete state->jobs;
             JS_FreeContext(state->context);
             JS_FreeRuntime(state->runtime);
             if (state->hostApi != nullptr) env->DeleteGlobalRef(state->hostApi);
@@ -309,6 +330,7 @@ Java_com_lonx_lyrico_plugin_runtime_QuickJsNative_eval(
             filenameChars,
             JS_EVAL_TYPE_GLOBAL
     );
+    result = state->jobs->complete(result);
     state->deadlineMs = 0;
 
     jstring output = nullptr;
@@ -358,12 +380,16 @@ Java_com_lonx_lyrico_plugin_runtime_QuickJsNative_call(
     state->deadlineMs = state->timeoutMs > 0 ? nowMs() + state->timeoutMs : 0;
 
     JSValue global = JS_GetGlobalObject(state->context);
-    JSValue function = JS_GetPropertyStr(state->context, global, functionNameChars);
+    JSValue function = state->modules->loaded()
+            ? state->modules->function(functionNameChars)
+            : JS_GetPropertyStr(state->context, global, functionNameChars);
     JSValue result = JS_UNDEFINED;
     JSValue jsonResult = JS_UNDEFINED;
     jstring output = nullptr;
 
-    if (!JS_IsFunction(state->context, function)) {
+    if (JS_IsException(function)) {
+        throwJava(env, "java/lang/IllegalStateException", exceptionToString(state->context));
+    } else if (!JS_IsFunction(state->context, function)) {
         throwJava(
                 env,
                 "java/lang/IllegalStateException",
@@ -381,7 +407,7 @@ Java_com_lonx_lyrico_plugin_runtime_QuickJsNative_call(
             throwJava(env, "java/lang/IllegalArgumentException", exceptionToString(state->context));
         } else {
             JSValue argv[] = { request };
-            result = JS_Call(state->context, function, JS_UNDEFINED, 1, argv);
+            result = state->jobs->complete(JS_Call(state->context, function, JS_UNDEFINED, 1, argv));
 
             if (JS_IsException(result)) {
                 throwJava(env, "java/lang/IllegalStateException", exceptionToString(state->context));
@@ -417,6 +443,26 @@ Java_com_lonx_lyrico_plugin_runtime_QuickJsNative_call(
 }
 
 extern "C" JNIEXPORT void JNICALL
+Java_com_lonx_lyrico_plugin_runtime_QuickJsNative_loadModule(
+        JNIEnv *env, jobject, jlong runtimePtr, jstring pluginRoot, jstring entry) {
+    auto *state = requireState(env, runtimePtr);
+    if (state == nullptr) return;
+    if (pluginRoot == nullptr || entry == nullptr) {
+        throwJava(env, "java/lang/IllegalArgumentException", "pluginRoot and entry are required");
+        return;
+    }
+    std::lock_guard<std::mutex> lock(state->mutex);
+    JS_UpdateStackTop(state->runtime);
+    state->deadlineMs = state->timeoutMs > 0 ? nowMs() + state->timeoutMs : 0;
+    const auto root = javaStringToUtf8(env, state->context, pluginRoot);
+    const auto name = javaStringToUtf8(env, state->context, entry);
+    if (!env->ExceptionCheck() && !state->modules->load(root, name)) {
+        throwJava(env, "java/lang/IllegalStateException", exceptionToString(state->context));
+    }
+    state->deadlineMs = 0;
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_com_lonx_lyrico_plugin_runtime_QuickJsNative_closeRuntime(
         JNIEnv *,
         jobject,
@@ -426,19 +472,31 @@ Java_com_lonx_lyrico_plugin_runtime_QuickJsNative_closeRuntime(
     }
 
     auto *state = reinterpret_cast<QuickJsRuntimeState *>(runtimePtr);
-    std::lock_guard<std::mutex> lock(state->mutex);
-    JNIEnv *env = getEnv(state);
-    if (state->context != nullptr) {
-        JS_FreeContext(state->context);
-        state->context = nullptr;
-    }
-    if (state->hostApi != nullptr && env != nullptr) {
-        env->DeleteGlobalRef(state->hostApi);
-        state->hostApi = nullptr;
-    }
-    if (state->runtime != nullptr) {
-        JS_FreeRuntime(state->runtime);
-        state->runtime = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        JNIEnv *env = getEnv(state);
+        delete state->modules;
+        state->modules = nullptr;
+        delete state->jobs;
+        state->jobs = nullptr;
+        if (state->context != nullptr) {
+            JS_FreeContext(state->context);
+            state->context = nullptr;
+        }
+        if (state->hostApi != nullptr && env != nullptr) {
+            env->DeleteGlobalRef(state->hostApi);
+            state->hostApi = nullptr;
+        }
+        if (state->runtime != nullptr) {
+            JS_FreeRuntime(state->runtime);
+            state->runtime = nullptr;
+        }
     }
     delete state;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_lonx_lyrico_plugin_runtime_QuickJsNative_isReusable(JNIEnv *, jobject, jlong runtimePtr) {
+    auto *state = reinterpret_cast<QuickJsRuntimeState *>(runtimePtr);
+    return state != nullptr && state->jobs->reusable() ? JNI_TRUE : JNI_FALSE;
 }

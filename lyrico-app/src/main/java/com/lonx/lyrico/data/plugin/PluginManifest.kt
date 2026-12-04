@@ -29,8 +29,17 @@ data class PluginManifest(
     val capabilities: Set<PluginCapability> = emptySet(),
     val configFields: List<PluginConfigField> = emptyList(),
     val i18n: PluginI18n? = null,
-    val updateUrl: String? = null
+    val updateUrl: String? = null,
+    val scriptType: PluginScriptType = PluginScriptType.SCRIPT
 )
+
+@Serializable
+enum class PluginScriptType {
+    @SerialName("script")
+    SCRIPT,
+    @SerialName("module")
+    MODULE
+}
 
 @Serializable
 data class PluginI18n(

@@ -1,6 +1,7 @@
 package com.lonx.lyrico.plugin.install
 
 import com.lonx.lyrico.data.plugin.PluginManifest
+import com.lonx.lyrico.data.plugin.PluginScriptType
 import com.lonx.lyrico.plugin.requirePluginUrl
 import com.lonx.lyrico.plugin.runtime.HostApiRegistry
 import java.io.File
@@ -90,7 +91,7 @@ internal class PluginArchiveReader(
             ?: error("${manifestFile.absolutePath}: manifest has no parent directory")
         validateManifest(manifest)
         com.lonx.lyrico.plugin.i18n.PluginStrings.load(pluginRoot, manifest)
-        val entryFile = validateEntry(pluginRoot, manifest.entry)
+        val entryFile = validateEntry(pluginRoot, manifest)
         val includeDirs = validateIncludeDirs(pluginRoot, manifest.includeDirs)
         val icon = manifest.icon
         if (icon != null) validateIcon(pluginRoot, icon)
@@ -111,6 +112,10 @@ internal class PluginArchiveReader(
         }
         require(manifest.name.isNotBlank()) { "Plugin name is required" }
         require(manifest.versionCode >= 1) { "Plugin versionCode must be >= 1" }
+        if (manifest.scriptType == PluginScriptType.MODULE) {
+            require(manifest.minHostApiVersion >= 5) { "ES modules require minHostApiVersion >= 5" }
+            require(manifest.includeDirs.isEmpty()) { "ES modules use import instead of includeDirs" }
+        }
         manifest.updateUrl?.let { requirePluginUrl(it) }
         require(HostApiRegistry.supportsPluginApiVersion(manifest.apiVersion)) {
             "Unsupported plugin apiVersion: ${manifest.apiVersion} " +
@@ -122,12 +127,16 @@ internal class PluginArchiveReader(
         }
     }
 
-    private fun validateEntry(pluginRoot: File, entryPath: String): File {
+    private fun validateEntry(pluginRoot: File, manifest: PluginManifest): File {
+        val entryPath = manifest.entry
         require(isSafeRelativePath(entryPath)) { "Unsafe entry path: $entryPath" }
         val entryFile = File(pluginRoot, entryPath).canonicalFile
         require(entryFile.path.isUnderPluginRoot(pluginRoot.canonicalPath)) { "Entry escapes plugin root: $entryPath" }
         require(entryFile.isFile) { "Plugin entry not found: $entryPath" }
-        require(entryFile.extension.equals("js", ignoreCase = true)) { "Plugin entry must be a .js file" }
+        val extensions = if (manifest.scriptType == PluginScriptType.MODULE) setOf("js", "mjs") else setOf("js")
+        require(entryFile.extension.lowercase() in extensions) {
+            "Plugin entry must be ${extensions.joinToString(" or ") { ".$it" }}"
+        }
         require(entryFile.length() <= limits.maxEntryScriptBytes) { "Plugin entry is too large" }
         return entryFile
     }

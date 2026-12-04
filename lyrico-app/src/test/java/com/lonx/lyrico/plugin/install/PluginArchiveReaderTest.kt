@@ -1,6 +1,7 @@
 package com.lonx.lyrico.plugin.install
 
 import com.lonx.lyrico.data.plugin.PluginManifest
+import com.lonx.lyrico.data.plugin.PluginScriptType
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -87,6 +88,49 @@ class PluginArchiveReaderTest {
 
         assertTrue(reader().buildCandidate(file, root).exceptionOrNull()?.message.orEmpty().contains("Unsupported plugin apiVersion"))
         assertTrue(reader(PluginImportLimits(maxManifestBytes = 1)).buildCandidate(file, root).exceptionOrNull()?.message.orEmpty().contains("manifest is too large"))
+    }
+
+    @Test
+    fun `module entry accepts mjs and requires host API 5`() {
+        val root = temporary.newFolder()
+        File(root, "source.mjs").writeText("export function searchSongs() { return []; }")
+        val module = PluginManifest(
+            id = "test.module", name = "Module", versionCode = 1, versionName = "1",
+            apiVersion = 5, minHostApiVersion = 5, entry = "source.mjs", scriptType = PluginScriptType.MODULE
+        )
+        val file = writeManifest(root, "manifest.json", json.encodeToString(module))
+        assertEquals(PluginScriptType.MODULE, reader().buildCandidate(file, root).getOrThrow().manifest.scriptType)
+
+        file.writeText(json.encodeToString(module.copy(minHostApiVersion = 4)))
+        assertTrue(reader().buildCandidate(file, root).exceptionOrNull()?.message.orEmpty().contains("minHostApiVersion >= 5"))
+        file.writeText(json.encodeToString(module.copy(minHostApiVersion = 6)))
+        assertTrue(reader().buildCandidate(file, root).exceptionOrNull()?.message.orEmpty().contains("Unsupported minHostApiVersion"))
+    }
+
+    @Test
+    fun `modules reject includeDirs and unknown script formats`() {
+        val root = temporary.newFolder()
+        File(root, "source.js").writeText("export function searchSongs() { return []; }")
+        val module = PluginManifest(
+            id = "test.module", name = "Module", versionCode = 1, versionName = "1",
+            apiVersion = 5, minHostApiVersion = 5, scriptType = PluginScriptType.MODULE,
+            includeDirs = listOf("lib")
+        )
+        val file = writeManifest(root, "manifest.json", json.encodeToString(module))
+        assertTrue(reader().buildCandidate(file, root).exceptionOrNull()?.message.orEmpty().contains("instead of includeDirs"))
+        file.writeText(json.encodeToString(module.copy(includeDirs = emptyList())).replace("\"module\"", "\"unknown\""))
+        assertTrue(reader().buildCandidate(file, root).isFailure)
+    }
+
+    @Test
+    fun `legacy manifests default to script and keep js entry restriction`() {
+        val root = temporary.newFolder()
+        File(root, "source.js").writeText("function searchSongs() { return []; }")
+        val file = writeManifest(root, "manifest.json", manifest("test.legacy"))
+        assertEquals(PluginScriptType.SCRIPT, reader().buildCandidate(file, root).getOrThrow().manifest.scriptType)
+        File(root, "source.mjs").writeText("")
+        file.writeText(manifest("test.legacy").dropLast(1) + ",\"entry\":\"source.mjs\"}")
+        assertTrue(reader().buildCandidate(file, root).exceptionOrNull()?.message.orEmpty().contains(".js"))
     }
 
     private fun reader(limits: PluginImportLimits = PluginImportLimits()) = PluginArchiveReader(json, limits)

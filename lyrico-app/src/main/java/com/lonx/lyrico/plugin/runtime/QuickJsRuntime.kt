@@ -20,6 +20,9 @@ class QuickJsRuntime(
         }
     }
 
+    override val isReusable: Boolean
+        get() = runtimePtr.let { it != 0L && QuickJsNative.isReusable(it) }
+
     override fun eval(script: String, filename: String): String {
         hostApi?.beginInvocation(timeoutMs)
         val ptr = runtimePtr
@@ -32,6 +35,13 @@ class QuickJsRuntime(
         val ptr = runtimePtr
         check(ptr != 0L) { "QuickJS runtime is closed" }
         return QuickJsNative.call(ptr, functionName, requestJson)
+    }
+
+    override fun loadModule(pluginRoot: String, entry: String) {
+        hostApi?.beginInvocation(timeoutMs)
+        val ptr = runtimePtr
+        check(ptr != 0L) { "QuickJS runtime is closed" }
+        QuickJsNative.loadModule(ptr, pluginRoot, entry)
     }
 
     @Synchronized

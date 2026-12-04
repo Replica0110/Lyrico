@@ -481,6 +481,7 @@ data class HostRuntimeInfo(
         return buildJsonObject {
             put("pluginApiVersion", pluginApiVersion)
             put("hostApiVersion", hostApiVersion)
+            put("supportedScriptTypes", JsonArray(listOf("script", "module").map { JsonPrimitive(it) }))
             put("engine", engine)
             if (engineVersion != null) {
                 put("engineVersion", engineVersion)

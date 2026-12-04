@@ -67,7 +67,10 @@ set_target_properties(quickjs PROPERTIES
 # 提供 Java/Kotlin 与 QuickJS 之间的交互接口
 add_library(quickjs-ng SHARED
     quickjs_bridge.cpp       # JNI 桥接实现
+    plugin_modules.cpp
+    plugin_jobs.cpp
 )
+target_compile_features(quickjs-ng PRIVATE cxx_std_17)
 
 # 链接依赖库
 target_link_libraries(quickjs-ng PRIVATE

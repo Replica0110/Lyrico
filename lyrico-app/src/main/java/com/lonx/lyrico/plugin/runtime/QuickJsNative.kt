@@ -16,6 +16,8 @@ object QuickJsNative {
     ): Long
 
     external fun eval(runtimePtr: Long, script: String, filename: String): String
+    external fun loadModule(runtimePtr: Long, pluginRoot: String, entry: String)
+    external fun isReusable(runtimePtr: Long): Boolean
 
     external fun call(runtimePtr: Long, functionName: String, requestJson: String): String
 

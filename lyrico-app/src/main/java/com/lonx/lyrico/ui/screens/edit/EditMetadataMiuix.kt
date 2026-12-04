@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
@@ -39,7 +40,7 @@ import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
-import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
+import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
@@ -52,6 +53,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun EditMetadataPageMiuix(
     title: String,
     uiState: EditMetadataUiState,
+    fabBottomPadding: Dp,
     onBack: () -> Unit,
     onSave: () -> Unit,
     snackbarHost: @Composable () -> Unit,
@@ -97,7 +99,7 @@ internal fun EditMetadataPageMiuix(
             LazyColumn(
                 state = topBarListState,
                 modifier = Modifier.imePadding().pageScroll(topAppBarScrollBehavior),
-                contentPadding = scaffoldTopHorizontalPadding(paddingValues),
+                contentPadding = scaffoldContentPadding(paddingValues, bottomExtra = fabBottomPadding),
             ) {
                 fields {
                     ReplayGainHeaderMiuix(

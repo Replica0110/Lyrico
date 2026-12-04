@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.button.PillButton
@@ -39,6 +40,7 @@ import com.moriafly.salt.ui.Text
 internal fun EditMetadataPageSalt(
     title: String,
     uiState: EditMetadataUiState,
+    fabBottomPadding: Dp,
     onBack: () -> Unit,
     onSave: () -> Unit,
     snackbarHost: @Composable () -> Unit,
@@ -67,7 +69,7 @@ internal fun EditMetadataPageSalt(
         ) { paddingValues ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = scaffoldContentPadding(paddingValues, bottomExtra = 132.dp),
+                contentPadding = scaffoldContentPadding(paddingValues, bottomExtra = fabBottomPadding),
             ) {
                 fields {
                     ReplayGainHeaderSalt(

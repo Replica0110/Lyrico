@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.lonx.audiotag.model.AudioPicture
@@ -62,8 +63,10 @@ import com.lonx.lyrico.ui.components.cover.rememberArtistPosterSource
 import com.lonx.lyrico.ui.components.editor.CustomTagInputDialog
 import com.lonx.lyrico.ui.components.editor.rememberEditorTextFieldState
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenu
+import com.lonx.lyrico.ui.components.fab.ExpandableFabMenuPosition
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenuStyle
 import com.lonx.lyrico.ui.components.fab.FabMenuItem
+import com.lonx.lyrico.ui.components.fab.edgePadding
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.lyrics.LyricsProcessingSheet
 import com.lonx.lyrico.ui.components.poster.ArtistPosterMenu
@@ -865,18 +868,26 @@ fun EditMetadataScreen(
         count
     }
     val snackbarHost: @Composable () -> Unit = { SnackbarHost(snackbarHostState) }
-    val searchFab: @Composable BoxScope.() -> Unit = {
+    val fabStyle = ExpandableFabMenuStyle.default()
+    val actionsFabBottomOffset = 48.dp
+    val searchFabBottomOffset = actionsFabBottomOffset + fabStyle.mainFabSize + 12.dp
     val searchMenuItemCount = remember(mainSearchSources, lyricsSearchSources, coverSearchSources) {
         listOf(mainSearchSources, lyricsSearchSources, coverSearchSources).count { it.isNotEmpty() }
     }
+    // Keep FAB clearance stable across IME changes so the list's scroll range does not jump.
+    // System insets are added by each page scaffold.
+    val highestFabOffset = if (searchMenuItemCount > 0) searchFabBottomOffset else actionsFabBottomOffset
+    val fabBottomPadding = highestFabOffset +
+        ExpandableFabMenuPosition.BottomEnd.edgePadding.calculateBottomPadding() + fabStyle.mainFabSize + 16.dp
+    val searchFab: @Composable BoxScope.() -> Unit = {
     if (searchMenuItemCount > 0) {
         ExpandableFabMenu(
-            modifier = Modifier.padding(bottom = 116.dp),
+            modifier = Modifier.padding(bottom = searchFabBottomOffset),
             visible = isFloatingToolbarVisible,
             expanded = isSearchFabMenuExpanded,
             enabled = true,
             itemCount = searchMenuItemCount,
-            style = ExpandableFabMenuStyle.default().copy(mainIcon = LucideIcons.Search),
+            style = fabStyle.copy(mainIcon = LucideIcons.Search),
             onExpandedChange = { expanded ->
                 if (expanded) isFabMenuExpanded = false
                 isSearchFabMenuExpanded = expanded
@@ -938,7 +949,8 @@ fun EditMetadataScreen(
     val fab: @Composable BoxScope.() -> Unit = {
     ExpandableFabMenu(
         modifier = Modifier
-            .padding(bottom = 48.dp),
+            .padding(bottom = actionsFabBottomOffset),
+        style = fabStyle,
         visible = isFloatingToolbarVisible,
         expanded = isFabMenuExpanded,
         enabled = true,
@@ -1010,6 +1022,7 @@ fun EditMetadataScreen(
     EditMetadataPage(
         uiState = uiState,
         title = title,
+        fabBottomPadding = fabBottomPadding,
         onBack = onBack,
         onSave = viewModel::saveMetadata,
         snackbarHost = snackbarHost,
@@ -1274,6 +1287,7 @@ private fun rememberPosterMessage(snackbarHostState: SnackbarHostState): (String
 private fun EditMetadataPage(
     uiState: EditMetadataUiState,
     title: String = "",
+    fabBottomPadding: Dp = 0.dp,
     onBack: () -> Unit = {},
     onSave: () -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
@@ -1285,11 +1299,11 @@ private fun EditMetadataPage(
 ) {
     when (LocalUiEngine.current) {
         UiEngine.SALT -> EditMetadataPageSalt(
-            title, uiState, onBack, onSave, snackbarHost, fields,
+            title, uiState, fabBottomPadding, onBack, onSave, snackbarHost, fields,
             onCalculateReplayGain, onCancelReplayGain, searchFab, fab,
         )
         UiEngine.MIUIX -> EditMetadataPageMiuix(
-            title, uiState, onBack, onSave, snackbarHost, fields,
+            title, uiState, fabBottomPadding, onBack, onSave, snackbarHost, fields,
             onCalculateReplayGain, onCancelReplayGain, searchFab, fab,
         )
     }

@@ -94,7 +94,7 @@ fun BoxScope.ExpandableFabMenu(
         .then(
             position.windowInsets?.let { Modifier.windowInsetsPadding(it) } ?: Modifier
         )
-        .padding(position.padding)
+        .padding(position.edgePadding)
 
     AnimatedVisibility(
         visible = visible,
@@ -229,7 +229,7 @@ private val ExpandableFabMenuPosition.alignment: Alignment
         ExpandableFabMenuPosition.CenterEnd -> Alignment.CenterEnd
     }
 
-private val ExpandableFabMenuPosition.padding: PaddingValues
+internal val ExpandableFabMenuPosition.edgePadding: PaddingValues
     get() = when (this) {
         ExpandableFabMenuPosition.BottomEnd,
         ExpandableFabMenuPosition.CenterEnd -> PaddingValues(

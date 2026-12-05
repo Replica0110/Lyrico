@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -59,7 +58,6 @@ import com.lonx.lyrico.ui.components.plugin.PluginImportFailedItem
 import com.lonx.lyrico.ui.components.plugin.PluginImportMenu
 import com.lonx.lyrico.ui.components.plugin.PluginImportResult
 import com.lonx.lyrico.ui.components.plugin.PluginUpdateSheet
-import com.lonx.lyrico.ui.components.plugin.labelRes
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.sheet.YesNoBottomSheet
 import com.lonx.lyrico.ui.theme.LocalUiEngine

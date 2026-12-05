@@ -15,7 +15,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
-import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.moriafly.salt.ui.SaltTheme

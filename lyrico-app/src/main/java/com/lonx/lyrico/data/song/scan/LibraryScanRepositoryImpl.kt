@@ -1,20 +1,18 @@
 package com.lonx.lyrico.data.song.scan
 
-import com.lonx.lyrico.data.log.recordOperation
-import com.lonx.lyrico.data.log.withLogOperation
-
 import android.content.Context
 import android.util.Log
 import androidx.room.withTransaction
 import com.lonx.audiotag.model.CustomTagField
 import com.lonx.lyrico.data.db.LyricoDatabase
-
 import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.log.AppLogLevel
-import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.log.AppLogRepository
-import com.lonx.lyrico.data.song.library.LibraryIndexRepository
+import com.lonx.lyrico.data.log.AppLogType
+import com.lonx.lyrico.data.log.recordOperation
+import com.lonx.lyrico.data.log.withLogOperation
 import com.lonx.lyrico.data.settings.SettingsRepository
+import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import com.lonx.lyrico.data.song.mapper.SongMetadataMapper
 import com.lonx.lyrico.data.song.search.LyricFtsIndexer
 import com.lonx.lyrico.data.song.tag.AudioTagReadOptions

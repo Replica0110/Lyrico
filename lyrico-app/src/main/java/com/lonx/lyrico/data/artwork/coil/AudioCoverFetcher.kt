@@ -1,16 +1,16 @@
 package com.lonx.lyrico.data.artwork.coil
 
-import com.lonx.lyrico.data.artwork.readArtwork
-import com.lonx.lyrico.data.artwork.ArtistPosterReader
 import android.content.ContentResolver
 import coil3.ImageLoader
 import coil3.decode.DataSource
 import coil3.decode.ImageSource
-import coil3.fetch.Fetcher
 import coil3.fetch.FetchResult
+import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
+import com.lonx.lyrico.data.artwork.ArtistPosterReader
 import com.lonx.lyrico.data.artwork.CoverRequest
+import com.lonx.lyrico.data.artwork.readArtwork
 import okio.Buffer
 
 class AudioCoverFetcher(

@@ -1,7 +1,7 @@
 package com.lonx.lyrico.data.lyrics
 
-import com.lonx.lyrico.data.text.ConversionMode
 import com.lonx.lyrico.data.settings.SettingsDefaults
+import com.lonx.lyrico.data.text.ConversionMode
 import kotlinx.serialization.Serializable
 
 @Serializable

@@ -36,11 +36,11 @@ import com.moriafly.salt.ui.ItemTip
 import com.moriafly.salt.ui.JustifiedRow
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.RoundedColumnType
+import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.Text
 import com.moriafly.salt.ui.icons.Check
 import com.moriafly.salt.ui.icons.SaltIcons
 import com.moriafly.salt.ui.icons.Uncheck
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
 
 
 @Composable

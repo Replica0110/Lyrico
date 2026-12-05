@@ -2,8 +2,8 @@ package com.lonx.lyrico.data.network
 
 import android.util.Log
 import com.lonx.lyrico.data.log.AppLogLevel
-import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.log.AppLogRepository
+import com.lonx.lyrico.data.log.AppLogType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

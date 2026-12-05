@@ -4,9 +4,9 @@ import com.lonx.lyrico.data.settings.NetworkProxyMode
 import com.lonx.lyrico.data.settings.NetworkProxyType
 import com.lonx.lyrico.data.settings.NetworkSettings
 import com.lonx.lyrico.data.settings.parseNetworkProxyAddress
+import okhttp3.OkHttpClient
 import java.net.Proxy
 import java.util.concurrent.TimeUnit
-import okhttp3.OkHttpClient
 
 internal fun OkHttpClient.Builder.applyNetworkSettings(settings: NetworkSettings): OkHttpClient.Builder = apply {
     val config = settings.normalized()

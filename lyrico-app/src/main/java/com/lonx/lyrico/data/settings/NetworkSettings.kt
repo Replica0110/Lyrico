@@ -1,10 +1,10 @@
 package com.lonx.lyrico.data.settings
 
 import androidx.datastore.preferences.core.Preferences
-import java.net.InetSocketAddress
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.net.InetSocketAddress
 
 @Serializable
 enum class NetworkProxyMode { SYSTEM, DIRECT, CUSTOM }

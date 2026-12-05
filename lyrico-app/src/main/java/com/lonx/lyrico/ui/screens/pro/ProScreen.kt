@@ -1,7 +1,5 @@
 package com.lonx.lyrico.ui.screens.pro
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.runtime.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -11,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.ui.components.library.*
 import com.lonx.lyrico.ui.components.pro.ProDeactivationDialog
 import com.lonx.lyrico.ui.components.pro.SponsorMethod
 import com.lonx.lyrico.ui.components.pro.SponsorQrCodeSheet

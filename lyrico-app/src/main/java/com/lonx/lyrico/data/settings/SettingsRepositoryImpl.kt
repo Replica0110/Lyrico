@@ -21,7 +21,6 @@ import com.lonx.lyrico.data.plugin.PluginMetadataFieldWriteRule
 import com.lonx.lyrico.data.plugin.SourceRuntimeConfig
 import com.lonx.lyrico.data.rename.CharacterMappingConfig
 import com.lonx.lyrico.data.rename.CharacterMappingDefaults
-import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.settings.backup.SettingsBackup
 import com.lonx.lyrico.data.settings.backup.SettingsBackupMapper
 import com.lonx.lyrico.data.song.library.AlbumSortBy
@@ -34,7 +33,6 @@ import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.data.song.search.SearchConfig
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import com.lonx.lyrico.data.text.ConversionMode
-import kotlin.collections.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -22,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,7 +39,6 @@ import com.lonx.audiotag.model.AudioTagData
 import com.lonx.audiotag.model.artistPictureTypes
 import com.lonx.audiotag.model.type
 import com.lonx.lyrico.ExternalAudioEditHost
-import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.ArtistPosterReader
 import com.lonx.lyrico.data.artwork.CoverRequest
@@ -60,6 +57,7 @@ import com.lonx.lyrico.domain.poster.ResolvedArtistPoster
 import com.lonx.lyrico.plugin.source.SearchSourceProvider
 import com.lonx.lyrico.ui.UiMessage
 import com.lonx.lyrico.ui.components.cover.rememberArtistPosterSource
+import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.editor.CustomTagInputDialog
 import com.lonx.lyrico.ui.components.editor.rememberEditorTextFieldState
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenu
@@ -85,7 +83,6 @@ import com.ramcosta.composedestinations.result.ResultRecipient
 import com.ramcosta.composedestinations.result.onResult
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
-import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost

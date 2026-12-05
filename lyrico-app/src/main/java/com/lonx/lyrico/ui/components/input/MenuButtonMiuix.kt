@@ -13,8 +13,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import com.lonx.lyrico.ui.components.effect.LocalMiuixMenuWindowHost
 import top.yukonga.miuix.kmp.basic.DropdownEntry
-import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton as IconButton
 import top.yukonga.miuix.kmp.basic.IconButtonDefaults
+import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton as IconButton
 
 /** Native icon-button trigger and grouped native popup rows. */
 @Composable

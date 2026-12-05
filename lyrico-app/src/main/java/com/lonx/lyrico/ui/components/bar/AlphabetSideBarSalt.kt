@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
-import com.moriafly.salt.ui.Icon as SaltIcon
 import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.Icon as SaltIcon
 import com.moriafly.salt.ui.Text as SaltText
 
 @Composable

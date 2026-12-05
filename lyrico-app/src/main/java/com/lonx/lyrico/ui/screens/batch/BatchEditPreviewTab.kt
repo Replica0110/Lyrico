@@ -3,11 +3,9 @@ package com.lonx.lyrico.ui.screens.batch
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 

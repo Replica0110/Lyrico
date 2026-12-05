@@ -44,8 +44,8 @@ import com.lonx.lyrico.ui.components.editor.TextFieldBringIntoViewSpec
 import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceSalt
 import com.lonx.lyrico.ui.components.effect.floatingSearchSurfaceSalt
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.moriafly.salt.ui.Icon as SaltIcon
 import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.Icon as SaltIcon
 import com.moriafly.salt.ui.Text as SaltText
 
 @Composable

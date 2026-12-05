@@ -2,21 +2,21 @@ package com.lonx.lyrico.data.song.library
 
 import androidx.room.withTransaction
 import com.lonx.lyrico.data.db.LyricoDatabase
-import com.lonx.lyrico.data.settings.ArtistSplitConfig
-import com.lonx.lyrico.domain.artist.normalizedArtistKey
-import com.lonx.lyrico.data.db.dao.LibraryIndexSong
 import com.lonx.lyrico.data.db.dao.LibraryIndexDao
+import com.lonx.lyrico.data.db.dao.LibraryIndexSong
 import com.lonx.lyrico.data.db.dao.SongDao
 import com.lonx.lyrico.data.db.entity.AlbumEntity
 import com.lonx.lyrico.data.db.entity.AlbumSongCrossRef
 import com.lonx.lyrico.data.db.entity.ArtistEntity
 import com.lonx.lyrico.data.db.entity.ArtistSongCrossRef
 import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.settings.SettingsRepository
-import com.lonx.lyrico.domain.artist.ArtistNameSplitter
 import com.lonx.lyrico.data.song.mapper.SortKeyUtils
-import kotlinx.coroutines.flow.first
+import com.lonx.lyrico.domain.artist.ArtistNameSplitter
+import com.lonx.lyrico.domain.artist.normalizedArtistKey
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 class LibraryIndexRepositoryImpl(
     private val database: LyricoDatabase,

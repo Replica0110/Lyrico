@@ -1,16 +1,16 @@
 package com.lonx.lyrico.ui.components.scaffold
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarContainer
-import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
+import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
 import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.utils.overScrollVertical

@@ -37,9 +37,9 @@ import com.lonx.lyrico.data.artwork.CoverRequest
 import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.db.entity.getUri
 import com.lonx.lyrico.ui.components.image.rememberTintedPainter
-import com.lonx.lyrico.ui.components.library.LibraryItemText as Text
 import com.lonx.lyrico.ui.components.library.libraryItemPalette
 import com.lonx.lyrico.ui.theme.LyricoColors
+import com.lonx.lyrico.ui.components.library.LibraryItemText as Text
 
 @SuppressLint("DefaultLocale")
 @Composable

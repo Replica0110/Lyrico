@@ -3,11 +3,10 @@ package com.lonx.lyrico.data.log
 import com.lonx.lyrico.data.db.dao.AppLogDao
 import com.lonx.lyrico.data.db.entity.AppLogEntity
 import com.lonx.lyrico.data.settings.SettingsRepository
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.Flow
-
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.text.SimpleDateFormat

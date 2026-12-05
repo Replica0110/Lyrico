@@ -10,9 +10,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.progress.AppLinearProgressIndicator
+import com.lonx.lyrico.ui.components.sheet.SaltBottomSheet
 import com.lonx.lyrico.ui.components.sheet.SheetProgressAction
 import com.lonx.lyrico.ui.components.sheet.SheetStatisticsRow
-import com.lonx.lyrico.ui.components.sheet.SaltBottomSheet
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
 

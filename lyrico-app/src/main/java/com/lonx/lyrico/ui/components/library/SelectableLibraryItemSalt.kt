@@ -2,7 +2,6 @@
 
 package com.lonx.lyrico.ui.components.library
 
-import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight

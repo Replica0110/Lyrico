@@ -1,11 +1,11 @@
 package com.lonx.lyrico.data.log
 
-import java.net.URLEncoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.net.URLEncoder
 
 /** Redact before storage/recording, and again when exporting older log entries. */
 internal class LogRedactor(secretValues: Collection<String> = emptyList()) {

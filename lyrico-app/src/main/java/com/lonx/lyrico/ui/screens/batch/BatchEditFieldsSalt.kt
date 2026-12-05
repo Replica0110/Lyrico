@@ -25,9 +25,9 @@ import com.lonx.lyrico.ui.components.editor.EditorIconAction
 import com.lonx.lyrico.ui.components.editor.RatingStars
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.image.PreviewableImage
-import com.moriafly.salt.ui.Icon as SaltIcon
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.Icon as SaltIcon
 import com.moriafly.salt.ui.Text as SaltText
 
 @Composable

@@ -1,10 +1,10 @@
 package com.lonx.lyrico.plugin.runtime
 
 import android.util.Base64
-import com.lonx.lyrico.data.log.AppLog
-import com.lonx.lyrico.data.log.AppLogType
-import com.lonx.lyrico.data.log.AppLogLevel
 import androidx.annotation.Keep
+import com.lonx.lyrico.data.log.AppLog
+import com.lonx.lyrico.data.log.AppLogLevel
+import com.lonx.lyrico.data.log.AppLogType
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -18,13 +18,13 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
+import okhttp3.OkHttpClient
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
 import java.util.zip.Inflater
 import javax.crypto.Cipher
 import javax.crypto.spec.SecretKeySpec
-import okhttp3.OkHttpClient
 
 @Keep
 class QuickJsHostApi(

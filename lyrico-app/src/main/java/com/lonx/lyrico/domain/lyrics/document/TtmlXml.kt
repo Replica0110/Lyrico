@@ -1,6 +1,10 @@
 package com.lonx.lyrico.domain.lyrics.document
 
 import com.lonx.lyrico.domain.lyrics.LyricsTimestamp
+import org.w3c.dom.Document
+import org.w3c.dom.Element
+import org.w3c.dom.Node
+import org.xml.sax.InputSource
 import java.io.StringReader
 import java.io.StringWriter
 import javax.xml.XMLConstants
@@ -9,10 +13,6 @@ import javax.xml.transform.OutputKeys
 import javax.xml.transform.TransformerFactory
 import javax.xml.transform.dom.DOMSource
 import javax.xml.transform.stream.StreamResult
-import org.w3c.dom.Document
-import org.w3c.dom.Element
-import org.w3c.dom.Node
-import org.xml.sax.InputSource
 
 /** Secure XML access shared by TTML parsing and loss-preserving timestamp edits. */
 internal object TtmlXml {

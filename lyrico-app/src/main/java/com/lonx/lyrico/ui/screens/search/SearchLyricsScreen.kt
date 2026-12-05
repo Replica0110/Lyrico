@@ -2,7 +2,6 @@ package com.lonx.lyrico.ui.screens.search
 
 import android.annotation.SuppressLint
 import android.content.ClipData
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues

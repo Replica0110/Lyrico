@@ -1,8 +1,8 @@
 package com.lonx.lyrico.ui.components.song
 
-import com.lonx.lyrico.ui.components.icons.LucideIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.state.ToggleableState
+import com.lonx.lyrico.ui.components.icons.LucideIcons
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton

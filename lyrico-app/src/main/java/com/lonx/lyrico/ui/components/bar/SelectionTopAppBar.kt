@@ -9,10 +9,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.entity.SongEntity
-import com.lonx.lyrico.ui.components.bar.LocalTopBarInsets
-import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopAppBarInsetsPadding
-import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 

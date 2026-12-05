@@ -4,11 +4,11 @@ import com.lonx.audiotag.model.AudioTagData
 import com.lonx.lyrico.data.db.entity.BatchTaskEntity
 import com.lonx.lyrico.data.db.entity.BatchTaskItemEntity
 import com.lonx.lyrico.data.log.AppLogLevel
+import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.log.recordOperation
 import com.lonx.lyrico.data.settings.ReplayGainPeakMode
 import com.lonx.lyrico.data.settings.ReplayGainSettings
-import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
 import com.lonx.lyrico.data.song.tag.AudioTagReadOptions

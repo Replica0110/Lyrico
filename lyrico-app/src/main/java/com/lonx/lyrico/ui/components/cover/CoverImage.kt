@@ -1,8 +1,5 @@
 package com.lonx.lyrico.ui.components.cover
 
-import com.lonx.lyrico.ui.components.image.PreviewableImage
-
-import com.lonx.lyrico.ui.components.icons.LucideIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -21,9 +18,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.lonx.audiotag.model.AudioPictureType
-import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.artwork.CoverCandidate
 import com.lonx.lyrico.data.artwork.CoverRequest
+import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.image.PreviewableImage
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.lonx.lyrico.ui.theme.LyricoColors
 import top.yukonga.miuix.kmp.theme.MiuixTheme

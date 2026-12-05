@@ -19,8 +19,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.moriafly.salt.ui.Card
-import com.moriafly.salt.ui.Text
 import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.Text
 
 @Composable
 internal fun AppTabsSalt(

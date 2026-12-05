@@ -5,10 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.settings.CustomArtistSeparator
 import com.lonx.lyrico.data.settings.CustomNoSplitArtist
+import com.lonx.lyrico.data.settings.SettingsRepository
+import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import com.lonx.lyrico.domain.artist.normalizedArtistKey
 import com.lonx.lyrico.domain.artist.visibleBuiltinSeparators
-import com.lonx.lyrico.data.song.library.LibraryIndexRepository
-import com.lonx.lyrico.data.settings.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

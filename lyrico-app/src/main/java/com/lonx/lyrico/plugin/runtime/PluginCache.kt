@@ -1,14 +1,14 @@
 package com.lonx.lyrico.plugin.runtime
 
+import com.lonx.lyrico.data.cache.CacheDirectories
 import com.lonx.lyrico.data.log.AppLog
 import com.lonx.lyrico.data.log.AppLogType
-import com.lonx.lyrico.data.cache.CacheDirectories
-import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import java.io.File
 
 internal class PluginCache(
     private val pluginId: String,

@@ -2,8 +2,6 @@ package com.lonx.lyrico.plugin.install
 
 import android.util.Log
 import com.lonx.lyrico.data.db.entity.SourcePluginEntity
-import com.lonx.lyrico.data.db.entity.capabilities
-import com.lonx.lyrico.data.db.entity.displayName
 import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
@@ -14,10 +12,6 @@ import com.lonx.lyrico.data.plugin.PluginManifest
 import com.lonx.lyrico.data.plugin.SourcePluginRepository
 import com.lonx.lyrico.data.plugin.normalizedPluginCapabilities
 import com.lonx.lyrico.plugin.i18n.PluginNames
-import java.io.File
-import java.io.IOException
-import java.io.InputStream
-import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -26,6 +20,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.util.UUID
 
 
 class SourcePluginInstaller(

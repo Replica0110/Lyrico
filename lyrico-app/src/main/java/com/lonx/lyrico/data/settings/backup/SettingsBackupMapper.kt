@@ -11,7 +11,6 @@ import com.lonx.lyrico.data.rename.CharacterMappingConfig
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.settings.ReplayGainPeakMode
 import com.lonx.lyrico.data.settings.SettingsDefaults
-import com.lonx.lyrico.data.settings.readNetworkSettings
 import com.lonx.lyrico.data.settings.SettingsPreferenceKeys
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.settings.csvToIds
@@ -21,6 +20,7 @@ import com.lonx.lyrico.data.settings.decodeSourceSettingsStore
 import com.lonx.lyrico.data.settings.decodeUiAppearance
 import com.lonx.lyrico.data.settings.idsToCsv
 import com.lonx.lyrico.data.settings.normalizeLyricsTagLineKeywords
+import com.lonx.lyrico.data.settings.readNetworkSettings
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import kotlinx.serialization.json.Json
 

@@ -1,19 +1,18 @@
 package com.lonx.lyrico.data.song.scan
 
-import com.lonx.lyrico.data.log.AppLog
-import com.lonx.lyrico.data.log.AppLogLevel
-import com.lonx.lyrico.data.log.AppLogType
-
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
 import androidx.core.net.toUri
 import com.lonx.lyrico.data.db.entity.FolderEntity
+import com.lonx.lyrico.data.log.AppLog
+import com.lonx.lyrico.data.log.AppLogLevel
+import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.platform.storage.SafDocumentRow
 import com.lonx.lyrico.platform.storage.SafDocuments
-import java.util.Locale
 import java.io.IOException
+import java.util.Locale
 import kotlin.math.abs
 
 data class SafScanResult(

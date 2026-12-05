@@ -15,8 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -34,12 +32,12 @@ import com.moriafly.salt.ui.ItemOuterTip
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Switcher
-import com.moriafly.salt.ui.Text as SaltText
 import com.moriafly.salt.ui.enabledAlpha
 import com.moriafly.salt.ui.icons.Check
 import com.moriafly.salt.ui.icons.SaltIcons
 import com.moriafly.salt.ui.icons.Uncheck
 import com.moriafly.salt.ui.innerPadding
+import com.moriafly.salt.ui.Text as SaltText
 
 @Composable
 internal fun BatchMatchConfigContentSalt(

@@ -15,10 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.artwork.ArtistPosterFile
-import com.lonx.lyrico.ui.components.dialog.SaltBasicDialog
 import com.lonx.lyrico.ui.components.dialog.SaltConfirmDialog
-import com.lonx.lyrico.ui.components.dialog.SaltDialogTitle
 import com.lonx.lyrico.ui.components.input.SaltTextInput
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme

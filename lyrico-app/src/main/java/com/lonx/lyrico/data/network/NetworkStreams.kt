@@ -1,9 +1,9 @@
 package com.lonx.lyrico.data.network
 
-import java.io.IOException
-import java.io.InputStream
 import okhttp3.Call
 import okhttp3.Request
+import java.io.IOException
+import java.io.InputStream
 
 /** The stream stays within the response lifetime, including when decoding or writing fails. */
 internal fun <T> Call.Factory.readNetworkStream(url: String, read: (InputStream) -> T): T {

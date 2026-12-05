@@ -1,19 +1,18 @@
 package com.lonx.lyrico.plugin.distribution
 
-import com.lonx.lyrico.plugin.requirePluginUrl
-
-import java.io.File
-import java.io.IOException
-import com.lonx.lyrico.data.settings.NetworkSettings
 import com.lonx.lyrico.data.network.applyNetworkSettings
-import java.security.MessageDigest
-import java.util.concurrent.TimeUnit
+import com.lonx.lyrico.data.settings.NetworkSettings
+import com.lonx.lyrico.plugin.requirePluginUrl
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 
 /** Host-owned requests never inherit plugin request headers or cookies. */
 class PluginDistributionClient(private val client: OkHttpClient = defaultClient()) {

@@ -1,8 +1,8 @@
 package com.lonx.lyrico.data.song.mapper
 
 import com.lonx.audiotag.model.AudioTagData
-import com.lonx.lyrico.data.song.scan.SongFile
 import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.song.scan.SongFile
 import com.lonx.lyrico.domain.lyrics.LyricsSearchTextExtractor
 
 class SongMetadataMapper(

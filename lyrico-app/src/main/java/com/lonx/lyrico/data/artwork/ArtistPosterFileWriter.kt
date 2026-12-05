@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.DocumentsContract
-import android.util.Log
 import androidx.core.net.toUri
 import com.lonx.lyrico.data.log.AppLog
 import com.lonx.lyrico.data.log.AppLogLevel

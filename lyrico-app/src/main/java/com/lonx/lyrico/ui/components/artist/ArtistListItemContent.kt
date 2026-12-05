@@ -21,8 +21,8 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.CoverCandidate
 import com.lonx.lyrico.data.db.entity.ArtistEntity
 import com.lonx.lyrico.ui.components.cover.CoverImage
-import com.lonx.lyrico.ui.components.library.LibraryItemText as Text
 import com.lonx.lyrico.ui.components.library.libraryItemPalette
+import com.lonx.lyrico.ui.components.library.LibraryItemText as Text
 
 @Composable
 fun ArtistListItemContent(

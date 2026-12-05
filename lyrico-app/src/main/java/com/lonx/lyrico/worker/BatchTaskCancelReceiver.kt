@@ -4,13 +4,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.work.WorkManager
-import kotlinx.coroutines.CoroutineScope
+import com.lonx.lyrico.data.batch.BatchTaskRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import com.lonx.lyrico.data.batch.BatchTaskRepository
 
 class BatchTaskCancelReceiver : BroadcastReceiver(), KoinComponent {
 

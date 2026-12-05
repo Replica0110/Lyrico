@@ -1,9 +1,9 @@
 package com.lonx.lyrico.data.song.library
 
+import com.lonx.lyrico.data.db.dao.ArtistCoverCandidateRow
 import com.lonx.lyrico.data.db.entity.AlbumEntity
 import com.lonx.lyrico.data.db.entity.ArtistEntity
 import com.lonx.lyrico.data.db.entity.SongEntity
-import com.lonx.lyrico.data.db.dao.ArtistCoverCandidateRow
 import kotlinx.coroutines.flow.Flow
 
 interface LibraryIndexRepository {

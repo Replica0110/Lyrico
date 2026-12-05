@@ -34,9 +34,9 @@ import com.lonx.lyrico.ui.components.editor.rememberEditorTextFieldState
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.input.SaltTextInput
 import com.lonx.lyrico.ui.components.progress.AppLinearProgressIndicator
+import com.lonx.lyrico.ui.components.sheet.SaltBottomSheet
 import com.lonx.lyrico.ui.components.sheet.SheetProgressAction
 import com.lonx.lyrico.ui.components.sheet.SheetStatisticsRow
-import com.lonx.lyrico.ui.components.sheet.SaltBottomSheet
 import com.lonx.lyrico.ui.components.tabs.AppTabs
 import com.moriafly.salt.ui.Button
 import com.moriafly.salt.ui.Card

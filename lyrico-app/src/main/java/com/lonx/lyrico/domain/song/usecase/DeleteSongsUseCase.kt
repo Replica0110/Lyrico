@@ -2,9 +2,9 @@ package com.lonx.lyrico.domain.song.usecase
 
 import android.content.IntentSender
 import com.lonx.lyrico.data.db.entity.SongEntity
-import com.lonx.lyrico.data.song.library.SongLibraryRepository
 import com.lonx.lyrico.data.song.file.DeleteSongFileResult
 import com.lonx.lyrico.data.song.file.SongFileRepository
+import com.lonx.lyrico.data.song.library.SongLibraryRepository
 
 class DeleteSongsUseCase(
     private val songFileRepository: SongFileRepository,

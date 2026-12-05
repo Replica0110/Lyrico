@@ -1,32 +1,32 @@
 package com.lonx.lyrico.ui.screens.library
 
-import com.lonx.lyrico.data.song.library.SongSortInfo
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lonx.lyrico.data.song.library.LibraryFolderRepository
-import com.lonx.lyrico.data.settings.SettingsRepository
-import com.lonx.lyrico.data.song.search.LocalSearchType
 import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.settings.SettingsRepository
+import com.lonx.lyrico.data.song.library.LibraryFolderRepository
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
-import com.lonx.lyrico.data.song.search.SongSearchRepository
+import com.lonx.lyrico.data.song.library.SongSortInfo
 import com.lonx.lyrico.data.song.scan.LibraryScanManager
+import com.lonx.lyrico.data.song.search.LocalSearchType
+import com.lonx.lyrico.data.song.search.SongSearchRepository
 import com.lonx.lyrico.ui.update.UpdatePromptCoordinator
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class SongListUiState(
     val isLoading: Boolean = false,

@@ -11,9 +11,9 @@ import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.metadata.MetadataWriteMode
 import com.lonx.lyrico.data.plugin.PluginCapability
 import com.lonx.lyrico.data.plugin.PluginSourceType
-import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.data.plugin.SourceRuntimeConfig
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
+import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
 import com.lonx.lyrico.domain.lyrics.LyricsRenderer
@@ -21,8 +21,8 @@ import com.lonx.lyrico.domain.match.MusicMatchUtils
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsResult
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsUseCase
 import com.lonx.lyrico.plugin.source.SearchSourceProvider
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.json.Json
+import kotlin.coroutines.cancellation.CancellationException
 
 class MatchLyricsProcessor(
     private val audioTagRepository: AudioTagRepository,

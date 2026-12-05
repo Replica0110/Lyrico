@@ -4,7 +4,6 @@ package com.lonx.lyrico.ui.components.button
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,9 +15,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.moriafly.salt.ui.BasicButton
 import com.moriafly.salt.ui.ButtonColors
-import com.moriafly.salt.ui.Text as SaltText
 import com.moriafly.salt.ui.ControlSize
 import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.Text as SaltText
 
 @Composable
 internal fun pillButtonStyleSalt(size: PillButtonSize): PillButtonStyle {

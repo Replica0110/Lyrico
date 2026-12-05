@@ -18,7 +18,6 @@ import com.lonx.lyrico.plugin.i18n.PluginNames
 import com.lonx.lyrico.plugin.install.SourcePluginInstaller
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

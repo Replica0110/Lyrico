@@ -14,8 +14,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.cover.CoverImage
-import com.lonx.lyrico.ui.components.library.LibraryItemText as Text
 import com.lonx.lyrico.ui.theme.LocalUiEngine
+import com.lonx.lyrico.ui.components.library.LibraryItemText as Text
 
 data class AlbumGridTextStyle(
     val title: TextStyle,

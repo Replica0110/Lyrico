@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -36,6 +35,7 @@ import com.lonx.lyrico.ui.components.sheet.SaltBottomSheet
 import com.moriafly.salt.ui.Card
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
+import androidx.compose.foundation.lazy.grid.items as gridItems
 
 
 @Composable

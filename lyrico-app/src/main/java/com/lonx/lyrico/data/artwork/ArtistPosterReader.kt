@@ -1,12 +1,12 @@
 package com.lonx.lyrico.data.artwork
 
-import com.lonx.lyrico.data.log.AppLog
-import com.lonx.lyrico.data.log.AppLogType
-import com.lonx.lyrico.data.log.AppLogLevel
 import android.content.Context
+import com.lonx.lyrico.data.log.AppLog
+import com.lonx.lyrico.data.log.AppLogLevel
+import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
-import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import com.lonx.lyrico.data.settings.SettingsRepository
+import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
 import com.lonx.lyrico.domain.artist.ArtistNameSplitter
@@ -17,7 +17,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.coroutineContext
 
 /** Shared source resolution for Coil, poster actions and embedded-poster export. */
 class ArtistPosterReader(

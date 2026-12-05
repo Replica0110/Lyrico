@@ -55,7 +55,6 @@ import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
 import com.lonx.lyrico.ui.components.sheet.ItemMenuBottomSheet
 import com.lonx.lyrico.ui.components.song.SongListItemActions
 import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterAddHost
-import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterEditViewModel
 import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterRemovalHost
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.generated.destinations.ArtistDetailDestination

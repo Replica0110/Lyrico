@@ -18,9 +18,9 @@ import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.button.PillButtonSize
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.SaltTheme
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.moriafly.salt.ui.Text as SaltText
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun EditorFieldHeader(

@@ -1,11 +1,10 @@
 package com.lonx.lyrico.data.song.search
 
-import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.room.withTransaction
+import androidx.sqlite.db.SimpleSQLiteQuery
 import com.lonx.lyrico.data.db.LyricoDatabase
 import com.lonx.lyrico.data.db.dao.AlbumSearchRow
 import com.lonx.lyrico.data.db.dao.ArtistSearchRow
-import com.lonx.lyrico.data.db.dao.SongDao
 import com.lonx.lyrico.data.db.dao.SongFieldValue
 import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.domain.lyrics.LyricsSearchTextExtractor

@@ -1,12 +1,12 @@
 package com.lonx.lyrico.domain.lyrics
 
 import com.lonx.lyrico.data.lyrics.LyricsFormat
+import com.lonx.lyrico.data.lyrics.LyricsPayloadType
 import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.lyrics.LyricsResult
-import com.lonx.lyrico.data.lyrics.LyricsPayloadType
 import com.lonx.lyrico.data.lyrics.defaultLyricsLineOrder
-import com.lonx.lyrico.data.lyrics.isRaw
 import com.lonx.lyrico.data.lyrics.document.LyricsDocument
+import com.lonx.lyrico.data.lyrics.isRaw
 import com.lonx.lyrico.data.plugin.FieldProcessRule
 import com.lonx.lyrico.data.plugin.GlobalFieldProcessSettings
 import com.lonx.lyrico.data.plugin.ResolvedFieldProcessRule

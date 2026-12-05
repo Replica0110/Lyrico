@@ -4,8 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.ui.components.dialog.MiuixConfirmDialog
-import com.lonx.lyrico.ui.components.dialog.SaltConfirmDialog
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 

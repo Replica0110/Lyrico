@@ -1,17 +1,17 @@
 package com.lonx.lyrico.ui.theme
 
-import androidx.compose.foundation.LocalIndication
 import android.os.Build
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.graphics.Color
-import com.lonx.lyrico.data.settings.ThemeMode
-import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.data.settings.UiAppearanceSettings
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.data.settings.SettingsRepository
+import com.lonx.lyrico.data.settings.ThemeMode
+import com.lonx.lyrico.data.settings.UiAppearanceSettings
+import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.effect.LocalUiAppearance
 import com.lonx.lyrico.ui.components.effect.forPlatform
 import org.koin.compose.koinInject

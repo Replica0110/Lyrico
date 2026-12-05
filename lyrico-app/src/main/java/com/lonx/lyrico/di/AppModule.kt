@@ -3,14 +3,14 @@ package com.lonx.lyrico.di
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.lonx.lyrico.data.cache.CacheCategory
-import com.lonx.lyrico.data.cache.CacheDirectories
 import com.lonx.lyrico.BuildConfig
 import com.lonx.lyrico.data.artwork.ArtistPosterReader
 import com.lonx.lyrico.data.artwork.ArtworkDimensionsReader
 import com.lonx.lyrico.data.batch.BatchTaskRepository
 import com.lonx.lyrico.data.batch.BatchTaskRepositoryImpl
 import com.lonx.lyrico.data.batch.BatchTaskType
+import com.lonx.lyrico.data.cache.CacheCategory
+import com.lonx.lyrico.data.cache.CacheDirectories
 import com.lonx.lyrico.data.cache.CacheManager
 import com.lonx.lyrico.data.contributor.GitHubContributorRepository
 import com.lonx.lyrico.data.contributor.GitHubContributorRepositoryImpl
@@ -20,8 +20,10 @@ import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
 import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogRepositoryImpl
 import com.lonx.lyrico.data.network.NetworkLoggingInterceptor
+import com.lonx.lyrico.data.network.applyNetworkSettings
 import com.lonx.lyrico.data.plugin.SourcePluginRepository
 import com.lonx.lyrico.data.plugin.SourcePluginRepositoryImpl
+import com.lonx.lyrico.data.settings.NetworkSettings
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.settings.SettingsRepositoryImpl
 import com.lonx.lyrico.data.song.file.AudioFileAccess
@@ -118,10 +120,6 @@ import com.lonx.lyrico.worker.processor.MatchLyricsProcessor
 import com.lonx.lyrico.worker.processor.MatchMetadataProcessor
 import com.lonx.lyrico.worker.processor.RenameFilesProcessor
 import com.lonx.lyrico.worker.processor.ReplayGainProcessor
-import java.io.File
-import com.lonx.lyrico.data.settings.NetworkSettings
-import com.lonx.lyrico.data.network.applyNetworkSettings
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -134,6 +132,7 @@ import okhttp3.OkHttpClient
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
+import java.util.concurrent.TimeUnit
 
 
 val appModule = module {

@@ -5,8 +5,6 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
-import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
-import com.lonx.lyrico.ui.components.input.SaltDropdownRow
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 /** Concurrency has the same five choices; each engine supplies its native dropdown. */

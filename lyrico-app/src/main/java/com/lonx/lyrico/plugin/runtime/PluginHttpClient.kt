@@ -3,10 +3,6 @@ package com.lonx.lyrico.plugin.runtime
 import android.util.Base64
 import com.lonx.lyrico.data.log.LogOperation
 import com.lonx.lyrico.data.network.PluginRequestLogContext
-import java.io.ByteArrayOutputStream
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -19,6 +15,10 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 internal class PluginHttpClient(
     private val appInfo: HostAppInfo,

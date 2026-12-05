@@ -25,8 +25,8 @@ import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.entity.AlbumEntity
 import com.lonx.lyrico.ui.components.cover.CoverImage
-import com.lonx.lyrico.ui.components.library.LibraryItemText as Text
 import com.moriafly.salt.ui.SaltTheme
+import com.lonx.lyrico.ui.components.library.LibraryItemText as Text
 
 @SuppressLint("DefaultLocale")
 @OptIn(ExperimentalFoundationApi::class)

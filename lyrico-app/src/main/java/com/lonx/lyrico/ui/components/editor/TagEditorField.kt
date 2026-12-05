@@ -46,12 +46,12 @@ import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.button.PillButtonSize
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.moriafly.salt.ui.Icon as SaltIcon
 import com.moriafly.salt.ui.SaltTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.ceil
 import kotlin.math.pow
+import com.moriafly.salt.ui.Icon as SaltIcon
 
 private const val COLLAPSED_TAG_INPUT_LINES = 10
 

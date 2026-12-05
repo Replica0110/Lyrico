@@ -31,8 +31,8 @@ import com.lonx.lyrico.ui.components.sheet.SaltBottomSheet
 import com.moriafly.salt.ui.ItemValue
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text as SaltText
 import com.moriafly.salt.ui.innerPadding
+import com.moriafly.salt.ui.Text as SaltText
 
 @Composable
 internal fun SongDetailBottomSheetSalt(

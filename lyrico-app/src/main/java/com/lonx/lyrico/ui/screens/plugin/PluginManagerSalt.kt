@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
@@ -17,9 +15,9 @@ import com.lonx.lyrico.ui.components.dialog.SaltInputDialog
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.tabs.AppTabs
-import com.moriafly.salt.ui.CardDefaults as SaltCardDefaults
 import com.moriafly.salt.ui.ItemOuterTitle
 import com.moriafly.salt.ui.ItemTip
+import com.moriafly.salt.ui.CardDefaults as SaltCardDefaults
 
 @Composable
 internal fun PluginManagerTypeTabsSalt(

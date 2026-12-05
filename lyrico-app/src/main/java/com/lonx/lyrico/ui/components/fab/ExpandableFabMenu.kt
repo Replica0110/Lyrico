@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.moriafly.salt.ui.Icon as SaltIcon
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.material.GlassEffect
 import com.moriafly.salt.ui.material.glass
@@ -69,6 +68,7 @@ import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.moriafly.salt.ui.Icon as SaltIcon
 
 enum class ExpandableFabMenuPosition {
     BottomEnd,

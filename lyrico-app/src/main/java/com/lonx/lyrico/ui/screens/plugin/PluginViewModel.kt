@@ -7,11 +7,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lonx.lyrico.data.db.entity.SourcePluginEntity
 import com.lonx.lyrico.data.log.AppLogLevel
+import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.plugin.PluginManifest
 import com.lonx.lyrico.data.plugin.PluginSourceType
 import com.lonx.lyrico.data.plugin.SourcePluginRepository
-import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.plugin.distribution.PluginDistributionManager
 import com.lonx.lyrico.plugin.distribution.PluginRelease
@@ -22,7 +22,6 @@ import com.lonx.lyrico.plugin.install.PluginInstallResult
 import com.lonx.lyrico.plugin.install.PluginVersionConflict
 import com.lonx.lyrico.plugin.install.SourcePluginInstaller
 import com.lonx.lyrico.plugin.source.PluginSearchSourceManager
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -41,6 +40,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import java.io.File
 
 sealed interface PluginMessage {
     enum class Status : PluginMessage {

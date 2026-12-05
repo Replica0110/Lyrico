@@ -1,8 +1,8 @@
 package com.lonx.lyrico.ui.screens.artist
 
 import androidx.lifecycle.ViewModel
-import com.lonx.lyrico.ui.SharedSelectionManager
 import com.lonx.lyrico.data.db.entity.ArtistEntity
+import com.lonx.lyrico.ui.SharedSelectionManager
 
 class ArtistSelectionViewModel : ViewModel() {
     private val selection = SharedSelectionManager()

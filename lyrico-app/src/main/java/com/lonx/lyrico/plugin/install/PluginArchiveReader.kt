@@ -4,11 +4,11 @@ import com.lonx.lyrico.data.plugin.PluginManifest
 import com.lonx.lyrico.data.plugin.PluginScriptType
 import com.lonx.lyrico.plugin.requirePluginUrl
 import com.lonx.lyrico.plugin.runtime.HostApiRegistry
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.InputStream
 import java.util.zip.ZipInputStream
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 
 internal class PluginArchiveReader(
     private val json: Json,

@@ -1,21 +1,20 @@
 package com.lonx.lyrico.data.settings
 
-import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.batch.BatchMatchConfig
-import com.lonx.lyrico.data.rename.CharacterMappingConfig
-import com.lonx.lyrico.data.text.ConversionMode
+import com.lonx.lyrico.data.log.LogRetentionOption
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsLineTrack
 import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
-import com.lonx.lyrico.data.log.LogRetentionOption
+import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.plugin.PluginMetadataFieldWriteRule
-import com.lonx.lyrico.data.song.search.SearchConfig
-import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
+import com.lonx.lyrico.data.plugin.SourceRuntimeConfig
+import com.lonx.lyrico.data.rename.CharacterMappingConfig
 import com.lonx.lyrico.data.song.library.AlbumSortInfo
 import com.lonx.lyrico.data.song.library.ArtistSortInfo
-import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.song.library.SongSortInfo
-import com.lonx.lyrico.data.plugin.SourceRuntimeConfig
+import com.lonx.lyrico.data.song.search.SearchConfig
+import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
+import com.lonx.lyrico.data.text.ConversionMode
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {

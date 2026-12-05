@@ -9,8 +9,8 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.moriafly.salt.ui.Item as SaltItem
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import com.moriafly.salt.ui.Item as SaltItem
 
 
 /** 「关于」中的 Pro 入口，两种主题各自的偏好行样式。 */

@@ -2,10 +2,10 @@ package com.lonx.lyrico.diagnostics
 
 import android.app.Application
 import com.lonx.lyrico.data.log.AppLogLevel
+import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.log.recordOperation
 import com.lonx.lyrico.data.plugin.SourcePluginRepository
-import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.settings.SettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope

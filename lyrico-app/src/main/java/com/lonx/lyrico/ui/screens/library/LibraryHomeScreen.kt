@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.data.settings.BottomBarStyle
-import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.effect.LocalUiAppearance
 import com.lonx.lyrico.ui.components.fab.GlassFabBackdrop
@@ -31,11 +30,10 @@ import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinActivityViewModel
+import kotlin.math.absoluteValue
 
 
 @SuppressLint("LocalContextGetResourceValueCall")

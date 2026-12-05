@@ -1,8 +1,10 @@
 package com.lonx.lyrico.data.db.dao
 
-import androidx.room.*
-import com.lonx.lyrico.data.db.entity.PluginSubscriptionEntity
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Upsert
 import com.lonx.lyrico.data.db.entity.PluginCatalogCacheEntity
+import com.lonx.lyrico.data.db.entity.PluginSubscriptionEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao

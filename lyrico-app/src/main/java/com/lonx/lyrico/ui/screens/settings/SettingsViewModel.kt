@@ -17,10 +17,10 @@ import com.lonx.lyrico.data.lyrics.LyricsProcessingOptions
 import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.plugin.PluginMetadataFieldWriteRule
 import com.lonx.lyrico.data.settings.ArtistSeparator
+import com.lonx.lyrico.data.settings.NetworkSettings
 import com.lonx.lyrico.data.settings.ReplayGainPeakMode
 import com.lonx.lyrico.data.settings.ReplayGainSettings
 import com.lonx.lyrico.data.settings.SettingsRepository
-import com.lonx.lyrico.data.settings.NetworkSettings
 import com.lonx.lyrico.data.settings.ThemeColor
 import com.lonx.lyrico.data.settings.ThemeMode
 import com.lonx.lyrico.data.settings.UiAppearanceSettings

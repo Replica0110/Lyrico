@@ -1,7 +1,7 @@
 package com.lonx.lyrico.data.plugin
 
-import com.lonx.lyrico.data.text.ConversionMode
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
+import com.lonx.lyrico.data.text.ConversionMode
 import kotlinx.serialization.Serializable
 
 @Serializable

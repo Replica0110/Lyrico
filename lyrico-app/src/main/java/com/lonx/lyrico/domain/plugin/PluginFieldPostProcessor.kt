@@ -8,8 +8,8 @@ import com.lonx.lyrico.data.plugin.PluginMetadataFieldWriteRule
 import com.lonx.lyrico.data.plugin.ResolvedFieldProcessRule
 import com.lonx.lyrico.data.plugin.resolveFieldProcessRule
 import com.lonx.lyrico.data.plugin.valueType
-import com.lonx.lyrico.domain.lyrics.LyricsTextTransform
 import com.lonx.lyrico.domain.lyrics.LyricsRenderer
+import com.lonx.lyrico.domain.lyrics.LyricsTextTransform
 
 class PluginFieldPostProcessor(
     private val globalSettings: GlobalFieldProcessSettings

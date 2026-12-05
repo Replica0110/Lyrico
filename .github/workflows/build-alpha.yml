@@ -1,4 +1,4 @@
-name: 🏗️ 构建 Release APK
+name: 🏗️ 构建 Alpha APK
 
 on:
   push:
@@ -13,16 +13,16 @@ on:
       - 'gradle.properties'
       - 'gradlew'
       - '.gitmodules'
-      - '.github/workflows/build-release.yml'
+      - '.github/workflows/build-alpha.yml'
   workflow_dispatch:
 
 concurrency:
-  group: release-apk-${{ github.ref }}
+  group: alpha-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    name: 🏗️ 构建 Release APK
+    name: 🏗️ 构建 Alpha APK
     runs-on: ubuntu-latest
     environment: release
     env:
@@ -57,7 +57,7 @@ jobs:
 
       - name: 🔑 还原签名文件
         env:
-          LYRICO_KEYSTORE_PATH: ${{ runner.temp }}/lyrico-release.jks
+          LYRICO_KEYSTORE_PATH: ${{ runner.temp }}/lyrico-alpha.jks
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         shell: bash
         run: |
@@ -71,21 +71,21 @@ jobs:
           umask 077
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$LYRICO_KEYSTORE_PATH"
 
-      - name: 🛠️ 构建 Release APK
+      - name: 🛠️ 构建 Alpha APK
         env:
-          LYRICO_KEYSTORE_PATH: ${{ runner.temp }}/lyrico-release.jks
-        run: ./gradlew :lyrico-app:assembleRelease --stacktrace
+          LYRICO_KEYSTORE_PATH: ${{ runner.temp }}/lyrico-alpha.jks
+        run: ./gradlew :lyrico-app:assembleAlpha --stacktrace
 
       - name: 🧹 清理签名文件
         if: always()
         env:
-          LYRICO_KEYSTORE_PATH: ${{ runner.temp }}/lyrico-release.jks
+          LYRICO_KEYSTORE_PATH: ${{ runner.temp }}/lyrico-alpha.jks
         run: rm -f -- "$LYRICO_KEYSTORE_PATH"
 
       - name: 📤 上传 APK
         uses: actions/upload-artifact@v4
         with:
-          name: Lyrico-release
-          path: lyrico-app/build/outputs/apk/release/*.apk
+          name: Lyrico-alpha
+          path: lyrico-app/build/outputs/apk/alpha/*.apk
           if-no-files-found: error
           retention-days: 30

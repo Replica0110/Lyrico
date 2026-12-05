@@ -1,4 +1,6 @@
 import com.android.build.api.variant.FilterConfiguration
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 plugins {
     alias(libs.plugins.android.application)
@@ -17,6 +19,9 @@ aboutLibraries {
 // 记得在发布版本时更新此处的值
 val baseVersionName = "1.7.0"
 val baseVersionCode = 21
+
+val buildDate: String = LocalDate.now()
+    .format(DateTimeFormatter.ofPattern("yyyyMMdd"))
 
 val releaseSigningEnv = listOf(
     "LYRICO_KEYSTORE_PATH",
@@ -111,6 +116,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        create("alpha") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            val dateSuffix = buildDate.let { ".$it" }.orEmpty()
+            versionNameSuffix = "-alpha$dateSuffix"
         }
     }
     compileOptions {

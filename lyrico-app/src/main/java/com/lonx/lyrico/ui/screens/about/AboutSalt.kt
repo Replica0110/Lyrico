@@ -49,7 +49,6 @@ import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.moriafly.salt.ui.Item
 import com.moriafly.salt.ui.ItemArrowType
 import com.moriafly.salt.ui.ItemOuterTitle
-import com.moriafly.salt.ui.ItemSwitcher
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
 import com.moriafly.salt.ui.screen.ScreenCard
@@ -59,8 +58,6 @@ import com.moriafly.salt.ui.screen.ScreenCard
 internal fun AboutPageSalt(
     proActivated: Boolean,
     version: String,
-    checkUpdateEnabled: Boolean,
-    updateSummary: String,
     contributors: List<ContributorInfo>,
     loading: Boolean,
     errorText: String?,
@@ -71,8 +68,6 @@ internal fun AboutPageSalt(
     onTelegram: () -> Unit,
     onLicences: () -> Unit,
     onContributor: (String) -> Unit,
-    onCheckUpdateEnabled: (Boolean) -> Unit,
-    onCheckUpdate: () -> Unit,
     onRefreshContributors: () -> Unit,
 ) {
     val outerMargin = SaltTheme.dimens.padding
@@ -99,13 +94,9 @@ internal fun AboutPageSalt(
                         onPro = onPro,
                         version = version,
                         onVersionClick = onVersionClick,
-                        checkUpdateEnabled = checkUpdateEnabled,
-                        updateSummary = updateSummary,
                         onProject = onProject,
                         onTelegram = onTelegram,
                         onLicences = onLicences,
-                        onCheckUpdateEnabled = onCheckUpdateEnabled,
-                        onCheckUpdate = onCheckUpdate,
                     )
                 }
 
@@ -222,13 +213,9 @@ private fun SaltAboutAppInfo(
     onPro: () -> Unit,
     version: String,
     onVersionClick: () -> Unit,
-    checkUpdateEnabled: Boolean,
-    updateSummary: String,
     onProject: () -> Unit,
     onTelegram: () -> Unit,
     onLicences: () -> Unit,
-    onCheckUpdateEnabled: (Boolean) -> Unit,
-    onCheckUpdate: () -> Unit,
 ) {
     val versionLabel = stringResource(R.string.about_app_version)
     ScreenCard(header = stringResource(R.string.about_app_info)) {
@@ -260,21 +247,6 @@ private fun SaltAboutAppInfo(
             iconPainter = rememberVectorPainter(LucideIcons.Scale),
             iconColor = PreferenceIconTone.Lyrics.color(),
             onClick = onLicences
-        )
-        ItemSwitcher(
-            text = stringResource(R.string.about_auto_check_update),
-            sub = stringResource(R.string.about_auto_check_update_sub),
-            iconPainter = rememberVectorPainter(LucideIcons.CloudDownload),
-            iconColor = PreferenceIconTone.Pink.color(),
-            state = checkUpdateEnabled,
-            onChange = onCheckUpdateEnabled
-        )
-        Item(
-            text = stringResource(R.string.about_check_update),
-            sub = updateSummary,
-            iconPainter = rememberVectorPainter(LucideIcons.Download),
-            iconColor = PreferenceIconTone.Teal.color(),
-            onClick = onCheckUpdate
         )
     }
 }

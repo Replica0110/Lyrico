@@ -11,7 +11,6 @@ import com.lonx.lyrico.App.Companion.REPO_NAME
 import com.lonx.lyrico.data.contributor.ContributorInfo
 import com.lonx.lyrico.data.contributor.GitHubContributorRepository
 import com.lonx.lyrico.data.settings.SettingsRepository
-import com.lonx.lyrico.ui.update.UpdatePromptCoordinator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +29,6 @@ enum class ProVersionTapResult { NONE, ACTIVATED, CONFIRM_DEACTIVATION }
 
 class AboutViewModel(
     private val settingsRepository: SettingsRepository,
-    private val updatePromptCoordinator: UpdatePromptCoordinator,
     private val contributorRepository: GitHubContributorRepository
 ) : ViewModel() {
     val proActivated = settingsRepository.proActivated
@@ -51,11 +49,6 @@ class AboutViewModel(
         ProVersionTapResult.ACTIVATED
     }
 
-    val checkUpdateEnabled: StateFlow<Boolean> =
-        settingsRepository.checkUpdateEnabled
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
-
-    val updateEffect = updatePromptCoordinator.effect
     private val _contributors = MutableStateFlow<List<ContributorInfo>>(emptyList())
     val contributors: StateFlow<List<ContributorInfo>> = _contributors
 
@@ -67,11 +60,6 @@ class AboutViewModel(
     init {
         loadContributors()
     }
-    fun setCheckUpdateEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.saveCheckUpdateEnabled(enabled)
-        }
-    }
 
     fun openBrowser(context: Context, url: String) {
         val intent = Intent(Intent.ACTION_VIEW, url.toUri())
@@ -79,11 +67,6 @@ class AboutViewModel(
         context.startActivity(intent)
     }
 
-    fun checkUpdate() {
-        viewModelScope.launch {
-            updatePromptCoordinator.checkForUpdate()
-        }
-    }
     fun loadContributors() {
         viewModelScope.launch {
             _loadingContributors.value = true

@@ -10,6 +10,7 @@ import com.lonx.lyrico.data.export.ExportDestination
 import com.lonx.lyrico.data.batch.BatchTaskType
 import com.lonx.lyrico.data.db.entity.BatchTaskEntity
 import com.lonx.lyrico.data.db.entity.BatchTaskItemEntity
+import com.lonx.lyrico.data.network.readNetworkStream
 import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
 import com.lonx.lyrico.data.artwork.CoverSourceType
@@ -21,7 +22,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.FileInputStream
 import java.io.OutputStream
-import java.net.URL
+import okhttp3.OkHttpClient
 
 @Serializable
 data class BatchExportTaskConfig(
@@ -32,7 +33,8 @@ data class BatchExportTaskConfig(
 
 class BatchExportProcessor(
     private val context: Context,
-    private val audioTagRepository: AudioTagRepository
+    private val audioTagRepository: AudioTagRepository,
+    private val okHttpClient: OkHttpClient,
 ) : BatchTaskProcessor {
 
     private val audioDirectoryWriteMutex = Mutex()
@@ -183,7 +185,7 @@ class BatchExportProcessor(
             CoverSourceType.BYTE_ARRAY -> outputStream.write(coverSource as ByteArray)
 
             CoverSourceType.NETWORK_URL -> {
-                URL(coverSource.toString().trim()).openStream().use { inputStream ->
+                okHttpClient.readNetworkStream(coverSource.toString()) { inputStream ->
                     inputStream.copyTo(outputStream)
                 }
             }

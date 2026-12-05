@@ -14,6 +14,10 @@ import com.lonx.lyrico.data.rename.CharacterMappingConfig
 import com.lonx.lyrico.data.rename.CharacterMappingDefaults
 import com.lonx.lyrico.data.settings.SettingsDefaults
 import com.lonx.lyrico.data.settings.SettingsPreferenceKeys
+import com.lonx.lyrico.data.settings.NetworkProxyMode
+import com.lonx.lyrico.data.settings.NetworkProxyType
+import com.lonx.lyrico.data.settings.NetworkSettings
+import com.lonx.lyrico.data.settings.readNetworkSettings
 import com.lonx.lyrico.data.settings.csvToIds
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -24,6 +28,25 @@ import org.junit.Test
 class SettingsBackupMapperTest {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val mapper = SettingsBackupMapper(json)
+
+    @Test
+    fun networkSettingsSurviveBackupExportAndRestore() {
+        val settings = NetworkSettings(17, 41, NetworkProxyMode.CUSTOM, NetworkProxyType.SOCKS, "localhost:1080")
+        val prefs = mutablePreferencesOf()
+        mapper.restore(json.decodeFromString<SettingsBackup>(json.encodeToString(SettingsBackup(networkSettings = settings))), prefs)
+        val backup = mapper.fromPreferences(
+            prefs,
+            CharacterMappingConfig(rules = CharacterMappingDefaults.ALL_BUILTIN_RULES),
+            BatchMatchConfigDefaults.DEFAULT_CONFIG,
+            ArtistSplitConfig(),
+            emptyList(),
+        )
+        val restored = mutablePreferencesOf()
+        mapper.restore(json.decodeFromString<SettingsBackup>(json.encodeToString(backup)), restored)
+        assertEquals(settings, json.readNetworkSettings(restored))
+        mapper.restore(json.decodeFromString<SettingsBackup>("{}"), restored)
+        assertEquals(settings, json.readNetworkSettings(restored))
+    }
 
     @Test
     fun removedLyricsInputLimitDoesNotPreventRestoringOlderBackups() {

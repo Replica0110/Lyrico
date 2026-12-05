@@ -9,15 +9,33 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.net.toUri
+import com.lonx.lyrico.data.network.readNetworkStream
 import com.lonx.lyrico.platform.storage.SafSiblingFileWriter
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
-import java.io.InputStream
-import java.net.URL
+import okhttp3.Call
 
 /** Image source access and file exports. Callers own dispatching, errors and UI state. */
-internal object ArtworkFiles {
-    data class LocalImage(val bytes: ByteArray, val mimeType: String)
+internal class ArtworkFiles(private val calls: Call.Factory) {
+    data class LocalImage(val bytes: ByteArray, val mimeType: String) {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (javaClass != other?.javaClass) return false
+
+            other as LocalImage
+
+            if (!bytes.contentEquals(other.bytes)) return false
+            if (mimeType != other.mimeType) return false
+
+            return true
+        }
+
+        override fun hashCode(): Int {
+            var result = bytes.contentHashCode()
+            result = 31 * result + mimeType.hashCode()
+            return result
+        }
+    }
 
     enum class GalleryWriteResult {
         WRITTEN,
@@ -89,12 +107,6 @@ internal object ArtworkFiles {
         }
     }
 
-    private fun openNetworkStream(source: Any): InputStream = URL(source.toString().trim())
-        .openConnection().apply {
-            connectTimeout = 15_000
-            readTimeout = 15_000
-        }.getInputStream()
-
     private fun writeSource(
         context: Context,
         outputStream: OutputStream,
@@ -106,7 +118,7 @@ internal object ArtworkFiles {
         }
 
         CoverSourceType.NETWORK_URL -> {
-            openNetworkStream(source).use { inputStream ->
+            calls.readNetworkStream(source.toString()) { inputStream ->
                 inputStream.copyTo(outputStream)
             }
             true
@@ -146,10 +158,10 @@ internal object ArtworkFiles {
     fun readBitmap(context: Context, data: Any): Bitmap? = when (getCoverSourceType(data)) {
         CoverSourceType.BYTE_ARRAY -> (data as ByteArray).let { BitmapFactory.decodeByteArray(it, 0, it.size) }
         CoverSourceType.BITMAP -> data as Bitmap
-        CoverSourceType.NETWORK_URL -> openNetworkStream(data).use { BitmapFactory.decodeStream(it) }
+        CoverSourceType.NETWORK_URL -> calls.readNetworkStream(data.toString()) { BitmapFactory.decodeStream(it) }
         CoverSourceType.FILE_PATH -> BitmapFactory.decodeFile(data.toString().trim())
         CoverSourceType.CONTENT_OR_FILE_URI, CoverSourceType.URI -> decodeUri(
-            context, if (data is Uri) data else data.toString().trim().toUri()
+            context, data as? Uri ?: data.toString().trim().toUri()
         )
         CoverSourceType.UNSUPPORTED -> null
     }

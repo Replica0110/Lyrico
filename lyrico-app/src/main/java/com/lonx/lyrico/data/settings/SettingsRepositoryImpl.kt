@@ -94,6 +94,18 @@ object SettingsDefaults {
 }
 
 class SettingsRepositoryImpl(private val context: Context) : SettingsRepository {
+    override val networkSettings: Flow<NetworkSettings>
+        get() = context.settingsDataStore.data.map { preferences ->
+            jsonFormatter.readNetworkSettings(preferences)
+        }
+
+    override suspend fun updateNetworkSettings(transform: (NetworkSettings) -> NetworkSettings) {
+        context.settingsDataStore.edit { preferences ->
+            val settings = transform(jsonFormatter.readNetworkSettings(preferences)).normalized()
+            preferences[SettingsPreferenceKeys.NETWORK_SETTINGS] = jsonFormatter.encodeToString(settings)
+        }
+    }
+
     private val proActivatedKey = booleanPreferencesKey("pro_activated")
     override val proActivated: Flow<Boolean> = context.settingsDataStore.data.map {
         it[proActivatedKey] ?: false

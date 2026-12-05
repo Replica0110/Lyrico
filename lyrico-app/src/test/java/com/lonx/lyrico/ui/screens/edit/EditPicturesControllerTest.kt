@@ -5,6 +5,8 @@ import com.lonx.audiotag.model.AudioPictureType
 import com.lonx.audiotag.model.AudioTagData
 import com.lonx.audiotag.model.frontCoverOrFallback
 import com.lonx.audiotag.model.pictureOfType
+import com.lonx.lyrico.data.artwork.ArtworkFiles
+import okhttp3.OkHttpClient
 import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
@@ -288,6 +290,7 @@ class EditPicturesControllerTest {
         val editor = EditPicturesController(scope, state, { uri }, { ArtistSplitConfig() }, settings, library,
             ReadAudioTagsUseCase(tags, settings), proxy<AppLogRepository> { name, _ -> error("Unexpected log call: $name") },
             recordFailure = { _, _, _ -> error("Unexpected read failure") },
+            artworkFiles = ArtworkFiles(OkHttpClient()),
             recordException = { _, _, error -> errors += error }, ioDispatcher = Dispatchers.Unconfined)
 
         init { editor.onSongChanged("song-a") }

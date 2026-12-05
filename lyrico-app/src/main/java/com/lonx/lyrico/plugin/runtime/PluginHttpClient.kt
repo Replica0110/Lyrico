@@ -91,8 +91,10 @@ internal class PluginHttpClient(
             .callTimeout(remainingMs, TimeUnit.MILLISECONDS)
             .followRedirects(payload.booleanOrNull("followRedirects") ?: true)
             .followSslRedirects(payload.booleanOrNull("followRedirects") ?: true)
-            .connectTimeout((payload.intOrNull("connectTimeoutMs") ?: 8_000).toLong(), TimeUnit.MILLISECONDS)
-            .readTimeout((payload.intOrNull("readTimeoutMs") ?: 12_000).toLong(), TimeUnit.MILLISECONDS)
+            .apply {
+                payload.intOrNull("connectTimeoutMs")?.let { connectTimeout(it.toLong(), TimeUnit.MILLISECONDS) }
+                payload.intOrNull("readTimeoutMs")?.let { readTimeout(it.toLong(), TimeUnit.MILLISECONDS) }
+            }
             .build()
 
         val call = client.newCall(requestBuilder.build())

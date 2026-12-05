@@ -357,8 +357,8 @@ All HTTP methods accept an options object:
 {
   "headers": { "Content-Type": "application/json" },
   "contentType": "application/json; charset=utf-8",
-  "connectTimeoutMs": 8000,
-  "readTimeoutMs": 12000,
+  "connectTimeoutMs": 10000,
+  "readTimeoutMs": 30000,
   "followRedirects": true,
   "bodyBase64": "",
   "bodyBytes": null
@@ -369,14 +369,15 @@ All HTTP methods accept an options object:
 |--------|------|---------|-------------|
 | `headers` | `object` | `{}` | Request headers |
 | `contentType` | `string` | Text: `application/json; charset=utf-8`; binary: `application/octet-stream` | Content-Type |
-| `connectTimeoutMs` | `int` | `8000` | Connect timeout in milliseconds |
-| `readTimeoutMs` | `int` | `12000` | Read timeout in milliseconds |
+| `connectTimeoutMs` | `int` | App network settings | Connect timeout in milliseconds; overrides the global value when specified |
+| `readTimeoutMs` | `int` | App network settings | Read timeout in milliseconds; overrides the global value when specified |
 | `followRedirects` | `bool` | `true` | Whether redirects are followed |
 | `bodyBase64` | `string` | `""` | Base64-encoded request body for POST/PUT |
 | `bodyBytes` | `int[]` | `null` | Byte-array request body for POST/PUT |
 
 - If `User-Agent` is not explicitly set, Lyrico automatically adds its default User-Agent
 - `body` string, `bodyBase64`, and `bodyBytes` are mutually exclusive; priority is `bodyBase64` > `bodyBytes` > `body`
+- When omitted, timeouts follow [Network settings](../guide/settings/network.md), initially 10 seconds for connecting and 30 seconds for reading. Explicit values override those settings. Requests remain subject to the [per-invocation runtime budget](./overview.md#_4-runtime-limits-cancellation).
 
 ---
 

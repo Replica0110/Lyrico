@@ -25,8 +25,9 @@ import org.junit.Test
 
 class ArtworkDimensionsReaderTest {
     @Test
-    fun `reads bounds from the response stream and closes its body with a bounded call timeout`() = runBlocking {
+    fun `reads bounds and closes its body without replacing the configured call timeout`() = runBlocking {
         val call = PendingCall()
+        call.timeout().timeout(47, TimeUnit.SECONDS)
         val body = TrackingBody()
         val reader = ArtworkDimensionsReader(call) { stream ->
             assertEquals('i'.code, stream.read())
@@ -34,7 +35,7 @@ class ArtworkDimensionsReaderTest {
         }
         val pending = async(start = CoroutineStart.UNDISPATCHED) { reader.read(URL) }
         assertEquals(URL, call.request().url.toString())
-        assertEquals(TimeUnit.SECONDS.toNanos(15), call.timeout().timeoutNanos())
+        assertEquals(TimeUnit.SECONDS.toNanos(47), call.timeout().timeoutNanos())
         call.respond(body)
         assertEquals(640 to 480, pending.await())
         assertTrue(body.closed)

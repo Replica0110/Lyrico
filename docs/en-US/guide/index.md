@@ -21,6 +21,7 @@ Lyrico is an open-source local music tag and lyrics manager for Android. Tapping
 | Manage artist posters | [Audio Folder Management - Artist Posters](./library.md#artist-posters) |
 | Change lyrics format, translation, romanization, or line order | [Tag Editing Settings](./settings/editing.md#lyrics-content) |
 | Install or subscribe to online search plugins | [Using Plugins](./plugins.md) |
+| Configure a proxy, adjust network timeouts, or check for app updates | [Network Settings](./settings/network.md) |
 | Inspect failed tasks or export logs | [Task History](./settings/maintenance.md) / [Troubleshooting](./settings/diagnostics.md) |
 | Integrate external music players with Lyrico | [External Editing Integration](./external-edit.md) |
 

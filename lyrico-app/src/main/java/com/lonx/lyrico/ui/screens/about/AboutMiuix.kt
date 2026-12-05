@@ -55,7 +55,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
@@ -63,8 +62,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun AboutPageMiuix(
     proActivated: Boolean,
     version: String,
-    checkUpdateEnabled: Boolean,
-    updateSummary: String,
     contributors: List<ContributorInfo>,
     loading: Boolean,
     errorText: String?,
@@ -75,8 +72,6 @@ internal fun AboutPageMiuix(
     onTelegram: () -> Unit,
     onLicences: () -> Unit,
     onContributor: (String) -> Unit,
-    onCheckUpdateEnabled: (Boolean) -> Unit,
-    onCheckUpdate: () -> Unit,
     onRefreshContributors: () -> Unit,
 ) {
     val topBarListState = rememberLazyListState()
@@ -148,19 +143,6 @@ internal fun AboutPageMiuix(
                             startAction = { PreferenceIcon(LucideIcons.Scale, PreferenceIconTone.Lyrics) },
                             title = stringResource(R.string.title_opensource_licence),
                             onClick = onLicences,
-                        )
-                        SwitchPreference(
-                            startAction = { PreferenceIcon(LucideIcons.CloudDownload, PreferenceIconTone.Pink) },
-                            title = stringResource(R.string.about_auto_check_update),
-                            summary = stringResource(R.string.about_auto_check_update_sub),
-                            checked = checkUpdateEnabled,
-                            onCheckedChange = onCheckUpdateEnabled,
-                        )
-                        ArrowPreference(
-                            startAction = { PreferenceIcon(LucideIcons.Download, PreferenceIconTone.Teal) },
-                            title = stringResource(R.string.about_check_update),
-                            summary = updateSummary,
-                            onClick = onCheckUpdate,
                         )
                     }
                 }

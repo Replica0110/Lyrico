@@ -56,6 +56,7 @@ const zhSidebar = {
         { text: '在线搜索', link: '/guide/settings/search' },
         { text: '标签编辑', link: '/guide/settings/editing' },
         { text: '数据管理', link: '/guide/settings/data' },
+        { text: '网络', link: '/guide/settings/network' },
       ],
     },
     {
@@ -132,6 +133,7 @@ const enSidebar = {
         { text: 'Online search', link: '/en-US/guide/settings/search' },
         { text: 'Tag editing', link: '/en-US/guide/settings/editing' },
         { text: 'Data management', link: '/en-US/guide/settings/data' },
+        { text: 'Network', link: '/en-US/guide/settings/network' },
       ],
     },
     {

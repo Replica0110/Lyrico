@@ -19,6 +19,8 @@ import com.lonx.lyrico.data.plugin.SourceRuntimeConfig
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {
+    val networkSettings: Flow<NetworkSettings>
+    suspend fun updateNetworkSettings(transform: (NetworkSettings) -> NetworkSettings)
     val defaultPlayerComponent: Flow<String?>
     suspend fun saveDefaultPlayerComponent(component: String?)
     val proActivated: Flow<Boolean>

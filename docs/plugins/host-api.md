@@ -357,8 +357,8 @@ HTTP 模块提供**旧 API**（仅返回 body）和**新 API**（返回完整响
 {
   "headers": { "Content-Type": "application/json" },
   "contentType": "application/json; charset=utf-8",
-  "connectTimeoutMs": 8000,
-  "readTimeoutMs": 12000,
+  "connectTimeoutMs": 10000,
+  "readTimeoutMs": 30000,
   "followRedirects": true,
   "bodyBase64": "",
   "bodyBytes": null
@@ -369,14 +369,15 @@ HTTP 模块提供**旧 API**（仅返回 body）和**新 API**（返回完整响
 |------|------|--------|------|
 | `headers` | `object` | `{}` | 请求头键值对 |
 | `contentType` | `string` | 文本：`application/json; charset=utf-8`；二进制：`application/octet-stream` | Content-Type |
-| `connectTimeoutMs` | `int` | `8000` | 连接超时（毫秒） |
-| `readTimeoutMs` | `int` | `12000` | 读取超时（毫秒） |
+| `connectTimeoutMs` | `int` | 跟随应用网络设置 | 连接超时（毫秒），指定后覆盖全局值 |
+| `readTimeoutMs` | `int` | 跟随应用网络设置 | 读取超时（毫秒），指定后覆盖全局值 |
 | `followRedirects` | `bool` | `true` | 是否跟随重定向 |
 | `bodyBase64` | `string` | `""` | Base64 编码的请求体（POST/PUT 时使用） |
 | `bodyBytes` | `int[]` | `null` | 字节数组请求体（POST/PUT 时使用） |
 
 - 若未显式设置 `User-Agent` 请求头，自动添加 Lyrico 默认 User-Agent
 - `body`（字符串）、`bodyBase64`、`bodyBytes` 三选一，优先级：`bodyBase64` > `bodyBytes` > `body`
+- 未指定超时时，使用[网络设置](../guide/settings/network.md)中的连接与读取超时，初始值分别为 10 秒和 30 秒；显式指定时覆盖全局值。请求仍受[单次插件执行预算](./overview.md#_4-运行时限制与取消)约束。
 
 ---
 

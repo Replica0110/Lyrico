@@ -1,5 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_category_network">網路</string>
+    <string name="network_connection">連線</string>
+    <string name="network_updates">應用程式更新</string>
+    <string name="update_checking">正在檢查…</string>
+    <string name="network_proxy">代理</string>
+    <string name="network_proxy_system">跟隨系統</string>
+    <string name="network_proxy_direct">直接連線</string>
+    <string name="network_proxy_custom">自訂</string>
+    <string name="network_proxy_type">代理類型</string>
+    <string name="network_proxy_address">代理位址</string>
+    <string name="network_proxy_address_hint">主機:連接埠</string>
+    <string name="network_proxy_address_invalid">請輸入有效的主機和連接埠</string>
+    <string name="network_connect_timeout">連線逾時</string>
+    <string name="network_read_timeout">讀取逾時</string>
+    <string name="network_seconds">%1$d 秒</string>
+    <string name="network_custom">自訂</string>
+    <string name="network_custom_seconds">自訂（%1$d 秒）</string>
+    <string name="network_timeout_hint">1–120 秒</string>
+    <string name="network_restart_required">重新啟動應用程式後生效</string>
     <string name="app_language">應用程式語言</string>
     <string name="language_system">跟隨系統</string>
     <string name="search_settings">搜尋設定</string>
@@ -146,10 +165,8 @@
     <string name="about_project_url_sub">在 GitHub 上檢視原始碼</string>
 
     <string name="about_auto_check_update">自動檢查新版本</string>
-    <string name="about_auto_check_update_sub">應用程式啟動時檢查是否有新版本</string>
 
     <string name="about_check_update">檢查更新</string>
-    <string name="about_check_update_default">立即檢查更新</string>
 
     <!-- 貢獻者 -->
     <string name="about_contributors">貢獻者</string>

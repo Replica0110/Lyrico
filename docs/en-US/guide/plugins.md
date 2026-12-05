@@ -44,7 +44,7 @@ If searches return nothing or fail:
 
 1. Verify the plugin switch is enabled in the right tab (**Metadata / Lyrics / Cover Sources**).
 2. Check that required settings (such as API keys or tokens) are saved.
-3. Check network connectivity or lower batch concurrency.
+3. Check network connectivity, adjust the proxy or timeouts in [Network settings](./settings/network.md) if needed, or lower batch concurrency.
 4. Inspect **Settings → Troubleshooting → App Logs** filtered by **Plugin** or **Network**.
 
 Want to build your own plugin? See the [Plugin Documentation](../plugins/).

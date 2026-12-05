@@ -1,4 +1,23 @@
 <resources>
+    <string name="settings_category_network">Network</string>
+    <string name="network_connection">Connection</string>
+    <string name="network_updates">App updates</string>
+    <string name="update_checking">Checking…</string>
+    <string name="network_proxy">Proxy</string>
+    <string name="network_proxy_system">System default</string>
+    <string name="network_proxy_direct">Direct connection</string>
+    <string name="network_proxy_custom">Custom</string>
+    <string name="network_proxy_type">Proxy type</string>
+    <string name="network_proxy_address">Proxy address</string>
+    <string name="network_proxy_address_hint">Host:port</string>
+    <string name="network_proxy_address_invalid">Enter a valid host and port</string>
+    <string name="network_connect_timeout">Connection timeout</string>
+    <string name="network_read_timeout">Read timeout</string>
+    <string name="network_seconds">%1$d seconds</string>
+    <string name="network_custom">Custom</string>
+    <string name="network_custom_seconds">Custom (%1$d seconds)</string>
+    <string name="network_timeout_hint">1–120 seconds</string>
+    <string name="network_restart_required">Takes effect after restarting the app</string>
     <string name="app_language">App language</string>
     <string name="language_system">Follow system</string>
     <string name="language_english" translatable="false">English</string>
@@ -149,10 +168,8 @@
     <string name="about_project_url_sub">View source on GitHub</string>
 
     <string name="about_auto_check_update">Auto-check for updates</string>
-    <string name="about_auto_check_update_sub">Check for updates when the app starts</string>
 
     <string name="about_check_update">Check for updates</string>
-    <string name="about_check_update_default">Check for updates now</string>
 
     <!-- Contributors -->
     <string name="about_contributors">Contributors</string>

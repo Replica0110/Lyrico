@@ -21,6 +21,22 @@ import org.junit.Test
 
 class PluginHttpClientTest {
     @Test
+    fun inheritsGlobalTimeoutsUnlessPluginExplicitlyOverridesThem() {
+        val observed = mutableListOf<Pair<Int, Int>>()
+        val client = OkHttpClient.Builder()
+            .connectTimeout(17, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(41, java.util.concurrent.TimeUnit.SECONDS)
+            .addInterceptor { chain ->
+                observed += chain.connectTimeoutMillis() to chain.readTimeoutMillis()
+                response(chain.request(), "ok".toResponseBody())
+            }.build()
+        val http = PluginHttpClient(HostAppInfo(), client, "provider")
+        http.execute("GET", requestPayload(), binaryResponse = false)
+        http.execute("GET", payload("""{"url":"https://example.com/api","connectTimeoutMs":2300,"readTimeoutMs":5700}"""), binaryResponse = false)
+        assertEquals(listOf(17_000 to 41_000, 2300 to 5700), observed)
+    }
+
+    @Test
     fun preservesRequestBodyHeadersUserAgentAndResponseMetadata() {
         lateinit var request: Request
         val http = client { incoming ->

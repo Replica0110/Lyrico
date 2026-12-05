@@ -14,6 +14,7 @@ import com.lonx.audiotag.model.AudioTagData
 import com.lonx.audiotag.model.CustomTagField
 import com.lonx.audiotag.model.frontCoverOrFallback
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.artwork.ArtworkFiles
 import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.editfield.CustomTagKey
 import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
@@ -70,6 +71,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 
 
 data class SongInfo(
@@ -124,6 +126,7 @@ class EditMetadataViewModel(
     private val replayGainScanner: ReplayGainScanner,
     private val appLogRepository: AppLogRepository,
     private val editFieldConfigRepository: EditFieldConfigRepository,
+    okHttpClient: OkHttpClient,
 ) : ViewModel() {
 
     private val TAG = "EditMetadataVM"
@@ -171,6 +174,7 @@ class EditMetadataViewModel(
         songLibraryRepository = songLibraryRepository,
         readAudioTagsUseCase = readAudioTagsUseCase,
         appLogRepository = appLogRepository,
+        artworkFiles = ArtworkFiles(okHttpClient),
         recordFailure = { message, uri, detail -> recordMetadataFailure(message, uri, detail) },
         recordException = { message, uri, error -> recordMetadataException(message, uri, error) },
     )

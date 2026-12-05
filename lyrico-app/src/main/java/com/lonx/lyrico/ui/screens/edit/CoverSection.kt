@@ -49,6 +49,7 @@ import com.lonx.audiotag.model.AudioPicture
 import com.lonx.audiotag.model.type
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.ArtistPosterReader
+import com.lonx.lyrico.data.artwork.ArtworkDimensionsReader
 import com.lonx.lyrico.data.artwork.CoverRequest
 import com.lonx.lyrico.data.artwork.CoverSourceType
 import com.lonx.lyrico.data.artwork.getCoverSourceType
@@ -59,7 +60,6 @@ import com.lonx.lyrico.ui.components.image.resolveForPreview
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.lonx.lyrico.ui.theme.LyricoColors
 import com.moriafly.salt.ui.Text as SaltText
-import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
@@ -105,6 +105,7 @@ internal fun CoverSection(
 ) {
     val context = LocalContext.current
     val posterReader: ArtistPosterReader = koinInject()
+    val dimensionsReader: ArtworkDimensionsReader = koinInject()
     val picturePages = pages
     val pagerScope = rememberCoroutineScope()
     val currentPage = pagerState.currentPage.coerceIn(0, picturePages.lastIndex)
@@ -139,9 +140,7 @@ internal fun CoverSection(
                                 return@withContext bitmap.width to bitmap.height
                             }
                             CoverSourceType.NETWORK_URL -> {
-                                URL(currentImageSource.toString().trim()).openStream().use { stream ->
-                                    BitmapFactory.decodeStream(stream, null, options)
-                                }
+                                return@withContext dimensionsReader.read(currentImageSource.toString().trim())
                             }
                             CoverSourceType.CONTENT_OR_FILE_URI, CoverSourceType.URI -> {
                                 val uri = when (currentImageSource) {

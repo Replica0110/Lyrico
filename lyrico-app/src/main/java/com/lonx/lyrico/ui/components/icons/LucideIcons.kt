@@ -14,6 +14,25 @@ import androidx.compose.ui.unit.dp
  */
 internal object LucideIcons {
 
+    // Official Lucide SVGs; same license as the existing icons.
+    // https://github.com/lucide-icons/lucide/blob/main/icons/globe.svg
+    val Globe: ImageVector by lazy {
+        lucideIcon("globe",
+            "M22 12a10 10 0 1 1-20 0a10 10 0 0 1 20 0",
+            "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20",
+            "M2 12h20",
+        )
+    }
+
+    // https://github.com/lucide-icons/lucide/blob/main/icons/route.svg
+    val Route: ImageVector by lazy {
+        lucideIcon("route",
+            "M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15",
+            "M21 19a3 3 0 1 1-6 0a3 3 0 0 1 6 0",
+            "M9 5a3 3 0 1 1-6 0a3 3 0 0 1 6 0",
+        )
+    }
+
     val Redo: ImageVector by lazy {
         lucideIcon("redo", "M21 7v6h-6", "M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2l3 3")
     }

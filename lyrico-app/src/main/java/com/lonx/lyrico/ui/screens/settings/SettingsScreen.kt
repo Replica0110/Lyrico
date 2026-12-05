@@ -16,6 +16,7 @@ import com.ramcosta.composedestinations.generated.destinations.SettingsDataDesti
 import com.ramcosta.composedestinations.generated.destinations.SettingsDiagnosticsDestination
 import com.ramcosta.composedestinations.generated.destinations.SettingsEditingDestination
 import com.ramcosta.composedestinations.generated.destinations.SettingsLibraryDestination
+import com.ramcosta.composedestinations.generated.destinations.SettingsNetworkDestination
 import com.ramcosta.composedestinations.generated.destinations.SettingsSearchDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
@@ -54,8 +55,13 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
                 )
                 Action(
                     title = stringResource(R.string.settings_category_data),
-                    icon = LucideIcons.Database, tone = PreferenceIconTone.Teal,
+                    icon = LucideIcons.Database, tone = PreferenceIconTone.Pink,
                     onClick = { navigator.navigate(SettingsDataDestination()) },
+                )
+                Action(
+                    title = stringResource(R.string.settings_category_network),
+                    icon = LucideIcons.Globe, tone = PreferenceIconTone.Tools,
+                    onClick = { navigator.navigate(SettingsNetworkDestination()) },
                 )
             }
         }
@@ -69,7 +75,7 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
                 )
                 Action(
                     title = stringResource(R.string.settings_category_diagnostics),
-                    icon = LucideIcons.LifeBuoy, tone = PreferenceIconTone.Orange,
+                    icon = LucideIcons.LifeBuoy, tone = PreferenceIconTone.Appearance,
                     onClick = { navigator.navigate(SettingsDiagnosticsDestination()) },
                 )
             }
@@ -84,7 +90,7 @@ fun SettingsScreen(navigator: DestinationsNavigator) {
                 )
                 Action(
                     title = stringResource(R.string.about_title),
-                    icon = LucideIcons.Info, tone = PreferenceIconTone.Orange,
+                    icon = LucideIcons.Info, tone = PreferenceIconTone.Tools,
                     onClick = { navigator.navigate(AboutDestination()) },
                 )
             }

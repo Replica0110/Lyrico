@@ -21,6 +21,7 @@ Lyrico 是面向 Android 的本地音乐标签与歌词管理工具。点击歌�
 | 管理艺术家海报 | [音频文件夹管理 - 艺术家海报](./library.md#艺术家海报) |
 | 调整歌词格式、翻译、音译和内容顺序 | [标签编辑设置](./settings/editing.md#歌词内容) |
 | 安装或订阅在线搜索插件 | [使用插件](./plugins.md) |
+| 设置代理、调整网络超时或检查应用更新 | [网络设置](./settings/network.md) |
 | 排查失败任务或导出日志 | [任务历史](./settings/maintenance.md) / [问题排查](./settings/diagnostics.md) |
 | 为第三方播放器接入 Lyrico 编辑页 | [外部编辑接入](./external-edit.md) |
 

@@ -60,7 +60,6 @@ import com.lonx.lyrico.ui.components.pro.ProDeactivationDialog
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.lonx.lyrico.ui.update.UpdatePromptEffect
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.OpensourceLicenceDestination
@@ -77,7 +76,6 @@ fun AboutScreen(
     navigator: DestinationsNavigator
 ) {
     val viewModel: AboutViewModel = koinViewModel()
-    val checkUpdateEnabled by viewModel.checkUpdateEnabled.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val proActivated by viewModel.proActivated.collectAsStateWithLifecycle()
@@ -96,9 +94,6 @@ fun AboutScreen(
             }
         }
     }
-    val updateEffect by viewModel.updateEffect.collectAsStateWithLifecycle(
-        initialValue = UpdatePromptEffect(R.string.about_check_update_default)
-    )
     val contributors by viewModel.contributors.collectAsStateWithLifecycle()
     val loading by viewModel.loadingContributors.collectAsStateWithLifecycle()
     val error by viewModel.contributorsError.collectAsStateWithLifecycle()
@@ -108,18 +103,12 @@ fun AboutScreen(
         UiError.LoadFailed -> stringResource(R.string.load_failed)
         is UiError.Message -> e.text
     }
-    val updateSummary = stringResource(
-        updateEffect.messageRes,
-        *updateEffect.formatArgs.toTypedArray()
-    )
     val projectUrl = "https://github.com/$OWNER_ID/$REPO_NAME"
 
     when (LocalUiEngine.current) {
         UiEngine.SALT -> AboutPageSalt(
             proActivated = proActivated,
             version = version,
-            checkUpdateEnabled = checkUpdateEnabled,
-            updateSummary = updateSummary,
             contributors = contributors,
             loading = loading,
             errorText = errorText,
@@ -130,16 +119,12 @@ fun AboutScreen(
             onTelegram = { viewModel.openBrowser(context, TELEGRAM_GROUP_LINK) },
             onLicences = { navigator.navigate(OpensourceLicenceDestination()) },
             onContributor = { viewModel.openBrowser(context, it) },
-            onCheckUpdateEnabled = viewModel::setCheckUpdateEnabled,
-            onCheckUpdate = viewModel::checkUpdate,
             onRefreshContributors = viewModel::loadContributors,
         )
 
         UiEngine.MIUIX -> AboutPageMiuix(
             proActivated = proActivated,
             version = version,
-            checkUpdateEnabled = checkUpdateEnabled,
-            updateSummary = updateSummary,
             contributors = contributors,
             loading = loading,
             errorText = errorText,
@@ -150,8 +135,6 @@ fun AboutScreen(
             onTelegram = { viewModel.openBrowser(context, TELEGRAM_GROUP_LINK) },
             onLicences = { navigator.navigate(OpensourceLicenceDestination()) },
             onContributor = { viewModel.openBrowser(context, it) },
-            onCheckUpdateEnabled = viewModel::setCheckUpdateEnabled,
-            onCheckUpdate = viewModel::checkUpdate,
             onRefreshContributors = viewModel::loadContributors,
         )
     }

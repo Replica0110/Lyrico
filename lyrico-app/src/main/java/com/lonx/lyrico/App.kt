@@ -11,6 +11,7 @@ import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.memory.MemoryCache
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.lonx.lyrico.data.cache.CacheCategory
 import com.lonx.lyrico.data.cache.CacheDirectories
@@ -36,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.distinctUntilChanged
+import okhttp3.OkHttpClient
 import kotlin.system.exitProcess
 
 class App : SaltApplication(), SingletonImageLoader.Factory {
@@ -130,6 +132,9 @@ class App : SaltApplication(), SingletonImageLoader.Factory {
     override fun newImageLoader(context: Context): ImageLoader {
         return ImageLoader.Builder(context)
             .components {
+                add(OkHttpNetworkFetcherFactory(
+                    callFactory = { org.koin.core.context.GlobalContext.get().get<OkHttpClient>() }
+                ))
                 add(AudioCoverKeyer())
                 add(PosterFileFetcherFactory())
                 add(AudioCoverFetcher.Factory(

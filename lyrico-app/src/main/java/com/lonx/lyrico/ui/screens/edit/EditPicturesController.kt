@@ -50,6 +50,7 @@ internal class EditPicturesController(
     private val songLibraryRepository: SongLibraryRepository,
     private val readAudioTagsUseCase: ReadAudioTagsUseCase,
     private val appLogRepository: AppLogRepository,
+    private val artworkFiles: ArtworkFiles,
     private val recordFailure: suspend (String, String?, String?) -> Unit,
     private val recordException: suspend (String, String?, Throwable) -> Unit,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -143,14 +144,14 @@ internal class EditPicturesController(
     fun updateCover(context: Context, uri: Uri) {
         val appContext = context.applicationContext
         importCover(uri) {
-            ArtworkFiles.readLocal(appContext, uri)?.let {
+            artworkFiles.readLocal(appContext, uri)?.let {
                 AudioPicture(it.bytes, it.mimeType, "", AudioPictureType.FrontCover.tagLibName)
             }
         }
     }
 
     fun updateCover(bitmap: Bitmap) = importCover(null) {
-        AudioPicture(ArtworkFiles.encodeJpeg(bitmap), "image/jpeg", "", AudioPictureType.FrontCover.tagLibName)
+        AudioPicture(artworkFiles.encodeJpeg(bitmap), "image/jpeg", "", AudioPictureType.FrontCover.tagLibName)
     }
 
     fun importArtistImage(artistName: String, load: suspend () -> AudioPicture?) {
@@ -177,7 +178,7 @@ internal class EditPicturesController(
     fun setArtistImage(context: Context, uri: Uri, artistName: String) {
         val appContext = context.applicationContext
         importArtistImage(artistName) {
-            ArtworkFiles.readLocal(appContext, uri)?.let {
+            artworkFiles.readLocal(appContext, uri)?.let {
                 AudioPicture(it.bytes, it.mimeType, artistName.trim(), AudioPictureType.Artist.tagLibName)
             }
         }
@@ -215,7 +216,7 @@ internal class EditPicturesController(
         val snapshot = capture("artist:$key") ?: return
         scope.launch {
             try {
-                val bytes = withContext(ioDispatcher) { ArtworkFiles.encodeJpeg(bitmap) }
+                val bytes = withContext(ioDispatcher) { artworkFiles.encodeJpeg(bitmap) }
                 apply(snapshot) { state -> updateArtistState(state) { pictures, _ ->
                     ArtistPosterEdits.replaceData(pictures, target, bytes, "image/jpeg")
                 } }
@@ -244,7 +245,7 @@ internal class EditPicturesController(
     suspend fun readBitmap(context: Context, source: Any): Bitmap? {
         val snapshot = capture() ?: return null
         return try {
-            val bitmap = withContext(ioDispatcher) { ArtworkFiles.readBitmap(context.applicationContext, source) }
+            val bitmap = withContext(ioDispatcher) { artworkFiles.readBitmap(context.applicationContext, source) }
             if (bitmap == null) recordFailure("Failed to read image source", snapshot.uri, "Source type: ${getCoverSourceType(source)}")
             if (isCurrent(snapshot.ticket)) bitmap else null
         } catch (e: CancellationException) {
@@ -292,7 +293,7 @@ internal class EditPicturesController(
                 recordFailure("Failed to export cover: no picture source", captured.audioUri, null)
                 return@export false
             }
-            ArtworkFiles.writeToUri(appContext, destinationUri, source).also { written ->
+            artworkFiles.writeToUri(appContext, destinationUri, source).also { written ->
                 if (written) appLogRepository.recordOperation(AppLogType.METADATA, "EditMetadataVM", "Picture exported",
                     "uri=${captured.audioUri}\ndestination=$destinationUri\nsourceType=${getCoverSourceType(source)}",
                     captured.audioUri, AppLogLevel.INFO)
@@ -309,7 +310,7 @@ internal class EditPicturesController(
                 recordFailure("Failed to export cover next to audio: source unavailable", captured.audioUri, null)
                 return@export false
             }
-            ArtworkFiles.writeNextToAudio(appContext, captured.audioUri.toUri(), captured.fileName, source)
+            artworkFiles.writeNextToAudio(appContext, captured.audioUri.toUri(), captured.fileName, source)
             true
         }
     }
@@ -319,7 +320,7 @@ internal class EditPicturesController(
         val snapshot = captureExport()?.copy(source = bytes)
         val appContext = context.applicationContext
         export(snapshot, artist = true) { captured ->
-            when (ArtworkFiles.writeToGallery(appContext, bytes, "ArtistPosters", "Artist")) {
+            when (artworkFiles.writeToGallery(appContext, bytes, "ArtistPosters", "Artist")) {
                 ArtworkFiles.GalleryWriteResult.WRITTEN -> true
                 else -> {
                     recordFailure("Failed to export artist poster", captured.audioUri, "Picture destination or source unavailable")
@@ -354,7 +355,7 @@ internal class EditPicturesController(
             try {
                 val folder = settingsRepository.artistPosterFolder.first()
                 val result = withContext(ioDispatcher) {
-                    val image = ArtworkFiles.readLocal(appContext, uri)
+                    val image = artworkFiles.readLocal(appContext, uri)
                     if (image == null || image.bytes.isEmpty()) UiMessage.StringResource(R.string.msg_read_artist_image_failed)
                     else {
                         val name = ArtistPosterFileWriter.write(appContext, artistName, image.bytes, image.mimeType, folder)

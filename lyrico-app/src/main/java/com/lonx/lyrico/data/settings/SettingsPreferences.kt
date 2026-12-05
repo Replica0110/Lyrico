@@ -14,6 +14,7 @@ import kotlinx.serialization.json.Json
 
 
 internal object SettingsPreferenceKeys {
+    val NETWORK_SETTINGS = stringPreferencesKey("network_settings")
     val RENAME_FORMAT = stringPreferencesKey("rename_format")
     val REMOVE_EMPTY_LINES = booleanPreferencesKey("remove_empty_lines")
     val LYRICS_TAG_LINE_KEYWORDS = stringPreferencesKey("lyrics_tag_line_keywords")

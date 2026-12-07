@@ -54,10 +54,11 @@ class MatchMetadataProcessor(
         } ?: throw BatchTaskSkippedException("No config")
 
         val matchConfig = config.matchConfig
-        val enabledSourceOrder = config.enabledSourceOrderIds
-        val sources = searchSourceProvider.getSources(PluginSourceType.METADATA)
-            .filter { enabledSourceOrder.isEmpty() || it.id in enabledSourceOrder }
-            .sortedBy { enabledSourceOrder.indexOf(it.id).let { index -> if (index == -1) Int.MAX_VALUE else index } }
+        val sources = config.resolveSources(
+            searchSourceProvider.getSources(PluginSourceType.METADATA),
+            PluginSourceType.METADATA
+        )
+        if (sources.isEmpty()) throw BatchTaskSkippedException("No selected metadata source available")
 
         return sources.withSessions(onUnavailable = { source, error ->
             logPluginBatchException(
@@ -444,5 +445,6 @@ data class MatchMetadataTaskConfig(
     val enabledSourceOrderIds: List<String>,
     val sourceSettings: Map<String, Map<String, String>> = emptyMap(),
     val lyricRenderConfig: LyricsRenderConfig? = null,
-    val concurrency: Int = 3
+    val concurrency: Int = 3,
+    val hasSourceSnapshot: Boolean = false
 )

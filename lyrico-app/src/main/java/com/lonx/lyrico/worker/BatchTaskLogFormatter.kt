@@ -89,7 +89,10 @@ internal object BatchTaskLogFormatter {
             appendLine("concurrency=${config.concurrency}")
             appendLine("separator=${config.separator}")
             appendLine("preferFileName=${config.matchConfig.preferFileName}")
-            appendLine("enabledSources=${config.enabledSourceOrderIds.joinToString(" > ").ifBlank { "(default)" }}")
+            appendLine("maxSearchSources=${config.matchConfig.maxSearchSources ?: "unlimited"}")
+            appendLine("enabledSources=${config.enabledSourceOrderIds.joinToString(" > ").ifBlank {
+                if (config.hasSourceSnapshot) "(none)" else "(default)"
+            }}")
             appendLine("fields=${config.matchConfig.targetModes.toSortedMap(compareBy { it.name }).entries.joinToString(", ") { "${it.key.name}:${it.value.name}" }}")
         }.trimEnd()
     }

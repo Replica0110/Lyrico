@@ -50,10 +50,10 @@ class MatchCoverProcessor(
             throw BatchTaskSkippedException("Cover already exists")
         }
 
-        val order = config.enabledSourceOrderIds
-        val sources = searchSourceProvider.getSources(PluginSourceType.COVER)
-            .filter { order.isEmpty() || it.id in order }
-            .sortedBy { source -> order.indexOf(source.id).takeIf { it >= 0 } ?: Int.MAX_VALUE }
+        val sources = config.resolveSources(
+            searchSourceProvider.getSources(PluginSourceType.COVER),
+            PluginSourceType.COVER
+        )
         if (sources.isEmpty()) throw BatchTaskSkippedException("No enabled cover source")
         sources.forEach { source ->
             source.applyConfig(SourceRuntimeConfig(config.sourceSettings[source.id].orEmpty()))

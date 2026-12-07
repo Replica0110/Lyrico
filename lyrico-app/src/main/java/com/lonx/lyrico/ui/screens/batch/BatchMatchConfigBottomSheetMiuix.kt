@@ -21,6 +21,9 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.batch.BatchMatchConfig
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.metadata.MetadataWriteMode
+import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.PreferenceIcon
+import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.ConcurrencyDropdown
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -29,6 +32,7 @@ import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -113,16 +117,22 @@ internal fun BatchMatchConfigContentMiuix(
                     insideMargin = PaddingValues(12.dp)
                 )
             }
-            CheckboxPreference(
+            SwitchPreference(
                 title = stringResource(R.string.batch_match_prefer_filename),
                 summary = stringResource(R.string.batch_match_prefer_filename_summary),
                 checked = config.preferFileName,
                 onCheckedChange = onPreferFileNameChange,
+                startAction = { PreferenceIcon(LucideIcons.FileMusic, PreferenceIconTone.Library) },
                 insideMargin = PaddingValues(12.dp)
             )
+        }
+        Card(
+            modifier = Modifier.padding(top = 12.dp),
+            colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)
+        ) {
             ConcurrencyDropdown(
                 title = stringResource(R.string.batch_match_config_concurrency),
-                summary = stringResource(R.string.search_limit_tip),
+                summary = stringResource(R.string.batch_match_config_concurrency_summary),
                 value = config.concurrency,
                 onChange = onConcurrencyChange,
             )

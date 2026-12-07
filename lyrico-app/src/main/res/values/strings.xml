@@ -1,4 +1,11 @@
 <resources>
+    <string name="batch_match_config_concurrency_summary">Number of songs matched at the same time</string>
+    <string name="batch_match_options">Matching options</string>
+    <string name="batch_match_sources">Search sources</string>
+    <string name="batch_match_sources_priority">By priority</string>
+    <string name="batch_match_sources_selected">Choose sources</string>
+    <string name="batch_match_sources_max">Maximum search sources</string>
+    <string name="batch_match_sources_empty">Select at least one available source</string>
     <string name="settings_category_network">Network</string>
     <string name="network_connection">Connection</string>
     <string name="network_updates">App updates</string>

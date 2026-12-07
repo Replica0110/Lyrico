@@ -29,9 +29,7 @@ internal fun AppTabsSalt(
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val outer = modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp)
-
-    Card(outer) {
+    Card(modifier) {
         Row(Modifier.fillMaxWidth().selectableGroup().padding(4.dp)) {
             tabs.forEachIndexed { index, title ->
                 val selected = index == selectedIndex

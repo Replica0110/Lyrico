@@ -1,18 +1,33 @@
 package com.lonx.lyrico.ui.screens.batch
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.batch.BatchMatchConfig
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.metadata.MetadataWriteMode
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.sheet.YesNoBottomSheet
+import com.lonx.lyrico.ui.components.tabs.AppTabs
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -22,12 +37,13 @@ fun BatchMatchConfigBottomSheet(
     matchType: BatchMatchType,
     initialConfig: BatchMatchConfig,
     visibleTargets: List<MetadataFieldTarget>,
+    sources: List<BatchMatchSource>,
     onDismissRequest: (BatchMatchConfig) -> Unit,
     onConfirm: (BatchMatchConfig) -> Unit
 ) {
     val singleTarget = matchType.targets.singleOrNull()
 
-    var config by remember(show, initialConfig, singleTarget) {
+    var config by remember(show, initialConfig, matchType) {
         mutableStateOf(
             if (singleTarget != null &&
                 (initialConfig.targetModes[singleTarget] ?: MetadataWriteMode.DISABLED) ==
@@ -44,6 +60,8 @@ fun BatchMatchConfigBottomSheet(
     }
 
     val targets = visibleTargets.filter { it in matchType.targets }
+    var selectedTab by remember(show, matchType) { mutableIntStateOf(0) }
+    val pageStateHolder = rememberSaveableStateHolder()
 
     fun updateTarget(
         target: MetadataFieldTarget,
@@ -84,24 +102,48 @@ fun BatchMatchConfigBottomSheet(
         ),
         enableNestedScroll = false,
         scrollContent = false,
+        confirmEnabled = config.selectSourceIds(sources.map { it.id }, matchType.sourceType).isNotEmpty(),
         content = {
-            when (LocalUiEngine.current) {
-                UiEngine.SALT -> BatchMatchConfigContentSalt(
-                    singleTarget = singleTarget,
-                    targets = targets,
-                    config = config,
-                    onPreferFileNameChange = ::updatePreferFileName,
-                    onConcurrencyChange = { config = config.copy(concurrency = it) },
-                    updateTarget = ::updateTarget,
+            Column(Modifier.fillMaxWidth()) {
+                AppTabs(
+                    tabs = listOf(
+                        stringResource(R.string.batch_match_options),
+                        stringResource(R.string.batch_match_sources)
+                    ),
+                    outerPadding = if (LocalUiEngine.current== UiEngine.MIUIX) PaddingValues(bottom = 8.dp) else PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                    selectedIndex = selectedTab,
+                    onSelected = { selectedTab = it }
                 )
-                UiEngine.MIUIX -> BatchMatchConfigContentMiuix(
-                    singleTarget = singleTarget,
-                    targets = targets,
-                    config = config,
-                    onPreferFileNameChange = ::updatePreferFileName,
-                    onConcurrencyChange = { config = config.copy(concurrency = it) },
-                    updateTarget = ::updateTarget,
-                )
+                AnimatedContent(
+                    targetState = selectedTab,
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                    label = "batchMatchConfigTab"
+                ) { tab ->
+                    pageStateHolder.SaveableStateProvider(tab) {
+                        if (tab == 1) {
+                            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                                BatchMatchSourceOptions(config, matchType.sourceType, sources) { config = it }
+                            }
+                        } else when (LocalUiEngine.current) {
+                            UiEngine.SALT -> BatchMatchConfigContentSalt(
+                                singleTarget = singleTarget,
+                                targets = targets,
+                                config = config,
+                                onPreferFileNameChange = ::updatePreferFileName,
+                                onConcurrencyChange = { config = config.copy(concurrency = it) },
+                                updateTarget = ::updateTarget,
+                            )
+                            UiEngine.MIUIX -> BatchMatchConfigContentMiuix(
+                                singleTarget = singleTarget,
+                                targets = targets,
+                                config = config,
+                                onPreferFileNameChange = ::updatePreferFileName,
+                                onConcurrencyChange = { config = config.copy(concurrency = it) },
+                                updateTarget = ::updateTarget,
+                            )
+                        }
+                    }
+                }
             }
         },
         onDismissRequest = { onDismissRequest(config) },

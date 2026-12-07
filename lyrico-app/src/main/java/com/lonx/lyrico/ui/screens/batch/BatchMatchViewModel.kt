@@ -14,7 +14,6 @@ import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.plugin.PluginSourceType
 import com.lonx.lyrico.data.plugin.SourceRuntimeConfig
 import com.lonx.lyrico.data.settings.SettingsRepository
-import com.lonx.lyrico.data.song.search.SearchSource
 import com.lonx.lyrico.plugin.source.SearchSourceProvider
 import com.lonx.lyrico.ui.SharedSelectionManager
 import com.lonx.lyrico.worker.BatchTaskScheduler
@@ -69,6 +68,8 @@ data class BatchMatchUiState(
     val fileProgressMap: Map<String, Float> = emptyMap(),
 )
 
+data class BatchMatchSource(val id: String, val name: String)
+
 class BatchMatchViewModel(
     private val settingsRepository: SettingsRepository,
     private val selectionManager: SharedSelectionManager,
@@ -84,7 +85,7 @@ class BatchMatchViewModel(
     val batchMatchConfig: StateFlow<BatchMatchConfig> = settingsRepository.batchMatchConfig
         .stateIn(viewModelScope, SharingStarted.Eagerly, BatchMatchConfigDefaults.DEFAULT_CONFIG)
 
-    private val sourcesByType: StateFlow<Map<BatchMatchType, List<SearchSource>>> = combine(
+    val sourcesByType: StateFlow<Map<BatchMatchType, List<BatchMatchSource>>> = combine(
         searchSourceProvider.observeSources(PluginSourceType.METADATA),
         searchSourceProvider.observeSources(PluginSourceType.LYRICS),
         searchSourceProvider.observeSources(PluginSourceType.COVER)
@@ -93,7 +94,7 @@ class BatchMatchViewModel(
             BatchMatchType.METADATA to metadata,
             BatchMatchType.LYRICS to lyrics,
             BatchMatchType.COVER to cover
-        )
+        ).mapValues { (_, sources) -> sources.map { BatchMatchSource(it.id, it.name) } }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     private val sourceSettings: StateFlow<Map<String, SourceRuntimeConfig>> =
@@ -217,13 +218,17 @@ class BatchMatchViewModel(
             val matchType = _uiState.value.matchType
             val allowedTargets = editFieldConfigRepository.configFlow.first().matchTargets().toSet()
             val effectiveConfig = matchConfig.restrictedTo(allowedTargets intersect matchType.targets)
-            val currentOrderIds = buildEnabledSourceOrderIds(matchType)
+            val currentOrderIds = effectiveConfig.selectSourceIds(
+                searchSourceProvider.getSources(matchType.sourceType).map { it.id },
+                matchType.sourceType
+            )
             val configJson = Json.encodeToString(
                 MatchMetadataTaskConfig.serializer(),
                 MatchMetadataTaskConfig(
                     matchConfig = effectiveConfig,
                     separator = separator.value,
                     enabledSourceOrderIds = currentOrderIds,
+                    hasSourceSnapshot = true,
                     sourceSettings = sourceSettings.value.mapValues { it.value.values },
                     lyricRenderConfig = settingsRepository.getLyricRenderConfig(),
                     concurrency = matchConfig.concurrency
@@ -271,7 +276,4 @@ class BatchMatchViewModel(
         }
     }
 
-    private fun buildEnabledSourceOrderIds(matchType: BatchMatchType): List<String> {
-        return sourcesByType.value[matchType].orEmpty().map { it.id }
-    }
 }

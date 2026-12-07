@@ -4,6 +4,7 @@ import android.os.Parcelable
 import com.lonx.lyrico.data.editfield.EditFieldRegistry
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.metadata.MetadataWriteMode
+import com.lonx.lyrico.data.plugin.PluginSourceType
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
 
@@ -12,8 +13,20 @@ import kotlinx.serialization.Serializable
 data class BatchMatchConfig(
     val targetModes: Map<MetadataFieldTarget, MetadataWriteMode>,
     val concurrency: Int = 3,
-    val preferFileName: Boolean = false
+    val preferFileName: Boolean = false,
+    val maxSearchSources: Int? = null,
+    val selectedSourceIds: Map<PluginSourceType, Set<String>> = emptyMap()
 ) : Parcelable {
+    fun selectSourceIds(orderedIds: List<String>, sourceType: PluginSourceType): List<String> {
+        val selected = selectedSourceIds[sourceType]
+        val uniqueIds = orderedIds.distinct()
+        return if (selected != null) {
+            uniqueIds.filter { it in selected }
+        } else {
+            uniqueIds.take(maxSearchSources?.coerceAtLeast(0) ?: uniqueIds.size)
+        }
+    }
+
     fun restrictedTo(targets: Set<MetadataFieldTarget>): BatchMatchConfig = copy(
         targetModes = targetModes.mapValues { (target, mode) ->
             if (target in targets) mode else MetadataWriteMode.DISABLED
@@ -45,7 +58,8 @@ object BatchMatchConfigDefaults {
             }
         },
         concurrency = 3,
-        preferFileName = false
+        preferFileName = false,
+        maxSearchSources = 3
     )
 
 }

@@ -25,10 +25,12 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.batch.BatchMatchConfig
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.metadata.MetadataWriteMode
+import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.ConcurrencyDropdown
 import com.moriafly.salt.ui.Icon
 import com.moriafly.salt.ui.ItemCheck
-import com.moriafly.salt.ui.ItemOuterTip
+import com.moriafly.salt.ui.ItemSwitcher
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Switcher
@@ -98,23 +100,23 @@ internal fun BatchMatchConfigContentSalt(
                         sub = stringResource(R.string.batch_match_overwrite_mode_summary),
                     )
             }
-            ItemCheck(
-                    state = config.preferFileName,
-                    onChange = onPreferFileNameChange,
+            ItemSwitcher(
+                state = config.preferFileName,
+                onChange = onPreferFileNameChange,
                 text = stringResource(R.string.batch_match_prefer_filename),
                 sub = stringResource(R.string.batch_match_prefer_filename_summary),
+                iconPainter = rememberVectorPainter(LucideIcons.FileMusic),
+                iconColor = PreferenceIconTone.Library.color(),
             )
         }
         RoundedColumn {
             ConcurrencyDropdown(
                 title = stringResource(R.string.batch_match_config_concurrency),
+                summary = stringResource(R.string.batch_match_config_concurrency_summary),
                 value = config.concurrency,
                 onChange = onConcurrencyChange,
             )
         }
-        ItemOuterTip(
-            text = stringResource(R.string.search_limit_tip)
-        )
     }
 }
 

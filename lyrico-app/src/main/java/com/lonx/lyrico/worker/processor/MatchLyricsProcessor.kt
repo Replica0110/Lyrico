@@ -50,9 +50,9 @@ class MatchLyricsProcessor(
             throw BatchTaskSkippedException("Lyrics already exist")
         }
 
-        val sources = orderedSources(
+        val sources = config.resolveSources(
             searchSourceProvider.getSources(PluginSourceType.LYRICS),
-            config.enabledSourceOrderIds
+            PluginSourceType.LYRICS
         )
         if (sources.isEmpty()) throw BatchTaskSkippedException("No enabled lyrics source")
         sources.forEach { source ->
@@ -147,13 +147,6 @@ class MatchLyricsProcessor(
         onProgress(1f)
         return BatchTaskProcessResult()
     }
-
-    private fun orderedSources(
-        sources: List<com.lonx.lyrico.data.song.search.SearchSource>,
-        order: List<String>
-    ) = sources
-        .filter { order.isEmpty() || it.id in order }
-        .sortedBy { source -> order.indexOf(source.id).takeIf { it >= 0 } ?: Int.MAX_VALUE }
 
     private data class ScoredLyricsCandidate(
         val candidate: LyricsCandidateResult,

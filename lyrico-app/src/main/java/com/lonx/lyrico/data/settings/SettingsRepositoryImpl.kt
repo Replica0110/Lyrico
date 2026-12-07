@@ -932,7 +932,11 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
                     ?.jsonPrimitive
                     ?.contentOrNull
                     ?.toBooleanStrictOrNull()
-                    ?: defaultConfig.preferFileName
+                    ?: defaultConfig.preferFileName,
+                maxSearchSources = root["maxSearchSources"]?.jsonPrimitive?.contentOrNull?.toIntOrNull(),
+                selectedSourceIds = root["selectedSourceIds"]?.let {
+                    jsonFormatter.decodeFromJsonElement(it)
+                } ?: emptyMap()
             )
         } catch (_: Exception) {
             BatchMatchConfigDefaults.DEFAULT_CONFIG

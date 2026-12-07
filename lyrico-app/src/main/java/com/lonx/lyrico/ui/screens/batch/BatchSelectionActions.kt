@@ -55,6 +55,7 @@ fun BoxScope.SongBatchSelectionActions(
     val batchExportUiState by batchExportViewModel.uiState.collectAsStateWithLifecycle()
     val matchTargets by batchMatchViewModel.visibleTargets.collectAsStateWithLifecycle()
     val batchMatchConfig by batchMatchViewModel.batchMatchConfig.collectAsStateWithLifecycle()
+    val matchSources by batchMatchViewModel.sourcesByType.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showBatchDeleteDialog by remember { mutableStateOf(false) }
     var showExportDestinationSheet by remember { mutableStateOf(false) }
@@ -123,6 +124,7 @@ fun BoxScope.SongBatchSelectionActions(
         matchType = batchMatchUiState.matchType,
         initialConfig = batchMatchConfig,
         visibleTargets = matchTargets,
+        sources = matchSources[batchMatchUiState.matchType].orEmpty(),
         onDismissRequest = { config ->
             batchMatchViewModel.saveBatchMatchConfig(config)
             batchMatchViewModel.closeBatchMatchConfig()

@@ -35,7 +35,7 @@ internal fun TagEditorFieldMiuix(
 ) {
     val contentTextStyle = textStyle ?: MiuixTheme.textStyles.main
     val colors = TextFieldDefaults.textFieldColors()
-    // Match Miuix 0.9.5-rc04 TextFieldChrome's animated 2 dp focus border.
+    // TextFieldDefaults.BorderWidth 在 Miuix 内部可见，编辑器与原生输入框保持相同的聚焦边框。
     val borderWidth = animateDpAsState(if (focused) 2.dp else 0.dp, label = "TagEditorFocusBorderWidth")
     val borderColor = animateColorAsState(
         if (focused) colors.borderColor else colors.backgroundColor,

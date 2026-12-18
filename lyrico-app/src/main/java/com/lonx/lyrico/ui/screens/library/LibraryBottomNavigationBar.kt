@@ -7,8 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import com.lonx.lyrico.data.settings.MiuixFloatingBarEffect
-import com.lonx.lyrico.ui.components.effect.LocalUiAppearance
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationBar
@@ -70,7 +68,7 @@ fun LibraryNavigationRail(
 
 /** Floating navigation uses Miuix's own layout, gestures and material. */
 @Composable
-internal fun LibraryBlurBottomBar(
+internal fun LibraryFloatingNavigationBar(
     backdrop: LayerBackdrop?,
     tabs: List<LibraryTab>,
     selectedTab: LibraryTab,
@@ -82,10 +80,9 @@ internal fun LibraryBlurBottomBar(
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         onTabSelected(it)
     }
-    // FloatingNavigationBar applies its modifier to an inner Row, so parent alignment
-    // and size observation belong on our own root for both materials.
+    // FloatingNavigationBar 的 modifier 作用于内部 Row，外边距统一放在两种底栏的外层。
     Box(modifier = modifier) {
-        if (LocalUiAppearance.current.miuixFloatingBar == MiuixFloatingBarEffect.GLASS && backdrop != null) {
+        if (backdrop != null) {
             GlassNavigationBar(
                 items = tabs.map { GlassNavigationItem(it.icon, label = stringResource(it.titleRes)) },
                 selectedIndex = tabs.indexOf(selectedTab),

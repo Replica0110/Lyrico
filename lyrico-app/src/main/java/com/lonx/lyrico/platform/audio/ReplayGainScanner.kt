@@ -33,16 +33,6 @@ data class AlbumReplayGainAnalysis(
     val tracks: List<ReplayGainAnalysis>
 )
 
-// 定义具体的错误原因，方便调用方根据枚举或类名进行多语言/自定义处理
-sealed interface ReplayGainError {
-    data object NoAudioTrack : ReplayGainError
-    data object UnknownMimeType : ReplayGainError
-    data object ZeroSampleCount : ReplayGainError
-    data class UnsupportedCodec(val mimeType: String?) : ReplayGainError
-    data class CodecException(val message: String?, val isAlacIssue: Boolean = false) : ReplayGainError
-    data class GeneralException(val message: String?) : ReplayGainError
-}
-
 sealed interface ReplayGainCalculateState {
     data class Progress(val percent: Float) : ReplayGainCalculateState
     data object Cancelled : ReplayGainCalculateState
@@ -51,11 +41,7 @@ sealed interface ReplayGainCalculateState {
         val mimeType: String
     ) : ReplayGainCalculateState
 
-    // 将失败统一为一个状态，携带错误原因对象
-    data class Failed(
-        val mimeType: String?,
-        val error: ReplayGainError
-    ) : ReplayGainCalculateState
+    data class Failed(val error: AudioDecodeError) : ReplayGainCalculateState
 }
 
 sealed interface AlbumReplayGainCalculateState {
@@ -64,8 +50,7 @@ sealed interface AlbumReplayGainCalculateState {
     data class Success(val analysis: AlbumReplayGainAnalysis) : AlbumReplayGainCalculateState
     data class Failed(
         val uriString: String?,
-        val mimeType: String?,
-        val error: ReplayGainError
+        val error: AudioDecodeError
     ) : AlbumReplayGainCalculateState
 }
 
@@ -96,7 +81,7 @@ class ReplayGainScanner(private val context: Context, private val appLogReposito
             emit(ReplayGainCalculateState.Cancelled)
             throw e
         } catch (e: ReplayGainScanException) {
-            emit(ReplayGainCalculateState.Failed(e.mimeType, e.error))
+            emit(ReplayGainCalculateState.Failed(e.error))
         } finally {
             runCatching { decoded?.state?.close() }
         }
@@ -107,7 +92,7 @@ class ReplayGainScanner(private val context: Context, private val appLogReposito
         peakMode: ReplayGainPeakMode = ReplayGainPeakMode.SAMPLE_PEAK
     ): Flow<AlbumReplayGainCalculateState> = flow {
         if (uriStrings.isEmpty()) {
-            emit(AlbumReplayGainCalculateState.Failed(null, null, ReplayGainError.ZeroSampleCount))
+            emit(AlbumReplayGainCalculateState.Failed(uriString = null, error = AudioDecodeError.ZeroSampleCount(null)))
             return@flow
         }
 
@@ -142,7 +127,7 @@ class ReplayGainScanner(private val context: Context, private val appLogReposito
             emit(AlbumReplayGainCalculateState.Cancelled)
             throw e
         } catch (e: ReplayGainScanException) {
-            emit(AlbumReplayGainCalculateState.Failed(e.uriString, e.mimeType, e.error))
+            emit(AlbumReplayGainCalculateState.Failed(e.uriString, e.error))
         } finally {
             decodedTracks.forEach { decoded ->
                 runCatching { decoded.state.close() }
@@ -159,8 +144,10 @@ class ReplayGainScanner(private val context: Context, private val appLogReposito
             return decodeWithPlatform(uriString, peakMode, onProgress)
         } catch (platformError: ReplayGainScanException) {
             currentCoroutineContext().ensureActive()
-            appLogRepository?.recordOperation(AppLogType.METADATA, "ReplayGainScanner", "Platform decoding failed; trying FFmpeg",
-                "uri=$uriString\nmime=${platformError.mimeType}\npeakMode=$peakMode\nerror=${platformError.error}", uriString)
+            appLogRepository?.recordOperation(
+                AppLogType.METADATA, "ReplayGainScanner", "Platform decoding failed; trying FFmpeg",
+                "uri=$uriString\npeakMode=$peakMode\nerror=${platformError.error}", uriString
+            )
             // The platform state is already closed. Retry from the beginning with a new state.
             var state: LibEbuR128? = null
             var completed = false
@@ -185,7 +172,7 @@ class ReplayGainScanner(private val context: Context, private val appLogReposito
                         }
                     }
                     if (analysisState.sampleCount == 0L) {
-                        throw ReplayGainScanException(uriString, decoder.mimeType, ReplayGainError.ZeroSampleCount)
+                        throw ReplayGainScanException(uriString, AudioDecodeError.ZeroSampleCount(decoder.mimeType))
                     }
                     val result = ReplayGainDecodeResult(
                         ReplayGainAnalysis(analysisState.loudness, analysisState.sampleCount, analysisState.peak),
@@ -198,22 +185,20 @@ class ReplayGainScanner(private val context: Context, private val appLogReposito
                 }
             } catch (error: CancellationException) {
                 throw error
-            } catch (error: UnsupportedOperationException) {
-                appLogRepository?.recordOperation(AppLogType.METADATA, "ReplayGainScanner", "ReplayGain decoding failed",
-                    "uri=$uriString\nplatformError=${platformError.error}\nfallback=${error.stackTraceToString()}", uriString, AppLogLevel.ERROR)
-                throw platformError
-            } catch (error: ReplayGainScanException) {
-                appLogRepository?.recordOperation(AppLogType.METADATA, "ReplayGainScanner", "ReplayGain decoding failed",
-                    "uri=$uriString\nplatformError=${platformError.error}\nfallbackError=${error.error}", uriString, AppLogLevel.ERROR)
-                throw error
             } catch (error: Exception) {
-                appLogRepository?.recordOperation(AppLogType.METADATA, "ReplayGainScanner", "ReplayGain decoding failed",
-                    "uri=$uriString\nplatformError=${platformError.error}\nfallback=${error.stackTraceToString()}", uriString, AppLogLevel.ERROR)
-                val failedMimeType = fallbackMimeType ?: platformError.mimeType?.takeIf {
+                appLogRepository?.recordOperation(
+                    AppLogType.METADATA, "ReplayGainScanner", "ReplayGain decoding failed",
+                    "uri=$uriString\nplatformError=${platformError.error}\nfallbackError=${error.stackTraceToString()}",
+                    uriString, AppLogLevel.ERROR
+                )
+                if (error is UnsupportedOperationException) throw platformError
+                if (error is ReplayGainScanException) throw error
+                val failedMimeType = fallbackMimeType ?: platformError.error.mimeType?.takeIf {
                     it.equals("audio/alac", true) || it.equals("audio/ape", true) || it.equals("audio/x-ape", true)
                 }
                 if (failedMimeType != null) {
-                    throw ReplayGainScanException(uriString, failedMimeType, ReplayGainError.GeneralException(error.message))
+                    val failure = AudioDecodeError.GeneralException(failedMimeType, error.message)
+                    throw ReplayGainScanException(uriString, failure)
                 }
                 platformError.addSuppressed(error)
                 throw platformError
@@ -243,7 +228,7 @@ class ReplayGainScanner(private val context: Context, private val appLogReposito
             }
 
             if (trackIndex == null) {
-                throw ReplayGainScanException(uriString, null, ReplayGainError.NoAudioTrack)
+                throw ReplayGainScanException(uriString, AudioDecodeError.NoAudioTrack)
             }
 
             extractor.selectTrack(trackIndex)
@@ -252,12 +237,13 @@ class ReplayGainScanner(private val context: Context, private val appLogReposito
 
             mimeType = format.getString(MediaFormat.KEY_MIME)
             if (mimeType == null) {
-                throw ReplayGainScanException(uriString, null, ReplayGainError.UnknownMimeType)
+                throw ReplayGainScanException(uriString, AudioDecodeError.UnknownMimeType)
             }
 
-            val decoderName = MediaCodecList(MediaCodecList.ALL_CODECS).findDecoderForFormat(format)
+            val codecList = MediaCodecList(MediaCodecList.ALL_CODECS)
+            val decoderName = codecList.findDecoderForFormat(format)
             if (decoderName == null) {
-                throw ReplayGainScanException(uriString, mimeType, ReplayGainError.UnsupportedCodec(mimeType))
+                throw ReplayGainScanException(uriString, codecList.diagnoseDecoderMismatch(mimeType, format))
             }
 
             codec = MediaCodec.createByCodecName(decoderName).apply {
@@ -340,7 +326,7 @@ class ReplayGainScanner(private val context: Context, private val appLogReposito
             onProgress(1.0f)
 
             if (ebuR128 == null || ebuR128.sampleCount == 0L) {
-                throw ReplayGainScanException(uriString, mimeType, ReplayGainError.ZeroSampleCount)
+                throw ReplayGainScanException(uriString, AudioDecodeError.ZeroSampleCount(mimeType))
             }
 
             completed = true
@@ -362,15 +348,10 @@ class ReplayGainScanner(private val context: Context, private val appLogReposito
             val isAlacIssue = mimeType.equals("audio/alac", true) && e.message?.contains("Executing states", true) == true
             throw ReplayGainScanException(
                 uriString = uriString,
-                mimeType = mimeType,
-                error = ReplayGainError.CodecException(e.message, isAlacIssue)
+                error = AudioDecodeError.CodecException(mimeType, e.message, isAlacIssue = isAlacIssue)
             )
         } catch (e: Exception) {
-            throw ReplayGainScanException(
-                uriString = uriString,
-                mimeType = mimeType,
-                error = ReplayGainError.GeneralException(e.message)
-            )
+            throw ReplayGainScanException(uriString, AudioDecodeError.GeneralException(mimeType, e.message))
         } finally {
             if (!completed) {
                 runCatching { ebuR128?.close() }
@@ -388,19 +369,9 @@ class ReplayGainScanner(private val context: Context, private val appLogReposito
     )
 
     private class ReplayGainScanException(
-        val uriString: String?,
-        val mimeType: String?,
-        val error: ReplayGainError
-    ) : Exception(
-        when (error) {
-            is ReplayGainError.NoAudioTrack -> "No audio track"
-            is ReplayGainError.UnknownMimeType -> "Unknown MIME type"
-            is ReplayGainError.ZeroSampleCount -> "Zero sample count"
-            is ReplayGainError.UnsupportedCodec -> "Unsupported codec: ${error.mimeType.orEmpty()}"
-            is ReplayGainError.CodecException -> error.message
-            is ReplayGainError.GeneralException -> error.message
-        }
-    )
+        val uriString: String,
+        val error: AudioDecodeError
+    ) : Exception(error.toString())
 
     /**
      * 将解析出的 LUFS 响度格式化为 Track/Album Gain

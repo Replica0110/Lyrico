@@ -122,6 +122,18 @@
     <string name="translation">翻譯</string>
     <string name="translation_hint">歌詞中包含翻譯</string>
 
+    <!-- 音訊解碼 -->
+    <string name="audio_decode_error_no_audio_track">找不到有效的音軌</string>
+    <string name="audio_decode_error_unknown_mime_type">無法辨識音訊編碼</string>
+    <string name="audio_decode_error_zero_sample_count">解碼資料為空</string>
+    <string name="audio_decode_error_decoder_unavailable">找不到 %1$s 解碼器</string>
+    <string name="audio_decode_error_sample_rate_too_high">音訊取樣率為 %2$s kHz，系統 %1$s 解碼器最高支援 %3$s kHz</string>
+    <string name="audio_decode_error_unsupported_sample_rate">系統 %1$s 解碼器不支援 %2$s kHz 取樣率</string>
+    <string name="audio_decode_error_unsupported_track_format">系統解碼器無法匹配此 %1$s 音軌格式</string>
+    <string name="audio_decode_error_alac_issue">系統 ALAC 解碼器不穩定，請重新啟動應用程式</string>
+    <string name="audio_decode_error_codec_exception">解碼器異常：%1$s</string>
+    <string name="audio_decode_error_general">音訊解碼失敗：%1$s</string>
+
     <!-- 中繼資料 -->
     <string name="artist_separator">多位藝術家分隔符</string>
     <string name="artist_separator_hint">寫入標籤時連接多個藝術家名稱</string>
@@ -131,13 +143,6 @@
     <string name="replay_gain_calculate_success">已計算回放增益</string>
     <string name="replay_gain_calculate_cancelled">已取消回放增益計算</string>
     <string name="replay_gain_calculate_failed">回放增益計算失敗：%1$s</string>
-    <string name="replay_gain_error_no_audio_track">找不到有效的音軌</string>
-    <string name="replay_gain_error_unknown_mime_type">無法辨識音訊編碼</string>
-    <string name="replay_gain_error_zero_sample_count">解碼資料為空</string>
-    <string name="replay_gain_error_unsupported_codec">裝置不支援 %1$s 解碼</string>
-    <string name="replay_gain_error_alac_issue">系統 ALAC 解碼器不穩定，請重新啟動應用程式</string>
-    <string name="replay_gain_error_codec_exception">解碼器異常：%1$s</string>
-    <string name="replay_gain_error_general">掃描失敗：%1$s</string>
     <string name="album_replay_gain_calculating">計算中</string>
     <string name="album_replay_gain_success">已寫入 %1$d 首歌的專輯回放增益</string>
     <string name="album_replay_gain_write_permission_required">需要授權才能寫入專輯回放增益</string>

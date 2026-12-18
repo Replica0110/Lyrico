@@ -122,6 +122,18 @@
     <string name="translation">翻译</string>
     <string name="translation_hint">歌词中包含翻译</string>
 
+    <!-- 音频解码 -->
+    <string name="audio_decode_error_no_audio_track">未找到有效音轨</string>
+    <string name="audio_decode_error_unknown_mime_type">无法识别音频编码</string>
+    <string name="audio_decode_error_zero_sample_count">解码数据为空</string>
+    <string name="audio_decode_error_decoder_unavailable">未找到 %1$s 解码器</string>
+    <string name="audio_decode_error_sample_rate_too_high">音频采样率为 %2$s kHz，系统 %1$s 解码器最高支持 %3$s kHz</string>
+    <string name="audio_decode_error_unsupported_sample_rate">系统 %1$s 解码器不支持 %2$s kHz 采样率</string>
+    <string name="audio_decode_error_unsupported_track_format">系统解码器无法匹配此 %1$s 音轨格式</string>
+    <string name="audio_decode_error_alac_issue">系统 ALAC 解码器不稳定，请重启应用</string>
+    <string name="audio_decode_error_codec_exception">解码器异常：%1$s</string>
+    <string name="audio_decode_error_general">音频解码失败：%1$s</string>
+
     <!-- 元数据 -->
     <string name="artist_separator">多艺术家分隔符</string>
     <string name="artist_separator_hint">写入标签时连接多个艺术家名称</string>
@@ -131,13 +143,6 @@
     <string name="replay_gain_calculate_success">已计算回放增益</string>
     <string name="replay_gain_calculate_cancelled">已取消回放增益计算</string>
     <string name="replay_gain_calculate_failed">回放增益计算失败：%1$s</string>
-    <string name="replay_gain_error_no_audio_track">未找到有效音轨</string>
-    <string name="replay_gain_error_unknown_mime_type">无法识别音频编码</string>
-    <string name="replay_gain_error_zero_sample_count">解码数据为空</string>
-    <string name="replay_gain_error_unsupported_codec">设备不支持 %1$s 解码</string>
-    <string name="replay_gain_error_alac_issue">系统 ALAC 解码器不稳定，请重启应用</string>
-    <string name="replay_gain_error_codec_exception">解码器异常：%1$s</string>
-    <string name="replay_gain_error_general">扫描失败：%1$s</string>
     <string name="album_replay_gain_calculating">计算中</string>
     <string name="album_replay_gain_success">已写入 %1$d 首歌的专辑回放增益</string>
     <string name="album_replay_gain_write_permission_required">需要授权才能写入专辑回放增益</string>

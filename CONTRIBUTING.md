@@ -25,9 +25,9 @@ Android 应用模块的代码按下表归入 `com.lonx.lyrico` 下的对应包�
 | --- | --- |
 | `ui/screens/<feature>` | 同一功能的 Destination、页面 ViewModel、页面状态及专用组件。仅一处使用的小组件可跟页面同文件 |
 | `ui/components/<role>` | 多个页面共用的视觉控件，按 `scaffold`、`bar`、`dialog`、`sheet`、`input`、`button`、`progress`、`text`、`tabs`、`image` 等职责归类；共享视觉效果归 `effect`。主题专用实现与入口同包，使用 `Miuix`、`Salt` 文件后缀；仅配色或单个控件透传的简单差异保留小分支 |
-| `ui`（根） | 跨页面共享的 UI 状态与文本，例如 `UiMessage`、`SharedSelectionManager` |
+| `ui/<feature>` | 同一功能在多个页面共用的 UI 状态、文案映射和展示逻辑。例如 `ui/audio` 负责音频解码错误的文案映射，`ui/update` 负责更新提示的展示状态、事件与协调 |
+| `ui`（根） | 跨功能共享的通用 UI 状态与消息类型，例如 `UiMessage`、`SharedSelectionManager` |
 | `ui/theme` | 主题入口、调色板、排版和主题适配 |
-| `ui/update` | 跨页面更新提示的展示状态、事件与协调 |
 | `domain/<feature>` | 按业务职责组织规则和用例。歌词解析、转换和写出规则归 `domain/lyrics`。简单读写可直接调用仓库 |
 | `data/song/<feature>` | 歌曲文件、扫描、索引查询和标签数据访问。扫描队列、枚举目录和扫描仓库归 `data/song/scan` |
 | `data/song/search`、`data/plugin` | 前者承载歌曲搜索仓库、搜索源接口、会话及结果类型；后者承载已安装插件的数据访问、清单、运行配置和字段处理配置 |

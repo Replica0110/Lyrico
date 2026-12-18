@@ -74,6 +74,7 @@ import com.lonx.lyrico.plugin.source.ScriptSearchSourceFactory
 import com.lonx.lyrico.plugin.source.SearchSourceConfigApplier
 import com.lonx.lyrico.plugin.source.SearchSourceProvider
 import com.lonx.lyrico.ui.SharedSelectionManager
+import com.lonx.lyrico.ui.audio.toUiMessage
 import com.lonx.lyrico.ui.screens.about.AboutViewModel
 import com.lonx.lyrico.ui.screens.album.AlbumActionsViewModel
 import com.lonx.lyrico.ui.screens.album.AlbumDetailViewModel
@@ -290,7 +291,12 @@ val appModule = module {
     single<GitHubContributorRepository> { GitHubContributorRepositoryImpl(get(), get()) }
     single { BatchTaskScheduler(androidContext(), get()) }
     single { LyricsFormatProcessor(get(), get(), get()) }
-    single { ReplayGainProcessor(get(), get(), get(), get(), get(), get()) }
+    single {
+        val context = androidContext()
+        ReplayGainProcessor(get(), get(), get(), get(), get(), get()) { error ->
+            error.toUiMessage().asString(context).orEmpty()
+        }
+    }
     single { MatchMetadataProcessor(get(), get(), get(), get(), get()) }
     single { MatchLyricsProcessor(get(), get(), get(), get()) }
     single { MatchCoverProcessor(get(), get(), get(), get()) }

@@ -126,6 +126,18 @@
     <string name="translation">Translation</string>
     <string name="translation_hint">Include translations in lyric</string>
 
+    <!-- Audio decoding -->
+    <string name="audio_decode_error_no_audio_track">No valid audio track found</string>
+    <string name="audio_decode_error_unknown_mime_type">Unable to recognize audio codec</string>
+    <string name="audio_decode_error_zero_sample_count">Decoded data is empty</string>
+    <string name="audio_decode_error_decoder_unavailable">No %1$s decoder found</string>
+    <string name="audio_decode_error_sample_rate_too_high">This track uses %2$s kHz. System %1$s decoders support up to %3$s kHz</string>
+    <string name="audio_decode_error_unsupported_sample_rate">System %1$s decoders do not support %2$s kHz</string>
+    <string name="audio_decode_error_unsupported_track_format">No system decoder matches this %1$s track format</string>
+    <string name="audio_decode_error_alac_issue">System ALAC decoder is unstable, restart the app</string>
+    <string name="audio_decode_error_codec_exception">Decoder exception: %1$s</string>
+    <string name="audio_decode_error_general">Audio decoding failed: %1$s</string>
+
     <!-- Metadata -->
     <string name="artist_separator">Multi-artist separator</string>
     <string name="artist_separator_hint">Joins artist names when writing tags</string>
@@ -135,13 +147,6 @@
     <string name="replay_gain_calculate_success">ReplayGain calculated</string>
     <string name="replay_gain_calculate_cancelled">ReplayGain calculation cancelled</string>
     <string name="replay_gain_calculate_failed">ReplayGain calculation failed: %1$s</string>
-    <string name="replay_gain_error_no_audio_track">No valid audio track found</string>
-    <string name="replay_gain_error_unknown_mime_type">Unable to recognize audio codec</string>
-    <string name="replay_gain_error_zero_sample_count">Decoded data is empty</string>
-    <string name="replay_gain_error_unsupported_codec">Device does not support %1$s decoding</string>
-    <string name="replay_gain_error_alac_issue">System ALAC decoder is unstable, restart the app</string>
-    <string name="replay_gain_error_codec_exception">Decoder exception: %1$s</string>
-    <string name="replay_gain_error_general">Scan failed: %1$s</string>
     <string name="album_replay_gain_calculating">Calculating</string>
     <string name="album_replay_gain_success">Album ReplayGain written to %1$d songs</string>
     <string name="album_replay_gain_write_permission_required">Permission required to write album ReplayGain</string>

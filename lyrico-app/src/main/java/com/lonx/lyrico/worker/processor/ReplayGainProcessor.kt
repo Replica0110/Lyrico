@@ -15,9 +15,14 @@ import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsResult
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsUseCase
+import com.lonx.lyrico.platform.audio.AudioDecodeError
 import com.lonx.lyrico.platform.audio.ReplayGainAnalysis
 import com.lonx.lyrico.platform.audio.ReplayGainCalculateState
 import com.lonx.lyrico.platform.audio.ReplayGainScanner
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.single
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -34,7 +39,8 @@ class ReplayGainProcessor(
     private val replayGainScanner: ReplayGainScanner,
     private val settingsRepository: SettingsRepository,
     private val audioTagRepository: AudioTagRepository,
-    private val appLogRepository: AppLogRepository? = null
+    private val appLogRepository: AppLogRepository? = null,
+    private val formatError: (AudioDecodeError) -> String,
 ) : BatchTaskProcessor {
 
     override suspend fun process(
@@ -64,35 +70,15 @@ class ReplayGainProcessor(
                 if (skipped) AppLogLevel.INFO else AppLogLevel.DEBUG)
         }
 
-        var analysisSuccess = false
-        var analysisResult: ReplayGainAnalysis? = null
-
-        replayGainScanner.analyze(item.songUri, replayGainSettings.peakMode).collect { state ->
-            when (state) {
-                is ReplayGainCalculateState.Success -> {
-                    analysisResult = state.analysis
-                    analysisSuccess = true
-                }
-                is ReplayGainCalculateState.Cancelled,
-                is ReplayGainCalculateState.Failed -> {
-                    analysisSuccess = false
-                }
-                is ReplayGainCalculateState.Progress -> {
-                    onProgress(state.percent)
-                }
-            }
-        }
-
-        if (!analysisSuccess || analysisResult == null) {
-            throw Exception("ReplayGain analysis failed")
-        }
+        val analysis = replayGainScanner.analyze(item.songUri, replayGainSettings.peakMode)
+            .collectAnalysis(formatError, onProgress)
 
         val tagData = AudioTagData(
             replayGainTrackGain = replayGainScanner.formatGain(
-                analysisResult,
+                analysis,
                 replayGainSettings.targetLoudness
             ),
-            replayGainTrackPeak = replayGainScanner.formatPeak(analysisResult.peak),
+            replayGainTrackPeak = replayGainScanner.formatPeak(analysis.peak),
             replayGainReferenceLoudness = replayGainScanner.formatReferenceLoudness(
                 replayGainSettings.targetLoudness
             )
@@ -106,6 +92,21 @@ class ReplayGainProcessor(
         return BatchTaskProcessResult()
     }
 }
+
+internal suspend fun Flow<ReplayGainCalculateState>.collectAnalysis(
+    formatError: (AudioDecodeError) -> String,
+    onProgress: suspend (Float) -> Unit,
+): ReplayGainAnalysis = mapNotNull { state ->
+    when (state) {
+        is ReplayGainCalculateState.Progress -> {
+            onProgress(state.percent)
+            null
+        }
+        is ReplayGainCalculateState.Success -> state.analysis
+        is ReplayGainCalculateState.Failed -> error(formatError(state.error))
+        ReplayGainCalculateState.Cancelled -> throw CancellationException("ReplayGain scan cancelled")
+    }
+}.single()
 
 internal fun ReplayGainTaskConfig.toReplayGainSettingsOrNull(): ReplayGainSettings? {
     val targetLoudness = targetLoudness ?: return null

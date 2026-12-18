@@ -1,11 +1,10 @@
 package com.lonx.lyrico.ui.screens.edit
 
-import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.platform.audio.ReplayGainCalculateState
-import com.lonx.lyrico.platform.audio.ReplayGainError
 import com.lonx.lyrico.platform.audio.ReplayGainScanner
 import com.lonx.lyrico.ui.UiMessage
+import com.lonx.lyrico.ui.audio.toUiMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -93,8 +92,8 @@ class ReplayGainScanController(
                                 running = false
                                 onEvent(
                                     ReplayGainScanEvent.Failed(
-                                        message = mapErrorToUiMessage(state.mimeType, state.error),
-                                        detail = buildFailureDetail(uri, state.mimeType, state.error),
+                                        message = state.error.toUiMessage(),
+                                        detail = "uri=$uri\nerror=${state.error}",
                                     )
                                 )
                             }
@@ -125,50 +124,5 @@ class ReplayGainScanController(
     fun cancel() {
         scanJob?.cancel()
         scanJob = null
-    }
-
-    private fun buildFailureDetail(
-        uri: String,
-        mimeType: String?,
-        error: ReplayGainError,
-    ): String = buildString {
-        appendLine("Uri: $uri")
-        appendLine("MimeType: ${mimeType ?: "unknown"}")
-        appendLine("Error: ${error::class.java.name}")
-        appendLine("Message: ${error.toLogMessage()}")
-    }
-
-    /** 失败原因 → 用户可见文案。 */
-    private fun mapErrorToUiMessage(mimeType: String?, error: ReplayGainError): UiMessage {
-        val format = when (mimeType?.lowercase()) {
-            "audio/alac" -> "ALAC"
-            "audio/ape", "audio/x-ape" -> "APE"
-            "audio/flac" -> "FLAC"
-            "audio/mpeg" -> "MP3"
-            "audio/mp4a-latm" -> "AAC"
-            null -> "unknown"
-            else -> mimeType
-        }
-
-        return when (error) {
-            is ReplayGainError.NoAudioTrack -> UiMessage.StringResource(R.string.replay_gain_error_no_audio_track)
-            is ReplayGainError.UnknownMimeType -> UiMessage.StringResource(R.string.replay_gain_error_unknown_mime_type)
-            is ReplayGainError.ZeroSampleCount -> UiMessage.StringResource(R.string.replay_gain_error_zero_sample_count)
-            is ReplayGainError.UnsupportedCodec -> UiMessage.StringResource(R.string.replay_gain_error_unsupported_codec, format)
-            is ReplayGainError.CodecException -> {
-                if (error.isAlacIssue) UiMessage.StringResource(R.string.replay_gain_error_alac_issue)
-                else UiMessage.StringResource(R.string.replay_gain_error_codec_exception, error.message ?: "")
-            }
-            is ReplayGainError.GeneralException -> UiMessage.StringResource(R.string.replay_gain_error_general, error.message ?: "")
-        }
-    }
-
-    private fun ReplayGainError.toLogMessage(): String = when (this) {
-        is ReplayGainError.NoAudioTrack -> "No audio track"
-        is ReplayGainError.UnknownMimeType -> "Unknown MIME type"
-        is ReplayGainError.ZeroSampleCount -> "Zero sample count"
-        is ReplayGainError.UnsupportedCodec -> "Unsupported codec: ${mimeType ?: "unknown"}"
-        is ReplayGainError.CodecException -> message.orEmpty()
-        is ReplayGainError.GeneralException -> message.orEmpty()
     }
 }

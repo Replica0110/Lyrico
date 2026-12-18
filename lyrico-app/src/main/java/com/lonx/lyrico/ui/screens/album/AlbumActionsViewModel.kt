@@ -14,9 +14,9 @@ import com.lonx.lyrico.domain.song.usecase.DeleteSongsUseCase
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsResult
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsUseCase
 import com.lonx.lyrico.platform.audio.AlbumReplayGainCalculateState
-import com.lonx.lyrico.platform.audio.ReplayGainError
 import com.lonx.lyrico.platform.audio.ReplayGainScanner
 import com.lonx.lyrico.ui.UiMessage
+import com.lonx.lyrico.ui.audio.toUiMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -145,7 +145,7 @@ class AlbumActionsViewModel(
                             _events.emit(UiMessage.StringResource(R.string.replay_gain_calculate_cancelled))
                         }
                         is AlbumReplayGainCalculateState.Failed -> {
-                            _events.emit(mapErrorToUiMessage(state.mimeType, state.error))
+                            _events.emit(state.error.toUiMessage())
                         }
                         is AlbumReplayGainCalculateState.Success -> {
                             writeAlbumReplayGain(songs, state, replayGainSettings.targetLoudness)
@@ -249,29 +249,6 @@ class AlbumActionsViewModel(
                 written
             )
         )
-    }
-
-    private fun mapErrorToUiMessage(mimeType: String?, error: ReplayGainError): UiMessage {
-        return when (error) {
-            is ReplayGainError.NoAudioTrack -> UiMessage.StringResource(R.string.replay_gain_error_no_audio_track)
-            is ReplayGainError.UnknownMimeType -> UiMessage.StringResource(R.string.replay_gain_error_unknown_mime_type)
-            is ReplayGainError.ZeroSampleCount -> UiMessage.StringResource(R.string.replay_gain_error_zero_sample_count)
-            is ReplayGainError.UnsupportedCodec -> UiMessage.StringResource(
-                R.string.replay_gain_error_unsupported_codec,
-                mimeType ?: error.mimeType ?: "unknown"
-            )
-            is ReplayGainError.CodecException -> {
-                if (error.isAlacIssue) {
-                    UiMessage.StringResource(R.string.replay_gain_error_alac_issue)
-                } else {
-                    UiMessage.StringResource(R.string.replay_gain_error_codec_exception, error.message ?: "")
-                }
-            }
-            is ReplayGainError.GeneralException -> UiMessage.StringResource(
-                R.string.replay_gain_error_general,
-                error.message ?: ""
-            )
-        }
     }
 
     private companion object {

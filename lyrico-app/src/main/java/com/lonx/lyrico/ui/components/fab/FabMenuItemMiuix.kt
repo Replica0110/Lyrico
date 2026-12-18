@@ -1,12 +1,9 @@
 package com.lonx.lyrico.ui.components.fab
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,9 +26,7 @@ internal fun FabMenuItemMiuix(
     val contentColor = if (enabled) style.itemContentColor else style.itemDisabledContentColor
     val resolvedIconTint = if (enabled) (iconTint ?: style.itemContentColor) else style.itemDisabledContentColor
     BasicComponent(
-        modifier = modifier
-            .height(style.itemHeight)
-            .clip(RoundedCornerShape(14.dp)),
+        modifier = modifier,
         enabled = enabled,
         startAction = {
             Icon(

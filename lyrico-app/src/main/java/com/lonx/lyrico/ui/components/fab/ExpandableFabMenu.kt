@@ -39,6 +39,7 @@ import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -52,6 +53,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -367,12 +369,14 @@ private fun MorphExpandableFabMenu(
                 animationSpec = tween(durationMillis = 100)
             )
         ) {
+            val scrollState = rememberScrollState()
+            val scrollable by remember { derivedStateOf { scrollState.maxValue > 0 } }
             Column(
                 modifier = Modifier
                     .width(style.expandedWidth)
                     .height(expandedHeight)
                     .padding(style.contentPadding)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(scrollState, enabled = expanded && scrollable),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 horizontalAlignment = position.horizontalContentAlignment,
                 content = menuContent
@@ -470,14 +474,16 @@ private val ExpandableFabMenuPosition.horizontalContentAlignment: Alignment.Hori
         ExpandableFabMenuPosition.TopStart,
         ExpandableFabMenuPosition.CenterStart -> Alignment.Start
     }
-@Composable
-fun ExpandableFabMenuStyle.expandedHeightFor(itemCount: Int): Dp {
-    val count = itemCount.coerceAtLeast(1)
-    val verticalPadding = contentPadding.calculateTopPadding() + contentPadding.calculateBottomPadding()
 
-    return (itemHeight * count + verticalPadding)
-        .coerceIn(minExpandedHeight, maxExpandedHeight)
+@Composable
+fun ExpandableFabMenuStyle.expandedHeightFor(itemCount: Int): Dp = with(LocalDensity.current) {
+    // 与 Column 逐项测量时的取整方式一致，避免短菜单出现几像素的滚动范围。
+    val itemsHeight = itemHeight.roundToPx() * itemCount.coerceAtLeast(1)
+    val padding = contentPadding.calculateTopPadding().roundToPx() +
+        contentPadding.calculateBottomPadding().roundToPx()
+    (itemsHeight + padding).toDp().coerceIn(minExpandedHeight, maxExpandedHeight)
 }
+
 private val ExpandableFabMenuPosition.transformOrigin: TransformOrigin
     get() = when (this) {
         ExpandableFabMenuPosition.BottomEnd -> TransformOrigin(1f, 1f)

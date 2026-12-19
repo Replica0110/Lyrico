@@ -145,7 +145,7 @@ class LyricsFormatProcessorTest {
                 "synchronizeSavedTags" -> {
                     assertEquals(URI, args!![0])
                     synchronized += args[1] as AudioTagData
-                    song.copy(lyrics = (args[1] as AudioTagData).lyrics)
+                    song
                 }
                 else -> error("Unexpected library operation: $method")
             }

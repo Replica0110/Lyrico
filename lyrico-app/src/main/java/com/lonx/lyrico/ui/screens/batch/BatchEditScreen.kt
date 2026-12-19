@@ -2,6 +2,8 @@
 
 package com.lonx.lyrico.ui.screens.batch
 
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -15,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,7 +39,10 @@ import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.EditFieldSettingsDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -52,30 +58,45 @@ internal sealed interface BatchEditValueTarget {
 }
 
 @Stable
-internal class BatchEditSelectionOptions<T>(private val scope: CoroutineScope) {
+internal class BatchEditSelectionOptions<T>(
+    private val scope: CoroutineScope,
+    private val onFailure: () -> Unit
+) {
     var items by mutableStateOf<List<T>>(emptyList())
         private set
     var loading by mutableStateOf(false)
         private set
     var visible by mutableStateOf(false)
         private set
-    private var request = 0
+    private var request: Job? = null
 
     fun open(load: suspend () -> List<T>) {
-        val token = ++request
         items = emptyList()
-        loading = true
         visible = true
-        scope.launch {
-            val loaded = load()
-            if (token == request && visible) {
-                items = loaded
-                loading = false
+        loadWhileVisible(load) { items = it }
+    }
+
+    fun <R> loadWhileVisible(load: suspend () -> R, onLoaded: (R) -> Unit) {
+        request?.cancel()
+        loading = true
+        request = scope.launch {
+            try {
+                val loaded = load()
+                if (isActive && visible) onLoaded(loaded)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("BatchEdit", "Failed to load selection", e)
+                if (isActive && visible) onFailure()
+            } finally {
+                if (isActive) loading = false
             }
         }
     }
 
     fun dismiss() {
+        request?.cancel()
+        loading = false
         visible = false
     }
 }
@@ -87,7 +108,7 @@ fun BatchEditScreen(navigator: DestinationsNavigator) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val visibleFields by viewModel.visibleFields.collectAsStateWithLifecycle()
     val collapsedFields by viewModel.collapsedFields.collectAsStateWithLifecycle()
-    val visibleFieldCodes = visibleFields.map { it.code }.toSet()
+    val visibleFieldCodes = remember(visibleFields) { visibleFields.map { it.code }.toSet() }
     val fieldBlocks = remember(visibleFields) { visibleFields.toEditFieldBlocks() }
     var showCoverMenu by remember { mutableStateOf(false) }
     var showInfoDialog by remember { mutableStateOf(false) }
@@ -95,16 +116,31 @@ fun BatchEditScreen(navigator: DestinationsNavigator) {
     var expandedFabMenu by remember { mutableStateOf(false) }
     var valueTarget by remember { mutableStateOf<BatchEditValueTarget?>(null) }
     val scope = rememberCoroutineScope()
-    val valuePicker = remember(scope) { BatchEditSelectionOptions<BatchEditSelectableValue>(scope) }
-    val coverPicker = remember(scope) { BatchEditSelectionOptions<BatchEditSelectableCover>(scope) }
+    val context = LocalContext.current
+    val onLoadFailed = remember(context) {
+        { Toast.makeText(context, R.string.load_failed, Toast.LENGTH_SHORT).show() }
+    }
+    val valuePicker = remember(scope, onLoadFailed) {
+        BatchEditSelectionOptions<BatchEditSelectableValue>(scope, onLoadFailed)
+    }
+    val coverPicker = remember(scope, onLoadFailed) {
+        BatchEditSelectionOptions<BatchEditSelectableCover>(scope, onLoadFailed)
+    }
     val tabs = remember { BatchEditTab.entries }
     val pagerState = rememberPagerState(pageCount = { tabs.size })
     val currentTab = tabs[pagerState.currentPage]
-    val editPreviews = remember(uiState, visibleFields) { viewModel.buildEditPreviews(visibleFieldCodes) }
-    val visibleCustomKeys = remember(visibleFields) {
-        visibleFields.filter { it.custom }.mapNotNull { EditFieldRegistry.customTagKeyOf(it.code) }
+    val customTagNames = remember(visibleFields) {
+        visibleFields.filter { it.custom }.associate {
+            requireNotNull(EditFieldRegistry.customTagKeyOf(it.code)) to it.customTagTitle
+        }
     }
-    LaunchedEffect(visibleCustomKeys, uiState.selectedSongsVersion) {
+    val edits = remember(uiState, visibleFields) { BatchEditChanges(uiState, visibleFieldCodes, customTagNames) }
+    // 保存进度不影响编辑内容，避免进度更新使展开的预览重新读取已写入的歌词。
+    val editPreviews = remember(
+        edits.toTaskConfig(), visibleFields, uiState.selectedSongsVersion, uiState.customTagPreviewVersion
+    ) { viewModel.buildEditPreviews(edits) }
+    val visibleCustomKeys = remember(customTagNames) { customTagNames.keys.toList() }
+    LaunchedEffect(visibleCustomKeys) {
         viewModel.loadCustomTagPreviewValues(visibleCustomKeys)
     }
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -264,13 +300,25 @@ fun BatchEditScreen(navigator: DestinationsNavigator) {
         loading = valuePicker.loading,
         options = valuePicker.items,
         onDismiss = valuePicker::dismiss,
-        onPick = { value ->
-            when (val target = valueTarget) {
-                is BatchEditValueTarget.Field -> viewModel.updateField(target.field, value)
-                is BatchEditValueTarget.CustomTag -> viewModel.setCustomFieldValue(target.key, value)
-                null -> Unit
+        onPick = { option ->
+            val target = valueTarget
+            if (target is BatchEditValueTarget.Field && target.field == BatchEditField.LYRICS) {
+                valuePicker.loadWhileVisible({ viewModel.getSelectedSongLyrics(option.sourceUri) }) { lyrics ->
+                    if (lyrics == null) {
+                        onLoadFailed()
+                    } else {
+                        viewModel.updateField(target.field, lyrics)
+                        valuePicker.dismiss()
+                    }
+                }
+            } else {
+                when (target) {
+                    is BatchEditValueTarget.Field -> viewModel.updateField(target.field, option.value)
+                    is BatchEditValueTarget.CustomTag -> viewModel.setCustomFieldValue(target.key, option.value)
+                    null -> Unit
+                }
+                valuePicker.dismiss()
             }
-            valuePicker.dismiss()
         }
     )
     BatchEditSaveProgressSheet(

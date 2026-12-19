@@ -8,7 +8,6 @@ import com.lonx.lyrico.data.db.entity.AlbumEntity
 import com.lonx.lyrico.data.db.entity.AlbumSongCrossRef
 import com.lonx.lyrico.data.db.entity.ArtistEntity
 import com.lonx.lyrico.data.db.entity.ArtistSongCrossRef
-import com.lonx.lyrico.data.db.entity.SongEntity
 import kotlinx.coroutines.flow.Flow
 
 data class ArtistCoverCandidateRow(
@@ -55,123 +54,53 @@ interface LibraryIndexDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAlbumSongRef(ref: AlbumSongCrossRef)
 
-    @Query("""
-        UPDATE artists
-        SET
-            songCount = (
-                SELECT COUNT(*)
-                FROM artist_song AS ars
-                INNER JOIN songs AS s ON s.id = ars.songId
-                INNER JOIN folders AS f ON f.id = s.folderId
-                WHERE ars.artistId = artists.id
-                  AND f.isIgnored = 0
-            ),
-            albumCount = (
-                SELECT COUNT(DISTINCT NULLIF(TRIM(s.album), ''))
-                FROM artist_song AS ars
-                INNER JOIN songs AS s ON s.id = ars.songId
-                INNER JOIN folders AS f ON f.id = s.folderId
-                WHERE ars.artistId = artists.id
-                  AND f.isIgnored = 0
-            ),
-            updatedAt = :updatedAt
-    """)
+    @Query(REFRESH_ARTIST_STATS)
     suspend fun refreshArtistStats(updatedAt: Long = System.currentTimeMillis())
 
-    @Query("""
-        UPDATE albums
-        SET
-            songCount = (
-                SELECT COUNT(*)
-                FROM album_song AS als
-                INNER JOIN songs AS s ON s.id = als.songId
-                INNER JOIN folders AS f ON f.id = s.folderId
-                WHERE als.albumId = albums.id
-                  AND f.isIgnored = 0
-            ),
-            updatedAt = :updatedAt
-    """)
+    @Query(REFRESH_ARTIST_STATS + " WHERE id IN (:ids)")
+    suspend fun refreshArtistStats(ids: List<Long>, updatedAt: Long = System.currentTimeMillis())
+
+    @Query(REFRESH_ALBUM_STATS)
     suspend fun refreshAlbumStats(updatedAt: Long = System.currentTimeMillis())
 
-    @Query("""
-        UPDATE artists
-        SET
-            coverSongUri = (
-                SELECT s.uri
-                FROM artist_song AS ars
-                INNER JOIN songs AS s ON s.id = ars.songId
-                INNER JOIN folders AS f ON f.id = s.folderId
-                WHERE ars.artistId = artists.id
-                  AND f.isIgnored = 0
-                ORDER BY s.album ASC, COALESCE(s.discNumber, 0) ASC,
-                    CAST(NULLIF(s.trackerNumber, '') AS INTEGER) ASC,
-                    s.titleSortKey ASC, s.fileName ASC
-                LIMIT 1
-            ),
-            coverSongLastModified = COALESCE((
-                SELECT s.fileLastModified
-                FROM artist_song AS ars
-                INNER JOIN songs AS s ON s.id = ars.songId
-                INNER JOIN folders AS f ON f.id = s.folderId
-                WHERE ars.artistId = artists.id
-                  AND f.isIgnored = 0
-                ORDER BY s.album ASC, COALESCE(s.discNumber, 0) ASC,
-                    CAST(NULLIF(s.trackerNumber, '') AS INTEGER) ASC,
-                    s.titleSortKey ASC, s.fileName ASC
-                LIMIT 1
-            ), 0)
-    """)
+    @Query(REFRESH_ALBUM_STATS + " WHERE id IN (:ids)")
+    suspend fun refreshAlbumStats(ids: List<Long>, updatedAt: Long = System.currentTimeMillis())
+
+    @Query(REFRESH_ARTIST_COVERS)
     suspend fun refreshArtistCovers()
 
-    @Query("""
-        UPDATE albums
-        SET
-            coverSongUri = (
-                SELECT s.uri
-                FROM album_song AS als
-                INNER JOIN songs AS s ON s.id = als.songId
-                INNER JOIN folders AS f ON f.id = s.folderId
-                WHERE als.albumId = albums.id
-                  AND f.isIgnored = 0
-                ORDER BY COALESCE(s.discNumber, 0) ASC,
-                    CAST(NULLIF(s.trackerNumber, '') AS INTEGER) ASC,
-                    s.titleSortKey ASC, s.fileName ASC
-                LIMIT 1
-            ),
-            coverSongLastModified = COALESCE((
-                SELECT s.fileLastModified
-                FROM album_song AS als
-                INNER JOIN songs AS s ON s.id = als.songId
-                INNER JOIN folders AS f ON f.id = s.folderId
-                WHERE als.albumId = albums.id
-                  AND f.isIgnored = 0
-                ORDER BY COALESCE(s.discNumber, 0) ASC,
-                    CAST(NULLIF(s.trackerNumber, '') AS INTEGER) ASC,
-                    s.titleSortKey ASC, s.fileName ASC
-                LIMIT 1
-            ), 0),
-            year = (
-                SELECT TRIM(s.date)
-                FROM album_song AS als
-                INNER JOIN songs AS s ON s.id = als.songId
-                INNER JOIN folders AS f ON f.id = s.folderId
-                WHERE als.albumId = albums.id
-                  AND f.isIgnored = 0
-                  AND TRIM(COALESCE(s.date, '')) != ''
-                ORDER BY COALESCE(s.discNumber, 0) ASC,
-                    CAST(NULLIF(s.trackerNumber, '') AS INTEGER) ASC,
-                    s.titleSortKey ASC,
-                    s.fileName ASC
-                LIMIT 1
-            )
-    """)
+    @Query(REFRESH_ARTIST_COVERS + " WHERE id IN (:ids)")
+    suspend fun refreshArtistCovers(ids: List<Long>)
+
+    @Query(REFRESH_ALBUM_COVERS)
     suspend fun refreshAlbumCovers()
+
+    @Query(REFRESH_ALBUM_COVERS + " WHERE id IN (:ids)")
+    suspend fun refreshAlbumCovers(ids: List<Long>)
 
     @Query("DELETE FROM artists WHERE id NOT IN (SELECT DISTINCT artistId FROM artist_song)")
     suspend fun deleteOrphanArtists()
 
+    @Query("""
+        DELETE FROM artists WHERE id IN (:ids)
+        AND NOT EXISTS (SELECT 1 FROM artist_song WHERE artistId = artists.id)
+    """)
+    suspend fun deleteOrphanArtists(ids: List<Long>)
+
+    @Query("SELECT DISTINCT artistId FROM artist_song WHERE songId IN (:songIds)")
+    suspend fun getArtistIds(songIds: List<Long>): List<Long>
+
     @Query("DELETE FROM albums WHERE id NOT IN (SELECT DISTINCT albumId FROM album_song)")
     suspend fun deleteOrphanAlbums()
+
+    @Query("""
+        DELETE FROM albums WHERE id IN (:ids)
+        AND NOT EXISTS (SELECT 1 FROM album_song WHERE albumId = albums.id)
+    """)
+    suspend fun deleteOrphanAlbums(ids: List<Long>)
+
+    @Query("SELECT DISTINCT albumId FROM album_song WHERE songId IN (:songIds)")
+    suspend fun getAlbumIds(songIds: List<Long>): List<Long>
 
     @Query("""
         SELECT *
@@ -179,7 +108,7 @@ interface LibraryIndexDao {
         WHERE songCount > 0
         ORDER BY sortKey ASC, name ASC
     """)
-    fun observeArtists(): Flow<List<ArtistEntity>>
+    suspend fun getArtists(): List<ArtistEntity>
 
     @Query("""
         SELECT *
@@ -203,10 +132,10 @@ interface LibraryIndexDao {
             CAST(NULLIF(s.trackerNumber, '') AS INTEGER) ASC,
             s.titleSortKey ASC, s.fileName ASC
     """)
-    fun observeArtistCoverCandidates(): Flow<List<ArtistCoverCandidateRow>>
+    suspend fun getArtistCoverCandidates(): List<ArtistCoverCandidateRow>
 
     @Query("""
-        SELECT s.*
+        SELECT $SONG_LIST_COLUMNS
         FROM songs AS s
         INNER JOIN artist_song AS ars ON s.id = ars.songId
         INNER JOIN folders AS f ON s.folderId = f.id
@@ -216,7 +145,7 @@ interface LibraryIndexDao {
             CAST(NULLIF(s.trackerNumber, '') AS INTEGER) ASC,
             s.titleSortKey ASC, s.fileName ASC
     """)
-    fun observeSongsByArtistId(artistId: Long): Flow<List<SongEntity>>
+    suspend fun getSongsByArtistId(artistId: Long): List<SongListRow>
 
     @Query("""
         SELECT DISTINCT a.*
@@ -229,45 +158,20 @@ interface LibraryIndexDao {
           AND f.isIgnored = 0
         ORDER BY a.sortKey ASC, a.name ASC
     """)
-    fun observeAlbumsByArtistId(artistId: Long): Flow<List<AlbumEntity>>
+    suspend fun getAlbumsByArtistId(artistId: Long): List<AlbumEntity>
 
     @Query("""
-        SELECT 
-            a.id,
-            a.name,
-            a.albumArtist,
-            a.normalizedKey,
-            a.groupKey,
-            a.sortKey,
-            a.songCount,
-            a.coverSongUri,
-            a.coverSongLastModified,
-            (
-                SELECT TRIM(s.date)
-                FROM album_song AS als
-                INNER JOIN songs AS s ON s.id = als.songId
-                INNER JOIN folders AS f ON f.id = s.folderId
-                WHERE als.albumId = a.id
-                  AND f.isIgnored = 0
-                  AND TRIM(COALESCE(s.date, '')) != ''
-                ORDER BY COALESCE(s.discNumber, 0) ASC,
-                    CAST(NULLIF(s.trackerNumber, '') AS INTEGER) ASC,
-                    s.titleSortKey ASC,
-                    s.fileName ASC
-                LIMIT 1
-            ) AS year,
-            a.updatedAt
-        FROM albums AS a
-        WHERE a.songCount > 0
-        ORDER BY a.sortKey ASC, a.name ASC
+        SELECT * FROM albums
+        WHERE songCount > 0
+        ORDER BY sortKey ASC, name ASC
     """)
-    fun observeAlbums(): Flow<List<AlbumEntity>>
+    suspend fun getAlbums(): List<AlbumEntity>
 
     @Query("SELECT * FROM albums WHERE id = :albumId LIMIT 1")
     fun observeAlbumById(albumId: Long): Flow<AlbumEntity?>
 
     @Query("""
-        SELECT s.*
+        SELECT $SONG_LIST_COLUMNS
         FROM songs AS s
         INNER JOIN album_song AS als ON s.id = als.songId
         INNER JOIN folders AS f ON s.folderId = f.id
@@ -277,20 +181,7 @@ interface LibraryIndexDao {
             CAST(NULLIF(s.trackerNumber, '') AS INTEGER) ASC,
             s.titleSortKey ASC, s.fileName ASC
     """)
-    fun observeSongsByAlbumId(albumId: Long): Flow<List<SongEntity>>
-
-    @Query("""
-        SELECT s.*
-        FROM songs AS s
-        INNER JOIN album_song AS als ON s.id = als.songId
-        INNER JOIN folders AS f ON s.folderId = f.id
-        WHERE als.albumId = :albumId
-          AND f.isIgnored = 0
-        ORDER BY COALESCE(s.discNumber, 0) ASC,
-            CAST(NULLIF(s.trackerNumber, '') AS INTEGER) ASC,
-            s.titleSortKey ASC, s.fileName ASC
-    """)
-    suspend fun getSongsByAlbumId(albumId: Long): List<SongEntity>
+    suspend fun getSongsByAlbumId(albumId: Long): List<SongListRow>
 
     @Query("""
         SELECT id, name, normalizedName, groupKey, sortKey, songCount, albumCount, coverSongUri, coverSongLastModified, updatedAt
@@ -300,7 +191,7 @@ interface LibraryIndexDao {
         ORDER BY CASE WHEN name LIKE :query || '%' THEN 0 ELSE 1 END,
             sortKey ASC, name ASC
     """)
-    fun searchArtists(query: String): Flow<List<ArtistEntity>>
+    suspend fun searchArtists(query: String): List<ArtistEntity>
 
     @Query("""
         SELECT *
@@ -310,6 +201,113 @@ interface LibraryIndexDao {
         ORDER BY CASE WHEN name LIKE :query || '%' THEN 0 ELSE 1 END,
             sortKey ASC, name ASC
     """)
-    fun searchAlbums(query: String): Flow<List<AlbumEntity>>
+    suspend fun searchAlbums(query: String): List<AlbumEntity>
 }
 
+private const val REFRESH_ARTIST_STATS = """
+    UPDATE artists
+    SET
+        songCount = (
+            SELECT COUNT(*)
+            FROM artist_song AS ars
+            INNER JOIN songs AS s ON s.id = ars.songId
+            INNER JOIN folders AS f ON f.id = s.folderId
+            WHERE ars.artistId = artists.id
+              AND f.isIgnored = 0
+        ),
+        albumCount = (
+            SELECT COUNT(DISTINCT NULLIF(TRIM(s.album), ''))
+            FROM artist_song AS ars
+            INNER JOIN songs AS s ON s.id = ars.songId
+            INNER JOIN folders AS f ON f.id = s.folderId
+            WHERE ars.artistId = artists.id
+              AND f.isIgnored = 0
+        ),
+        updatedAt = :updatedAt
+"""
+
+private const val REFRESH_ARTIST_COVERS = """
+    UPDATE artists
+    SET
+        coverSongUri = (
+            SELECT s.uri
+            FROM artist_song AS ars
+            INNER JOIN songs AS s ON s.id = ars.songId
+            INNER JOIN folders AS f ON f.id = s.folderId
+            WHERE ars.artistId = artists.id
+              AND f.isIgnored = 0
+            ORDER BY s.album ASC, COALESCE(s.discNumber, 0) ASC,
+                CAST(NULLIF(s.trackerNumber, '') AS INTEGER) ASC,
+                s.titleSortKey ASC, s.fileName ASC
+            LIMIT 1
+        ),
+        coverSongLastModified = COALESCE((
+            SELECT s.fileLastModified
+            FROM artist_song AS ars
+            INNER JOIN songs AS s ON s.id = ars.songId
+            INNER JOIN folders AS f ON f.id = s.folderId
+            WHERE ars.artistId = artists.id
+              AND f.isIgnored = 0
+            ORDER BY s.album ASC, COALESCE(s.discNumber, 0) ASC,
+                CAST(NULLIF(s.trackerNumber, '') AS INTEGER) ASC,
+                s.titleSortKey ASC, s.fileName ASC
+            LIMIT 1
+        ), 0)
+"""
+
+private const val REFRESH_ALBUM_STATS = """
+    UPDATE albums
+    SET
+        songCount = (
+            SELECT COUNT(*)
+            FROM album_song AS als
+            INNER JOIN songs AS s ON s.id = als.songId
+            INNER JOIN folders AS f ON f.id = s.folderId
+            WHERE als.albumId = albums.id
+              AND f.isIgnored = 0
+        ),
+        updatedAt = :updatedAt
+"""
+
+private const val REFRESH_ALBUM_COVERS = """
+    UPDATE albums
+    SET
+        coverSongUri = (
+            SELECT s.uri
+            FROM album_song AS als
+            INNER JOIN songs AS s ON s.id = als.songId
+            INNER JOIN folders AS f ON f.id = s.folderId
+            WHERE als.albumId = albums.id
+              AND f.isIgnored = 0
+            ORDER BY COALESCE(s.discNumber, 0) ASC,
+                CAST(NULLIF(s.trackerNumber, '') AS INTEGER) ASC,
+                s.titleSortKey ASC, s.fileName ASC
+            LIMIT 1
+        ),
+        coverSongLastModified = COALESCE((
+            SELECT s.fileLastModified
+            FROM album_song AS als
+            INNER JOIN songs AS s ON s.id = als.songId
+            INNER JOIN folders AS f ON f.id = s.folderId
+            WHERE als.albumId = albums.id
+              AND f.isIgnored = 0
+            ORDER BY COALESCE(s.discNumber, 0) ASC,
+                CAST(NULLIF(s.trackerNumber, '') AS INTEGER) ASC,
+                s.titleSortKey ASC, s.fileName ASC
+            LIMIT 1
+        ), 0),
+        year = (
+            SELECT TRIM(s.date)
+            FROM album_song AS als
+            INNER JOIN songs AS s ON s.id = als.songId
+            INNER JOIN folders AS f ON f.id = s.folderId
+            WHERE als.albumId = albums.id
+              AND f.isIgnored = 0
+              AND TRIM(COALESCE(s.date, '')) != ''
+            ORDER BY COALESCE(s.discNumber, 0) ASC,
+                CAST(NULLIF(s.trackerNumber, '') AS INTEGER) ASC,
+                s.titleSortKey ASC,
+                s.fileName ASC
+            LIMIT 1
+        )
+"""

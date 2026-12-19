@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.BuildConfig
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import kotlinx.coroutines.launch
@@ -23,7 +23,7 @@ import java.util.Locale
 @Composable
 fun SongDetailBottomSheet(
     show: Boolean,
-    song: SongEntity,
+    song: SongListRow,
     onDismissRequest: () -> Unit
 ) {
     val context = LocalContext.current

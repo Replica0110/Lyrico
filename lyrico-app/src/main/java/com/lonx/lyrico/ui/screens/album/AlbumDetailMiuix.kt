@@ -24,7 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
@@ -166,7 +166,7 @@ private fun AlbumDetailHeaderMiuix(
     album: String,
     albumArtist: String?,
     songCount: Int,
-    coverSong: SongEntity?
+    coverSong: SongListRow?
 ) {
     Row(
         modifier = Modifier

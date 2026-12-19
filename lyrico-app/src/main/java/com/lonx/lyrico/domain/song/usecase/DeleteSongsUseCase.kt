@@ -1,18 +1,20 @@
 package com.lonx.lyrico.domain.song.usecase
 
 import android.content.IntentSender
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.song.file.DeleteSongFileResult
 import com.lonx.lyrico.data.song.file.SongFileRepository
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
+import com.lonx.lyrico.data.song.scan.LibraryOperationLock
 
 class DeleteSongsUseCase(
     private val songFileRepository: SongFileRepository,
     private val songLibraryRepository: SongLibraryRepository,
+    private val operationLock: LibraryOperationLock,
 ) {
-    suspend operator fun invoke(songs: List<SongEntity>): DeleteSongsResult {
+    suspend operator fun invoke(songs: List<SongListRow>): DeleteSongsResult = operationLock.withLock {
         if (songs.isEmpty()) {
-            return DeleteSongsResult(total = 0, deleted = 0, items = emptyList())
+            return@withLock DeleteSongsResult(total = 0, deleted = 0, items = emptyList())
         }
 
         val fileResult = songFileRepository.deleteFiles(songs)
@@ -27,7 +29,7 @@ class DeleteSongsUseCase(
             songLibraryRepository.deleteSongsByUris(deletableSongs.map { it.uri })
         }
 
-        return DeleteSongsResult(
+        DeleteSongsResult(
             total = songs.size,
             deleted = deletableSongs.size,
             items = fileResult.items.map { item ->
@@ -49,6 +51,6 @@ data class DeleteSongsResult(
 }
 
 data class DeleteSongsItemResult(
-    val song: SongEntity,
+    val song: SongListRow,
     val result: DeleteSongFileResult
 )

@@ -31,11 +31,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.CoverRequest
-import com.lonx.lyrico.data.db.entity.SongEntity
-import com.lonx.lyrico.data.db.entity.getUri
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.ui.components.image.rememberTintedPainter
 import com.lonx.lyrico.ui.components.library.libraryItemPalette
 import com.lonx.lyrico.ui.theme.LyricoColors
@@ -44,7 +44,7 @@ import com.lonx.lyrico.ui.components.library.LibraryItemText as Text
 @SuppressLint("DefaultLocale")
 @Composable
 fun SongListItemContent(
-    song: SongEntity,
+    song: SongListRow,
     modifier: Modifier = Modifier,
     trailingContent: (@Composable () -> Unit)? = null,
     previewLabel: String? = null,
@@ -84,7 +84,7 @@ fun SongListItemContent(
                 .background(LyricoColors.coverPlaceholder)
         ) {
             AsyncImage(
-                model = CoverRequest(song.getUri, song.fileLastModified),
+                model = CoverRequest(song.uri.toUri(), song.fileLastModified),
                 contentDescription = song.title,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,

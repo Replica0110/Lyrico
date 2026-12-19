@@ -3,12 +3,14 @@ package com.lonx.lyrico.data.song.mapper
 import com.lonx.lyrico.data.db.entity.SongEntity
 
 class SortKeyUpdater {
+    fun titleKeys(title: String?, fileName: String): SortKeyUtils.SortKeys =
+        SortKeyUtils.getSortKeys(title?.takeIf { it.isNotBlank() } ?: fileName)
+
     fun update(song: SongEntity): SongEntity {
-        val titleText = song.title?.takeIf { it.isNotBlank() } ?: song.fileName
         val artistText = song.artist?.takeIf { it.isNotBlank() } ?: "未知艺术家"
         val albumText = song.album.orEmpty() + song.albumArtist.orEmpty()
 
-        val titleKeys = SortKeyUtils.getSortKeys(titleText)
+        val titleKeys = titleKeys(song.title, song.fileName)
         val artistKeys = SortKeyUtils.getSortKeys(artistText)
         val albumKeys = SortKeyUtils.getSortKeys(albumText)
 

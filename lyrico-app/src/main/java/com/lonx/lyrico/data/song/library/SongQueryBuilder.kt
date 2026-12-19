@@ -2,6 +2,7 @@ package com.lonx.lyrico.data.song.library
 
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteQuery
+import com.lonx.lyrico.data.db.dao.SONG_LIST_COLUMNS
 
 object SongQueryBuilder {
 
@@ -38,7 +39,7 @@ object SongQueryBuilder {
         }
 
         val sql = """
-            SELECT s.* FROM songs AS s
+            SELECT $SONG_LIST_COLUMNS FROM songs AS s
             INNER JOIN folders AS f ON s.folderId = f.id
             $whereClause
             ORDER BY $orderClause

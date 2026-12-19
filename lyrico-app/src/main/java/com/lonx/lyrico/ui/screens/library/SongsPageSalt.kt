@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.song.library.SongSortBy
 import com.lonx.lyrico.data.song.library.SongSortInfo
 import com.lonx.lyrico.data.song.library.SortOrder
@@ -17,7 +17,7 @@ import com.lonx.lyrico.ui.components.library.LibraryMenuAction
 internal fun SongsPageSalt(
     title: String,
     subtitle: String,
-    songs: List<SongEntity>,
+    songs: List<SongListRow>,
     sortInfo: SongSortInfo,
     isSelectionMode: Boolean,
     selectedSongUris: Set<String>,

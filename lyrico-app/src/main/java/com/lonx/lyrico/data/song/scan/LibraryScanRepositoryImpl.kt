@@ -3,8 +3,8 @@ package com.lonx.lyrico.data.song.scan
 import android.content.Context
 import android.util.Log
 import androidx.room.withTransaction
-import com.lonx.audiotag.model.CustomTagField
 import com.lonx.lyrico.data.db.LyricoDatabase
+import com.lonx.lyrico.data.db.dao.SongLyricsForFts
 import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogRepository
@@ -70,8 +70,12 @@ class LibraryScanRepositoryImpl(
 
             val deviceUris = mutableSetOf<String>()
             val impactedFolderIds = mutableSetOf<Long>()
+            val scannedFolderIds = mutableMapOf<Pair<Long, String>, Long>()
             val failures = mutableListOf<LibraryScanFailure>()
-            val songsToUpsert = mutableListOf<ScannedSongMetadata>()
+            val pending = mutableListOf<ScannedSongMetadata>()
+            var pendingLyricsChars = 0
+            var inserted = 0
+            var updated = 0
             val minDuration = 60_000L
             val indexLyrics = settingsRepository.lyricIndexEnabled.first()
             val unchangedSongUris = mutableListOf<String>()
@@ -137,12 +141,14 @@ class LibraryScanRepositoryImpl(
                     }
 
                     if (needsUpdate) {
-                        val rootFolder = safFolderById[scannedSong.rootFolderId]
-                        val folderId = folderDao.upsertScannedFolderTreeAndGetLeafId(
-                            rootPath = rootFolder?.path ?: scannedSong.folderPath,
-                            folderPath = scannedSong.folderPath,
-                            isIgnored = rootFolder?.isIgnored ?: false
-                        )
+                        val folderId = scannedFolderIds.getOrPut(scannedSong.rootFolderId to scannedSong.folderPath) {
+                            val rootFolder = safFolderById[scannedSong.rootFolderId]
+                            folderDao.upsertScannedFolderTreeAndGetLeafId(
+                                rootPath = rootFolder?.path ?: scannedSong.folderPath,
+                                folderPath = scannedSong.folderPath,
+                                isIgnored = rootFolder?.isIgnored ?: false
+                            )
+                        }
                         impactedFolderIds.add(folderId)
 
                         val metadata = extractSongMetadata(
@@ -165,7 +171,12 @@ class LibraryScanRepositoryImpl(
                             continue
                         }
 
-                        metadata?.let(songsToUpsert::add)
+                        if (metadata != null) {
+                            pending.add(metadata)
+                            pendingLyricsChars += metadata.lyrics.orEmpty().length +
+                                metadata.lyricSearchText.orEmpty().length
+                            if (metadata.isInsert) inserted++ else updated++
+                        }
                     } else {
                         unchanged++
                         if (indexLyrics) unchangedSongUris.add(deviceUriString)
@@ -195,6 +206,16 @@ class LibraryScanRepositoryImpl(
                             currentFile = deviceSong.fileName
                         )
                     )
+                }
+
+                // 写入失败必须中止扫描，不能被上面的单文件读取异常处理吞掉。
+                if (pending.size >= MAX_PENDING_SONGS || pendingLyricsChars >= MAX_PENDING_LYRICS_CHARS) {
+                    database.withTransaction {
+                        saveScannedSongs(pending, indexLyrics)
+                        pending.map { it.entity.folderId }.distinct().forEach { folderDao.refreshSongCount(it) }
+                    }
+                    pending.clear()
+                    pendingLyricsChars = 0
                 }
             }
 
@@ -227,13 +248,7 @@ class LibraryScanRepositoryImpl(
             }
             impactedFolderIds.addAll(missingSafFolderIds)
 
-            val lyricsToIndex = unchangedSongUris.chunked(BATCH_SIZE).flatMap { uris ->
-                songDao.getSongLyricsMissingIndex(uris).map { row ->
-                    row.copy(lyricSearchText = LyricsSearchTextExtractor.toSearchText(row.lyrics).orEmpty())
-                }
-            }
-            val databaseChanges = songsToUpsert.size + allDeletedUris.size +
-                missingSafFolderIds.size + lyricsToIndex.size
+            val databaseChanges = inserted + updated + allDeletedUris.size + missingSafFolderIds.size
             onProgress(
                 LibraryScanProgress(
                     stage = LibraryScanStage.WRITING_DATABASE,
@@ -243,27 +258,13 @@ class LibraryScanRepositoryImpl(
             )
 
             database.withTransaction {
-                songsToUpsert.chunked(BATCH_SIZE).forEach { chunk ->
-                    val songs = chunk.map { it.entity }
-                    songDao.upsertAll(songs)
-                    if (indexLyrics) {
-                        LyricFtsIndexer.replaceSongs(songDao, songs)
-                    } else {
-                        songDao.deleteLyricFtsByUris(songs.map { it.uri })
+                saveScannedSongs(pending, indexLyrics)
+                unchangedSongUris.chunked(BATCH_SIZE).forEach { uris ->
+                    val rows = songDao.getSongLyricsMissingIndex(uris).map { row ->
+                        row.copy(lyricSearchText = LyricsSearchTextExtractor.toSearchText(row.lyrics).orEmpty())
                     }
-                    chunk.forEach { metadata ->
-                        database.songCustomTagKeyDao().replaceForSong(
-                            songUri = metadata.entity.uri,
-                            keys = metadata.customFields.mapNotNull { field ->
-                                field.key.trim().takeIf { it.isNotBlank() }?.uppercase()
-                            }
-                        )
-                    }
-                }
-
-                lyricsToIndex.chunked(BATCH_SIZE).forEach { rows ->
                     rows.forEach { row ->
-                        songDao.updateLyricSearchText(row.uri, row.lyricSearchText)
+                        songDao.updateLyricSearchText(row.id, row.lyricSearchText)
                     }
                     LyricFtsIndexer.replaceSongLyrics(songDao, rows)
                 }
@@ -276,19 +277,12 @@ class LibraryScanRepositoryImpl(
                     folderDao.deleteFolderTreePermanently(folderId)
                 }
 
-                impactedFolderIds
-                    .filterNot { it in missingSafFolderIds }
-                    .forEach { folderId -> folderDao.refreshSongCount(folderId) }
-
                 folderDao.performPostScanCleanup()
-            }
-
-            if (songsToUpsert.isNotEmpty()) {
-                val indexedSongs = songDao.getSongsByUris(songsToUpsert.map { it.entity.uri })
-                libraryIndexRepository.reindexSongs(indexedSongs)
-            }
-            if (allDeletedUris.isNotEmpty() || missingSafFolderIds.isNotEmpty() || removedSafFolders > 0) {
-                libraryIndexRepository.refreshAndPruneIndexes()
+                if (allDeletedUris.isNotEmpty() || missingSafFolderIds.isNotEmpty()) {
+                    libraryIndexRepository.refreshAndPruneIndexes()
+                } else {
+                    libraryIndexRepository.pruneOrphansInTransaction()
+                }
             }
 
             onProgress(
@@ -302,10 +296,10 @@ class LibraryScanRepositoryImpl(
             if (failures.isEmpty()) settingsRepository.saveLastScanTime(System.currentTimeMillis())
             val result = LibraryScanResult(
                 scanned = deviceSongs.size,
-                inserted = songsToUpsert.count { it.isInsert },
-                updated = songsToUpsert.count { !it.isInsert },
+                inserted = inserted,
+                updated = updated,
                 deleted = allDeletedUris.size,
-                skipped = deviceSongs.size - songsToUpsert.size,
+                skipped = deviceSongs.size - inserted - updated,
                 failures = failures
             )
             logResult(request, result, removedSafFolders, impactedFolderIds.size, filteredShort, unchanged,
@@ -316,6 +310,27 @@ class LibraryScanRepositoryImpl(
             logException("Library synchronization failed", e)
             throw e
         }
+    }
+
+    // 歌曲和关联索引在同一批事务内提交，后续扫描中断时已保存的曲目仍可使用。
+    private suspend fun saveScannedSongs(batch: List<ScannedSongMetadata>, indexLyrics: Boolean) {
+        if (batch.isEmpty()) return
+        val songs = batch.map { it.entity }
+        val uris = songs.map { it.uri }
+        val insertedIds = songDao.upsertAll(songs)
+        val lyrics = batch.mapIndexed { index, metadata ->
+            // Room 在更新已有歌曲时返回 -1，只有新歌曲才使用返回的自增 ID。
+            val id = if (metadata.isInsert) insertedIds[index] else metadata.entity.id
+            check(id > 0L) { "Missing song ID after scan" }
+            SongLyricsForFts(id, metadata.entity.uri, metadata.lyrics, metadata.lyricSearchText)
+        }
+        LyricFtsIndexer.saveSongLyrics(songDao, lyrics, indexLyrics)
+        batch.forEach { metadata ->
+            database.songCustomTagKeyDao().replaceForSong(metadata.entity.uri, metadata.customKeys)
+        }
+        // 新曲目的自增 ID 在写入后才可用。
+        // 同一分组的歌曲可能在后续批次移入，扫描结束后再清理空分组，保留原 ID。
+        libraryIndexRepository.reindexSongsInTransaction(uris, pruneOrphans = false)
     }
 
     private suspend fun removeSafFoldersWithoutPermission(): Int {
@@ -329,6 +344,7 @@ class LibraryScanRepositoryImpl(
             folderIds.forEach { folderId ->
                 folderDao.deleteFolderTreePermanently(folderId)
             }
+            libraryIndexRepository.refreshAndPruneIndexes()
         }
         return folderIds.size
     }
@@ -352,12 +368,13 @@ class LibraryScanRepositoryImpl(
             tag = audioData,
             folderId = folderId,
             existingId = existingId,
-            source = source,
-            indexLyrics = indexLyrics
+            source = source
         )
         return ScannedSongMetadata(
             entity = entity,
-            customFields = audioData.customFields,
+            lyrics = audioData.lyrics,
+            lyricSearchText = if (indexLyrics) LyricsSearchTextExtractor.toSearchText(audioData.lyrics).orEmpty() else null,
+            customKeys = audioData.customFields.map { it.key },
             isInsert = existingId == 0L
         )
     }
@@ -413,12 +430,16 @@ class LibraryScanRepositoryImpl(
 
     private data class ScannedSongMetadata(
         val entity: SongEntity,
-        val customFields: List<CustomTagField>,
+        val lyrics: String?,
+        val lyricSearchText: String?,
+        val customKeys: List<String>,
         val isInsert: Boolean
     )
 
     private companion object {
         const val TAG = "LibraryScanRepository"
         const val BATCH_SIZE = 50
+        const val MAX_PENDING_SONGS = 500
+        const val MAX_PENDING_LYRICS_CHARS = 2 * 1024 * 1024
     }
 }

@@ -32,7 +32,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
@@ -147,7 +147,7 @@ internal fun FieldSongsMiuix(
 
 @Composable
 private fun FieldSongsPageContentMiuix(
-    songs: List<SongEntity>,
+    songs: List<SongListRow>,
     active: Boolean,
     state: FieldSongsPresentationState,
     actions: FieldSongsActions,
@@ -222,7 +222,7 @@ private fun FieldSongsPageContentMiuix(
     }
 }
 
-private fun songsForPage(state: FieldSongsPresentationState, page: Int): List<SongEntity> =
+private fun songsForPage(state: FieldSongsPresentationState, page: Int): List<SongListRow> =
     if (page == 0) state.songsWithField else state.songsWithoutField
 
-private fun currentSongs(state: FieldSongsPresentationState, page: Int): List<SongEntity> = songsForPage(state, page)
+private fun currentSongs(state: FieldSongsPresentationState, page: Int): List<SongListRow> = songsForPage(state, page)

@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 
 /** 目录切换的方向和两端目录；[fromFolderId] 与 [toFolderId] 总是不相同。 */
 internal data class FolderContentTransition(
@@ -27,7 +27,7 @@ internal data class FolderContentTransition(
 /** 一屏目录内容：目录决定子目录，歌曲只对当前目录可用。 */
 internal data class FolderContentSnapshot(
     val folderId: Long,
-    val songs: List<SongEntity>,
+    val songs: List<SongListRow>,
 )
 
 /**
@@ -38,7 +38,7 @@ internal data class FolderContentSnapshot(
 @Composable
 internal fun FolderContentPager(
     currentFolderId: Long,
-    currentFolderSongs: List<SongEntity>,
+    currentFolderSongs: List<SongListRow>,
     transition: FolderContentTransition?,
     pagerState: PagerState,
     onTransitionFinished: () -> Unit,

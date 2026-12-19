@@ -22,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
@@ -77,7 +77,7 @@ internal fun FieldSongsSalt(
 
 @Composable
 private fun FieldSongsPageContentSalt(
-    songs: List<SongEntity>,
+    songs: List<SongListRow>,
     state: FieldSongsPresentationState,
     actions: FieldSongsActions,
     padding: PaddingValues,
@@ -150,5 +150,5 @@ private fun FieldSongsPageContentSalt(
     }
 }
 
-private fun songsForPage(state: FieldSongsPresentationState, page: Int): List<SongEntity> =
+private fun songsForPage(state: FieldSongsPresentationState, page: Int): List<SongListRow> =
     if (page == 0) state.songsWithField else state.songsWithoutField

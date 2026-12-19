@@ -87,7 +87,7 @@ class LyricsIntegrationTest {
             val reopened = koin.get<AudioTagRepository>().read(uri, AudioTagReadOptions(strict = true))
             assertEquals(rendered, reopened.lyrics)
             assertEquals("Fixture", reopened.title)
-            assertEquals(rendered, requireNotNull(database.songDao().getSongByUri(uri)).lyrics)
+            assertEquals(rendered, database.songDao().getLyrics(uri))
             database.openHelper.readableDatabase.query(
                 "SELECT COUNT(*) FROM song_lyric_lines_fts WHERE songUri = ? AND indexedText MATCH ?",
                 arrayOf(uri, requireNotNull(LyricFtsIndexer.buildQuery("validation")))

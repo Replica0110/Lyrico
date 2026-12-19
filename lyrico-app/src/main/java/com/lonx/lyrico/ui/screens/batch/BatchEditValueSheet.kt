@@ -12,7 +12,7 @@ internal fun BatchEditValueSheet(
     loading: Boolean,
     options: List<BatchEditSelectableValue>,
     onDismiss: () -> Unit,
-    onPick: (String) -> Unit
+    onPick: (BatchEditSelectableValue) -> Unit
 ) {
     if (LocalUiEngine.current == UiEngine.SALT) {
         BatchEditValueSaltSheet(show, title, loading, options, onDismiss, onPick)

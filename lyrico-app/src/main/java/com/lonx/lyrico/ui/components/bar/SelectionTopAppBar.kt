@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopAppBarInsetsPadding
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -16,12 +16,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun SongSelectionTopAppBar(
-    songs: List<SongEntity>,
+    songs: List<SongListRow>,
     selectedSongUris: Set<String>,
     scrollBehavior: PageScrollBehavior,
     color: Color = Color.Unspecified,
     applyInsets: Boolean = true,
-    onSelectAll: (List<SongEntity>) -> Unit,
+    onSelectAll: (List<SongListRow>) -> Unit,
     onDeselectAll: () -> Unit,
     onClose: () -> Unit
 ) {

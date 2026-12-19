@@ -50,7 +50,7 @@ internal fun BatchEditPreviewTabSalt(
             RoundedColumn {
                 Item(
                     text = preview.fileName,
-                    sub = stringResource(R.string.batch_edit_preview_change_count, preview.changes.size),
+                    sub = stringResource(R.string.batch_edit_preview_change_count, preview.changeCount),
                     onClick = { expandedKey = if (expandedKey == preview.songUri) null else preview.songUri }
                 )
                 AnimatedVisibility(expandedKey == preview.songUri) {
@@ -58,7 +58,7 @@ internal fun BatchEditPreviewTabSalt(
                         Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        preview.changes.forEach { change ->
+                        preview.expandedChanges().forEach { change ->
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 SaltText(
                                     change.labelResId?.let { stringResource(it) } ?: change.customLabel.orEmpty(),

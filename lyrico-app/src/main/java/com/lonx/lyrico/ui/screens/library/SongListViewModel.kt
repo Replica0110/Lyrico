@@ -3,7 +3,7 @@ package com.lonx.lyrico.ui.screens.library
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.LibraryFolderRepository
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
@@ -70,7 +70,7 @@ class SongListViewModel(
 
     private val _searchType = MutableStateFlow(LocalSearchType.ALL)
     val searchType = _searchType.asStateFlow()
-    val songs: StateFlow<List<SongEntity>> = combine(
+    val songs: StateFlow<List<SongListRow>> = combine(
         sortInfo,
         _uiState.map { it.searchQuery }.distinctUntilChanged(),
         searchType

@@ -235,7 +235,8 @@ val appModule = module {
                 LyricoDatabase.MIGRATION_19_20,
                 LyricoDatabase.MIGRATION_20_21,
                 LyricoDatabase.MIGRATION_21_22,
-                LyricoDatabase.MIGRATION_22_23
+                LyricoDatabase.MIGRATION_22_23,
+                LyricoDatabase.MIGRATION_23_24
             )
             .addCallback(object : RoomDatabase.Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) {
@@ -274,14 +275,14 @@ val appModule = module {
     single<SongFileRepository> { SongFileRepositoryImpl(androidContext(), get(), get()) }
     single { SortKeyUpdater() }
     single { SongMetadataMapper(get()) }
-    single<SongLibraryRepository> { SongLibraryRepositoryImpl(get(), get(), get(), get()) }
+    single<SongLibraryRepository> { SongLibraryRepositoryImpl(get(), get(), get(), get(), get()) }
     single<SongSearchRepository> { SongSearchRepositoryImpl(get()) }
     single<LibraryScanRepository> {
         LibraryScanRepositoryImpl(androidContext(), get(), get(), get(), get(), get(), get(), get(), get())
     }
     single { ReadAudioTagsUseCase(get(), get()) }
     single { SaveAudioTagsUseCase(get(), get(), get()) }
-    single { DeleteSongsUseCase(get(), get()) }
+    single { DeleteSongsUseCase(get(), get(), get()) }
     single { RenameSongUseCase(get(), get(), get()) }
     single<SourcePluginRepository> { SourcePluginRepositoryImpl(get()) }
     single<LibraryScanManager> { LibraryScanManagerImpl(get(), get(), get(), get()) }

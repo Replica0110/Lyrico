@@ -33,7 +33,7 @@ internal fun BatchEditValueMiuixSheet(
     loading: Boolean,
     options: List<BatchEditSelectableValue>,
     onDismiss: () -> Unit,
-    onPick: (String) -> Unit
+    onPick: (BatchEditSelectableValue) -> Unit
 ) {
     MiuixBottomSheet(show = show, enableNestedScroll = false, title = title, onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth()) {
@@ -50,14 +50,14 @@ internal fun BatchEditValueMiuixSheet(
                     modifier = Modifier.heightIn(max = 420.dp).scrollEndHaptic().overScrollVertical(),
                     overscrollEffect = null
                 ) {
-                    items(items = options, key = { "${it.sourceUri}\n${it.value}" }) { option ->
+                    items(items = options, key = { it.sourceUri }) { option ->
                         Card(
                             modifier = Modifier.padding(vertical = 6.dp),
                             colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                                    .clickable { onPick(option.value) }
+                                    .clickable { onPick(option) }
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 contentAlignment = Alignment.CenterStart
                             ) {

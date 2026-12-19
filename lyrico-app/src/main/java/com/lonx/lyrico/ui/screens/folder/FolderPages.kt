@@ -14,8 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.entity.FolderEntity
-import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.domain.folder.FolderTree
 import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
@@ -90,16 +90,16 @@ internal fun FolderChildrenPage(
 
 @Composable
 internal fun FolderSongsPage(
-    songs: List<SongEntity>,
+    songs: List<SongListRow>,
     isSelectionMode: Boolean,
     selectedSongUris: Set<String>,
     swipeSelectionLabel: String,
     swipeSelectionSecondaryLabel: String?,
     topAppBarScrollBehavior: PageScrollBehavior,
-    onSongClick: (SongEntity) -> Unit,
-    onToggleSelection: (SongEntity) -> Unit,
-    onSwipeSelection: (SongEntity) -> Unit,
-    onShowSongMenu: (SongEntity) -> Unit,
+    onSongClick: (SongListRow) -> Unit,
+    onToggleSelection: (SongListRow) -> Unit,
+    onSwipeSelection: (SongListRow) -> Unit,
+    onShowSongMenu: (SongListRow) -> Unit,
     modifier: Modifier = Modifier,
     active: Boolean = true,
 ) {

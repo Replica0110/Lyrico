@@ -1,12 +1,12 @@
 package com.lonx.lyrico.data.batch
 
+import com.lonx.lyrico.data.db.dao.SongFileRow
 import com.lonx.lyrico.data.db.entity.BatchTaskEntity
 import com.lonx.lyrico.data.db.entity.BatchTaskItemEntity
-import com.lonx.lyrico.data.db.entity.SongEntity
 import kotlinx.coroutines.flow.Flow
 
 interface BatchTaskRepository {
-    suspend fun createTask(type: BatchTaskType, songs: List<SongEntity>, configJson: String?): String
+    suspend fun createTask(type: BatchTaskType, songs: List<SongFileRow>, configJson: String?): String
     fun observeTasks(): Flow<List<BatchTaskEntity>>
     fun observeTask(taskId: String): Flow<BatchTaskEntity?>
     fun observeItems(taskId: String): Flow<List<BatchTaskItemEntity>>

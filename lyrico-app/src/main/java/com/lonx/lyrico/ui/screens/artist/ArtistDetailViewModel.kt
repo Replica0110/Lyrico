@@ -12,9 +12,9 @@ import com.lonx.audiotag.model.AudioPicture
 import com.lonx.audiotag.model.AudioPictureType
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.ArtistPosterFileWriter
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.entity.AlbumEntity
 import com.lonx.lyrico.data.db.entity.ArtistEntity
-import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.LibraryIndexRepository
@@ -89,7 +89,7 @@ class ArtistDetailViewModel(
             null
         )
 
-    val songs: StateFlow<List<SongEntity>> = libraryIndexRepository
+    val songs: StateFlow<List<SongListRow>> = libraryIndexRepository
         .observeSongsByArtistId(artistId)
         .stateIn(
             viewModelScope,
@@ -175,7 +175,7 @@ class ArtistDetailViewModel(
      */
     fun embedArtistImageForAllSongs(
         artistName: String,
-        targetSongs: List<SongEntity>,
+        targetSongs: List<SongListRow>,
         source: ArtistImageSource
     ) {
         val name = artistName.trim()
@@ -373,7 +373,7 @@ class ArtistDetailViewModel(
      * 必须整份覆盖：只改一张会让写入与读取的图片列表对不上。
      */
     private suspend fun writeArtistPicture(
-        song: SongEntity,
+        song: SongListRow,
         artistName: String,
         source: AudioPicture
     ): SaveAudioTagsResult? {
@@ -384,7 +384,7 @@ class ArtistDetailViewModel(
         val nextPictures = com.lonx.lyrico.domain.poster.ArtistPosterBatchEdit.apply(
             current.pictures, artistNames, setOf(artistName), source
         )
-        if (nextPictures == current.pictures) return SaveAudioTagsResult.Success(song = song, tagData = current)
+        if (nextPictures == current.pictures) return SaveAudioTagsResult.Success(song = null, tagData = current)
 
         return saveAudioTagsUseCase.overwrite(
             uri = song.uri,
@@ -393,7 +393,7 @@ class ArtistDetailViewModel(
         )
     }
 
-    private fun SongEntity.displayTitle(): String =
+    private fun SongListRow.displayTitle(): String =
         title?.takeIf { it.isNotBlank() } ?: fileName
 
     private suspend fun refreshArtistPostersSafely() {

@@ -10,12 +10,10 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.batch.BatchTaskRepository
 import com.lonx.lyrico.data.batch.BatchTaskStatus
 import com.lonx.lyrico.data.batch.BatchTaskType
-import com.lonx.lyrico.data.db.entity.SongEntity
-import com.lonx.lyrico.data.db.entity.getUri
+import com.lonx.lyrico.data.db.dao.SongMetadataRow
 import com.lonx.lyrico.data.editfield.CustomTagKey
 import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
 import com.lonx.lyrico.data.editfield.EditFieldDefinition
-import com.lonx.lyrico.data.editfield.EditFieldRegistry
 import com.lonx.lyrico.data.editfield.EditFieldScene
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
@@ -132,7 +130,8 @@ data class BatchEditUiState(
 data class BatchEditPreview(
     val songUri: String,
     val fileName: String,
-    val changes: List<BatchEditPreviewChange>
+    val changeCount: Int,
+    val loadChanges: suspend () -> List<BatchEditPreviewChange>
 )
 
 data class BatchEditPreviewChange(
@@ -143,8 +142,6 @@ data class BatchEditPreviewChange(
 )
 
 data class BatchEditSelectableValue(
-    val title: String,
-    val summary: String,
     val value: String,
     val sourceUri: String
 )
@@ -161,7 +158,7 @@ class BatchEditViewModel(
     private val songLibraryRepository: SongLibraryRepository,
     private val songSearchRepository: SongSearchRepository,
     private val audioTagRepository: AudioTagRepository,
-    private val selectionManager: SharedSelectionManager,
+    selectionManager: SharedSelectionManager,
     private val batchTaskRepository: BatchTaskRepository,
     private val batchTaskScheduler: BatchTaskScheduler,
     private val editFieldConfigRepository: EditFieldConfigRepository,
@@ -195,20 +192,15 @@ class BatchEditViewModel(
                 initialValue = emptyList(),
             )
 
-    /** 保存选中的文件uri */
-    private var selectedUris: List<String> = emptyList()
-    private var selectedSongs: List<SongEntity> = emptyList()
+    private val selectedUris = selectionManager.selectedUris.value.toList()
+    private var selectedSongs: List<SongMetadataRow> = emptyList()
+    private val loadSelectionJob = viewModelScope.launch {
+        selectedSongs = songLibraryRepository.getSongsWithTags(selectedUris)
+        _uiState.update { it.copy(selectedSongsVersion = it.selectedSongsVersion + 1) }
+    }
 
     init {
-        val uris = selectionManager.selectedUris.value.toList()
-        selectedUris = uris
-        _uiState.update { it.copy(songCount = uris.size) }
-        viewModelScope.launch(Dispatchers.IO) {
-            selectedSongs = uris.mapNotNull { uri ->
-                songLibraryRepository.getSongByUri(uri)
-            }
-            _uiState.update { it.copy(selectedSongsVersion = it.selectedSongsVersion + 1) }
-        }
+        _uiState.update { it.copy(songCount = selectedUris.size) }
         viewModelScope.launch {
             val runningTask = batchTaskRepository.getRunningTaskByType(BatchTaskType.EDIT_TAGS)
             if (runningTask != null) {
@@ -295,27 +287,27 @@ class BatchEditViewModel(
 
     suspend fun getSelectedSongFieldValues(field: BatchEditField): List<BatchEditSelectableValue> =
         withContext(Dispatchers.IO) {
-            val fieldColumn = field.databaseColumnName() ?: return@withContext emptyList()
-            songSearchRepository.getDistinctSongFieldValues(selectedUris, fieldColumn)
-                .map { fieldValue ->
-                    BatchEditSelectableValue(
-                        title = fieldValue.value,
-                        summary = if (fieldValue.value.length > 80)
-                            fieldValue.value.take(80) + "..."
-                        else
-                            fieldValue.value,
-                        value = fieldValue.value,
-                        sourceUri = fieldValue.sourceUri
-                    )
-                }
+            loadSelectionJob.join()
+            if (field == BatchEditField.LYRICS) {
+                songSearchRepository.getDistinctLyricPreviews(selectedSongs.map { it.song.uri })
+                    .map { BatchEditSelectableValue(it.preview, it.sourceUri) }
+            } else {
+                selectedSongs.mapNotNull { row ->
+                    val value = field.readSongValue(row).trim(' ')
+                    if (value.isEmpty()) null else BatchEditSelectableValue(value, row.song.uri)
+                }.distinctBy { it.value }
+            }
         }
+
+    suspend fun getSelectedSongLyrics(uri: String): String? =
+        songLibraryRepository.getLyrics(uri)?.trim(' ')?.takeIf { it.isNotEmpty() }
 
     suspend fun getSelectedSongCustomTagValues(key: String): List<BatchEditSelectableValue> =
         withContext(Dispatchers.IO) {
             val normalizedKey = normalizeCustomTagKey(key) ?: return@withContext emptyList()
-            ensureSelectedSongsLoaded()
+            loadSelectionJob.join()
 
-            selectedSongs.mapNotNull { song ->
+            selectedSongs.mapNotNull { (song) ->
                 val value = try {
                     audioTagRepository.read(song.uri)
                         .customFields
@@ -328,24 +320,19 @@ class BatchEditViewModel(
                     null
                 }?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
 
-                BatchEditSelectableValue(
-                    title = value,
-                    summary = song.title?.takeIf { it.isNotBlank() } ?: song.fileName,
-                    value = value,
-                    sourceUri = song.uri
-                )
+                BatchEditSelectableValue(value, song.uri)
             }.distinctBy { it.value }
         }
 
     suspend fun getSelectedSongCovers(): List<BatchEditSelectableCover> =
         withContext(Dispatchers.IO) {
-            ensureSelectedSongsLoaded()
-            selectedSongs.map { song ->
+            loadSelectionJob.join()
+            selectedSongs.map { (song) ->
                 BatchEditSelectableCover(
                     title = song.title?.takeIf { title -> title.isNotBlank() } ?: song.fileName,
                     summary = song.artist.orEmpty(),
                     sourceUri = song.uri,
-                    previewUri = song.getUri.toString(),
+                    previewUri = song.uri,
                     fileLastModified = song.fileLastModified
                 )
             }
@@ -367,8 +354,8 @@ class BatchEditViewModel(
         if (normalizedKeys.isEmpty() || selectedUris.isEmpty()) return
 
         viewModelScope.launch(Dispatchers.IO) {
-            ensureSelectedSongsLoaded()
-            val values = selectedSongs.associate { song ->
+            loadSelectionJob.join()
+            val values = selectedSongs.associate { (song) ->
                 val customValues = try {
                     audioTagRepository.read(song.uri)
                         .customFields
@@ -391,34 +378,23 @@ class BatchEditViewModel(
         }
     }
 
-    fun buildEditPreviews(visibleFieldCodes: Set<String>): List<BatchEditPreview> {
-        val customTagNames = visibleFields.value.filter { it.custom }.associate {
-            requireNotNull(EditFieldRegistry.customTagKeyOf(it.code)) to it.customTagTitle
-        }
-        val edits = BatchEditChanges(_uiState.value, visibleFieldCodes, customTagNames)
+    internal fun buildEditPreviews(edits: BatchEditChanges): List<BatchEditPreview> {
         if (selectedSongs.isEmpty()) return emptyList()
-        return selectedSongs.mapNotNull { song ->
-            val changes = edits.previewChanges(song, customTagPreviewValues[song.uri].orEmpty())
-            if (changes.isEmpty()) {
-                null
-            } else {
-                BatchEditPreview(
-                    songUri = song.uri,
-                    fileName = song.fileName,
-                    changes = changes
-                )
+        return selectedSongs.mapNotNull { row ->
+            val song = row.song
+            val count = edits.previewChangeCount(row.hasLyrics)
+            if (count == 0) return@mapNotNull null
+            val customValues = customTagPreviewValues[song.uri].orEmpty()
+            BatchEditPreview(song.uri, song.fileName, count) {
+                if (row.hasLyrics && edits.needsLyrics) {
+                    withContext(Dispatchers.IO) {
+                        edits.previewChanges(row, customValues, songLibraryRepository.getLyrics(song.uri))
+                    }
+                } else {
+                    edits.previewChanges(row, customValues)
+                }
             }
         }
-    }
-
-    private suspend fun ensureSelectedSongsLoaded() {
-        if (selectedSongs.size == selectedUris.size) return
-        selectedSongs = withContext(Dispatchers.IO) {
-            selectedUris.mapNotNull { uri ->
-                songLibraryRepository.getSongByUri(uri)
-            }
-        }
-        _uiState.update { it.copy(selectedSongsVersion = it.selectedSongsVersion + 1) }
     }
 
     // ── 批量保存 ──────────────────────────────────────────
@@ -448,9 +424,7 @@ class BatchEditViewModel(
                 )
             }
 
-            val songs = selectedUris.mapNotNull { uri ->
-                songLibraryRepository.getSongByUri(uri)
-            }
+            val songs = songLibraryRepository.getBatchTaskSongs(selectedUris)
             if (songs.isEmpty()) {
                 _uiState.update {
                     it.copy(
@@ -596,12 +570,12 @@ class BatchEditViewModel(
             targetArtist =
                 if (editedArtist != "<keep>" && editedArtist.isNotBlank()) editedArtist else ""
         } else {
-            ensureSelectedSongsLoaded()
+            loadSelectionJob.join()
             var commonAlbum: String? = null
             var commonArtist: String? = null
             var hasMismatch = false
 
-            for (song in selectedSongs) {
+            for ((song) in selectedSongs) {
                 val album = song.album
                 val artist = song.artist
 

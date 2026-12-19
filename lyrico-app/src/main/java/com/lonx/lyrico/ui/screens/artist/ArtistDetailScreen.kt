@@ -18,8 +18,8 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.CoverCandidate
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.entity.AlbumEntity
-import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
@@ -86,7 +86,7 @@ fun ArtistDetailScreen(
     val pagerState = rememberPagerState(pageCount = { 2 })
     var isFabMenuExpanded by remember { mutableStateOf(false) }
 
-    var selectedSong by remember { mutableStateOf<SongEntity?>(null) }
+    var selectedSong by remember { mutableStateOf<SongListRow?>(null) }
     var showMenuSheet by remember { mutableStateOf(false) }
     var showDetailSheet by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }

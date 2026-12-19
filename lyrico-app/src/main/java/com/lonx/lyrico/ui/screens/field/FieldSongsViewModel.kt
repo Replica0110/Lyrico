@@ -2,14 +2,13 @@ package com.lonx.lyrico.ui.screens.field
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.editfield.CustomTagKeyRepository
 import com.lonx.lyrico.data.editfield.EditFieldConfig
 import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
+import com.lonx.lyrico.data.editfield.EditFieldKind
 import com.lonx.lyrico.data.editfield.EditFieldRegistry
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
-import com.lonx.lyrico.data.song.library.SongSortBy
-import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
 import com.lonx.lyrico.domain.metadata.isTargetBlank
 import com.lonx.lyrico.ui.SharedSelectionManager
@@ -20,8 +19,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -29,9 +28,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class FieldSongsUiState(
-    val allSongs: List<SongEntity> = emptyList(),
-    val songsWithField: List<SongEntity> = emptyList(),
-    val songsWithoutField: List<SongEntity> = emptyList(),
+    val allSongs: List<SongListRow> = emptyList(),
+    val songsWithField: List<SongListRow> = emptyList(),
+    val songsWithoutField: List<SongListRow> = emptyList(),
     val isLoading: Boolean = true,
     val loadFailed: Boolean = false,
 )
@@ -55,9 +54,10 @@ class FieldSongsViewModel(
     val uiState = state.asStateFlow()
     private var songJob: Job? = null
 
-    private var previousSongs: List<SongEntity> = emptyList()
+    private var previousSongs: List<SongListRow> = emptyList()
     private var hasLoaded = false
-    private val coverCache = mutableMapOf<String, Pair<SongEntity, Boolean>>()
+    // 每页只筛选一个字段，按 URI 和标签更新时间复用封面或歌词判断结果。
+    private val fieldCache = mutableMapOf<String, Pair<Long, Boolean>>()
 
     init {
         selectionManager.exitSelectionMode()
@@ -70,7 +70,7 @@ class FieldSongsViewModel(
         songJob = viewModelScope.launch {
             try {
                 val definition = requireNotNull(field)
-                val library = songLibraryRepository.observeSongs(SongSortBy.TITLE, SortOrder.ASC)
+                val library = songLibraryRepository.observeSongsWithTags()
                 val source = if (customKey != null) {
                     combine(library, customTagKeyRepository.observeSongUrisByKey(customKey).distinctUntilChanged()) {
                         songs, uris -> songs to uris.toSet()
@@ -78,29 +78,47 @@ class FieldSongsViewModel(
                 } else {
                     library.map { songs -> songs to emptySet<String>() }
                 }
-                source.distinctUntilChanged().collectLatest { (songs, taggedUris) ->
+                source.distinctUntilChanged().conflate().collect { (rows, taggedUris) ->
                     val result = withContext(Dispatchers.IO) {
-                        val withField = mutableListOf<SongEntity>()
-                        val withoutField = mutableListOf<SongEntity>()
+                        val songs = rows.map { it.song }
+                        val withField = mutableListOf<SongListRow>()
+                        val withoutField = mutableListOf<SongListRow>()
+                        val lyricMatches: ((String) -> Boolean)? = when {
+                            definition.kind == EditFieldKind.Lyrics -> String::isNotBlank
+                            definition.code == "lyrics_offset" -> OFFSET_TAG::containsMatchIn
+                            else -> null
+                        }
+                        if (lyricMatches != null) {
+                            val changed = rows.filter { row ->
+                                row.hasLyrics && fieldCache[row.song.uri]?.first != row.dbUpdateTime
+                            }
+                            val matching = songLibraryRepository.getSongUrisWithLyrics(
+                                changed.map { it.song.uri }, lyricMatches
+                            )
+                            changed.forEach { row ->
+                                fieldCache[row.song.uri] = row.dbUpdateTime to (row.song.uri in matching)
+                            }
+                        }
                         var failed = false
-                        for (song in songs) {
+                        for (row in rows) {
+                            val song = row.song
                             ensureActive()
                             val hasValue = try {
                                 when {
+                                    lyricMatches != null -> row.hasLyrics && fieldCache[song.uri]?.second == true
                                     component -> EditFieldRegistry.fields
                                         .filter { it.kind == definition.kind }
-                                        .any { !song.isTargetBlank(requireNotNull(it.target)) }
+                                        .any { !row.isTargetBlank(requireNotNull(it.target)) }
                                     customKey != null -> song.uri in taggedUris
                                     definition.code == "picture" -> {
-                                        val cached = coverCache[song.uri]
-                                        if (cached?.first == song) cached.second else {
+                                        val cached = fieldCache[song.uri]
+                                        if (cached?.first == row.dbUpdateTime) cached.second else {
                                             audioTagRepository.read(song.uri).pictures.isNotEmpty().also {
-                                                coverCache[song.uri] = song to it
+                                                fieldCache[song.uri] = row.dbUpdateTime to it
                                             }
                                         }
                                     }
-                                    definition.code == "lyrics_offset" -> OFFSET_TAG.containsMatchIn(song.lyrics.orEmpty())
-                                    else -> !song.isTargetBlank(requireNotNull(definition.target))
+                                    else -> !row.isTargetBlank(requireNotNull(definition.target))
                                 }
                             } catch (e: CancellationException) {
                                 throw e
@@ -111,9 +129,10 @@ class FieldSongsViewModel(
                             }
                             if (hasValue) withField.add(song) else withoutField.add(song)
                         }
-                        coverCache.keys.retainAll(songs.map { it.uri }.toSet())
+                        if (fieldCache.isNotEmpty()) fieldCache.keys.retainAll(songs.map { it.uri }.toSet())
                         FieldSongsUiState(allSongs = songs, songsWithField = withField, songsWithoutField = withoutField, isLoading = false, loadFailed = failed)
                     }
+                    val songs = result.allSongs
                     if (hasLoaded) {
                         val selected = selectionManager.selectedUris.value
                         val reconciled = reconcileFieldSongSelection(selected, previousSongs, songs)
@@ -139,8 +158,8 @@ class FieldSongsViewModel(
 /** Database IDs survive renames; reconcile only after a complete library emission. */
 internal fun reconcileFieldSongSelection(
     selectedUris: Set<String>,
-    previousSongs: List<SongEntity>,
-    songs: List<SongEntity>,
+    previousSongs: List<SongListRow>,
+    songs: List<SongListRow>,
 ): Set<String> {
     val previousByUri = previousSongs.associateBy { it.uri }
     val currentById = songs.filter { it.id != 0L }.associateBy { it.id }

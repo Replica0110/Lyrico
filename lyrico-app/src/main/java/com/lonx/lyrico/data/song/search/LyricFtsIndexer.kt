@@ -2,7 +2,7 @@ package com.lonx.lyrico.data.song.search
 
 import com.lonx.lyrico.data.db.dao.SongDao
 import com.lonx.lyrico.data.db.dao.SongLyricsForFts
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.entity.SongLyricsEntity
 import com.lonx.lyrico.domain.lyrics.LyricsSearchTextExtractor
 
 object LyricFtsIndexer {
@@ -17,23 +17,13 @@ object LyricFtsIndexer {
         }
     }
 
-    suspend fun replaceSong(songDao: SongDao, song: SongEntity) {
-        replaceSongs(songDao, listOf(song))
-    }
-
-    suspend fun replaceSongs(songDao: SongDao, songs: List<SongEntity>) {
-        if (songs.isEmpty()) return
-        val uris = songs.map { it.uri }
-        songDao.deleteLyricFtsByUris(uris)
-        songs.forEach { song ->
-            lyricLines(song).forEachIndexed { index, line ->
-                songDao.insertLyricFtsLine(
-                    songUri = song.uri,
-                    lineIndex = index,
-                    lineText = line,
-                    indexedText = line.toFtsIndexText()
-                )
-            }
+    /** 与歌曲元数据在同一事务内保存。关闭索引仍保留原文，并清除旧的全文搜索结果。 */
+    suspend fun saveSongLyrics(songDao: SongDao, rows: List<SongLyricsForFts>, indexLyrics: Boolean) {
+        songDao.upsertLyrics(rows.map { SongLyricsEntity(it.id, it.lyrics, it.lyricSearchText) })
+        if (indexLyrics) {
+            replaceSongLyrics(songDao, rows)
+        } else {
+            songDao.deleteLyricFtsByUris(rows.map { it.uri })
         }
     }
 
@@ -41,7 +31,7 @@ object LyricFtsIndexer {
         if (rows.isEmpty()) return
         songDao.deleteLyricFtsByUris(rows.map { it.uri })
         rows.forEach { row ->
-            lyricLines(row).forEachIndexed { index, line ->
+            lyricLines(row.lyrics, row.lyricSearchText).forEachIndexed { index, line ->
                 songDao.insertLyricFtsLine(
                     songUri = row.uri,
                     lineIndex = index,
@@ -50,20 +40,6 @@ object LyricFtsIndexer {
                 )
             }
         }
-    }
-
-    private fun lyricLines(song: SongEntity): List<String> {
-        return lyricLines(
-            lyrics = song.lyrics,
-            lyricSearchText = song.lyricSearchText
-        )
-    }
-
-    private fun lyricLines(row: SongLyricsForFts): List<String> {
-        return lyricLines(
-            lyrics = row.lyrics,
-            lyricSearchText = row.lyricSearchText
-        )
     }
 
     private fun lyricLines(lyrics: String?, lyricSearchText: String?): List<String> {

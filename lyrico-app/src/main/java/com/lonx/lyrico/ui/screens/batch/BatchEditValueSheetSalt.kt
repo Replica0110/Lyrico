@@ -32,7 +32,7 @@ internal fun BatchEditValueSaltSheet(
     loading: Boolean,
     options: List<BatchEditSelectableValue>,
     onDismiss: () -> Unit,
-    onPick: (String) -> Unit
+    onPick: (BatchEditSelectableValue) -> Unit
 ) {
     SaltBottomSheet(show, onDismiss, title = title) {
         when {
@@ -49,11 +49,11 @@ internal fun BatchEditValueSaltSheet(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(options, key = { "${it.sourceUri}\n${it.value}" }) { option ->
+                items(options, key = { it.sourceUri }) { option ->
                     Card(Modifier.fillMaxWidth()) {
                         Box(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                                .clickable { onPick(option.value) }
+                                .clickable { onPick(option) }
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                             contentAlignment = Alignment.CenterStart
                         ) {

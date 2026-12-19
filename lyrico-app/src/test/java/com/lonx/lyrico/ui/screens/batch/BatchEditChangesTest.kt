@@ -2,7 +2,8 @@ package com.lonx.lyrico.ui.screens.batch
 
 import com.lonx.audiotag.model.CustomTagField
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
+import com.lonx.lyrico.data.db.dao.SongMetadataRow
 import com.lonx.lyrico.data.editfield.EditFieldRegistry
 import com.lonx.lyrico.worker.processor.EditTagsCustomField
 import com.lonx.lyrico.worker.processor.EditTagsTaskConfig
@@ -14,16 +15,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BatchEditChangesTest {
-    private val song = SongEntity(
-        folderId = 1,
-        mediaId = 1,
-        filePath = "/music/song.flac",
-        fileName = "song.flac",
-        title = "Original title",
-        artist = "Original artist",
-        rating = 80,
-        lyrics = "[00:01.00]Line",
+    private val song = SongMetadataRow(
+        song = SongListRow(
+            id = 1, folderId = 1, mediaId = 1, source = "MEDIA_STORE", uri = "song",
+            filePath = "/music/song.flac", fileName = "song.flac", fileSize = 0, fileExtension = "FLAC",
+            title = "Original title", artist = "Original artist", albumArtist = null, album = null,
+            discNumber = null, trackerNumber = null, genre = null, date = null,
+            durationMilliseconds = 0, bitrate = 0, sampleRate = 0, channels = 0,
+            fileLastModified = 0, fileAdded = 0, titleGroupKey = "#", artistGroupKey = "#", albumGroupKey = "#"
+        ),
+        composer = null, lyricist = null, comment = null, language = null, copyright = null,
+        rating = 80, replayGainTrackGain = null, replayGainTrackPeak = null,
+        replayGainAlbumGain = null, replayGainAlbumPeak = null, replayGainReferenceLoudness = null,
+        hasLyrics = true, dbUpdateTime = 0
     )
+    private val lyrics = "[00:01.00]Line"
 
     @Test
     fun displayNameChangesPreviewLabelWhileTaskKeepsOriginalKey() {
@@ -57,7 +63,7 @@ class BatchEditChangesTest {
             emptySet(),
         )
 
-        assertTrue(edits.previewChanges(song, emptyMap()).isEmpty())
+        assertTrue(edits.previewChanges(song, emptyMap(), lyrics).isEmpty())
         val config = edits.toTaskConfig()
         assertEquals(EditTagsTaskConfig(), config)
         val json = Json.encodeToString(EditTagsTaskConfig.serializer(), config)
@@ -88,7 +94,7 @@ class BatchEditChangesTest {
         assertEquals(
             listOf("title", "artist", "album artist", "album", "2026", "eng", "genre", "2/10", "3",
                 "composer", "lyricist", "copyright", "comment", "lyrics", "-5 dB", "0.8", "-6 dB", "0.9", "89 dB"),
-            edits.previewChanges(song, emptyMap()).map { it.newValue },
+            edits.previewChanges(song, emptyMap(), lyrics).map { it.newValue },
         )
     }
 
@@ -99,7 +105,7 @@ class BatchEditChangesTest {
             setOf("title", "artist", "rating"),
         )
 
-        val preview = edits.previewChanges(song, emptyMap())
+        val preview = edits.previewChanges(song, emptyMap(), lyrics)
         assertEquals(listOf(BatchEditField.TITLE.labelResId, BatchEditField.RATING.labelResId), preview.map { it.labelResId })
         assertEquals(listOf("", "0"), preview.map { it.newValue })
         val config = edits.toTaskConfig()
@@ -114,7 +120,7 @@ class BatchEditChangesTest {
         val draft = BatchEditUiState(coverUri = "content://cover", removeCover = true)
         val edits = BatchEditChanges(draft, setOf("picture"))
 
-        assertEquals("<remove_cover>", edits.previewChanges(song, emptyMap()).single().newValue)
+        assertEquals("<remove_cover>", edits.previewChanges(song, emptyMap(), lyrics).single().newValue)
         assertEquals("content://cover", edits.toTaskConfig().coverUri)
         assertTrue(edits.toTaskConfig().removeCover)
 
@@ -130,10 +136,10 @@ class BatchEditChangesTest {
         val edits = BatchEditChanges(BatchEditUiState(lyricsOffset = 1000), setOf("lyrics_offset"))
 
         assertEquals("1000", edits.toTaskConfig().lyricsOffset)
-        val preview = edits.previewChanges(song, emptyMap()).single()
+        val preview = edits.previewChanges(song, emptyMap(), lyrics).single()
         assertEquals(R.string.label_lyrics_offset, preview.labelResId)
         assertEquals("[00:02.000]Line", preview.newValue)
-        assertTrue(edits.previewChanges(song.copy(lyrics = null), emptyMap()).isEmpty())
+        assertTrue(edits.previewChanges(song.copy(hasLyrics = false), emptyMap()).isEmpty())
         assertEquals("", BatchEditChanges(BatchEditUiState(), setOf("lyrics_offset")).toTaskConfig().lyricsOffset)
         assertEquals("", BatchEditChanges(BatchEditUiState(lyricsOffset = -1000), emptySet()).toTaskConfig().lyricsOffset)
     }

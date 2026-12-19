@@ -1,7 +1,6 @@
 package com.lonx.lyrico.domain.metadata
 
 import com.lonx.audiotag.model.AudioTagData
-import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.metadata.MetadataApplyPolicy
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.metadata.MetadataWriteMode
@@ -43,31 +42,6 @@ object SearchResultApplier {
         val applied = applyFields(current, fields, policy)
         return current.diffToPatch(applied)
     }
-}
-
-fun SongEntity.toAudioTagData(): AudioTagData {
-    return AudioTagData(
-        title = title,
-        artist = artist,
-        album = album,
-        albumArtist = albumArtist,
-        genre = genre,
-        date = date,
-        language = language,
-        trackNumber = trackerNumber,
-        discNumber = discNumber,
-        composer = composer,
-        lyricist = lyricist,
-        comment = comment,
-        lyrics = lyrics,
-        copyright = copyright,
-        rating = rating,
-        replayGainTrackGain = replayGainTrackGain,
-        replayGainTrackPeak = replayGainTrackPeak,
-        replayGainAlbumGain = replayGainAlbumGain,
-        replayGainAlbumPeak = replayGainAlbumPeak,
-        replayGainReferenceLoudness = replayGainReferenceLoudness
-    )
 }
 
 private fun AudioTagData.isTargetBlank(target: MetadataFieldTarget): Boolean {

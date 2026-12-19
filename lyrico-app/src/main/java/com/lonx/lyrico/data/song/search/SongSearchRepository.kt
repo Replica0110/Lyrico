@@ -2,17 +2,22 @@ package com.lonx.lyrico.data.song.search
 
 import com.lonx.lyrico.data.db.dao.AlbumSearchRow
 import com.lonx.lyrico.data.db.dao.ArtistSearchRow
-import com.lonx.lyrico.data.db.dao.SongFieldValue
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
+import com.lonx.lyrico.data.db.dao.SongMetadataRow
 import kotlinx.coroutines.flow.Flow
+
+data class SongLyricPreview(
+    val sourceUri: String,
+    val preview: String
+)
 
 interface SongSearchRepository {
     fun searchSongs(
         query: String,
         type: LocalSearchType
-    ): Flow<List<SongEntity>>
+    ): Flow<List<SongListRow>>
 
-    fun searchSongsForLocalSearch(query: String): Flow<List<SongEntity>>
+    fun searchSongsForLocalSearch(query: String): Flow<List<SongMetadataRow>>
 
     fun searchLyricsForLocalSearch(query: String): Flow<List<LocalLyricSearchResult>>
 
@@ -25,14 +30,11 @@ interface SongSearchRepository {
     fun observeSongsByAlbumForSearch(
         album: String,
         albumArtist: String?
-    ): Flow<List<SongEntity>>
+    ): Flow<List<SongListRow>>
 
-    fun observeSongsByArtistForSearch(artist: String): Flow<List<SongEntity>>
+    fun observeSongsByArtistForSearch(artist: String): Flow<List<SongListRow>>
 
     fun observeAlbumsByArtistForSearch(artist: String): Flow<List<AlbumSearchRow>>
 
-    suspend fun getDistinctSongFieldValues(
-        uris: List<String>,
-        fieldColumn: String
-    ): List<SongFieldValue>
+    suspend fun getDistinctLyricPreviews(uris: List<String>): List<SongLyricPreview>
 }

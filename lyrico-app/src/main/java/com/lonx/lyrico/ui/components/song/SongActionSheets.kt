@@ -8,7 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
@@ -16,7 +16,7 @@ import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 @Composable
 fun SongActionSheets(
-    selectedSong: SongEntity?,
+    selectedSong: SongListRow?,
     showMenuSheet: Boolean,
     showDetailSheet: Boolean,
     showDeleteDialog: Boolean,
@@ -29,9 +29,9 @@ fun SongActionSheets(
     onShowDetail: () -> Unit,
     onShowDelete: () -> Unit,
     onShowRename: () -> Unit,
-    onPlay: (SongEntity) -> Unit,
-    onDelete: (SongEntity) -> Unit,
-    onRename: (SongEntity, String) -> Unit,
+    onPlay: (SongListRow) -> Unit,
+    onDelete: (SongListRow) -> Unit,
+    onRename: (SongListRow, String) -> Unit,
 ) {
     val context = LocalContext.current
     val song = selectedSong
@@ -91,7 +91,7 @@ fun SongActionSheets(
 @Composable
 private fun RenameSongDialog(
     show: Boolean,
-    song: SongEntity,
+    song: SongListRow,
     onDismissRequest: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {

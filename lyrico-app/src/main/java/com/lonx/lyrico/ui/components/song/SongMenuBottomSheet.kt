@@ -3,7 +3,7 @@ package com.lonx.lyrico.ui.components.song
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
@@ -15,7 +15,7 @@ fun SongMenuBottomSheet(
     onDismissRequest: () -> Unit,
     onDismissFinished: () -> Unit,
     enableNestedScroll: Boolean = true,
-    song: SongEntity,
+    song: SongListRow,
     onPlay: () -> Unit,
     showInfo: () -> Unit,
     onDelete: () -> Unit,

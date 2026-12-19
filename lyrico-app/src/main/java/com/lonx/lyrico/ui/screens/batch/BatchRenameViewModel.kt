@@ -6,7 +6,7 @@ import com.lonx.audiotag.model.AudioTagData
 import com.lonx.lyrico.data.batch.BatchTaskRepository
 import com.lonx.lyrico.data.batch.BatchTaskStatus
 import com.lonx.lyrico.data.batch.BatchTaskType
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.rename.CharacterMappingConfig
 import com.lonx.lyrico.data.settings.SettingsDefaults
 import com.lonx.lyrico.data.settings.SettingsRepository
@@ -83,16 +83,13 @@ class BatchRenameViewModel(
         val selectedUris = selectionManager.selectedUris.value
         if (selectedUris.isNotEmpty()) {
             viewModelScope.launch(Dispatchers.IO) {
-                val songList = selectedUris.mapNotNull { path ->
-                    val songEntity = songLibraryRepository.getSongByUri(path)
-                    songEntity?.let {
-                        SongForBatchRename(
-                            uri = it.uri,
-                            filePath = it.filePath,
-                            fileName = it.fileName,
-                            tagData = convertToAudioTagData(it)
-                        )
-                    }
+                val songList = songLibraryRepository.getSongsByUris(selectedUris.toList()).map { song ->
+                    SongForBatchRename(
+                        uri = song.uri,
+                        filePath = song.filePath,
+                        fileName = song.fileName,
+                        tagData = convertToAudioTagData(song)
+                    )
                 }
                 setSongs(songList)
             }
@@ -314,9 +311,7 @@ class BatchRenameViewModel(
         }
 
         viewModelScope.launch {
-            val songsToRename = selectedUris.mapNotNull { uri ->
-                songLibraryRepository.getSongByUri(uri)
-            }
+            val songsToRename = songLibraryRepository.getBatchTaskSongs(selectedUris.toList())
             if (songsToRename.isEmpty()) {
                 _uiState.update { it.copy(isRenamingInProgress = false) }
                 return@launch
@@ -382,7 +377,7 @@ class BatchRenameViewModel(
         }
     }
 
-    private fun convertToAudioTagData(song: SongEntity): AudioTagData {
+    private fun convertToAudioTagData(song: SongListRow): AudioTagData {
         return AudioTagData(
             title = song.title,
             artist = song.artist,
@@ -392,17 +387,6 @@ class BatchRenameViewModel(
             date = song.date,
             trackNumber = song.trackerNumber,
             discNumber = song.discNumber,
-            composer = song.composer,
-            lyricist = song.lyricist,
-            comment = song.comment,
-            lyrics = song.lyrics,
-            copyright = song.copyright,
-            rating = song.rating,
-            replayGainTrackGain = song.replayGainTrackGain,
-            replayGainTrackPeak = song.replayGainTrackPeak,
-            replayGainAlbumGain = song.replayGainAlbumGain,
-            replayGainAlbumPeak = song.replayGainAlbumPeak,
-            replayGainReferenceLoudness = song.replayGainReferenceLoudness,
             fileName = song.fileName,
             durationMilliseconds = song.durationMilliseconds,
             bitrate = song.bitrate,

@@ -17,10 +17,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.CoverRequest
-import com.lonx.lyrico.data.db.entity.SongEntity
-import com.lonx.lyrico.data.db.entity.getUri
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.image.PreviewableImage
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
@@ -34,7 +34,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun SongDetailBottomSheetMiuix(
     show: Boolean,
-    song: SongEntity,
+    song: SongListRow,
     title: String,
     artist: String,
     rows: List<Pair<String, String?>>,
@@ -63,7 +63,7 @@ internal fun SongDetailBottomSheetMiuix(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 PreviewableImage(
-                    model = CoverRequest(song.getUri, song.fileLastModified),
+                    model = CoverRequest(song.uri.toUri(), song.fileLastModified),
                     contentDescription = song.title ?: song.fileName,
                     modifier = Modifier
                         .size(100.dp)

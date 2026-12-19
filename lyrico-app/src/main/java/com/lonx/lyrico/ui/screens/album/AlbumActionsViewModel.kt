@@ -7,7 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lonx.audiotag.model.AudioTagData
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import com.lonx.lyrico.domain.song.usecase.DeleteSongsUseCase
@@ -62,7 +62,7 @@ class AlbumActionsViewModel(
         }
     }
 
-    fun shareAlbum(context: Context, songs: List<SongEntity>) {
+    fun shareAlbum(context: Context, songs: List<SongListRow>) {
         if (songs.isEmpty()) return
 
         val uris = songs.map { it.uri.toUri() }.toCollection(ArrayList())
@@ -86,7 +86,7 @@ class AlbumActionsViewModel(
         }
     }
 
-    fun deleteAlbum(songs: List<SongEntity>) {
+    fun deleteAlbum(songs: List<SongListRow>) {
         viewModelScope.launch {
             val result = deleteSongsUseCase(songs)
             _events.emit(
@@ -105,7 +105,7 @@ class AlbumActionsViewModel(
         }
     }
 
-    fun calculateAlbumReplayGain(songs: List<SongEntity>) {
+    fun calculateAlbumReplayGain(songs: List<SongListRow>) {
         if (_uiState.value.isCalculatingAlbumReplayGain) return
         if (songs.isEmpty()) {
             viewModelScope.launch {
@@ -200,7 +200,7 @@ class AlbumActionsViewModel(
     }
 
     private suspend fun writeAlbumReplayGain(
-        songs: List<SongEntity>,
+        songs: List<SongListRow>,
         state: AlbumReplayGainCalculateState.Success,
         targetLoudness: Double
     ) {

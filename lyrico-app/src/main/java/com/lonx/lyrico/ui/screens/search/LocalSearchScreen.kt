@@ -22,7 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
@@ -68,7 +68,7 @@ fun LocalSearchScreen(navigator: DestinationsNavigator) {
     val pagerState = rememberPagerState(pageCount = { searchTabs.size })
     LaunchedEffect(searchTabs) { if (pagerState.currentPage >= searchTabs.size) pagerState.scrollToPage(0) }
     var isFabMenuExpanded by remember { mutableStateOf(false) }
-    var selectedSong by remember { mutableStateOf<SongEntity?>(null) }
+    var selectedSong by remember { mutableStateOf<SongListRow?>(null) }
     var showMenuSheet by remember { mutableStateOf(false) }
     var showDetailSheet by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -105,11 +105,11 @@ fun LocalSearchScreen(navigator: DestinationsNavigator) {
         selectionViewModel.exitSelectionMode()
         navigator.navigate(AlbumDetailDestination(albumId = album.id))
     }
-    val onSongClick = { song: SongEntity ->
+    val onSongClick = { song: SongListRow ->
         selectionViewModel.exitSelectionMode()
         navigator.navigate(EditMetadataDestination(songFileUri = song.uri))
     }
-    val onShowSongMenu: (SongEntity) -> Unit = { song -> selectedSong = song; showMenuSheet = true }
+    val onShowSongMenu: (SongListRow) -> Unit = { song -> selectedSong = song; showMenuSheet = true }
     val pages: @Composable (PaddingValues) -> Unit = { contentPaddingValues ->
         LocalSearchPages(
             pagerState = pagerState,

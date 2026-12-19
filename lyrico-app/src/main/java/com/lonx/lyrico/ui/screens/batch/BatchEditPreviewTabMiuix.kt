@@ -85,7 +85,7 @@ internal fun BatchEditPreviewTabMiuix(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = stringResource(R.string.batch_edit_preview_change_count, preview.changes.size),
+                            text = stringResource(R.string.batch_edit_preview_change_count, preview.changeCount),
                             style = MiuixTheme.textStyles.footnote1,
                             color = MiuixTheme.colorScheme.onSurfaceVariantActions
                         )
@@ -97,7 +97,7 @@ internal fun BatchEditPreviewTabMiuix(
                                     .padding(top = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                preview.changes.forEach { change ->
+                                preview.expandedChanges().forEach { change ->
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(
                                             text = change.labelResId?.let { stringResource(it) } ?: change.customLabel.orEmpty(),

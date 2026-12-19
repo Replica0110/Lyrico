@@ -7,8 +7,9 @@ import com.lonx.lyrico.data.batch.BatchMatchConfigDefaults
 import com.lonx.lyrico.data.batch.BatchTaskRepository
 import com.lonx.lyrico.data.batch.BatchTaskStatus
 import com.lonx.lyrico.data.batch.BatchTaskType
+import com.lonx.lyrico.data.db.dao.SongFileRow
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.entity.BatchTaskEntity
-import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.plugin.PluginSourceType
@@ -190,7 +191,7 @@ class BatchMatchViewModel(
         }
     }
 
-    fun batchMatch(songs: List<SongEntity>, matchConfig: BatchMatchConfig) {
+    fun batchMatch(songs: List<SongListRow>, matchConfig: BatchMatchConfig) {
         val selectedIds = selectionManager.selectedUris.value
         if (selectedIds.isEmpty()) return
 
@@ -209,7 +210,10 @@ class BatchMatchViewModel(
         }
 
         viewModelScope.launch {
-            val songsToMatch = songs.filter { it.uri in selectedIds }
+            val songsToMatch = songs.mapNotNull { song ->
+                if (song.uri in selectedIds) SongFileRow(song.mediaId, song.uri, song.filePath, song.fileName)
+                else null
+            }
             if (songsToMatch.isEmpty()) {
                 _uiState.update { it.copy(isRunning = false) }
                 return@launch

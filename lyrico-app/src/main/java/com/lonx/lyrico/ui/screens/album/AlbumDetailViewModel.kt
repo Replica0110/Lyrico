@@ -2,8 +2,8 @@ package com.lonx.lyrico.ui.screens.album
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.entity.AlbumEntity
-import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +22,7 @@ class AlbumDetailViewModel(
             null
         )
 
-    val songs: StateFlow<List<SongEntity>> = libraryIndexRepository
+    val songs: StateFlow<List<SongListRow>> = libraryIndexRepository
         .observeSongsByAlbumId(albumId)
         .stateIn(
             viewModelScope,

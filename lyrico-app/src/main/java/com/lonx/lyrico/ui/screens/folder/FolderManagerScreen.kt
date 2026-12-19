@@ -24,8 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.entity.FolderEntity
-import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.song.library.SongSortBy
 import com.lonx.lyrico.data.song.library.SongSortInfo
@@ -92,7 +92,7 @@ fun FolderManagerScreen(
         initialPage = savedPagerPage,
         pageCount = { 2 },
     )
-    var selectedSong by remember { mutableStateOf<SongEntity?>(null) }
+    var selectedSong by remember { mutableStateOf<SongListRow?>(null) }
     var showMenuSheet by remember { mutableStateOf(false) }
     var showDetailSheet by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -373,7 +373,7 @@ internal data class FolderManagerPresentationState(
     val songsLabel: String,
     val selectedTab: Int,
     val isSelectionMode: Boolean,
-    val currentSongs: List<SongEntity>,
+    val currentSongs: List<SongListRow>,
     val selectedSongUris: Set<String>,
     val sortInfo: SongSortInfo,
     val showSortAction: Boolean,

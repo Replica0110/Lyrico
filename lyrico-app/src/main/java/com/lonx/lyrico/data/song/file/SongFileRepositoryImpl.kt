@@ -5,7 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import androidx.core.net.toUri
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
@@ -24,7 +24,7 @@ class SongFileRepositoryImpl(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : SongFileRepository {
 
-    override suspend fun deleteFile(song: SongEntity): DeleteSongFileResult = withContext(ioDispatcher + newLogOperation("delete-file")) {
+    override suspend fun deleteFile(song: SongListRow): DeleteSongFileResult = withContext(ioDispatcher + newLogOperation("delete-file")) {
         val result = if (song.source == "SAF") {
             deleteSafSongFile(song)
         } else {
@@ -47,7 +47,7 @@ class SongFileRepositoryImpl(
         result
     }
 
-    override suspend fun deleteFiles(songs: List<SongEntity>): BatchSongFileOperationResult {
+    override suspend fun deleteFiles(songs: List<SongListRow>): BatchSongFileOperationResult {
         return BatchSongFileOperationResult(
             items = songs.map { song ->
                 BatchSongFileOperationItem(song, deleteFile(song))
@@ -56,7 +56,7 @@ class SongFileRepositoryImpl(
     }
 
     override suspend fun renameFile(
-        song: SongEntity,
+        song: SongListRow,
         newFileName: String
     ): RenameSongFileResult = withContext(ioDispatcher + newLogOperation("rename-file")) {
         val result = if (song.source == "SAF") {
@@ -82,7 +82,7 @@ class SongFileRepositoryImpl(
         result
     }
 
-    private suspend fun deleteSafSongFile(song: SongEntity): DeleteSongFileResult {
+    private suspend fun deleteSafSongFile(song: SongListRow): DeleteSongFileResult {
         return try {
             val uri = song.uri.toUri()
             val deleted = fileAccess.deleteDocument(uri)
@@ -106,7 +106,7 @@ class SongFileRepositoryImpl(
         }
     }
 
-    private suspend fun deleteMediaStoreSongFile(song: SongEntity): DeleteSongFileResult {
+    private suspend fun deleteMediaStoreSongFile(song: SongListRow): DeleteSongFileResult {
         return try {
             val rowsDeleted = context.contentResolver.delete(song.uri.toUri(), null, null)
             if (rowsDeleted > 0) {
@@ -132,7 +132,7 @@ class SongFileRepositoryImpl(
     }
 
     private suspend fun renameSafSong(
-        song: SongEntity,
+        song: SongListRow,
         newFileName: String
     ): RenameSongFileResult {
         return try {
@@ -158,7 +158,7 @@ class SongFileRepositoryImpl(
     }
 
     private fun renameFilePathSong(
-        song: SongEntity,
+        song: SongListRow,
         newFileName: String
     ): RenameSongFileResult {
         return try {

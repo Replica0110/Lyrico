@@ -25,7 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.song.library.SongSortBy
 import com.lonx.lyrico.data.song.library.SortOrder
@@ -92,7 +92,7 @@ fun SongsPage(
     var showRenameDialog by remember { mutableStateOf(false) }
     var showMenuSheet by remember { mutableStateOf(false) }
     var showDetailSheet by remember { mutableStateOf(false) }
-    var selectedSong by remember { mutableStateOf<SongEntity?>(null) }
+    var selectedSong by remember { mutableStateOf<SongListRow?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.clearSearch()
@@ -345,7 +345,7 @@ fun SongsPage(
     )
 }
 
-private fun SongEntity.sectionKey(sortBy: SongSortBy): String {
+private fun SongListRow.sectionKey(sortBy: SongSortBy): String {
     return when (sortBy) {
         SongSortBy.ARTISTS -> artistGroupKey
         SongSortBy.ALBUM -> albumGroupKey

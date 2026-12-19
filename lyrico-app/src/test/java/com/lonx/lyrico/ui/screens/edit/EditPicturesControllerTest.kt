@@ -6,8 +6,8 @@ import com.lonx.audiotag.model.AudioTagData
 import com.lonx.audiotag.model.frontCoverOrFallback
 import com.lonx.audiotag.model.pictureOfType
 import com.lonx.lyrico.data.artwork.ArtworkFiles
+import com.lonx.lyrico.data.db.dao.SongListRow
 import okhttp3.OkHttpClient
-import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.settings.SettingsRepository
@@ -274,7 +274,7 @@ class EditPicturesControllerTest {
             picture = cover, fileName = "a.live"))
         var uri: String? = "song-a"
         val errors = mutableListOf<Throwable>()
-        var albumSongs = emptyList<SongEntity>()
+        var albumSongs = emptyList<SongListRow>()
         var readTags: suspend (String) -> AudioTagData = { error("Unexpected tag read: $it") }
         private val settings = proxy<SettingsRepository> { name, _ ->
             when (name) { "getSeparator" -> flowOf("/"); else -> error("Unexpected settings call: $name") }
@@ -310,8 +310,14 @@ class EditPicturesControllerTest {
         fun picture(value: Int, type: AudioPictureType = AudioPictureType.FrontCover, description: String = "") =
             AudioPicture(byteArrayOf(value.toByte()), "image/jpeg", description, type.tagLibName)
 
-        fun song(uri: String) = SongEntity(uri = uri, folderId = 1, mediaId = 0,
-            filePath = "/$uri", fileName = "$uri.flac", title = uri, artist = "A/B", album = "Album")
+        fun song(uri: String) = SongListRow(
+            id = 1, folderId = 1, mediaId = 0, source = "MEDIA_STORE", uri = uri,
+            filePath = "/$uri", fileName = "$uri.flac", fileSize = 0, fileExtension = "FLAC",
+            title = uri, artist = "A/B", albumArtist = null, album = "Album",
+            discNumber = null, trackerNumber = null, genre = null, date = null,
+            durationMilliseconds = 0, bitrate = 0, sampleRate = 0, channels = 0,
+            fileLastModified = 0, fileAdded = 0, titleGroupKey = "#", artistGroupKey = "#", albumGroupKey = "#"
+        )
 
         inline fun <reified T> proxy(crossinline invoke: (String, Array<out Any?>) -> Any?): T =
             Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, arguments ->

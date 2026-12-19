@@ -19,7 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
@@ -60,7 +60,7 @@ fun FieldSongsScreen(
     val scrollBehavior = rememberPageScrollBehavior()
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
-    var selectedSong by remember { mutableStateOf<SongEntity?>(null) }
+    var selectedSong by remember { mutableStateOf<SongListRow?>(null) }
     var showMenu by remember { mutableStateOf(false) }
     var showDetail by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
@@ -186,8 +186,8 @@ fun FieldSongsScreen(
 internal data class FieldSongsPresentationState(
     val title: String,
     val tabLabels: List<String>,
-    val songsWithField: List<SongEntity>,
-    val songsWithoutField: List<SongEntity>,
+    val songsWithField: List<SongListRow>,
+    val songsWithoutField: List<SongListRow>,
     val isLoading: Boolean,
     val loadFailed: Boolean,
     val isSelectionMode: Boolean,
@@ -200,11 +200,11 @@ internal data class FieldSongsPresentationState(
 internal data class FieldSongsActions(
     val onBack: () -> Unit,
     val onRefresh: () -> Unit,
-    val onOpenSong: (SongEntity) -> Unit,
-    val onToggleSelection: (SongEntity) -> Unit,
-    val onSwipeSelection: (SongEntity, List<SongEntity>) -> Unit,
-    val onShowMenu: (SongEntity) -> Unit,
-    val onSelectAll: (List<SongEntity>) -> Unit,
+    val onOpenSong: (SongListRow) -> Unit,
+    val onToggleSelection: (SongListRow) -> Unit,
+    val onSwipeSelection: (SongListRow, List<SongListRow>) -> Unit,
+    val onShowMenu: (SongListRow) -> Unit,
+    val onSelectAll: (List<SongListRow>) -> Unit,
     val onDeselectAll: () -> Unit,
     val onExitSelection: () -> Unit,
     val onTabSelected: (Int) -> Unit,
@@ -227,7 +227,7 @@ internal fun FieldSongsPager(
 
 @Composable
 internal fun FieldSongsSongItem(
-    song: SongEntity,
+    song: SongListRow,
     isSelectionMode: Boolean,
     isSelected: Boolean,
     swipeLabel: String,

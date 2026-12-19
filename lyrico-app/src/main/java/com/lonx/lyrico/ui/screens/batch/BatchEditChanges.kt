@@ -1,7 +1,7 @@
 package com.lonx.lyrico.ui.screens.batch
 
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongMetadataRow
 import com.lonx.lyrico.data.editfield.CustomTagKey
 import com.lonx.lyrico.data.editfield.EditFieldRegistry
 import com.lonx.lyrico.domain.lyrics.LyricsTextTransform
@@ -19,47 +19,49 @@ internal class BatchEditChanges(
     val state: BatchEditUiState = draft.filterHiddenEditFields(visibleFieldCodes)
     private val customFields = state.customFields.filter { it.key.isNotBlank() }
 
+    private val textChanges = BatchEditField.entries.filter {
+        it.isText && it.readDraftValue(state) != EditTagsTaskConfig.KEEP_VALUE
+    }
+    private val coverChanged = state.removeCover || state.coverUri != null
+    val needsLyrics = BatchEditField.LYRICS in textChanges || state.lyricsOffset != 0L
+
+    fun previewChangeCount(hasLyrics: Boolean): Int {
+        var count = textChanges.size + customFields.size
+        if (state.ratingModified) count++
+        if (coverChanged) count++
+        if (state.lyricsOffset != 0L && hasLyrics) count++
+        return count
+    }
+
     fun previewChanges(
-        song: SongEntity,
-        customTagValues: Map<String, String>
+        row: SongMetadataRow,
+        customTagValues: Map<String, String>,
+        lyrics: String? = null
     ): List<BatchEditPreviewChange> {
-        val keep = EditTagsTaskConfig.KEEP_VALUE
-        fun value(text: String?): String = text.orEmpty()
-        fun addTextChange(
-            changes: MutableList<BatchEditPreviewChange>,
-            labelResId: Int,
-            oldValue: String?,
-            newValue: String
-        ) {
-            if (newValue != keep) {
-                changes += BatchEditPreviewChange(
-                    labelResId = labelResId,
-                    customLabel = null,
-                    oldValue = value(oldValue),
-                    newValue = newValue
+        return buildList {
+            textChanges.forEach { field ->
+                add(
+                    BatchEditPreviewChange(
+                        labelResId = field.labelResId,
+                        customLabel = null,
+                        oldValue = field.readSongValue(row, lyrics),
+                        newValue = field.readDraftValue(state)
+                    )
                 )
             }
-        }
-
-        return buildList {
-            BatchEditField.entries
-                .filter { it.isText }
-                .forEach { field ->
-                    addTextChange(this, field.labelResId, field.readSongValue(song), field.readDraftValue(state))
-                }
 
             if (state.ratingModified) {
                 add(
                     BatchEditPreviewChange(
                         labelResId = BatchEditField.RATING.labelResId,
                         customLabel = null,
-                        oldValue = song.rating?.toString().orEmpty(),
+                        oldValue = row.rating?.toString().orEmpty(),
                         newValue = state.rating.toString()
                     )
                 )
             }
 
-            if (state.removeCover || state.coverUri != null) {
+            if (coverChanged) {
                 add(
                     BatchEditPreviewChange(
                         labelResId = BatchEditField.COVER.labelResId,
@@ -70,13 +72,13 @@ internal class BatchEditChanges(
                 )
             }
 
-            if (state.lyricsOffset != 0L && song.lyrics != null) {
+            if (state.lyricsOffset != 0L && lyrics != null) {
                 add(
                     BatchEditPreviewChange(
                         labelResId = R.string.label_lyrics_offset,
                         customLabel = null,
-                        oldValue = song.lyrics,
-                        newValue = LyricsTextTransform.shiftOffset(song.lyrics, state.lyricsOffset)
+                        oldValue = lyrics,
+                        newValue = LyricsTextTransform.shiftOffset(lyrics, state.lyricsOffset)
                     )
                 )
             }

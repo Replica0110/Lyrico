@@ -2,8 +2,8 @@ package com.lonx.lyrico.ui.screens.folder
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.entity.FolderEntity
-import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.log.AppLog
 import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogType
@@ -47,7 +47,7 @@ class FolderManagerViewModel(
     private val _currentFolderId = MutableStateFlow<Long?>(null)
     private val operationError = MutableStateFlow<String?>(null)
 
-    val currentFolderSongs: StateFlow<List<SongEntity>> =
+    val currentFolderSongs: StateFlow<List<SongListRow>> =
         combine(
             _currentFolderId,
             _sortInfo

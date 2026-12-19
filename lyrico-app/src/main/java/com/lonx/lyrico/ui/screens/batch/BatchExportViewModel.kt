@@ -83,9 +83,7 @@ class BatchExportViewModel(
         }
 
         viewModelScope.launch {
-            val songs = uris.mapNotNull { uri ->
-                songLibraryRepository.getSongByUri(uri)
-            }
+            val songs = songLibraryRepository.getBatchTaskSongs(uris)
             if (songs.isEmpty()) {
                 _uiState.update { it.copy(isRunning = false, showProgressDialog = false) }
                 return@launch

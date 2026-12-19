@@ -1,59 +1,29 @@
 package com.lonx.lyrico.domain.song.usecase
 
-import android.content.IntentSender
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.song.file.RenameSongFileResult
 import com.lonx.lyrico.data.song.file.SongFileRepository
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
-import com.lonx.lyrico.data.song.mapper.SortKeyUpdater
+import com.lonx.lyrico.data.song.scan.LibraryOperationLock
+import kotlinx.coroutines.CancellationException
 
 class RenameSongUseCase(
     private val songFileRepository: SongFileRepository,
     private val songLibraryRepository: SongLibraryRepository,
-    private val sortKeyUpdater: SortKeyUpdater
+    private val operationLock: LibraryOperationLock
 ) {
-    suspend operator fun invoke(
-        song: SongEntity,
-        newFileName: String
-    ): RenameSongResult {
-        return when (val fileResult = songFileRepository.renameFile(song, newFileName)) {
-            is RenameSongFileResult.Success -> {
-                val updatedSong = sortKeyUpdater.update(
-                    song.copy(
-                        uri = fileResult.newUri,
-                        filePath = fileResult.newFilePath,
-                        fileName = fileResult.newFileName,
-                        fileLastModified = System.currentTimeMillis()
-                    )
-                )
-
-                songLibraryRepository.synchronizeRenamedSong(updatedSong, fileResult.oldUri)
-                RenameSongResult.Success(updatedSong, fileResult.oldUri)
+    suspend operator fun invoke(song: SongListRow, newFileName: String): RenameSongFileResult =
+        operationLock.withLock {
+            val result = songFileRepository.renameFile(song, newFileName)
+            if (result is RenameSongFileResult.Success) {
+                try {
+                    songLibraryRepository.synchronizeRenamedSong(song.id, result)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    return@withLock RenameSongFileResult.Failed(e)
+                }
             }
-            is RenameSongFileResult.NameConflict -> RenameSongResult.NameConflict(fileResult.targetName)
-            is RenameSongFileResult.PermissionRequired -> {
-                RenameSongResult.PermissionRequired(fileResult.intentSender)
-            }
-            is RenameSongFileResult.Failed -> RenameSongResult.Failed(fileResult.throwable)
+            result
         }
-    }
-}
-
-sealed interface RenameSongResult {
-    data class Success(
-        val song: SongEntity,
-        val oldUri: String
-    ) : RenameSongResult
-
-    data class NameConflict(
-        val targetName: String
-    ) : RenameSongResult
-
-    data class PermissionRequired(
-        val intentSender: IntentSender
-    ) : RenameSongResult
-
-    data class Failed(
-        val throwable: Throwable
-    ) : RenameSongResult
 }

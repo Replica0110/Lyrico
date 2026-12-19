@@ -1,7 +1,7 @@
 package com.lonx.lyrico.data.song.file
 
 import android.content.IntentSender
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 
 sealed interface DeleteSongFileResult {
     data object Deleted : DeleteSongFileResult
@@ -21,7 +21,7 @@ data class BatchSongFileOperationResult(
 )
 
 data class BatchSongFileOperationItem(
-    val song: SongEntity,
+    val song: SongListRow,
     val result: DeleteSongFileResult
 )
 

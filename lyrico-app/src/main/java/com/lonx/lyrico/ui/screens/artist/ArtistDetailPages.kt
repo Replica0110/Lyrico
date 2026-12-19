@@ -15,8 +15,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.entity.AlbumEntity
-import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.ui.components.album.AlbumListItem
 import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
@@ -35,10 +35,10 @@ internal fun ArtistSongsPage(
     bottomPadding: Dp,
     scrollModifier: Modifier,
     saltOverscroll: Boolean,
-    onSongClick: (SongEntity) -> Unit,
-    onToggleSelection: (SongEntity) -> Unit,
-    onSwipeSelection: (SongEntity) -> Unit,
-    onShowSongMenu: (SongEntity) -> Unit,
+    onSongClick: (SongListRow) -> Unit,
+    onToggleSelection: (SongListRow) -> Unit,
+    onSwipeSelection: (SongListRow) -> Unit,
+    onShowSongMenu: (SongListRow) -> Unit,
     topAppBarScrollBehavior: PageScrollBehavior? = null,
     active: Boolean = true,
 ) {

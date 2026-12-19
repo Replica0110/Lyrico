@@ -1,6 +1,6 @@
 package com.lonx.lyrico.ui.screens.batch
 
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongMetadataRow
 import com.lonx.lyrico.data.editfield.EditFieldRegistry
 
 /**
@@ -71,50 +71,26 @@ internal fun BatchEditUiState.withDraftValue(
     BatchEditField.COVER, BatchEditField.RATING -> this
 }
 
-/** 歌曲当前值，用于预览的旧值一栏。 */
-internal fun BatchEditField.readSongValue(song: SongEntity): String = when (this) {
-    BatchEditField.TITLE -> song.title
-    BatchEditField.ARTIST -> song.artist
-    BatchEditField.ALBUM_ARTIST -> song.albumArtist
-    BatchEditField.ALBUM -> song.album
-    BatchEditField.DATE -> song.date
-    BatchEditField.LANGUAGE -> song.language
-    BatchEditField.GENRE -> song.genre
-    BatchEditField.TRACK_NUMBER -> song.trackerNumber
-    BatchEditField.DISC_NUMBER -> song.discNumber?.toString()
-    BatchEditField.COMPOSER -> song.composer
-    BatchEditField.LYRICIST -> song.lyricist
-    BatchEditField.COPYRIGHT -> song.copyright
-    BatchEditField.COMMENT -> song.comment
-    BatchEditField.LYRICS -> song.lyrics
-    BatchEditField.REPLAY_GAIN_TRACK_GAIN -> song.replayGainTrackGain
-    BatchEditField.REPLAY_GAIN_TRACK_PEAK -> song.replayGainTrackPeak
-    BatchEditField.REPLAY_GAIN_ALBUM_GAIN -> song.replayGainAlbumGain
-    BatchEditField.REPLAY_GAIN_ALBUM_PEAK -> song.replayGainAlbumPeak
-    BatchEditField.REPLAY_GAIN_REFERENCE_LOUDNESS -> song.replayGainReferenceLoudness
+/** 歌曲当前值，用于预览和从已选歌曲取值。歌词正文仅在单曲查询时可用。 */
+internal fun BatchEditField.readSongValue(row: SongMetadataRow, lyrics: String? = null): String = when (this) {
+    BatchEditField.TITLE -> row.song.title
+    BatchEditField.ARTIST -> row.song.artist
+    BatchEditField.ALBUM_ARTIST -> row.song.albumArtist
+    BatchEditField.ALBUM -> row.song.album
+    BatchEditField.DATE -> row.song.date
+    BatchEditField.LANGUAGE -> row.language
+    BatchEditField.GENRE -> row.song.genre
+    BatchEditField.TRACK_NUMBER -> row.song.trackerNumber
+    BatchEditField.DISC_NUMBER -> row.song.discNumber?.toString()
+    BatchEditField.COMPOSER -> row.composer
+    BatchEditField.LYRICIST -> row.lyricist
+    BatchEditField.COPYRIGHT -> row.copyright
+    BatchEditField.COMMENT -> row.comment
+    BatchEditField.LYRICS -> lyrics
+    BatchEditField.REPLAY_GAIN_TRACK_GAIN -> row.replayGainTrackGain
+    BatchEditField.REPLAY_GAIN_TRACK_PEAK -> row.replayGainTrackPeak
+    BatchEditField.REPLAY_GAIN_ALBUM_GAIN -> row.replayGainAlbumGain
+    BatchEditField.REPLAY_GAIN_ALBUM_PEAK -> row.replayGainAlbumPeak
+    BatchEditField.REPLAY_GAIN_REFERENCE_LOUDNESS -> row.replayGainReferenceLoudness
     BatchEditField.COVER, BatchEditField.RATING -> ""
 }.orEmpty()
-
-/** 数据库列名，用于「从已选歌曲取值」的去重查询；封面与评级没有列。 */
-internal fun BatchEditField.databaseColumnName(): String? = when (this) {
-    BatchEditField.TITLE -> "title"
-    BatchEditField.ARTIST -> "artist"
-    BatchEditField.ALBUM_ARTIST -> "albumArtist"
-    BatchEditField.ALBUM -> "album"
-    BatchEditField.DATE -> "date"
-    BatchEditField.LANGUAGE -> "language"
-    BatchEditField.GENRE -> "genre"
-    BatchEditField.TRACK_NUMBER -> "trackerNumber"
-    BatchEditField.DISC_NUMBER -> "discNumber"
-    BatchEditField.COMPOSER -> "composer"
-    BatchEditField.LYRICIST -> "lyricist"
-    BatchEditField.COPYRIGHT -> "copyright"
-    BatchEditField.COMMENT -> "comment"
-    BatchEditField.LYRICS -> "lyrics"
-    BatchEditField.REPLAY_GAIN_TRACK_GAIN -> "replayGainTrackGain"
-    BatchEditField.REPLAY_GAIN_TRACK_PEAK -> "replayGainTrackPeak"
-    BatchEditField.REPLAY_GAIN_ALBUM_GAIN -> "replayGainAlbumGain"
-    BatchEditField.REPLAY_GAIN_ALBUM_PEAK -> "replayGainAlbumPeak"
-    BatchEditField.REPLAY_GAIN_REFERENCE_LOUDNESS -> "replayGainReferenceLoudness"
-    BatchEditField.COVER, BatchEditField.RATING -> null
-}

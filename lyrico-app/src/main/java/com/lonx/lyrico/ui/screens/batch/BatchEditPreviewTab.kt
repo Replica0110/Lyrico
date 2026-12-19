@@ -1,13 +1,18 @@
 package com.lonx.lyrico.ui.screens.batch
 
+import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.theme.LocalUiEngine
+import kotlinx.coroutines.CancellationException
 
 /**
  * 预览页：每首歌列出将被改写的字段。两套主题各自展开同一份 [BatchEditPreview]。
@@ -35,6 +40,22 @@ internal fun BatchEditPreviewTab(
             active = active,
         )
     }
+}
+
+@Composable
+internal fun BatchEditPreview.expandedChanges(): List<BatchEditPreviewChange> {
+    val context = LocalContext.current
+    return produceState(emptyList<BatchEditPreviewChange>(), this) {
+        value = emptyList()
+        try {
+            value = loadChanges()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("BatchEdit", "Failed to load preview", e)
+            Toast.makeText(context, R.string.load_failed, Toast.LENGTH_SHORT).show()
+        }
+    }.value
 }
 
 @Composable

@@ -1,9 +1,9 @@
 package com.lonx.lyrico.data.batch
 
 import com.lonx.lyrico.data.db.dao.BatchTaskDao
+import com.lonx.lyrico.data.db.dao.SongFileRow
 import com.lonx.lyrico.data.db.entity.BatchTaskEntity
 import com.lonx.lyrico.data.db.entity.BatchTaskItemEntity
-import com.lonx.lyrico.data.db.entity.SongEntity
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -16,7 +16,7 @@ class BatchTaskRepositoryImpl(
 
     override suspend fun createTask(
         type: BatchTaskType,
-        songs: List<SongEntity>,
+        songs: List<SongFileRow>,
         configJson: String?
     ): String {
         val taskId = UUID.randomUUID().toString()

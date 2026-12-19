@@ -9,7 +9,7 @@ import androidx.work.WorkManager
 import androidx.work.await
 import com.lonx.lyrico.data.batch.BatchTaskRepository
 import com.lonx.lyrico.data.batch.BatchTaskType
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongFileRow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
@@ -24,7 +24,7 @@ class BatchTaskScheduler(
 ) {
     private val schedulingLock = Mutex()
 
-    suspend fun schedule(type: BatchTaskType, songs: List<SongEntity>, configJson: String?): String =
+    suspend fun schedule(type: BatchTaskType, songs: List<SongFileRow>, configJson: String?): String =
         schedulingLock.withLock {
             // Keep the committed ID available for cleanup if the caller leaves mid-creation.
             val taskId = withContext(NonCancellable) {

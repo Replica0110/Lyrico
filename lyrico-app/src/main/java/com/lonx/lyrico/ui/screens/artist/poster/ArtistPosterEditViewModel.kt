@@ -15,7 +15,7 @@ import com.lonx.lyrico.data.artwork.ArtistPosterFileWriter
 import com.lonx.lyrico.data.artwork.ArtistPosterReader
 import com.lonx.lyrico.data.artwork.CoverCandidate
 import com.lonx.lyrico.data.artwork.CoverRequest
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.log.AppLog
 import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogType
@@ -71,9 +71,9 @@ class ArtistPosterEditViewModel(
     private enum class Operation { Remove, Export }
     private data class Plan(
         val config: ArtistSplitConfig,
-        val songs: Map<String, SongEntity>,
+        val songs: Map<String, SongListRow>,
         val owners: Map<String, Set<String>>,
-        val artists: Map<String, List<SongEntity>>,
+        val artists: Map<String, List<SongListRow>>,
         val folder: String?,
         val files: List<SafDocumentRow>,
         val folderUnavailable: Boolean
@@ -369,8 +369,8 @@ class ArtistPosterEditViewModel(
     private suspend fun preparePlan(action: Operation): Plan {
         val config = settings.artistSplitConfigFlow.first()
         val owners = linkedMapOf<String, MutableSet<String>>()
-        val songs = linkedMapOf<String, SongEntity>()
-        val artists = linkedMapOf<String, List<SongEntity>>()
+        val songs = linkedMapOf<String, SongListRow>()
+        val artists = linkedMapOf<String, List<SongListRow>>()
         for (id in artistIds) {
             val artist = library.observeArtistById(id).first() ?: continue
             val artistSongs = library.observeSongsByArtistId(id).first()

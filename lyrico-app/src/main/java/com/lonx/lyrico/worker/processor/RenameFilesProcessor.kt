@@ -3,12 +3,12 @@ package com.lonx.lyrico.worker.processor
 import com.lonx.lyrico.data.db.entity.BatchTaskEntity
 import com.lonx.lyrico.data.db.entity.BatchTaskItemEntity
 import com.lonx.lyrico.data.rename.CharacterMappingRule
+import com.lonx.lyrico.data.song.file.RenameSongFileResult
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
 import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
 import com.lonx.lyrico.domain.rename.FileNameSanitizer
 import com.lonx.lyrico.domain.rename.FormatParser
-import com.lonx.lyrico.domain.song.usecase.RenameSongResult
 import com.lonx.lyrico.domain.song.usecase.RenameSongUseCase
 import kotlinx.serialization.Serializable
 
@@ -41,7 +41,7 @@ class RenameFilesProcessor(
             kotlinx.serialization.json.Json.decodeFromString<RenameFilesTaskConfig>(it)
         } ?: throw BatchTaskSkippedException("No config")
 
-        val song = songLibraryRepository.getSongByUri(item.songUri)
+        val song = songLibraryRepository.getSongsByUris(listOf(item.songUri)).singleOrNull()
             ?: throw BatchTaskSkippedException("Song not found")
 
         val tagData = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true))
@@ -64,8 +64,8 @@ class RenameFilesProcessor(
         }
 
         val result = renameSongUseCase(song, newFileName)
-        if (result !is RenameSongResult.Success) {
-            throw Exception("Failed to rename file")
+        if (result !is RenameSongFileResult.Success) {
+            throw Exception("Failed to rename file", (result as? RenameSongFileResult.Failed)?.throwable)
         }
 
         return BatchTaskProcessResult(
@@ -73,13 +73,13 @@ class RenameFilesProcessor(
                 RenameFilesTaskResult.serializer(),
                 RenameFilesTaskResult(
                     originalUri = result.oldUri,
-                    newUri = result.song.uri,
+                    newUri = result.newUri,
                     originalPath = song.filePath,
-                    newPath = result.song.filePath
+                    newPath = result.newFilePath
                 )
             ),
-            updatedFilePath = result.song.filePath,
-            updatedFileName = result.song.fileName
+            updatedFilePath = result.newFilePath,
+            updatedFileName = result.newFileName
         )
     }
 

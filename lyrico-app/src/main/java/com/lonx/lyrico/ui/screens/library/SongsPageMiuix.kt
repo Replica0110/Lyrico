@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.song.library.SongSortBy
 import com.lonx.lyrico.data.song.library.SongSortInfo
 import com.lonx.lyrico.data.song.library.SortOrder
@@ -42,7 +42,7 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton as IconButton
 internal fun SongsPageMiuix(
     title: String,
     subtitle: String,
-    songs: List<SongEntity>,
+    songs: List<SongListRow>,
     sortInfo: SongSortInfo,
     isSelectionMode: Boolean,
     selectedSongUris: Set<String>,
@@ -50,7 +50,7 @@ internal fun SongsPageMiuix(
     onSettings: () -> Unit,
     onSearch: () -> Unit,
     onSortChange: (SongSortInfo) -> Unit,
-    onSelectAll: (List<SongEntity>) -> Unit,
+    onSelectAll: (List<SongListRow>) -> Unit,
     onDeselectAll: () -> Unit,
     onExitSelection: () -> Unit,
     content: @Composable (PaddingValues, LibraryPageContent) -> Unit,

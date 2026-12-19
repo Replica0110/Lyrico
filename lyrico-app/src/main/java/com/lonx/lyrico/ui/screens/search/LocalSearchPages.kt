@@ -17,9 +17,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.db.dao.SongListRow
+import com.lonx.lyrico.data.db.dao.SongMetadataRow
 import com.lonx.lyrico.data.db.entity.AlbumEntity
 import com.lonx.lyrico.data.db.entity.ArtistEntity
-import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.song.search.LocalLyricSearchResult
 import com.lonx.lyrico.data.song.search.LocalSearchField
 import com.lonx.lyrico.ui.components.album.AlbumListItem
@@ -53,10 +54,10 @@ internal fun LocalSearchPages(
     salt: Boolean,
     onArtistClick: (ArtistEntity) -> Unit,
     onAlbumClick: (AlbumEntity) -> Unit,
-    onSongClick: (SongEntity) -> Unit,
-    onToggleSelection: (SongEntity) -> Unit,
-    onSwipeSelection: (SongEntity, List<SongEntity>) -> Unit,
-    onShowSongMenu: (SongEntity) -> Unit,
+    onSongClick: (SongListRow) -> Unit,
+    onToggleSelection: (SongListRow) -> Unit,
+    onSwipeSelection: (SongListRow, List<SongListRow>) -> Unit,
+    onShowSongMenu: (SongListRow) -> Unit,
 ) {
     HorizontalPager(
         state = pagerState,
@@ -100,10 +101,10 @@ private fun LocalSearchResultsPage(
     salt: Boolean,
     onArtistClick: (ArtistEntity) -> Unit,
     onAlbumClick: (AlbumEntity) -> Unit,
-    onSongClick: (SongEntity) -> Unit,
-    onToggleSelection: (SongEntity) -> Unit,
-    onSwipeSelection: (SongEntity, List<SongEntity>) -> Unit,
-    onShowSongMenu: (SongEntity) -> Unit
+    onSongClick: (SongListRow) -> Unit,
+    onToggleSelection: (SongListRow) -> Unit,
+    onSwipeSelection: (SongListRow, List<SongListRow>) -> Unit,
+    onShowSongMenu: (SongListRow) -> Unit
 ) {
     val listState = rememberLazyListState()
     BindMiuixTopBarScrollState(topAppBarScrollBehavior, active) { listState.canScrollBackward }
@@ -219,16 +220,16 @@ internal fun visibleSongsForTab(
     tab: LocalSearchTab,
     uiState: LocalSearchUiState,
     query: String
-): List<SongEntity> {
+): List<SongListRow> {
     return when {
         tab == LocalSearchTab.All -> (
-            songResultFields.flatMap { songsMatching(it, uiState, query) } +
+            songResultFields.flatMap { songsMatching(it, uiState, query) }.map { it.song } +
                 uiState.lyricMatches.map { it.song }
             )
             .distinctBy { it.uri }
         tab == LocalSearchTab.Lyrics -> uiState.lyricMatches.map { it.song }
         tab == LocalSearchTab.Albums || tab == LocalSearchTab.Artists -> emptyList()
-        tab.field != null -> songsMatching(tab.field, uiState, query)
+        tab.field != null -> songsMatching(tab.field, uiState, query).map { it.song }
         else -> emptyList()
     }
 }
@@ -256,21 +257,21 @@ private fun songsMatching(
     field: LocalSearchField,
     uiState: LocalSearchUiState,
     query: String
-): List<SongEntity> = uiState.songs.filter { field.matches(it, query) }
+): List<SongMetadataRow> = uiState.songs.filter { field.matches(it, query) }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.FieldSongsSection(
     field: LocalSearchField,
-    songs: List<SongEntity>,
+    songs: List<SongMetadataRow>,
     query: String,
     isSelectionMode: Boolean,
     selectedSongUris: Set<String>,
     swipeSelectionLabel: String,
     swipeSelectionSecondaryLabel: String?,
-    pageSongs: List<SongEntity>,
-    onSongClick: (SongEntity) -> Unit,
-    onToggleSelection: (SongEntity) -> Unit,
-    onSwipeSelection: (SongEntity, List<SongEntity>) -> Unit,
-    onShowSongMenu: (SongEntity) -> Unit
+    pageSongs: List<SongListRow>,
+    onSongClick: (SongListRow) -> Unit,
+    onToggleSelection: (SongListRow) -> Unit,
+    onSwipeSelection: (SongListRow, List<SongListRow>) -> Unit,
+    onShowSongMenu: (SongListRow) -> Unit
 ) {
     if (songs.isEmpty()) return
 
@@ -282,8 +283,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.FieldSongsSection(
     }
     items(
         items = songs,
-        key = { song -> "local-search-${field.name}-${localSearchSongKey(song)}" }
-    ) { song ->
+        key = { row -> "local-search-${field.name}-${localSearchSongKey(row.song)}" }
+    ) { row ->
+        val song = row.song
         LocalSearchSongItem(
             song = song,
             isSelectionMode = isSelectionMode,
@@ -292,7 +294,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.FieldSongsSection(
             swipeSelectionSecondaryLabel = swipeSelectionSecondaryLabel,
             previewLabel = field.takeUnless { it == LocalSearchField.TITLE }
                 ?.let { stringResource(it.labelRes) },
-            previewText = field.takeUnless { it == LocalSearchField.TITLE }?.valueOf(song),
+            previewText = field.takeUnless { it == LocalSearchField.TITLE }?.valueOf(row),
             previewMatchQuery = query,
             pageSongs = pageSongs,
             onSongClick = onSongClick,
@@ -310,11 +312,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.LyricsSection(
     selectedSongUris: Set<String>,
     swipeSelectionLabel: String,
     swipeSelectionSecondaryLabel: String?,
-    pageSongs: List<SongEntity>,
-    onSongClick: (SongEntity) -> Unit,
-    onToggleSelection: (SongEntity) -> Unit,
-    onSwipeSelection: (SongEntity, List<SongEntity>) -> Unit,
-    onShowSongMenu: (SongEntity) -> Unit
+    pageSongs: List<SongListRow>,
+    onSongClick: (SongListRow) -> Unit,
+    onToggleSelection: (SongListRow) -> Unit,
+    onSwipeSelection: (SongListRow, List<SongListRow>) -> Unit,
+    onShowSongMenu: (SongListRow) -> Unit
 ) {
     if (matches.isEmpty()) return
 
@@ -398,7 +400,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.ArtistsSection(
 
 @Composable
 private fun LocalSearchSongItem(
-    song: SongEntity,
+    song: SongListRow,
     isSelectionMode: Boolean,
     isSelected: Boolean,
     swipeSelectionLabel: String,
@@ -406,11 +408,11 @@ private fun LocalSearchSongItem(
     previewLabel: String?,
     previewText: String?,
     previewMatchQuery: String?,
-    pageSongs: List<SongEntity>,
-    onSongClick: (SongEntity) -> Unit,
-    onToggleSelection: (SongEntity) -> Unit,
-    onSwipeSelection: (SongEntity, List<SongEntity>) -> Unit,
-    onShowSongMenu: (SongEntity) -> Unit
+    pageSongs: List<SongListRow>,
+    onSongClick: (SongListRow) -> Unit,
+    onToggleSelection: (SongListRow) -> Unit,
+    onSwipeSelection: (SongListRow, List<SongListRow>) -> Unit,
+    onShowSongMenu: (SongListRow) -> Unit
 ) {
     SelectableLibraryItem(
         itemKey = song.uri,
@@ -441,7 +443,7 @@ private fun LocalSearchSongItem(
     }
 }
 
-private fun localSearchSongKey(song: SongEntity): String {
+private fun localSearchSongKey(song: SongListRow): String {
     val stableId = song.uri.takeIf { it.isNotBlank() && it != "0" } ?: song.id.toString()
     return "local-search-song-$stableId"
 }

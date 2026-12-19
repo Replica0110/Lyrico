@@ -9,9 +9,11 @@ import com.lonx.lyrico.data.song.library.ArtistSortInfo
 import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.data.song.scan.LibraryScanManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -39,7 +41,7 @@ class ArtistLibraryViewModel(
                 )
             }
             if (sort.order == SortOrder.ASC) sorted else sorted.asReversed()
-        }.stateIn(
+        }.flowOn(Dispatchers.Default).stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),
             emptyList()
@@ -48,6 +50,7 @@ class ArtistLibraryViewModel(
     val artistCoverCandidates = libraryIndexRepository
         .observeArtistCoverCandidates()
         .map { candidates -> candidates.groupBy { it.artistId } }
+        .flowOn(Dispatchers.Default)
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),

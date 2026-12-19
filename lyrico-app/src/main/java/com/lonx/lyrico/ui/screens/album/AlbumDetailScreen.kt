@@ -23,7 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
@@ -88,7 +88,7 @@ fun AlbumDetailScreen(
     val context = LocalContext.current
     var isFabMenuExpanded by remember { mutableStateOf(false) }
 
-    var selectedSong by remember { mutableStateOf<SongEntity?>(null) }
+    var selectedSong by remember { mutableStateOf<SongListRow?>(null) }
     var showMenuSheet by remember { mutableStateOf(false) }
     var showDetailSheet by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -300,7 +300,7 @@ internal data class AlbumDetailPresentationState(
     val title: String,
     val albumName: String,
     val albumArtist: String?,
-    val songs: List<SongEntity>,
+    val songs: List<SongListRow>,
     val isSelectionMode: Boolean,
     val selectedSongUris: Set<String>,
     val swipeSelectionLabel: String,
@@ -314,11 +314,11 @@ internal data class AlbumDetailActions(
     val onShare: () -> Unit,
     val onDelete: () -> Unit,
     val onCalculateReplayGain: () -> Unit,
-    val onOpenSong: (SongEntity) -> Unit,
-    val onToggleSelection: (SongEntity) -> Unit,
-    val onSwipeSelection: (SongEntity) -> Unit,
-    val onShowMenu: (SongEntity) -> Unit,
-    val onSelectAll: (List<SongEntity>) -> Unit,
+    val onOpenSong: (SongListRow) -> Unit,
+    val onToggleSelection: (SongListRow) -> Unit,
+    val onSwipeSelection: (SongListRow) -> Unit,
+    val onShowMenu: (SongListRow) -> Unit,
+    val onSelectAll: (List<SongListRow>) -> Unit,
     val onDeselectAll: () -> Unit,
     val onExitSelection: () -> Unit,
 )

@@ -20,10 +20,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.CoverRequest
-import com.lonx.lyrico.data.db.entity.SongEntity
-import com.lonx.lyrico.data.db.entity.getUri
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.image.PreviewableImage
@@ -37,7 +37,7 @@ import com.moriafly.salt.ui.Text as SaltText
 @Composable
 internal fun SongDetailBottomSheetSalt(
     show: Boolean,
-    song: SongEntity,
+    song: SongListRow,
     title: String,
     artist: String,
     rows: List<Pair<String, String?>>,
@@ -57,7 +57,7 @@ internal fun SongDetailBottomSheetSalt(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 PreviewableImage(
-                    model = CoverRequest(song.getUri, song.fileLastModified),
+                    model = CoverRequest(song.uri.toUri(), song.fileLastModified),
                     contentDescription = song.title ?: song.fileName,
                     modifier = Modifier
                         .size(104.dp)

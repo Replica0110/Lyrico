@@ -16,7 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.batch.BatchTaskType
-import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.export.ExportDestination
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenu
@@ -35,15 +35,15 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun BoxScope.SongBatchSelectionActions(
     navigator: DestinationsNavigator,
-    songs: List<SongEntity>,
+    songs: List<SongListRow>,
     show: Boolean,
     expanded: Boolean,
     selectedSongUris: Set<String>,
     modifier: Modifier = Modifier,
     onExpandedChange: (Boolean) -> Unit,
     onSetSelectionUris: () -> Boolean,
-    onBatchDelete: (List<SongEntity>) -> Unit,
-    onBatchShare: (Context, List<SongEntity>) -> Unit
+    onBatchDelete: (List<SongListRow>) -> Unit,
+    onBatchShare: (Context, List<SongListRow>) -> Unit
 ) {
     val batchMatchViewModel: BatchMatchViewModel = koinViewModel()
     val batchReplayGainViewModel: BatchReplayGainViewModel = koinViewModel()

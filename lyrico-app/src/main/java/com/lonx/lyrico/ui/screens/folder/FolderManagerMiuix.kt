@@ -23,8 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.entity.FolderEntity
-import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.song.library.SongSortBy
 import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
@@ -56,7 +56,7 @@ internal fun FolderManagerMiuix(
     onBreadcrumbClick: (Long) -> Unit,
     onTabSelected: (Int) -> Unit,
     onSortSelected: (SongSortBy) -> Unit,
-    onSelectAll: (List<SongEntity>) -> Unit,
+    onSelectAll: (List<SongListRow>) -> Unit,
     onDeselectAll: () -> Unit,
     onExitSelection: () -> Unit,
     onDismissRemove: () -> Unit,

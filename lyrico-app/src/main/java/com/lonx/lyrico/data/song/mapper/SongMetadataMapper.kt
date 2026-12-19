@@ -3,7 +3,6 @@ package com.lonx.lyrico.data.song.mapper
 import com.lonx.audiotag.model.AudioTagData
 import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.song.scan.SongFile
-import com.lonx.lyrico.domain.lyrics.LyricsSearchTextExtractor
 
 class SongMetadataMapper(
     private val sortKeyUpdater: SortKeyUpdater
@@ -14,7 +13,6 @@ class SongMetadataMapper(
         tag: AudioTagData,
         fileLastModified: Long = System.currentTimeMillis()
     ): SongEntity {
-        val lyrics = tag.lyrics
         return old.copy(
             title = tag.title,
             artist = tag.artist,
@@ -27,8 +25,6 @@ class SongMetadataMapper(
             composer = tag.composer,
             lyricist = tag.lyricist,
             comment = tag.comment,
-            lyrics = lyrics,
-            lyricSearchText = LyricsSearchTextExtractor.toSearchText(lyrics),
             language = tag.language,
             copyright = tag.copyright,
             rating = tag.rating,
@@ -47,8 +43,7 @@ class SongMetadataMapper(
         tag: AudioTagData,
         folderId: Long,
         existingId: Long = 0L,
-        source: String = "MEDIA_STORE",
-        indexLyrics: Boolean = false
+        source: String = "MEDIA_STORE"
     ): SongEntity {
         return SongEntity(
             id = existingId,
@@ -67,12 +62,6 @@ class SongMetadataMapper(
             trackerNumber = tag.trackNumber,
             date = tag.date,
             language = tag.language,
-            lyrics = tag.lyrics,
-            lyricSearchText = if (indexLyrics) {
-                LyricsSearchTextExtractor.toSearchText(tag.lyrics).orEmpty()
-            } else {
-                null
-            },
             composer = tag.composer,
             lyricist = tag.lyricist,
             comment = tag.comment,

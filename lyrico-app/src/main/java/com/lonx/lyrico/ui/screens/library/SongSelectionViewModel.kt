@@ -6,8 +6,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.SongEntity
-import com.lonx.lyrico.data.db.entity.getUri
+import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.domain.song.usecase.DeleteSongsUseCase
 import com.lonx.lyrico.domain.song.usecase.RenameSongUseCase
 import com.lonx.lyrico.platform.player.ExternalPlayerLauncher
@@ -30,7 +29,7 @@ class SongSelectionViewModel(
         selectionManager.toggle(uri)
     }
 
-    fun swipeSelect(song: SongEntity, visibleSongs: List<SongEntity>) {
+    fun swipeSelect(song: SongListRow, visibleSongs: List<SongListRow>) {
         selectionManager.selectSwipeRange(
             uri = song.uri,
             visibleUris = visibleSongs.map { it.uri }
@@ -45,7 +44,7 @@ class SongSelectionViewModel(
         selectionManager.deselectAll()
     }
 
-    fun selectAll(songs: List<SongEntity>) {
+    fun selectAll(songs: List<SongListRow>) {
         selectionManager.selectAll(songs.map { it.uri }.toSet())
     }
 
@@ -57,17 +56,17 @@ class SongSelectionViewModel(
         return true
     }
 
-    fun play(context: Context, song: SongEntity) {
-        viewModelScope.launch { externalPlayerLauncher.launch(context, song.getUri) }
+    fun play(context: Context, song: SongListRow) {
+        viewModelScope.launch { externalPlayerLauncher.launch(context, song.uri.toUri()) }
     }
 
-    fun delete(song: SongEntity) {
+    fun delete(song: SongListRow) {
         viewModelScope.launch {
             deleteSongsUseCase(listOf(song))
         }
     }
 
-    fun batchDelete(songs: List<SongEntity>) {
+    fun batchDelete(songs: List<SongListRow>) {
         val selectedUris = selectedSongUris.value
         val toDelete = songs.filter { it.uri in selectedUris }
 
@@ -77,7 +76,7 @@ class SongSelectionViewModel(
         }
     }
 
-    fun batchShare(context: Context, songs: List<SongEntity>) {
+    fun batchShare(context: Context, songs: List<SongListRow>) {
         val selectedUris = selectedSongUris.value
         val toShare = songs.filter { it.uri in selectedUris }
         if (toShare.isEmpty()) return
@@ -98,7 +97,7 @@ class SongSelectionViewModel(
         )
     }
 
-    fun renameSong(song: SongEntity, newFileName: String) {
+    fun renameSong(song: SongListRow, newFileName: String) {
         viewModelScope.launch {
             renameSongUseCase(song, newFileName)
         }

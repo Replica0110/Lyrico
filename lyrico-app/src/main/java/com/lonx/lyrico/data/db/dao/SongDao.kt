@@ -1,6 +1,7 @@
 package com.lonx.lyrico.data.db.dao
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -9,9 +10,8 @@ import androidx.room.SkipQueryVerification
 import androidx.room.Update
 import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
-import com.lonx.lyrico.data.db.entity.FolderEntity
 import com.lonx.lyrico.data.db.entity.SongEntity
-import kotlinx.coroutines.flow.Flow
+import com.lonx.lyrico.data.db.entity.SongLyricsEntity
 
 data class SongSyncInfo(
     val id: Long,
@@ -31,9 +31,10 @@ data class LibraryIndexSong(
     val album: String?
 )
 
-data class SongFieldValue(
-    val sourceUri: String,
-    val value: String
+data class SongLyrics(
+    val id: Long,
+    val uri: String,
+    val lyrics: String
 )
 
 data class SongLyricsForFts(
@@ -45,96 +46,8 @@ data class SongLyricsForFts(
 
 data class LocalLyricSearchRow(
     val matchedLine: String,
-    val id: Long,
-    val folderId: Long,
-    val mediaId: Long,
-    val source: String,
-    val filePath: String,
-    val fileName: String,
-    val fileSize: Long,
-    val fileExtension: String?,
-    val title: String?,
-    val artist: String?,
-    val albumArtist: String?,
-    val discNumber: Int?,
-    val composer: String?,
-    val lyricist: String?,
-    val comment: String?,
-    val album: String?,
-    val genre: String?,
-    val language: String?,
-    val trackerNumber: String?,
-    val date: String?,
-    val copyright: String?,
-    val rating: Int?,
-    val replayGainTrackGain: String?,
-    val replayGainTrackPeak: String?,
-    val replayGainAlbumGain: String?,
-    val replayGainAlbumPeak: String?,
-    val replayGainReferenceLoudness: String?,
-    val durationMilliseconds: Int,
-    val bitrate: Int,
-    val sampleRate: Int,
-    val channels: Int,
-    val fileLastModified: Long,
-    val fileAdded: Long,
-    val dbUpdateTime: Long,
-    val titleGroupKey: String,
-    val titleSortKey: String,
-    val artistGroupKey: String,
-    val artistSortKey: String,
-    val albumGroupKey: String,
-    val albumSortKey: String,
-    val uri: String
-) {
-    fun toSongEntity(): SongEntity {
-        return SongEntity(
-            id = id,
-            folderId = folderId,
-            mediaId = mediaId,
-            source = source,
-            filePath = filePath,
-            fileName = fileName,
-            fileSize = fileSize,
-            fileExtension = fileExtension,
-            title = title,
-            artist = artist,
-            albumArtist = albumArtist,
-            discNumber = discNumber,
-            composer = composer,
-            lyricist = lyricist,
-            comment = comment,
-            album = album,
-            genre = genre,
-            language = language,
-            trackerNumber = trackerNumber,
-            date = date,
-            lyrics = null,
-            lyricSearchText = null,
-            copyright = copyright,
-            rating = rating,
-            replayGainTrackGain = replayGainTrackGain,
-            replayGainTrackPeak = replayGainTrackPeak,
-            replayGainAlbumGain = replayGainAlbumGain,
-            replayGainAlbumPeak = replayGainAlbumPeak,
-            replayGainReferenceLoudness = replayGainReferenceLoudness,
-            durationMilliseconds = durationMilliseconds,
-            bitrate = bitrate,
-            sampleRate = sampleRate,
-            channels = channels,
-            fileLastModified = fileLastModified,
-            fileAdded = fileAdded,
-            dbUpdateTime = dbUpdateTime,
-            titleGroupKey = titleGroupKey,
-            titleSortKey = titleSortKey,
-            artistGroupKey = artistGroupKey,
-            artistSortKey = artistSortKey,
-            albumGroupKey = albumGroupKey,
-            albumSortKey = albumSortKey,
-            uri = uri
-        )
-    }
-}
+    @Embedded val song: SongListRow
+)
 
 data class AlbumSearchRow(
     val album: String,
@@ -158,13 +71,37 @@ interface SongDao {
     // ================= 写入操作 =================
 
     @Upsert
-    suspend fun upsertAll(songs: List<SongEntity>)
+    suspend fun upsertAll(songs: List<SongEntity>): List<Long>
+
+    @Upsert
+    suspend fun upsertLyrics(rows: List<SongLyricsEntity>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(song: SongEntity)
 
     @Update
     suspend fun update(song: SongEntity)
+
+    @Query("""
+        UPDATE songs SET uri = :newUri, filePath = :filePath, fileName = :fileName,
+            titleGroupKey = :groupKey, titleSortKey = :sortKey,
+            fileLastModified = :now, dbUpdateTime = :now
+        WHERE id = :id AND uri = :oldUri
+    """)
+    suspend fun renameSong(
+        id: Long,
+        oldUri: String,
+        newUri: String,
+        filePath: String,
+        fileName: String,
+        groupKey: String,
+        sortKey: String,
+        now: Long
+    ): Int
+
+    @SkipQueryVerification
+    @Query("UPDATE song_lyric_lines_fts SET songUri = :newUri WHERE songUri = :oldUri")
+    suspend fun updateLyricFtsUri(oldUri: String, newUri: String)
 
     // ================= 删除操作 =================
 
@@ -191,8 +128,35 @@ interface SongDao {
     @Query("SELECT * FROM songs WHERE uri = :uri LIMIT 1")
     suspend fun getSongByUri(uri: String): SongEntity?
 
-    @Query("SELECT * FROM songs WHERE uri IN (:uris)")
-    suspend fun getSongsByUris(uris: List<String>): List<SongEntity>
+    @Query("SELECT $SONG_LIST_COLUMNS FROM songs AS s WHERE s.uri IN (:uris)")
+    suspend fun getSongsByUris(uris: List<String>): List<SongListRow>
+
+    @Query("SELECT mediaId, uri, filePath, fileName FROM songs WHERE uri IN (:uris)")
+    suspend fun getBatchTaskSongs(uris: List<String>): List<SongFileRow>
+
+    @Query("SELECT $SONG_TAG_COLUMNS FROM songs AS s WHERE s.uri IN (:uris)")
+    suspend fun getSongsWithTags(uris: List<String>): List<SongMetadataRow>
+
+    @Query("""
+        SELECT $SONG_TAG_COLUMNS FROM songs AS s
+        INNER JOIN folders AS f ON s.folderId = f.id
+        WHERE f.isIgnored = 0
+        ORDER BY s.titleSortKey ASC
+    """)
+    suspend fun getSongsWithTags(): List<SongMetadataRow>
+
+    @Query("SELECT title FROM songs WHERE uri = :uri LIMIT 1")
+    suspend fun getTitle(uri: String): String?
+
+    @Query("SELECT lyrics FROM song_lyrics WHERE songId = (SELECT id FROM songs WHERE uri = :uri)")
+    suspend fun getLyrics(uri: String): String?
+
+    @Query("""
+        SELECT s.id, s.uri, l.lyrics FROM songs AS s
+        JOIN song_lyrics AS l ON l.songId = s.id
+        WHERE s.uri IN (:uris) AND l.lyrics IS NOT NULL
+    """)
+    suspend fun getSongLyricsByUris(uris: List<String>): List<SongLyrics>
 
     // ================= 查询操作 (同步与元数据) =================
     /**
@@ -217,7 +181,7 @@ interface SongDao {
      * 全字段搜索
      */
     @Query("""
-        SELECT s.* FROM songs AS s
+        SELECT $SONG_LIST_COLUMNS FROM songs AS s
         INNER JOIN folders AS f ON s.folderId = f.id
         WHERE f.isIgnored = 0 AND (
             (:searchType = 'ALL' AND (
@@ -249,10 +213,10 @@ interface SongDao {
             END,
             s.title ASC
     """)
-    fun searchSongsByType(query: String, searchType: String): Flow<List<SongEntity>>
+    suspend fun searchSongsByType(query: String, searchType: String): List<SongListRow>
 
     @Query("""
-        SELECT s.* FROM songs AS s
+        SELECT $SONG_TAG_COLUMNS FROM songs AS s
         INNER JOIN folders AS f ON s.folderId = f.id
         WHERE f.isIgnored = 0
           AND (
@@ -279,30 +243,31 @@ interface SongDao {
             s.title ASC,
             s.fileName ASC
     """)
-    fun searchSongsForLocalSearch(query: String): Flow<List<SongEntity>>
+    suspend fun searchSongsForLocalSearch(query: String): List<SongMetadataRow>
 
     @Query("""
-        SELECT * FROM songs
-        WHERE lyrics IS NOT NULL
-          AND TRIM(lyrics) != ''
-          AND (
-              lyricSearchText IS NULL
-              OR lyricSearchText = lyrics
-          )
+        SELECT s.id, s.uri, l.lyrics FROM song_lyrics AS l
+        JOIN songs AS s ON s.id = l.songId
+        WHERE l.songId > :lastId AND l.lyrics IS NOT NULL
+          AND TRIM(l.lyrics) != ''
+          AND (l.lyricSearchText IS NULL OR l.lyricSearchText = l.lyrics)
+        ORDER BY l.songId
+        LIMIT :limit
     """)
-    suspend fun getSongsNeedingLyricSearchTextIndex(): List<SongEntity>
+    suspend fun getSongsNeedingLyricSearchTextIndex(lastId: Long, limit: Int): List<SongLyrics>
 
     @Query("""
-        SELECT id, uri, lyrics, lyricSearchText FROM songs
-        WHERE uri IN (:uris)
-          AND lyrics IS NOT NULL AND TRIM(lyrics) != ''
-          AND lyricSearchText IS NULL
+        SELECT s.id, s.uri, l.lyrics, l.lyricSearchText FROM songs AS s
+        JOIN song_lyrics AS l ON l.songId = s.id
+        WHERE s.uri IN (:uris)
+          AND l.lyrics IS NOT NULL AND TRIM(l.lyrics) != ''
+          AND l.lyricSearchText IS NULL
     """)
     suspend fun getSongLyricsMissingIndex(uris: List<String>): List<SongLyricsForFts>
 
-    @Query("UPDATE songs SET lyricSearchText = :lyricSearchText WHERE uri = :uri")
+    @Query("UPDATE song_lyrics SET lyricSearchText = :lyricSearchText WHERE songId = :songId")
     suspend fun updateLyricSearchText(
-        uri: String,
+        songId: Long,
         lyricSearchText: String?
     )
 
@@ -333,12 +298,12 @@ interface SongDao {
     )
 
     @Query("""
-        SELECT id, uri, lyrics, lyricSearchText
-        FROM songs
-        WHERE id > :lastId
-          AND lyrics IS NOT NULL
-          AND TRIM(lyrics) != ''
-        ORDER BY id ASC
+        SELECT s.id, s.uri, l.lyrics, l.lyricSearchText FROM song_lyrics AS l
+        JOIN songs AS s ON s.id = l.songId
+        WHERE l.songId > :lastId
+          AND l.lyrics IS NOT NULL
+          AND TRIM(l.lyrics) != ''
+        ORDER BY l.songId ASC
         LIMIT :limit
     """)
     suspend fun getSongLyricsForFtsAfterId(
@@ -346,10 +311,10 @@ interface SongDao {
         limit: Int
     ): List<SongLyricsForFts>
 
-    @RawQuery(observedEntities = [SongEntity::class, FolderEntity::class])
-    fun searchLyricFtsForLocalSearch(
+    @RawQuery
+    suspend fun searchLyricFtsForLocalSearch(
         query: SupportSQLiteQuery
-    ): Flow<List<LocalLyricSearchRow>>
+    ): List<LocalLyricSearchRow>
 
     @Query("""
         SELECT
@@ -386,7 +351,7 @@ interface SongDao {
             CASE WHEN album LIKE :query || '%' THEN 0 ELSE 1 END,
             album ASC
     """)
-    fun searchAlbumsForLocalSearch(query: String): Flow<List<AlbumSearchRow>>
+    suspend fun searchAlbumsForLocalSearch(query: String): List<AlbumSearchRow>
 
     @Query("""
         SELECT
@@ -421,10 +386,10 @@ interface SongDao {
             CASE WHEN artist LIKE :query || '%' THEN 0 ELSE 1 END,
             artist ASC
     """)
-    fun searchArtistsForLocalSearch(query: String): Flow<List<ArtistSearchRow>>
+    suspend fun searchArtistsForLocalSearch(query: String): List<ArtistSearchRow>
 
     @Query("""
-        SELECT s.* FROM songs AS s
+        SELECT $SONG_LIST_COLUMNS FROM songs AS s
         INNER JOIN folders AS f ON s.folderId = f.id
         WHERE f.isIgnored = 0
           AND TRIM(s.album) = :album
@@ -439,13 +404,13 @@ interface SongDao {
             s.title ASC,
             s.fileName ASC
     """)
-    fun observeSongsByAlbumForSearch(
+    suspend fun getSongsByAlbumForSearch(
         album: String,
         albumArtist: String?
-    ): Flow<List<SongEntity>>
+    ): List<SongListRow>
 
     @Query("""
-        SELECT s.* FROM songs AS s
+        SELECT $SONG_LIST_COLUMNS FROM songs AS s
         INNER JOIN folders AS f ON s.folderId = f.id
         WHERE f.isIgnored = 0
           AND TRIM(s.artist) = :artist
@@ -456,7 +421,7 @@ interface SongDao {
             s.title ASC,
             s.fileName ASC
     """)
-    fun observeSongsByArtistForSearch(artist: String): Flow<List<SongEntity>>
+    suspend fun getSongsByArtistForSearch(artist: String): List<SongListRow>
 
     @Query("""
         SELECT
@@ -490,7 +455,10 @@ interface SongDao {
         GROUP BY album, albumArtist
         ORDER BY album ASC
     """)
-    fun observeAlbumsByArtistForSearch(artist: String): Flow<List<AlbumSearchRow>>
+    suspend fun getAlbumsByArtistForSearch(artist: String): List<AlbumSearchRow>
+
+    @Query("SELECT id, artist, albumArtist, album FROM songs WHERE uri IN (:uris)")
+    suspend fun getLibraryIndexSongsByUris(uris: List<String>): List<LibraryIndexSong>
 
     @Query("""
         SELECT id, artist, albumArtist, album
@@ -500,23 +468,17 @@ interface SongDao {
     """)
     suspend fun getLibraryIndexSongs(limit: Int, offset: Int): List<LibraryIndexSong>
 
-    /**
-     * 使用 RawQuery 获取歌曲列表，并通过 observedEntities 监听数据库变化。
-     */
-    @RawQuery(observedEntities = [SongEntity::class, FolderEntity::class])
-    fun getSongs(query: SupportSQLiteQuery): Flow<List<SongEntity>>
-
     @RawQuery
-    suspend fun getDistinctSongFieldValues(query: SupportSQLiteQuery): List<SongFieldValue>
+    suspend fun getSongs(query: SupportSQLiteQuery): List<SongListRow>
 
     /**
      * 获取专辑下的歌曲；同专辑且同艺术家的歌曲排在最前。
      */
     @Query("""
-        SELECT s.* FROM songs AS s
+        SELECT $SONG_LIST_COLUMNS FROM songs AS s
         INNER JOIN folders AS f ON s.folderId = f.id
         WHERE f.isIgnored = 0 AND s.album = :album
         ORDER BY CASE WHEN s.artist = :artist THEN 0 ELSE 1 END, s.trackerNumber ASC
     """)
-    suspend fun getSongsByAlbum(album: String, artist: String): List<SongEntity>
+    suspend fun getSongsByAlbum(album: String, artist: String): List<SongListRow>
 }

@@ -136,9 +136,11 @@ internal object SaltSettingsItems : SettingsItemPresentation {
         icon: ImageVector?,
         tone: PreferenceIconTone,
         enabled: Boolean,
+        valueText: String?,
     ) {
         SaltDropdownRow(
             title = title,
+            valueText = valueText,
             labels = items,
             selectedIndex = selectedIndex,
             sub = summary,

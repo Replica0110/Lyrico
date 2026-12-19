@@ -9,7 +9,7 @@ import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.moriafly.salt.ui.ItemDropdown
 import com.moriafly.salt.ui.popup.PopupMenuItem
 
-/** [selectedIndex] 越界时显示空值。 */
+/** 默认显示选中项的文本，可用 [valueText] 单独指定右侧值。 */
 @Composable
 internal fun SaltDropdownRow(
     title: String,
@@ -19,12 +19,12 @@ internal fun SaltDropdownRow(
     icon: ImageVector? = null,
     tone: PreferenceIconTone = PreferenceIconTone.Tools,
     enabled: Boolean = true,
+    valueText: String? = null,
     onSelectedIndexChange: (Int) -> Unit,
 ) {
     ItemDropdown(
-
         text = title,
-        value = labels.getOrNull(selectedIndex).orEmpty(),
+        value = valueText ?: labels.getOrNull(selectedIndex).orEmpty(),
         sub = sub,
         enabled = enabled,
         iconPainter = icon?.let { rememberVectorPainter(it) },

@@ -151,9 +151,6 @@
     <string name="settings_replay_gain_peak_mode">回放增益峰值类型</string>
     <string name="replay_gain_peak_mode_sample">采样峰值</string>
     <string name="replay_gain_peak_mode_true">真实峰值</string>
-    <string name="replay_gain_target_preset_ebu">-23 LUFS（EBU R128）</string>
-    <string name="replay_gain_target_preset_default">-18 LUFS（默认）</string>
-    <string name="replay_gain_target_preset_streaming">-14 LUFS（流媒体常用）</string>
     <string name="replay_gain_target_preset_custom">自定义</string>
     <string name="replay_gain_target_custom_hint">自定义（LUFS）</string>
     <string name="replay_gain_target_invalid">请输入 -60 到 0 之间的数值</string>

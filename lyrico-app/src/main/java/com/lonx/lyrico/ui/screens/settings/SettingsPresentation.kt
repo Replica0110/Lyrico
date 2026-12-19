@@ -75,6 +75,7 @@ internal interface SettingsItemPresentation {
         icon: ImageVector? = null,
         tone: PreferenceIconTone = PreferenceIconTone.Tools,
         enabled: Boolean = true,
+        valueText: String? = null,
     )
 
     @Composable

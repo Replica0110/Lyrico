@@ -35,6 +35,7 @@ internal fun MiuixDropdownPreference(
     showValue: Boolean = true,
     renderInRootScaffold: Boolean = true,
     useWindowHost: Boolean = LocalMiuixMenuWindowHost.current,
+    valueText: String? = null,
     startAction: (@Composable () -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
@@ -54,6 +55,7 @@ internal fun MiuixDropdownPreference(
         summary = summary,
         enabled = enabled,
         showValue = showValue,
+        valueText = valueText,
         renderInRootScaffold = renderInRootScaffold,
         useWindowHost = useWindowHost,
         startAction = startAction,
@@ -72,6 +74,7 @@ internal fun MiuixDropdownPreference(
     renderInRootScaffold: Boolean = true,
     useWindowHost: Boolean = LocalMiuixMenuWindowHost.current,
     collapseOnSelection: Boolean = true,
+    valueText: String? = null,
     startAction: (@Composable () -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -89,7 +92,8 @@ internal fun MiuixDropdownPreference(
         summary = summary,
         startAction = startAction,
         endActions = {
-            if (showValue) entry.items.firstOrNull { it.selected }?.text?.takeIf { it.isNotEmpty() }?.let { value ->
+            val value = valueText ?: entry.items.firstOrNull { it.selected }?.text
+            if (showValue && !value.isNullOrEmpty()) {
                 Text(
                     text = value,
                     modifier = Modifier.padding(end = 8.dp).align(Alignment.CenterVertically).weight(1f, fill = false),

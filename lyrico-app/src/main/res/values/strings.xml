@@ -155,9 +155,7 @@
     <string name="settings_replay_gain_peak_mode">ReplayGain peak type</string>
     <string name="replay_gain_peak_mode_sample">Sample peak</string>
     <string name="replay_gain_peak_mode_true">True peak</string>
-    <string name="replay_gain_target_preset_ebu">-23 LUFS (EBU R128)</string>
-    <string name="replay_gain_target_preset_default">-18 LUFS (Default)</string>
-    <string name="replay_gain_target_preset_streaming">-14 LUFS (Streaming)</string>
+    <string name="replay_gain_target_value" translatable="false">%1$s LUFS</string>
     <string name="replay_gain_target_preset_custom">Custom</string>
     <string name="replay_gain_target_custom_hint">Custom (LUFS)</string>
     <string name="replay_gain_target_invalid">Enter a number between -60 and 0</string>

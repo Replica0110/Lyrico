@@ -5,9 +5,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.lyrics.LyricsFormat
@@ -20,6 +22,7 @@ import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.lyrics.LyricsLineOrderBottomSheetContent
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
 import com.lonx.lyrico.ui.screens.settings.SettingsPage
+import com.lonx.lyrico.ui.screens.settings.SettingsValueDialog
 import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
@@ -28,6 +31,9 @@ import com.ramcosta.composedestinations.generated.destinations.EditFieldSettings
 import com.ramcosta.composedestinations.generated.destinations.LyricsCleanupRulesDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
+private val loudnessPresets = listOf(-23.0, -18.0, -14.0)
+
+private fun formatLoudnessNumber(value: Double) = value.toString().removeSuffix(".0")
 
 @Composable
 @Destination<RootGraph>(route = "settings_editing")
@@ -46,7 +52,6 @@ fun TagEditingSettingsScreen(navigator: DestinationsNavigator) {
     val conversionModeItems = ConversionMode.entries.map { stringResource(it.labelRes) }
     val selectedConversionModeIndex = ConversionMode.entries.indexOf(conversionMode).coerceAtLeast(0)
     var showLyricLineOrderSheet by remember { mutableStateOf(false) }
-    var showRgTargetDialog by remember { mutableStateOf(false) }
     val visibleTracks = visibleLyricsLineTracks(romaEnabled, translationEnabled, onlyTranslationIfAvailable)
     val lineOrderSummary = settingsUiState.lyricLineOrder.filter { it in visibleTracks }
         .joinToString(" / ") { context.getString(it.labelRes) }
@@ -61,6 +66,14 @@ fun TagEditingSettingsScreen(navigator: DestinationsNavigator) {
     }
     val artistSeparatorItems = artistSeparators.map { it.toText() }
     val selectedArtistSeparatorIndex = artistSeparators.indexOf(artistSeparator).coerceAtLeast(0)
+    val loudnessTitle = stringResource(R.string.settings_replay_gain_target_loudness)
+    val loudness = settingsUiState.replayGainTargetLoudness
+    val presetIndex = loudnessPresets.indexOf(loudness)
+    val customLoudness = if (presetIndex < 0) formatLoudnessNumber(loudness) else null
+    val loudnessItems = loudnessPresets.map {
+        stringResource(R.string.replay_gain_target_value, formatLoudnessNumber(it))
+    } + stringResource(R.string.replay_gain_target_preset_custom)
+    var showLoudnessDialog by rememberSaveable { mutableStateOf(false) }
     val replayGainPeakModeItems = listOf(
         stringResource(R.string.replay_gain_peak_mode_sample),
         stringResource(R.string.replay_gain_peak_mode_true),
@@ -168,12 +181,16 @@ fun TagEditingSettingsScreen(navigator: DestinationsNavigator) {
         item(key = "replay_gain") {
             SectionTitle(text = stringResource(R.string.settings_section_loudness))
             Group {
-                Action(
+                Choice(
                     icon = LucideIcons.Volume2, tone = PreferenceIconTone.Teal,
-                    title = stringResource(R.string.settings_replay_gain_target_loudness),
-                    value = formatLoudnessValue(settingsUiState.replayGainTargetLoudness),
-                    onClick = { showRgTargetDialog = true },
-                    holdDownState = showRgTargetDialog
+                    title = loudnessTitle,
+                    valueText = customLoudness?.let { stringResource(R.string.replay_gain_target_value, it) },
+                    items = loudnessItems,
+                    selectedIndex = if (presetIndex < 0) loudnessPresets.size else presetIndex,
+                    onSelectedIndexChange = { index ->
+                        if (index == loudnessPresets.size) showLoudnessDialog = true
+                        else settingsViewModel.setReplayGainTargetLoudness(loudnessPresets[index])
+                    },
                 )
                 Choice(
                     icon = LucideIcons.Activity, tone = PreferenceIconTone.Orange,
@@ -202,10 +219,19 @@ fun TagEditingSettingsScreen(navigator: DestinationsNavigator) {
             )
         },
     )
-    ReplayGainTargetLoudnessSheet(
-        show = showRgTargetDialog,
-        currentLoudness = settingsUiState.replayGainTargetLoudness,
-        onDismiss = { showRgTargetDialog = false },
-        onSave = settingsViewModel::setReplayGainTargetLoudness,
-    )
+    if (showLoudnessDialog) {
+        SettingsValueDialog(
+            title = loudnessTitle,
+            initialValue = customLoudness.orEmpty(),
+            hint = stringResource(R.string.replay_gain_target_custom_hint),
+            invalidMessage = stringResource(R.string.replay_gain_target_invalid),
+            keyboardType = KeyboardType.DecimalSigned,
+            parseValue = { value -> value.replace(',', '.').toDoubleOrNull()?.takeIf { it in -60.0..0.0 } },
+            onDismiss = { showLoudnessDialog = false },
+            onSave = { value ->
+                settingsViewModel.setReplayGainTargetLoudness(value)
+                showLoudnessDialog = false
+            },
+        )
+    }
 }

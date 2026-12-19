@@ -165,9 +165,11 @@ internal object MiuixSettingsItems : SettingsItemPresentation {
         icon: ImageVector?,
         tone: PreferenceIconTone,
         enabled: Boolean,
+        valueText: String?,
     ) {
         MiuixDropdownPreference(
             title = title,
+            valueText = valueText,
             summary = summary,
             enabled = enabled,
             items = items,

@@ -1,11 +1,14 @@
 package com.lonx.lyrico.ui.screens.settings.network
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.NetworkProxyMode
@@ -14,6 +17,7 @@ import com.lonx.lyrico.data.settings.parseNetworkProxyAddress
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.screens.settings.SettingsPage
+import com.lonx.lyrico.ui.screens.settings.SettingsValueDialog
 import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
@@ -29,6 +33,7 @@ fun NetworkSettingsScreen(navigator: DestinationsNavigator) {
     val viewModel = settingsViewModelWithEvents()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val network = state.networkSettings
+    val customProxyEnabled = network.proxyMode == NetworkProxyMode.CUSTOM
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val updateEffect by viewModel.updateEffect.collectAsStateWithLifecycle(initialValue = null)
     var input by rememberSaveable { mutableStateOf<NetworkInput?>(null) }
@@ -65,24 +70,28 @@ fun NetworkSettingsScreen(navigator: DestinationsNavigator) {
                         } else viewModel.updateNetworkSettings { it.copy(proxyMode = mode) }
                     },
                 )
-                if (network.proxyMode == NetworkProxyMode.CUSTOM) {
-                    Choice(
-                        title = stringResource(R.string.network_proxy_type),
-                        items = listOf("HTTP", "SOCKS5"),
-                        selectedIndex = network.proxyType.ordinal,
-                        onSelectedIndexChange = { index ->
-                            viewModel.updateNetworkSettings { it.copy(proxyType = NetworkProxyType.entries[index]) }
-                        },
-                        icon = LucideIcons.Plug,
-                        tone = PreferenceIconTone.Pink,
-                    )
-                    Action(
-                        title = addressTitle,
-                        value = network.proxyAddress,
-                        icon = LucideIcons.Link,
-                        tone = PreferenceIconTone.Tools,
-                        onClick = { input = NetworkInput.PROXY_ADDRESS },
-                    )
+                AnimatedVisibility(visible = customProxyEnabled) {
+                    Column {
+                        Choice(
+                            title = stringResource(R.string.network_proxy_type),
+                            enabled = customProxyEnabled,
+                            items = listOf("HTTP", "SOCKS5"),
+                            selectedIndex = network.proxyType.ordinal,
+                            onSelectedIndexChange = { index ->
+                                viewModel.updateNetworkSettings { it.copy(proxyType = NetworkProxyType.entries[index]) }
+                            },
+                            icon = LucideIcons.Plug,
+                            tone = PreferenceIconTone.Pink,
+                        )
+                        Action(
+                            title = addressTitle,
+                            enabled = customProxyEnabled,
+                            value = network.proxyAddress,
+                            icon = LucideIcons.Link,
+                            tone = PreferenceIconTone.Tools,
+                            onClick = { input = NetworkInput.PROXY_ADDRESS },
+                        )
+                    }
                 }
                 listOf(NetworkInput.CONNECT_TIMEOUT, NetworkInput.READ_TIMEOUT).forEach { target ->
                     val connect = target == NetworkInput.CONNECT_TIMEOUT
@@ -130,30 +139,41 @@ fun NetworkSettingsScreen(navigator: DestinationsNavigator) {
         }
     }
 
-    input?.let { target ->
-        NetworkValueDialog(
-            title = when (target) {
-                NetworkInput.CONNECT_TIMEOUT -> connectTitle
-                NetworkInput.READ_TIMEOUT -> readTitle
-                NetworkInput.PROXY_ADDRESS -> addressTitle
-            },
-            initialValue = when (target) {
-                NetworkInput.CONNECT_TIMEOUT -> network.connectTimeoutSeconds.toString()
-                NetworkInput.READ_TIMEOUT -> network.readTimeoutSeconds.toString()
-                NetworkInput.PROXY_ADDRESS -> network.proxyAddress
-            },
-            proxy = target == NetworkInput.PROXY_ADDRESS,
+    when (input) {
+        NetworkInput.PROXY_ADDRESS -> SettingsValueDialog(
+            title = addressTitle,
+            initialValue = network.proxyAddress,
+            hint = stringResource(R.string.network_proxy_address_hint),
+            invalidMessage = stringResource(R.string.network_proxy_address_invalid),
+            keyboardType = KeyboardType.Uri,
+            parseValue = { value -> value.takeIf { parseNetworkProxyAddress(it) != null } },
             onDismiss = { input = null },
-            onSave = { value ->
+            onSave = { address ->
                 viewModel.updateNetworkSettings {
-                    when (target) {
-                        NetworkInput.CONNECT_TIMEOUT -> it.copy(connectTimeoutSeconds = value.toInt())
-                        NetworkInput.READ_TIMEOUT -> it.copy(readTimeoutSeconds = value.toInt())
-                        NetworkInput.PROXY_ADDRESS -> it.copy(proxyAddress = value.trim(), proxyMode = NetworkProxyMode.CUSTOM)
-                    }
+                    it.copy(proxyAddress = address, proxyMode = NetworkProxyMode.CUSTOM)
                 }
                 input = null
             },
         )
+        NetworkInput.CONNECT_TIMEOUT, NetworkInput.READ_TIMEOUT -> {
+            val connect = input == NetworkInput.CONNECT_TIMEOUT
+            val hint = stringResource(R.string.network_timeout_hint)
+            SettingsValueDialog(
+                title = if (connect) connectTitle else readTitle,
+                initialValue = (if (connect) network.connectTimeoutSeconds else network.readTimeoutSeconds).toString(),
+                hint = hint,
+                invalidMessage = hint,
+                keyboardType = KeyboardType.Number,
+                parseValue = { value -> value.toIntOrNull()?.takeIf { it in 1..120 } },
+                onDismiss = { input = null },
+                onSave = { seconds ->
+                    viewModel.updateNetworkSettings {
+                        if (connect) it.copy(connectTimeoutSeconds = seconds) else it.copy(readTimeoutSeconds = seconds)
+                    }
+                    input = null
+                },
+            )
+        }
+        null -> Unit
     }
 }

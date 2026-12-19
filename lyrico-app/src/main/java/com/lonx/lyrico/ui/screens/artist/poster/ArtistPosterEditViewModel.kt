@@ -162,7 +162,7 @@ class ArtistPosterEditViewModel(
                             check(entries.any { it.picture.data.contentEquals(bytes) }) { "Poster changed" }
                         } else {
                             val next = ArtistPosterEdits.replaceData(current.pictures, picture, bytes, "image/png")
-                            when (val result = saveAudioTagsUseCase.overwrite(target.songUri, current.copy(pictures = next), picturesAuthored = true)) {
+                            when (val result = saveAudioTagsUseCase.replacePictures(target.songUri, next)) {
                                 is SaveAudioTagsResult.Success -> Unit
                                 is SaveAudioTagsResult.Failed -> throw result.error
                                 is SaveAudioTagsResult.PermissionRequired -> {
@@ -302,7 +302,7 @@ class ArtistPosterEditViewModel(
                             val next = ArtistPosterBatchEdit.apply(current.pictures,
                                 ArtistNameSplitter.splitArtists(current.artist, plan.config), plan.owners[song.uri].orEmpty(), null)
                             if (next == current.pictures) unchanged++
-                            else when (val result = saveAudioTagsUseCase.overwrite(song.uri, current.copy(pictures = next), picturesAuthored = true)) {
+                            else when (val result = saveAudioTagsUseCase.replacePictures(song.uri, next)) {
                                 is SaveAudioTagsResult.Success -> changed++
                                 is SaveAudioTagsResult.Failed -> failures += title
                                 is SaveAudioTagsResult.PermissionRequired -> {

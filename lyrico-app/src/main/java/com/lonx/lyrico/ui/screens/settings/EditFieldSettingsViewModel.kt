@@ -62,7 +62,7 @@ class EditFieldSettingsViewModel(
     }
 
     suspend fun addCustomTag(input: String, name: String): Boolean {
-        val normalized = CustomTagKey.normalize(input)
+        val normalized = CustomTagKey.forNewField(input)
         if (normalized == null) {
             inputError.value = if (input.isBlank()) CustomTagKeyError.EMPTY else CustomTagKeyError.INVALID
             return false

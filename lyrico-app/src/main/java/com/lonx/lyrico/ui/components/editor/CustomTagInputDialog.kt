@@ -8,13 +8,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.editfield.CustomTagKey
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 /**
  * 「添加自定义标签」输入弹窗，单曲编辑与批量编辑共用同一套输入契约：
- * 键名为空时不能确认；每次打开都会清空上一次的输入。
+ * 新键必须合法且不能占用内置标签名。每次打开都会清空上一次的输入。
  */
 @Composable
 internal fun CustomTagInputDialog(
@@ -35,14 +36,14 @@ internal fun CustomTagInputDialog(
         }
     }
 
+    val key = CustomTagKey.forNewField(keyState.text.toString())
     YesNoDialog(
         show = show,
         title = stringResource(R.string.action_add_custom_tag),
         onDismissRequest = onDismissRequest,
-        confirmEnabled = keyState.text.isNotBlank(),
+        confirmEnabled = key != null,
         onConfirm = {
-            val key = keyState.text.toString()
-            if (key.isNotBlank()) onConfirm(key, valueState.text.toString(), nameState.text.toString())
+            if (key != null) onConfirm(key, valueState.text.toString(), nameState.text.toString())
         },
         content = {
             LaunchedEffect(show) { if (show) nameFocus.requestFocus() }

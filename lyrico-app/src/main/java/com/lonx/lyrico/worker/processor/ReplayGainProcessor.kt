@@ -120,7 +120,7 @@ internal suspend fun checkReplayGainTags(
     expectedReferenceLoudness: String,
     report: suspend (String, Boolean) -> Unit = { _, _ -> }
 ) {
-    val tag = repository.read(uri, AudioTagReadOptions(strict = true))
+    val tag = repository.read(uri, AudioTagReadOptions(strict = true, readPictures = false))
     val hasCompleteTrackReplayGain = !tag.replayGainTrackGain.isNullOrBlank() &&
         !tag.replayGainTrackPeak.isNullOrBlank() &&
         !tag.replayGainReferenceLoudness.isNullOrBlank()

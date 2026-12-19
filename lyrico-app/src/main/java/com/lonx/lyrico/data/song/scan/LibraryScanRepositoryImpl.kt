@@ -78,6 +78,7 @@ class LibraryScanRepositoryImpl(
             var updated = 0
             val minDuration = 60_000L
             val indexLyrics = settingsRepository.lyricIndexEnabled.first()
+            val separator = settingsRepository.separator.first()
             val unchangedSongUris = mutableListOf<String>()
 
             val safFolders = if (request.folderIds == null) {
@@ -156,6 +157,7 @@ class LibraryScanRepositoryImpl(
                             folderId = folderId,
                             existingId = dbInfo?.id ?: 0L,
                             source = "SAF",
+                            separator = separator,
                             indexLyrics = indexLyrics
                         )
 
@@ -354,13 +356,16 @@ class LibraryScanRepositoryImpl(
         folderId: Long,
         existingId: Long,
         source: String,
+        separator: String,
         indexLyrics: Boolean
     ): ScannedSongMetadata? {
         val audioData = audioTagRepository.read(
             uri = songFile.uri.toString(),
             options = AudioTagReadOptions(
                 strict = true,
-                multiValueSeparator = settingsRepository.separator.first()
+                readPictures = false,
+                fileName = songFile.fileName,
+                multiValueSeparator = separator
             )
         )
         val entity = songMetadataMapper.fromScannedFile(

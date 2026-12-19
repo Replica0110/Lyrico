@@ -3,7 +3,6 @@ package com.lonx.audiotag.model
 import android.os.Parcelable
 import androidx.annotation.Keep
 import kotlinx.parcelize.Parcelize
-import java.util.ArrayList
 
 @Keep
 @Parcelize
@@ -38,10 +37,19 @@ data class AudioTagData(
     val rawProperties: Map<String, Array<String>>? = null,
     val customFields: List<CustomTagField> = emptyList(),
 
-    val pictures: List<AudioPicture> = ArrayList(),
+    val pictures: List<AudioPicture> = emptyList(),
     val picUrl: String? = null,
-    val supportsTypedPictures: Boolean = false,
-): Parcelable
+    val pictureSupport: AudioPictureSupport = AudioPictureSupport.CoverOnly
+) : Parcelable {
+    val supportsTypedPictures: Boolean
+        get() = pictureSupport == AudioPictureSupport.Typed
+}
+
+enum class AudioPictureSupport {
+    CoverOnly,
+    FrontAndBack,
+    Typed
+}
 
 @Keep
 @Parcelize
@@ -57,7 +65,7 @@ data class AudioPicture(
     val mimeType: String = "image/jpeg",
     val description: String = "",
     val pictureType: String = "Front Cover"
-): Parcelable {
+) : Parcelable {
     /**
      * 比较图片数据与归属信息。
      *

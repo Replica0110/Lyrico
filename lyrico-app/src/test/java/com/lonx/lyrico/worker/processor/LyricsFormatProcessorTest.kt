@@ -16,8 +16,6 @@ import com.lonx.lyrico.data.song.tag.AudioTagMutation
 import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
 import com.lonx.lyrico.data.song.tag.AudioTagWriteResult
-import com.lonx.lyrico.data.song.tag.AudioTagFieldKey
-import com.lonx.lyrico.data.song.tag.FieldMutation
 import com.lonx.lyrico.domain.lyrics.LyricsColumnSorter
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsUseCase
 import java.lang.reflect.Proxy
@@ -129,13 +127,18 @@ class LyricsFormatProcessorTest {
         val writes = mutableListOf<AudioTagMutation>()
         val synchronized = mutableListOf<AudioTagData>()
         val tags = object : AudioTagRepository {
-            override suspend fun read(uri: String, options: AudioTagReadOptions) = AudioTagData(lyrics = raw)
-            override suspend fun overwrite(uri: String, mutation: AudioTagMutation): AudioTagWriteResult =
-                error("Unexpected overwrite")
-            override suspend fun patch(uri: String, mutation: AudioTagMutation): AudioTagWriteResult {
+            override suspend fun read(uri: String, options: AudioTagReadOptions): AudioTagData {
+                assertTrue(options.strict && !options.readPictures)
+                return AudioTagData(lyrics = raw)
+            }
+
+            override suspend fun write(
+                uri: String, mutation: AudioTagMutation, readBackPictures: Boolean
+            ): AudioTagWriteResult {
+                assertTrue(!readBackPictures)
                 assertEquals(URI, uri)
                 writes += mutation
-                val written = (mutation.fields[AudioTagFieldKey.Lyrics] as FieldMutation.Set).value
+                val written = mutation.updates.getValue("LYRICS")
                 return AudioTagWriteResult.Success(AudioTagData(lyrics = written))
             }
         }
@@ -158,7 +161,7 @@ class LyricsFormatProcessorTest {
         processor.process(task(config), item())
 
         assertEquals(1, writes.size)
-        assertEquals(mapOf(AudioTagFieldKey.Lyrics to FieldMutation.Set(expected)), writes.single().fields)
+        assertEquals(AudioTagMutation(mapOf("LYRICS" to expected)), writes.single())
         assertEquals(expected, synchronized.single().lyrics)
     }
 
@@ -207,14 +210,11 @@ class LyricsFormatProcessorTest {
             return AudioTagData(lyrics = lyrics)
         }
 
-        override suspend fun overwrite(uri: String, mutation: AudioTagMutation): AudioTagWriteResult {
+        override suspend fun write(
+            uri: String, mutation: AudioTagMutation, readBackPictures: Boolean
+        ): AudioTagWriteResult {
             writes++
-            error("Unexpected overwrite")
-        }
-
-        override suspend fun patch(uri: String, mutation: AudioTagMutation): AudioTagWriteResult {
-            writes++
-            error("Unexpected patch")
+            error("Unexpected write")
         }
     }
 

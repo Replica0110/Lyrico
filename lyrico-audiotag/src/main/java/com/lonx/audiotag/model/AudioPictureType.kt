@@ -4,8 +4,8 @@ enum class AudioPictureType(
     val tagLibName: String
 ) {
     Other("Other"),
-    FileIcon("32x32 pixels 'file icon' (PNG only)"),
-    OtherFileIcon("Other file icon"),
+    FileIcon("File Icon"),
+    OtherFileIcon("Other File Icon"),
     FrontCover("Front Cover"),
     BackCover("Back Cover"),
     LeafletPage("Leaflet Page"),
@@ -19,8 +19,8 @@ enum class AudioPictureType(
     RecordingLocation("Recording Location"),
     DuringRecording("During Recording"),
     DuringPerformance("During Performance"),
-    MovieCapture("Movie Capture"),
-    BrightColoredFish("A bright coloured fish"),
+    MovieCapture("Movie Screen Capture"),
+    BrightColoredFish("Coloured Fish"),
     Illustration("Illustration"),
     BandLogo("Band Logo"),
     PublisherLogo("Publisher Logo"),
@@ -38,6 +38,9 @@ enum class AudioPictureType(
                 normalized.equals("Cover (back)", ignoreCase = true) -> BackCover
                 normalized.equals("Band/Orchestra", ignoreCase = true) -> Band
                 normalized.equals("Lead performer", ignoreCase = true) -> LeadArtist
+                normalized.equals("32x32 pixels 'file icon' (PNG only)", ignoreCase = true) -> FileIcon
+                normalized.equals("Movie Capture", ignoreCase = true) -> MovieCapture
+                normalized.equals("A bright coloured fish", ignoreCase = true) -> BrightColoredFish
                 else -> Unknown
             }
         }

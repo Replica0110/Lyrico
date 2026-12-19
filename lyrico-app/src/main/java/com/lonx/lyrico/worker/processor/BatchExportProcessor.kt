@@ -48,7 +48,10 @@ class BatchExportProcessor(
             Json.decodeFromString<BatchExportTaskConfig>(it)
         } ?: throw BatchTaskSkippedException("No config")
 
-        val tagData = audioTagRepository.read(item.songUri, AudioTagReadOptions(strict = true))
+        val tagData = audioTagRepository.read(
+            item.songUri,
+            AudioTagReadOptions(strict = true, readPictures = task.type == BatchTaskType.EXPORT_COVER)
+        )
         val result = when (task.type) {
             BatchTaskType.EXPORT_LYRICS -> when (config.destination) {
                 ExportDestination.SELECTED_DIRECTORY -> exportLyrics(

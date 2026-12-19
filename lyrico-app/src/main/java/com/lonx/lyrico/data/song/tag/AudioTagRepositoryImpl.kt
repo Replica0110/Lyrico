@@ -15,15 +15,19 @@ import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.log.newLogOperation
 import com.lonx.lyrico.data.log.recordOperation
+import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.file.AudioFileAccess
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 class AudioTagRepositoryImpl(
     private val context: Context,
     private val fileAccess: AudioFileAccess,
-    private val mutationResolver: AudioTagMutationResolver,
+    private val pictureResolver: PictureMutationResolver,
+    private val settingsRepository: SettingsRepository,
     private val appLogRepository: AppLogRepository,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AudioTagRepository {
@@ -31,117 +35,79 @@ class AudioTagRepositoryImpl(
     override suspend fun read(
         uri: String,
         options: AudioTagReadOptions
-    ): AudioTagData = if (options.strict) {
-        withContext(ioDispatcher) {
-            readFromUri(uri, fileAccess.getDisplayName(uri), strict = true, options = options)
-        }
-    } else {
-        readLenient(uri, options)
-    }
-
-    private suspend fun readLenient(
-        uri: String,
-        options: AudioTagReadOptions
     ): AudioTagData = withContext(ioDispatcher) {
-        val displayName = fileAccess.getDisplayName(uri)
+        val displayName = options.fileName ?: fileAccess.getDisplayName(uri)
         try {
-            readFromUri(uri, displayName, strict = false, options = options)
-        } catch (e: Throwable) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            if (e !is Exception) appLogRepository.recordOperation(AppLogType.METADATA, TAG, "Audio tag library failed",
-                "uri=$uri\nname=$displayName\n${e.stackTraceToString()}", uri, AppLogLevel.ERROR)
-            Log.e(TAG, "Failed to read audio tags: $uri", e)
+            readFromUri(
+                uri = uri,
+                displayName = displayName,
+                strict = options.strict,
+                readPictures = options.readPictures,
+                separator = options.multiValueSeparator ?: settingsRepository.separator.first()
+            )
+        } catch (error: Exception) {
+            if (error is CancellationException || options.strict) throw error
+            Log.e(TAG, "Failed to read audio tags: $uri", error)
+            AudioTagData(fileName = displayName)
+        } catch (error: LinkageError) {
+            appLogRepository.recordOperation(
+                AppLogType.METADATA, TAG, "Audio tag library failed",
+                "uri=$uri\nname=$displayName\n${error.stackTraceToString()}", uri, AppLogLevel.ERROR
+            )
+            if (options.strict) throw IllegalStateException("Audio tag library failed", error)
             AudioTagData(fileName = displayName)
         }
     }
 
-    private suspend fun readStrict(uri: String): AudioTagData = withContext(ioDispatcher) {
-        val displayName = fileAccess.getDisplayName(uri)
-        readFromUri(uri, displayName, strict = true, options = AudioTagReadOptions())
-    }
-
-    override suspend fun overwrite(
+    override suspend fun write(
         uri: String,
-        mutation: AudioTagMutation
-    ): AudioTagWriteResult {
-        return write(uri, mutation.copy(mode = AudioTagMutationMode.Overwrite))
-    }
-
-    override suspend fun patch(
-        uri: String,
-        mutation: AudioTagMutation
-    ): AudioTagWriteResult {
-        return write(uri, mutation.copy(mode = AudioTagMutationMode.Patch))
-    }
-
-    private suspend fun write(uri: String, mutation: AudioTagMutation): AudioTagWriteResult = withContext(ioDispatcher + newLogOperation("tag-write")) {
+        mutation: AudioTagMutation,
+        readBackPictures: Boolean
+    ): AudioTagWriteResult = withContext(ioDispatcher + newLogOperation("tag-write")) {
         val started = System.nanoTime()
-        var stage = "read-current-tags"
+        var stage = "resolve-pictures"
         val accessTrace = mutableListOf<String>()
         val trace: (String) -> Unit = { if (accessTrace.size < 16) accessTrace += it }
-        val context = "uri=$uri\nmode=${mutation.mode}\nfields=${mutation.fields.mapValues { (_, value) -> when (value) {
-            FieldMutation.Unchanged -> "unchanged"
-            FieldMutation.Clear -> "clear"
-            is FieldMutation.Set -> "set"
-        } }}\ncustomMutations=${mutation.customFields.size}\npicturesChanged=${mutation.pictureUpdate != PictureUpdate.Unchanged}"
-        appLogRepository.recordOperation(AppLogType.METADATA, TAG, "Tag write started", context, uri)
+        val details = "uri=$uri\ntagKeys=${mutation.updates.keys}\nratingChanged=${mutation.rating != null}" +
+            "\npicturesChanged=${mutation.pictureUpdate != PictureUpdate.Unchanged}"
+        appLogRepository.recordOperation(AppLogType.METADATA, TAG, "Tag write started", details, uri)
         val result = try {
-            run attempt@ {
-                val current = readStrict(uri)
-                stage = "resolve-mutation"
-                val resolved = mutationResolver.resolve(uri, current, mutation)
-                appLogRepository.recordOperation(AppLogType.METADATA, TAG, "Tag mutation resolved",
-                    "uri=$uri\ntagKeys=${resolved.tags.keys}\nexistingPictures=${current.pictures.map { "${it.type}:${it.mimeType}:${it.data.size}" }}\n" +
-                        "pictureCommand=${when (val pictures = resolved.pictures) {
-                            PictureWriteCommand.Unchanged -> "unchanged"
-                            is PictureWriteCommand.ReplaceAll -> "replace-all count=${pictures.pictures.size} types=${pictures.pictures.map { it.type }}"
-                        }}", uri)
+            val pictures = pictureResolver.resolve(mutation.pictureUpdate) {
+                read(uri, AudioTagReadOptions(strict = true))
+            }
+            if (!mutation.isEmpty()) {
                 stage = "open-writable-descriptor"
-                val writableDescriptor = fileAccess.openWritableDescriptor(uri, trace)
-                    ?: return@attempt AudioTagWriteResult.Failed(
-                        IllegalStateException("Unable to open writable descriptor")
+                val writable = fileAccess.openWritableDescriptor(uri, trace)
+                    ?: throw IllegalStateException("Unable to open writable descriptor")
+                writable.use { descriptor ->
+                    stage = "write-tags"
+                    val saved = AudioTagWriter.write(
+                        pfd = descriptor,
+                        updates = mutation.updates,
+                        rating = mutation.rating,
+                        pictures = pictures
                     )
-
-                writableDescriptor.use { descriptor ->
-                    if (resolved.tags.isNotEmpty()) {
-                        stage = "write-tags"
-                        val tagsWritten = AudioTagWriter.writeTags(
-                            pfd = descriptor,
-                            updates = resolved.tags,
-                            preserveOldTags = true
-                        )
-                        trace("tagsWritten=$tagsWritten")
-                        if (!tagsWritten) {
-                            return@attempt AudioTagWriteResult.Failed(IllegalStateException("Audio tag write failed"))
-                        }
-                    }
-
-                    when (val pictureCommand = resolved.pictures) {
-                        PictureWriteCommand.Unchanged -> Unit
-                        is PictureWriteCommand.ReplaceAll -> {
-                            stage = "write-pictures"
-                            val picturesWritten = AudioTagWriter.writePictures(
-                                pfd = descriptor,
-                                pictures = pictureCommand.pictures
-                            )
-                            trace("picturesWritten=$picturesWritten")
-                            if (!picturesWritten) {
-                                return@attempt AudioTagWriteResult.Failed(
-                                    IllegalStateException("Audio picture write failed")
-                                )
-                            }
-                        }
-                    }
+                    check(saved) { "Audio tag write failed" }
                 }
+            }
 
-                stage = "read-back"
-                AudioTagWriteResult.Success(readStrict(uri))
+            stage = "read-back"
+            val saved = read(uri, AudioTagReadOptions(strict = true, readPictures = readBackPictures || pictures != null))
+            val mismatch = mutation.firstMismatch(saved, pictures)
+            if (mismatch == null) {
+                AudioTagWriteResult.Success(saved)
+            } else {
+                AudioTagWriteResult.Failed(IllegalStateException("Tag verification failed: $mismatch"), saved)
             }
         } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
+            if (e is CancellationException) throw e
             trace("originalError=${e.stackTraceToString()}")
-            fileAccess.writePermissionFromThrowable(uri, e, trace)?.let { AudioTagWriteResult.PermissionRequired(it) }
-                ?: AudioTagWriteResult.Failed(e)
+            val permission = if (stage == "open-writable-descriptor" || stage == "write-tags") {
+                fileAccess.writePermissionFromThrowable(uri, e, trace)
+            } else null
+            if (permission != null) AudioTagWriteResult.PermissionRequired(permission) else AudioTagWriteResult.Failed(e)
+        } catch (error: LinkageError) {
+            AudioTagWriteResult.Failed(error)
         }
         val outcome = when (result) {
             is AudioTagWriteResult.Success -> "success"
@@ -150,7 +116,7 @@ class AudioTagRepositoryImpl(
         }
         appLogRepository.recordOperation(
             AppLogType.METADATA, TAG, "Tag write $outcome",
-            "$context\nstage=$stage\nelapsedMs=${(System.nanoTime() - started) / 1_000_000}\n" +
+            "$details\nstage=$stage\nelapsedMs=${(System.nanoTime() - started) / 1_000_000}\n" +
                 accessTrace.joinToString("\n") +
                 if (result is AudioTagWriteResult.Failed) "\n${result.error.stackTraceToString()}" else "",
             uri, when (result) {
@@ -166,7 +132,8 @@ class AudioTagRepositoryImpl(
         uri: String,
         displayName: String,
         strict: Boolean,
-        options: AudioTagReadOptions
+        readPictures: Boolean,
+        separator: String
     ): AudioTagData {
         val accessTrace = mutableListOf<String>()
         var stage = "open-readable-descriptor"
@@ -175,8 +142,8 @@ class AudioTagRepositoryImpl(
                 stage = "read-taglib"
                 return AudioTagReader.read(
                     pfd = descriptor,
-                    readPictures = true,
-                    multiValueSeparator = options.multiValueSeparator,
+                    readPictures = readPictures,
+                    multiValueSeparator = separator,
                     strict = strict
                 ).copy(fileName = displayName).also { data ->
                     appLogRepository.recordOperation(AppLogType.METADATA, TAG, "Audio tags read",
@@ -185,9 +152,9 @@ class AudioTagRepositoryImpl(
                 }
             }
             stage = "read-stream-cache"
-            return readFromStreamCache(uri, displayName, strict, options)
+            return readFromStreamCache(uri, displayName, strict, readPictures, separator)
         } catch (error: Exception) {
-            if (error is kotlinx.coroutines.CancellationException) throw error
+            if (error is CancellationException) throw error
             appLogRepository.recordOperation(AppLogType.METADATA, TAG, "Audio tag read failed",
                 "uri=$uri\nname=$displayName\nstrict=$strict\nstage=$stage\n" +
                     accessTrace.joinToString("\n") + "\n${error.stackTraceToString()}", uri, AppLogLevel.ERROR)
@@ -199,7 +166,8 @@ class AudioTagRepositoryImpl(
         uriString: String,
         displayName: String,
         strict: Boolean,
-        options: AudioTagReadOptions
+        readPictures: Boolean,
+        separator: String
     ): AudioTagData {
         val uri = uriString.toUri()
         if (uri.scheme != "content") {
@@ -222,8 +190,8 @@ class AudioTagRepositoryImpl(
             ParcelFileDescriptor.open(tempFile, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                 return AudioTagReader.read(
                     pfd = descriptor,
-                    readPictures = true,
-                    multiValueSeparator = options.multiValueSeparator,
+                    readPictures = readPictures,
+                    multiValueSeparator = separator,
                     strict = strict
                 ).copy(fileName = displayName)
             }

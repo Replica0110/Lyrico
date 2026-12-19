@@ -1,130 +1,72 @@
 package com.lonx.lyrico.data.song.tag
 
-import android.net.Uri
-import com.lonx.audiotag.model.AudioPicture
-import com.lonx.audiotag.model.AudioPictureType
 import com.lonx.audiotag.model.AudioTagData
+import com.lonx.audiotag.model.AudioTagKeys
+import com.lonx.audiotag.model.CustomTagField
 
-object AudioTagMutationFactory {
-    /**
-     * @param picturesAuthored 调用方已成功读取完整图片列表并且用户改过它。用于区分「用户删光图片」
-     *   （写空列表）与「这次没读到图片」（不写），否则会抹掉文件里原有的图片。
-     */
-    fun fromAudioTagData(
-        data: AudioTagData,
-        mode: AudioTagMutationMode,
-        picturesAuthored: Boolean = false
-    ): AudioTagMutation {
-        val patchMode = mode == AudioTagMutationMode.Patch
-        val fields = buildMap {
-            putString(AudioTagFieldKey.Title, data.title, patchMode)
-            putString(AudioTagFieldKey.Artist, data.artist, patchMode)
-            putString(AudioTagFieldKey.Album, data.album, patchMode)
-            putString(AudioTagFieldKey.AlbumArtist, data.albumArtist, patchMode)
-            putString(AudioTagFieldKey.Genre, data.genre, patchMode)
-            putString(AudioTagFieldKey.Date, data.date, patchMode)
-            putString(AudioTagFieldKey.Language, data.language, patchMode)
-            putString(AudioTagFieldKey.TrackNumber, data.trackNumber, patchMode)
-            putInt(AudioTagFieldKey.DiscNumber, data.discNumber, patchMode)
-            putString(AudioTagFieldKey.Composer, data.composer, patchMode)
-            putString(AudioTagFieldKey.Lyricist, data.lyricist, patchMode)
-            putString(AudioTagFieldKey.Comment, data.comment, patchMode)
-            putString(AudioTagFieldKey.Lyrics, data.lyrics, patchMode)
-            putString(AudioTagFieldKey.Copyright, data.copyright, patchMode)
-            putInt(AudioTagFieldKey.Rating, data.rating, patchMode)
-            putString(AudioTagFieldKey.ReplayGainTrackGain, data.replayGainTrackGain, patchMode)
-            putString(AudioTagFieldKey.ReplayGainTrackPeak, data.replayGainTrackPeak, patchMode)
-            putString(AudioTagFieldKey.ReplayGainAlbumGain, data.replayGainAlbumGain, patchMode)
-            putString(AudioTagFieldKey.ReplayGainAlbumPeak, data.replayGainAlbumPeak, patchMode)
-            putString(
-                AudioTagFieldKey.ReplayGainReferenceLoudness,
-                data.replayGainReferenceLoudness,
-                patchMode
+internal object AudioTagMutationFactory {
+    /** 匹配、歌词、增益等局部请求只提供希望写入的值。 */
+    fun patch(data: AudioTagData): AudioTagMutation = changes(AudioTagData(), data)
+
+    /** 比较编辑前后的展示值，避免把未编辑的多值、曲号总数等转换成展示文本再写回。 */
+    fun changes(original: AudioTagData, edited: AudioTagData): AudioTagMutation {
+        val updates = buildMap {
+            fun field(key: String, before: String?, after: String?) {
+                if (before != after) put(key, after.orEmpty())
+            }
+
+            field("TITLE", original.title, edited.title)
+            field("ARTIST", original.artist, edited.artist)
+            field("ALBUM", original.album, edited.album)
+            field("ALBUMARTIST", original.albumArtist, edited.albumArtist)
+            field("GENRE", original.genre, edited.genre)
+            field("DATE", original.date, edited.date)
+            field("LANGUAGE", original.language, edited.language)
+            field("TRACKNUMBER", original.trackNumber, edited.trackNumber)
+            field("DISCNUMBER", original.discNumber?.toString(), edited.discNumber?.toString())
+            field("COMPOSER", original.composer, edited.composer)
+            field("LYRICIST", original.lyricist, edited.lyricist)
+            field("COMMENT", original.comment, edited.comment)
+            field("LYRICS", original.lyrics, edited.lyrics)
+            field("COPYRIGHT", original.copyright, edited.copyright)
+            field("REPLAYGAIN_TRACK_GAIN", original.replayGainTrackGain, edited.replayGainTrackGain)
+            field("REPLAYGAIN_TRACK_PEAK", original.replayGainTrackPeak, edited.replayGainTrackPeak)
+            field("REPLAYGAIN_ALBUM_GAIN", original.replayGainAlbumGain, edited.replayGainAlbumGain)
+            field("REPLAYGAIN_ALBUM_PEAK", original.replayGainAlbumPeak, edited.replayGainAlbumPeak)
+            field(
+                "REPLAYGAIN_REFERENCE_LOUDNESS",
+                original.replayGainReferenceLoudness,
+                edited.replayGainReferenceLoudness
             )
-        }
 
-        val customFields = when {
-            data.customFields.isNotEmpty() -> listOf(CustomTagFieldMutation.ReplaceAll(data.customFields))
-            mode == AudioTagMutationMode.Overwrite -> listOf(CustomTagFieldMutation.ReplaceAll(emptyList()))
-            else -> emptyList()
+            if (original.customFields != edited.customFields) {
+                val before = original.customFields.byKey()
+                val after = edited.customFields.byKey()
+                for (key in before.keys + after.keys) {
+                    if (before[key] != after[key]) put(key, after[key].orEmpty().trim())
+                }
+            }
         }
-
+        val changedPictures = edited.pictures.takeIf { it != original.pictures }
+        val pictureUpdate = when {
+            edited.picUrl != null -> PictureUpdate.FrontCover(
+                edited.picUrl.orEmpty().trim(),
+                changedPictures?.let { original.picturesExceptCover(it) }
+            )
+            changedPictures != null -> PictureUpdate.ReplaceAll(changedPictures)
+            else -> PictureUpdate.Unchanged
+        }
         return AudioTagMutation(
-            mode = mode,
-            fields = fields,
-            customFields = customFields,
-            pictureUpdate = data.toPictureUpdate(mode, picturesAuthored)
+            updates = updates,
+            rating = if (edited.rating != original.rating) edited.rating ?: 0 else null,
+            pictureUpdate = pictureUpdate
         )
     }
 
-    private fun MutableMap<AudioTagFieldKey, FieldMutation>.putString(
-        key: AudioTagFieldKey,
-        value: String?,
-        patchMode: Boolean
-    ) {
-        when {
-            value != null -> put(key, FieldMutation.Set(value))
-            !patchMode -> put(key, FieldMutation.Clear)
-        }
-    }
-
-    private fun MutableMap<AudioTagFieldKey, FieldMutation>.putInt(
-        key: AudioTagFieldKey,
-        value: Int?,
-        patchMode: Boolean
-    ) {
-        when {
-            value != null -> put(key, FieldMutation.Set(value.toString()))
-            !patchMode -> put(key, FieldMutation.Clear)
-        }
-    }
-
-    private fun AudioTagData.toPictureUpdate(
-        mode: AudioTagMutationMode,
-        picturesAuthored: Boolean
-    ): PictureUpdate {
-        val picUrl = picUrl
-        if (picUrl != null) {
-            val normalizedPicUrl = picUrl.trim()
-            val basePictures = pictures.asOverwriteBase(mode, picturesAuthored)
-            return if (normalizedPicUrl.isEmpty()) {
-                PictureUpdate.RemovePicture(
-                    type = AudioPictureType.FrontCover,
-                    basePictures = basePictures
-                )
-            } else if (normalizedPicUrl.startsWith("http")) {
-                PictureUpdate.ReplacePicture(
-                    type = AudioPictureType.FrontCover,
-                    source = PictureSource.UrlSource(normalizedPicUrl),
-                    basePictures = basePictures
-                )
-            } else {
-                PictureUpdate.ReplacePicture(
-                    type = AudioPictureType.FrontCover,
-                    source = PictureSource.UriSource(Uri.parse(normalizedPicUrl)),
-                    basePictures = basePictures
-                )
-            }
-        }
-
-        // 用户的改动以这份列表为准：即使被删空也要写下去（picturesAuthored 为 true）
-        return if (mode == AudioTagMutationMode.Overwrite && (picturesAuthored || pictures.isNotEmpty())) {
-            PictureUpdate.ReplaceAll(pictures)
-        } else {
-            PictureUpdate.Unchanged
-        }
-    }
-
-    /**
-     * 换封面时承载其余图片的基准列表。改过图时**空列表也是有效基准**，否则删掉的海报会被
-     * 磁盘上的旧图找回来；没改过图时返回 `null`，让下游沿用磁盘内容。
-     */
-    private fun List<AudioPicture>.asOverwriteBase(
-        mode: AudioTagMutationMode,
-        picturesAuthored: Boolean
-    ): List<AudioPicture>? {
-        return takeIf {
-            mode == AudioTagMutationMode.Overwrite && (picturesAuthored || it.isNotEmpty())
+    private fun List<CustomTagField>.byKey(): Map<String, String> = buildMap {
+        for (field in this@byKey) {
+            val key = field.key.trim().uppercase()
+            if (key.isNotEmpty() && !AudioTagKeys.isReserved(key)) put(key, field.value)
         }
     }
 }

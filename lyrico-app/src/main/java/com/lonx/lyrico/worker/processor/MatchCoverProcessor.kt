@@ -42,12 +42,11 @@ class MatchCoverProcessor(
 
         val song = songLibraryRepository.getSongByUri(item.songUri)
             ?: throw BatchTaskSkippedException("Song not found")
-        val currentTag = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true))
-        if (
-            mode == MetadataWriteMode.SUPPLEMENT &&
-            (!currentTag.picUrl.isNullOrBlank() || currentTag.pictures.isNotEmpty())
-        ) {
-            throw BatchTaskSkippedException("Cover already exists")
+        if (mode == MetadataWriteMode.SUPPLEMENT) {
+            val currentTag = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true))
+            if (!currentTag.picUrl.isNullOrBlank() || currentTag.pictures.isNotEmpty()) {
+                throw BatchTaskSkippedException("Cover already exists")
+            }
         }
 
         val sources = config.resolveSources(

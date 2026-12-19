@@ -18,6 +18,7 @@ import com.lonx.lyrico.data.editfield.EditFieldScene
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
 import com.lonx.lyrico.data.song.search.SongSearchRepository
+import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
 import com.lonx.lyrico.ui.SharedSelectionManager
 import com.lonx.lyrico.ui.UiMessage
@@ -309,7 +310,7 @@ class BatchEditViewModel(
 
             selectedSongs.mapNotNull { (song) ->
                 val value = try {
-                    audioTagRepository.read(song.uri)
+                    audioTagRepository.read(song.uri, AudioTagReadOptions(readPictures = false))
                         .customFields
                         .firstOrNull { field ->
                             normalizeCustomTagKey(field.key) == normalizedKey
@@ -357,7 +358,7 @@ class BatchEditViewModel(
             loadSelectionJob.join()
             val values = selectedSongs.associate { (song) ->
                 val customValues = try {
-                    audioTagRepository.read(song.uri)
+                    audioTagRepository.read(song.uri, AudioTagReadOptions(readPictures = false))
                         .customFields
                         .mapNotNull { field ->
                             val key = normalizeCustomTagKey(field.key) ?: return@mapNotNull null

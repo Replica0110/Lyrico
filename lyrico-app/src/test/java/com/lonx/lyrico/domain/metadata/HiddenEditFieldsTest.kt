@@ -1,6 +1,7 @@
 package com.lonx.lyrico.domain.metadata
 
 import com.lonx.audiotag.model.AudioPicture
+import com.lonx.audiotag.model.AudioPictureSupport
 import com.lonx.audiotag.model.AudioTagData
 import com.lonx.audiotag.model.CustomTagField
 import com.lonx.lyrico.data.editfield.EditFieldRegistry
@@ -98,7 +99,7 @@ class HiddenEditFieldsTest {
             bitrate = 900,
             sampleRate = 48000,
             channels = 2,
-            supportsTypedPictures = true,
+            pictureSupport = AudioPictureSupport.Typed,
         )
 
         assertEquals(draft, draft.preserveHiddenEditFields(original, emptySet()))

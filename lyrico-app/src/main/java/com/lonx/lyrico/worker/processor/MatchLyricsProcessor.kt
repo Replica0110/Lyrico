@@ -45,9 +45,9 @@ class MatchLyricsProcessor(
 
         val song = songLibraryRepository.getSongByUri(item.songUri)
             ?: throw BatchTaskSkippedException("Song not found")
-        val currentTag = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true))
-        if (mode == MetadataWriteMode.SUPPLEMENT && !currentTag.lyrics.isNullOrBlank()) {
-            throw BatchTaskSkippedException("Lyrics already exist")
+        if (mode == MetadataWriteMode.SUPPLEMENT) {
+            val current = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true, readPictures = false))
+            if (!current.lyrics.isNullOrBlank()) throw BatchTaskSkippedException("Lyrics already exist")
         }
 
         val sources = config.resolveSources(

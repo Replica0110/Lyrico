@@ -8,13 +8,9 @@ interface AudioTagRepository {
         options: AudioTagReadOptions = AudioTagReadOptions()
     ): AudioTagData
 
-    suspend fun overwrite(
+    suspend fun write(
         uri: String,
-        mutation: AudioTagMutation
-    ): AudioTagWriteResult
-
-    suspend fun patch(
-        uri: String,
-        mutation: AudioTagMutation
+        mutation: AudioTagMutation,
+        readBackPictures: Boolean = false
     ): AudioTagWriteResult
 }

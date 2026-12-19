@@ -13,6 +13,7 @@ sealed interface AudioTagWriteResult {
     ) : AudioTagWriteResult
 
     data class Failed(
-        val error: Throwable
+        val error: Throwable,
+        val savedData: AudioTagData? = null
     ) : AudioTagWriteResult
 }

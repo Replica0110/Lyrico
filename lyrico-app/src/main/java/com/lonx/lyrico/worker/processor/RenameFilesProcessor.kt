@@ -44,7 +44,7 @@ class RenameFilesProcessor(
         val song = songLibraryRepository.getSongsByUris(listOf(item.songUri)).singleOrNull()
             ?: throw BatchTaskSkippedException("Song not found")
 
-        val tagData = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true))
+        val tagData = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true, readPictures = false))
 
         val tokens = FormatParser.parseFormat(config.renameFormat)
         var newFileName = FormatParser.buildFileName(tokens, tagData)

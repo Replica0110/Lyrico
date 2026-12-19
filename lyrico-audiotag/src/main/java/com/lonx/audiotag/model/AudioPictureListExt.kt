@@ -1,4 +1,3 @@
-// lyrico-audiotag/src/main/java/com/lonx/audiotag/model/AudioPictureListExt.kt
 package com.lonx.audiotag.model
 
 /**

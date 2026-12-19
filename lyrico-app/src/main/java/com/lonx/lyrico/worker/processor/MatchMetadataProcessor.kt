@@ -86,7 +86,14 @@ class MatchMetadataProcessor(
             onProgress(0.05f)
 
             val separator = config.separator
-            val currentTag = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true))
+            val currentTag = audioTagRepository.read(
+                song.uri,
+                AudioTagReadOptions(
+                    multiValueSeparator = separator,
+                    readPictures = plan.targetModes[MetadataFieldTarget.COVER] == MetadataWriteMode.SUPPLEMENT,
+                    strict = true
+                )
+            )
 
             val shouldWriteLyrics = when (plan.targetModes[MetadataFieldTarget.LYRICS]) {
                 MetadataWriteMode.OVERWRITE -> true

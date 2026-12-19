@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.lonx.audiotag.model.AudioPicture
+import com.lonx.audiotag.model.AudioPictureSupport
 import com.lonx.audiotag.model.AudioPictureType
 import com.lonx.audiotag.model.AudioTagData
 import com.lonx.audiotag.model.artistPictureTypes
@@ -67,6 +69,7 @@ import com.lonx.lyrico.ui.components.fab.FabIconColors
 import com.lonx.lyrico.ui.components.fab.FabMenuItem
 import com.lonx.lyrico.ui.components.fab.edgePadding
 import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.lyrics.LyricsProcessingSheet
 import com.lonx.lyrico.ui.components.poster.ArtistPosterMenu
 import com.lonx.lyrico.ui.components.poster.rememberArtistPosterMenuState
@@ -206,7 +209,8 @@ fun EditMetadataScreen(
         val ticket = pictureEditor.songTicket()
         val afterChange = viewModel.uiState.value
         fun ownedPictures(state: EditMetadataUiState) = state.editingTagData?.pictures.orEmpty().filter {
-            if (artist) it.type in artistPictureTypes else it.type == AudioPictureType.FrontCover
+            if (artist) it.type in artistPictureTypes
+            else state.editingTagData?.pictureSupport == AudioPictureSupport.CoverOnly || it.type == AudioPictureType.FrontCover
         }
         val expected = ownedPictures(afterChange)
         fieldUndo.record(
@@ -587,7 +591,17 @@ fun EditMetadataScreen(
     }
 
     if (uiState.editingTagData == null) {
-        EditMetadataPage(uiState = uiState)
+        if (uiState.readFailed) {
+            IllustratedEmptyState(
+                title = stringResource(R.string.load_failed),
+                modifier = Modifier.fillMaxSize(),
+                actionText = stringResource(R.string.refresh),
+                icon = LucideIcons.RefreshCw,
+                onAction = { viewModel.readMetadata(songFileUri) }
+            )
+        } else {
+            EditMetadataPage(uiState = uiState)
+        }
         return
     }
 

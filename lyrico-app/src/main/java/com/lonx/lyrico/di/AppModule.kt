@@ -44,14 +44,12 @@ import com.lonx.lyrico.data.song.scan.LibraryScanRepositoryImpl
 import com.lonx.lyrico.data.song.scan.MediaScanner
 import com.lonx.lyrico.data.song.search.SongSearchRepository
 import com.lonx.lyrico.data.song.search.SongSearchRepositoryImpl
-import com.lonx.lyrico.data.song.tag.AudioTagMutationResolver
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
 import com.lonx.lyrico.data.song.tag.AudioTagRepositoryImpl
 import com.lonx.lyrico.data.song.tag.DefaultImageBytesFetcher
 import com.lonx.lyrico.data.song.tag.ImageBytesFetcher
 import com.lonx.lyrico.data.song.tag.ImageMimeTypeDetector
 import com.lonx.lyrico.data.song.tag.PictureMutationResolver
-import com.lonx.lyrico.data.song.tag.TagMapBuilder
 import com.lonx.lyrico.data.update.UpdateRepository
 import com.lonx.lyrico.data.update.UpdateRepositoryImpl
 import com.lonx.lyrico.diagnostics.ProblemReproductionRecorder
@@ -268,9 +266,7 @@ val appModule = module {
     single<ImageBytesFetcher> { DefaultImageBytesFetcher(get(), get()) }
     single { ArtworkDimensionsReader(get<OkHttpClient>()) }
     single { PictureMutationResolver(get(), get()) }
-    single { TagMapBuilder() }
-    single { AudioTagMutationResolver(get(), get()) }
-    single<AudioTagRepository> { AudioTagRepositoryImpl(androidContext(), get(), get(), get()) }
+    single<AudioTagRepository> { AudioTagRepositoryImpl(androidContext(), get(), get(), get(), get()) }
     single { ArtistPosterReader(androidContext(), get(), get(), get()) }
     single<SongFileRepository> { SongFileRepositoryImpl(androidContext(), get(), get()) }
     single { SortKeyUpdater() }
@@ -280,7 +276,7 @@ val appModule = module {
     single<LibraryScanRepository> {
         LibraryScanRepositoryImpl(androidContext(), get(), get(), get(), get(), get(), get(), get(), get())
     }
-    single { ReadAudioTagsUseCase(get(), get()) }
+    single { ReadAudioTagsUseCase(get()) }
     single { SaveAudioTagsUseCase(get(), get(), get()) }
     single { DeleteSongsUseCase(get(), get(), get()) }
     single { RenameSongUseCase(get(), get(), get()) }

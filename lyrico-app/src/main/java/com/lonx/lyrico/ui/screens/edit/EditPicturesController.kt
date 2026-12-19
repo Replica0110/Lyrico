@@ -8,9 +8,6 @@ import com.lonx.audiotag.model.AudioPicture
 import com.lonx.audiotag.model.AudioPictureType
 import com.lonx.audiotag.model.AudioTagData
 import com.lonx.audiotag.model.frontCoverOrFallback
-import com.lonx.audiotag.model.pictureOfType
-import com.lonx.audiotag.model.removePictureType
-import com.lonx.audiotag.model.replacePicture
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.ArtistPosterFileWriter
 import com.lonx.lyrico.data.artwork.ArtworkFiles
@@ -22,6 +19,8 @@ import com.lonx.lyrico.data.log.recordOperation
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
+import com.lonx.lyrico.data.song.tag.isCover
+import com.lonx.lyrico.data.song.tag.picturesExceptCover
 import com.lonx.lyrico.domain.artist.ArtistNameSplitter
 import com.lonx.lyrico.domain.poster.ArtistPosterEdits
 import com.lonx.lyrico.domain.poster.ArtistPosterGrouping
@@ -432,10 +431,11 @@ internal class EditPicturesController(
         _uiState.update { it.copy(sameAlbumCoverMessage = null) }
     }
 
-    private fun restoreFrontCover(current: List<AudioPicture>, snapshot: List<AudioPicture>): List<AudioPicture> {
-        val original = snapshot.pictureOfType(AudioPictureType.FrontCover)
-        val others = current.removePictureType(AudioPictureType.FrontCover)
-        return if (original == null) others else others.replacePicture(original, AudioPictureType.FrontCover)
+    private fun EditMetadataUiState.restoreFrontCover(current: AudioTagData, snapshot: List<AudioPicture>): List<AudioPicture> {
+        val original = originalTagData ?: current
+        val others = original.picturesExceptCover(current.pictures)
+        if (others == original.picturesExceptCover(snapshot)) return snapshot
+        return snapshot.filter(original::isCover) + others
     }
 
     private fun EditMetadataUiState.withUpdatedFrontCover(
@@ -448,10 +448,7 @@ internal class EditPicturesController(
             picture = audioPicture,
             isEditing = true,
             editingTagData = current.copy(
-                pictures = current.pictures.replacePicture(
-                    picture = audioPicture,
-                    type = AudioPictureType.FrontCover
-                ),
+                pictures = listOf(audioPicture) + (originalTagData ?: current).picturesExceptCover(current.pictures),
                 picUrl = null
             )
         )
@@ -464,7 +461,7 @@ internal class EditPicturesController(
         session.begin("cover")
         _uiState.update { state ->
             val current = state.editingTagData ?: return@update state
-            val newPictures = current.pictures.removePictureType(AudioPictureType.FrontCover)
+            val newPictures = (state.originalTagData ?: current).picturesExceptCover(current.pictures)
             val displayPicture = newPictures.frontCoverOrFallback()
 
             state.copy(
@@ -491,15 +488,7 @@ internal class EditPicturesController(
             } else {
                 val displayPicture = original.pictures.frontCoverOrFallback()
                 val current = state.editingTagData ?: AudioTagData()
-                val originalFrontCover = original.pictures.pictureOfType(AudioPictureType.FrontCover)
-                val revertedPictures = originalFrontCover?.let { picture ->
-                    current.pictures
-                        .removePictureType(AudioPictureType.FrontCover)
-                        .replacePicture(
-                            picture = picture,
-                            type = AudioPictureType.FrontCover
-                        )
-                } ?: current.pictures.removePictureType(AudioPictureType.FrontCover)
+                val revertedPictures = state.restoreFrontCover(current, original.pictures)
 
                 state.copy(
                     coverUri = state.originalCover,
@@ -538,7 +527,7 @@ internal class EditPicturesController(
                 picture = picture,
                 isEditing = true,
                 editingTagData = current.copy(
-                    pictures = restoreFrontCover(current.pictures, pictures),
+                    pictures = state.restoreFrontCover(current, pictures),
                     picUrl = picUrl
                 )
             )

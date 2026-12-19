@@ -31,7 +31,7 @@ class LyricsFormatProcessor(
         val song = songLibraryRepository.getSongByUri(item.songUri)
             ?: throw BatchTaskSkippedException("Song not found")
 
-        val lyrics = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true)).lyrics
+        val lyrics = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true, readPictures = false)).lyrics
         if (lyrics.isNullOrBlank()) {
             throw BatchTaskSkippedException("No lyrics")
         }

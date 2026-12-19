@@ -18,7 +18,6 @@ import com.lonx.lyrico.data.artwork.validArtwork
 import com.lonx.lyrico.data.cache.CacheCategory
 import com.lonx.lyrico.data.cache.CacheDirectories
 import com.lonx.lyrico.data.song.tag.ImageBytesFetcher
-import com.lonx.lyrico.data.song.tag.PictureSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -98,9 +97,7 @@ private suspend fun ImageViewerItem.resolved(context: Context, reader: ArtistPos
 
 private suspend fun ImageViewerItem.readBytes(fetcher: ImageBytesFetcher): ByteArray? = when (val source = source) {
     is ImageViewerSource.Bytes -> source.data
-    is ImageViewerSource.Location -> fetcher.fetch(
-        if (source.uri.toUri().scheme in listOf("http", "https")) PictureSource.UrlSource(source.uri)
-        else PictureSource.UriSource(source.uri.toUri()))
+    is ImageViewerSource.Location -> fetcher.fetch(source.uri)
     is ImageViewerSource.Artwork -> error("Resolve artwork before reading image bytes")
 }
 

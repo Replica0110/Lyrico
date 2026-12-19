@@ -1,5 +1,6 @@
 package com.lonx.lyrico.data.editfield
 
+import com.lonx.audiotag.model.AudioTagKeys
 import java.util.Locale
 
 /**
@@ -8,6 +9,8 @@ import java.util.Locale
 object CustomTagKey {
 
     const val MAX_KEY_LENGTH = 64
+
+    fun forNewField(input: String): String? = normalize(input)?.takeUnless(AudioTagKeys::isReserved)
 
     /** 去空白、转大写；不合法时返回 null。 */
     fun normalize(input: String): String? {

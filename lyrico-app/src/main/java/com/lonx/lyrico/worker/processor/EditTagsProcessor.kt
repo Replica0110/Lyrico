@@ -1,10 +1,12 @@
 package com.lonx.lyrico.worker.processor
 
 import com.lonx.audiotag.model.AudioTagData
+import com.lonx.audiotag.model.AudioTagKeys
 import com.lonx.audiotag.model.CustomTagField
 import com.lonx.lyrico.data.db.entity.BatchTaskEntity
 import com.lonx.lyrico.data.db.entity.BatchTaskItemEntity
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
+import com.lonx.lyrico.data.song.tag.AudioTagMutationFactory
 import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
 import com.lonx.lyrico.domain.lyrics.LyricsTextTransform
@@ -72,11 +74,18 @@ class EditTagsProcessor(
         val song = songLibraryRepository.getSongByUri(item.songUri)
             ?: throw BatchTaskSkippedException("Song not found")
 
-        val currentTag = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true))
+        val currentTag = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true, readPictures = false))
         val editedTag = buildMergedTag(currentTag, config)
-        if (editedTag == currentTag) throw BatchTaskSkippedException("No changes")
+        var changes = AudioTagMutationFactory.changes(currentTag, editedTag)
+        // A malformed number is invisible in the editor, but an explicit clear must remove it.
+        if (config.discNumber.isEmpty() && currentTag.discNumber == null &&
+            currentTag.rawProperties.orEmpty().keys.any { it == "DISCNUMBER" || it in AudioTagKeys.aliasesFor("DISCNUMBER") }
+        ) {
+            changes = changes.copy(updates = changes.updates + ("DISCNUMBER" to ""))
+        }
+        if (changes.isEmpty()) throw BatchTaskSkippedException("No changes")
 
-        val result = saveAudioTagsUseCase.overwrite(song.uri, editedTag)
+        val result = saveAudioTagsUseCase(song.uri, changes)
 
         if (result !is SaveAudioTagsResult.Success) {
             throw Exception("Write failed")
@@ -97,7 +106,10 @@ class EditTagsProcessor(
         if (config.language != keep) tag = tag.copy(language = config.language)
         if (config.genre != keep) tag = tag.copy(genre = config.genre)
         if (config.trackNumber != keep) tag = tag.copy(trackNumber = config.trackNumber)
-        if (config.discNumber != keep) tag = tag.copy(discNumber = config.discNumber.toIntOrNull())
+        if (config.discNumber != keep) {
+            val number = config.discNumber.takeIf { it.isNotEmpty() }?.toInt()
+            tag = tag.copy(discNumber = number)
+        }
         if (config.composer != keep) tag = tag.copy(composer = config.composer)
         if (config.lyricist != keep) tag = tag.copy(lyricist = config.lyricist)
         if (config.copyright != keep) tag = tag.copy(copyright = config.copyright)

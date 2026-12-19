@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.serialization)
     id("kotlin-parcelize")
 }
 
@@ -20,12 +19,6 @@ android {
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
-        externalNativeBuild {
-            cmake {
-                cppFlags += ""
-            }
-        }
-
     }
 
     buildTypes {
@@ -57,4 +50,5 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    testImplementation(libs.junit)
 }

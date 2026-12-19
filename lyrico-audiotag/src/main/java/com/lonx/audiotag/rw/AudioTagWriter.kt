@@ -1,72 +1,35 @@
 package com.lonx.audiotag.rw
 
 import android.os.ParcelFileDescriptor
-import android.util.Log
 import com.lonx.audiotag.TagLib
-import com.lonx.audiotag.internal.FdUtils
 import com.lonx.audiotag.model.AudioPicture
-import com.lonx.audiotag.model.Picture
+import com.lonx.audiotag.model.AudioTagKeys
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.HashMap
-import kotlin.collections.iterator
 
 object AudioTagWriter {
-    private const val TAG = "AudioTagWriter"
-
-    suspend fun writeTags(
+    /**
+     * Only supplied fields change. An empty value deletes its field. Null preserves the rating
+     * or picture list, whereas zero and an empty list explicitly clear them.
+     */
+    suspend fun write(
         pfd: ParcelFileDescriptor,
         updates: Map<String, String>,
-        preserveOldTags: Boolean = true
-    ): Boolean {
-        return withContext(Dispatchers.IO) {
-            try {
-                val fd = FdUtils.duplicateFdForNative(pfd)
-                val mapToSave = HashMap<String, Array<String>>()
-
-                if (preserveOldTags) {
-                    val oldFd = FdUtils.duplicateFdForNative(pfd)
-                    val oldMeta = TagLib.getMetadata(oldFd, false)
-                    if (oldMeta != null) {
-                        mapToSave.putAll(oldMeta.propertyMap)
-                    }
-                }
-
-                for ((k, v) in updates) {
-                    mapToSave[k] = arrayOf(v)
-                }
-
-                mapToSave.forEach { (string, strings) ->
-                    Log.d(TAG, "Write tag: $string = $strings")
-                }
-                return@withContext TagLib.savePropertyMap(fd, mapToSave)
-            } catch (e: Exception) {
-                Log.e(TAG, "Write tags error", e)
-                return@withContext false
-            }
+        rating: Int?,
+        pictures: List<AudioPicture>?
+    ): Boolean = withContext(Dispatchers.IO) {
+        require(rating == null || rating in 0..5)
+        require(updates.keys.none { it.uppercase() in AudioTagKeys.readKeys("RATING") }) {
+            "Use the rating parameter for ratings"
         }
-    }
-
-
-    suspend fun writePictures(pfd: ParcelFileDescriptor, pictures: List<AudioPicture>): Boolean {
-        return withContext(Dispatchers.IO) {
-            try {
-                val fd = FdUtils.duplicateFdForNative(pfd)
-                val libPics = ArrayList<Picture>()
-                for (p in pictures) {
-                    libPics.add(Picture(
-                        data = p.data,
-                        mimeType = p.mimeType,
-                        description = p.description,
-                        pictureType = p.pictureType
-                    ))
-                }
-                val arr = libPics.toTypedArray()
-                return@withContext TagLib.savePictures(fd, arr)
-            } catch (e: Exception) {
-                Log.e(TAG, "Write pictures error", e)
-                return@withContext false
-            }
-        }
+        if (updates.isEmpty() && rating == null && pictures == null) return@withContext true
+        val fields = AudioTagKeys.expandUpdates(updates)
+        TagLib.write(
+            fd = pfd.fd,
+            keys = fields.keys.toTypedArray(),
+            values = fields.values.toTypedArray(),
+            rating = rating ?: -1,
+            pictures = pictures?.toTypedArray()
+        )
     }
 }

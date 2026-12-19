@@ -21,7 +21,6 @@ include_directories(
         taglib/taglib/asf
         taglib/taglib/mpeg
         taglib/taglib/ogg
-        taglib/taglib/ogg/flac
         taglib/taglib/flac
         taglib/taglib/mp4
         taglib/taglib/ogg/vorbis
@@ -30,16 +29,16 @@ include_directories(
         taglib/taglib/mpeg/id3v2/frames
         taglib/taglib/mpeg/id3v1
         taglib/taglib/ape
-        taglib/taglib/wavpack
         taglib/taglib/riff
-        taglib/taglib/riff/aiff
-        taglib/taglib/riff/wav
-        taglib/taglib/dsf
-        taglib/taglib/dsdiff)
+        taglib/taglib/riff/wav)
 
 add_library(${CMAKE_PROJECT_NAME} SHARED
+        audio_file.cpp
+        jni_metadata.cpp
         taglib.cpp
-        fileref_ext.cpp)
+        tag_writer.cpp)
+
+target_compile_features(${CMAKE_PROJECT_NAME} PRIVATE cxx_std_17)
 
 target_link_libraries(${CMAKE_PROJECT_NAME}
         android

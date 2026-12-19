@@ -26,6 +26,7 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
+import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
@@ -189,7 +190,13 @@ internal fun ArtistSplitRuleDialogMiuix(
 ) {
     MiuixDialog(show = show, title = title, onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            TextField(state = inputState, label = hint, useLabelAsPlaceholder = true, lineLimits = TextFieldLineLimits.SingleLine)
+            TextField(
+                state = inputState,
+                modifier = dialogInputFocusModifier(inputState, show),
+                label = hint,
+                useLabelAsPlaceholder = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
+            )
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.SpaceBetween) {
                 if (onDelete != null) {

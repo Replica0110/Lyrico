@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
+import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -41,16 +42,19 @@ internal fun ArtistPosterFoldersDialogsMiuix(
             onDismissRequest = { actions.onDismissDelete() },
             onConfirm = { file?.let { actions.onDelete(it) } }
         )
+        val showRename = state.showRenameFile && file != null
         YesNoDialog(
-            show = state.showRenameFile && file != null, title = stringResource(R.string.dialog_rename_title),
+            show = showRename, title = stringResource(R.string.dialog_rename_title),
             confirmEnabled = state.proposedName != null && state.proposedName != file?.name && !state.isEditing,
             onDismissRequest = { actions.onDismissRename() },
             onConfirm = { file?.let { target ->
                 actions.onRename(target, state.renameStem) {}
             } },
             content = {
-                TextField(state = state.renameState,
-                    modifier = Modifier.fillMaxWidth(), trailingIcon = {
+                TextField(
+                    state = state.renameState,
+                    modifier = Modifier.fillMaxWidth().then(dialogInputFocusModifier(state.renameState, showRename)),
+                    trailingIcon = {
                         Text("." + file?.name?.substringAfterLast('.').orEmpty(), modifier = Modifier.padding(horizontal = 12.dp))
                     },
                     lineLimits = TextFieldLineLimits.SingleLine,

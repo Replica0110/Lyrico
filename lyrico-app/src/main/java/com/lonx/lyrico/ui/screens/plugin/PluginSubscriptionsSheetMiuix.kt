@@ -16,8 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -88,7 +86,7 @@ internal fun PluginCatalogActionIconMiuix(
 }
 
 @Composable
-internal fun SubscriptionEditorFieldsMiuix(name: TextFieldState, url: TextFieldState, saving: Boolean, focus: FocusRequester) {
+internal fun SubscriptionEditorFieldsMiuix(name: TextFieldState, url: TextFieldState, saving: Boolean, urlModifier: Modifier) {
     TextField(
         state = name,
         label = stringResource(R.string.plugin_subscription_name),
@@ -104,6 +102,6 @@ internal fun SubscriptionEditorFieldsMiuix(name: TextFieldState, url: TextFieldS
         readOnly = saving,
         lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        modifier = Modifier.fillMaxWidth().focusRequester(focus)
+        modifier = urlModifier.fillMaxWidth()
     )
 }

@@ -36,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
@@ -51,6 +50,7 @@ import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.button.PillButtonSize
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
+import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
@@ -473,7 +473,6 @@ private fun PluginSubscriptionEditor(
     onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
-    val focus = remember { FocusRequester() }
     YesNoDialog(
         show = show,
         title = stringResource(if (editing) R.string.plugin_subscription_edit else R.string.plugin_subscription_add),
@@ -482,11 +481,11 @@ private fun PluginSubscriptionEditor(
         dismissOnConfirm = false,
         confirmEnabled = !state.saving && url.text.isNotBlank(),
         content = {
-            LaunchedEffect(show) { if (show) focus.requestFocus() }
+            val urlModifier = dialogInputFocusModifier(url, show)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (LocalUiEngine.current) {
-                    UiEngine.SALT -> SubscriptionEditorFieldsSalt(name, url, state.saving, focus)
-                    UiEngine.MIUIX -> SubscriptionEditorFieldsMiuix(name, url, state.saving, focus)
+                    UiEngine.SALT -> SubscriptionEditorFieldsSalt(name, url, state.saving, urlModifier)
+                    UiEngine.MIUIX -> SubscriptionEditorFieldsMiuix(name, url, state.saving, urlModifier)
                 }
                 state.error?.let {
                     PluginSheetError(stringResource(when (it) {

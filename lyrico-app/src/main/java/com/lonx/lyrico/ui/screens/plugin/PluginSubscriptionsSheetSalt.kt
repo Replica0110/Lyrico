@@ -18,8 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -99,7 +97,7 @@ internal fun PluginCatalogActionIconSalt(
 }
 
 @Composable
-internal fun SubscriptionEditorFieldsSalt(name: TextFieldState, url: TextFieldState, saving: Boolean, focus: FocusRequester) {
+internal fun SubscriptionEditorFieldsSalt(name: TextFieldState, url: TextFieldState, saving: Boolean, urlModifier: Modifier) {
     RoundedColumn(paddingValues = PaddingValues(0.dp)) {
         SaltTextInput(
             state = name,
@@ -113,7 +111,7 @@ internal fun SubscriptionEditorFieldsSalt(name: TextFieldState, url: TextFieldSt
             hint = stringResource(R.string.plugin_online_url),
             readOnly = saving,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            modifier = Modifier.focusRequester(focus)
+            modifier = urlModifier
         )
     }
 }

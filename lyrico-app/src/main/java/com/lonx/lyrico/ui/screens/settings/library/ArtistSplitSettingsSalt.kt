@@ -11,17 +11,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.SaltConfirmDialog
 import com.lonx.lyrico.ui.components.dialog.SaltDialogButton
+import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.SaltTextInput
@@ -142,10 +139,8 @@ internal fun ArtistSplitRuleDialogSalt(
             }
         } else null,
     ) {
-        val focusRequester = remember { FocusRequester() }
-        LaunchedEffect(Unit) { focusRequester.requestFocus() }
         RoundedColumn(paddingValues = PaddingValues(0.dp)) {
-            SaltTextInput(state = inputState, hint = hint, modifier = Modifier.focusRequester(focusRequester))
+            SaltTextInput(state = inputState, hint = hint, modifier = dialogInputFocusModifier(inputState, show))
         }
     }
 }

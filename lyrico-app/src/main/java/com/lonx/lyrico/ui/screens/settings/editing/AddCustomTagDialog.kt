@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,14 +32,8 @@ internal fun AddCustomTagDialog(
     editingKey: String? = null,
     initialName: String = "",
 ) {
-    val inputState = remember { TextFieldState("") }
-    val nameState = remember { TextFieldState("") }
-    LaunchedEffect(show, editingKey) {
-        if (show) {
-            inputState.setTextAndPlaceCursorAtEnd(editingKey.orEmpty())
-            nameState.setTextAndPlaceCursorAtEnd(initialName)
-        }
-    }
+    val inputState = remember(show, editingKey) { TextFieldState(editingKey.orEmpty()) }
+    val nameState = remember(show, editingKey, initialName) { TextFieldState(initialName) }
     val title = stringResource(if (editingKey == null) R.string.custom_tag_add_key else R.string.custom_tag_edit_name)
     if (LocalUiEngine.current == UiEngine.SALT) {
         AddCustomTagDialogSalt(

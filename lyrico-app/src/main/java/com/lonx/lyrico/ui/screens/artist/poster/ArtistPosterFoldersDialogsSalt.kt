@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.SaltConfirmDialog
+import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.input.SaltTextInput
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
@@ -43,8 +44,9 @@ internal fun ArtistPosterFoldersDialogsSalt(
             )
         }
         // 重命名需要固定扩展名、校验提示与禁用确认，Salt 的 InputDialog 没有这些槽位，走共享扩展弹窗。
+        val showRename = state.showRenameFile && file != null
         SaltConfirmDialog(
-            show = state.showRenameFile && file != null,
+            show = showRename,
             title = stringResource(R.string.dialog_rename_title),
             confirmEnabled = state.proposedName != null && state.proposedName != file?.name && !state.isEditing,
             onDismissRequest = { actions.onDismissRename() },
@@ -59,7 +61,10 @@ internal fun ArtistPosterFoldersDialogsSalt(
             RoundedColumn(paddingValues = PaddingValues(0.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
-                        SaltTextInput(state = state.renameState)
+                        SaltTextInput(
+                            state = state.renameState,
+                            modifier = dialogInputFocusModifier(state.renameState, showRename),
+                        )
                     }
                     if (state.fileExtension.isNotEmpty()) Text(
                         "." + state.fileExtension, style = SaltTheme.textStyles.main,

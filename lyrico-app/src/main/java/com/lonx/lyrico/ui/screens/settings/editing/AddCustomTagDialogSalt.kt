@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.SaltConfirmDialog
+import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.input.SaltTextInput
 import com.lonx.lyrico.ui.screens.settings.CustomTagKeyError
 import com.moriafly.salt.ui.RoundedColumn
@@ -53,7 +54,11 @@ internal fun AddCustomTagDialogSalt(
             Spacer(Modifier.height(8.dp))
         }
         RoundedColumn(paddingValues = PaddingValues(0.dp)) {
-            SaltTextInput(state = nameState, hint = stringResource(R.string.custom_tag_display_name))
+            SaltTextInput(
+                state = nameState,
+                hint = stringResource(R.string.custom_tag_display_name),
+                modifier = dialogInputFocusModifier(nameState, show),
+            )
         }
         if (editingKey == null) {
             Spacer(Modifier.height(8.dp))

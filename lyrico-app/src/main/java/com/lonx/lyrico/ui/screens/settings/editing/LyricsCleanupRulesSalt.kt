@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.SaltConfirmDialog
+import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.input.SaltTextInput
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
@@ -96,6 +97,7 @@ internal fun CleanupRuleInputDialogSalt(
         RoundedColumn(paddingValues = PaddingValues(0.dp)) {
             SaltTextInput(
                 state = inputState,
+                modifier = dialogInputFocusModifier(inputState, show),
                 hint = stringResource(R.string.non_lyrics_cleanup_rule_input_hint),
                 hintMaxLines = 3,
                 error = errorMessage,

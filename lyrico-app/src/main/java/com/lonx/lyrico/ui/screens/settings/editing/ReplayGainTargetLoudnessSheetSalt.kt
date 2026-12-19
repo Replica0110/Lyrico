@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.SaltConfirmDialog
+import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.input.SaltTextInput
 import com.moriafly.salt.ui.ItemCheck
 import com.moriafly.salt.ui.ItemTip
@@ -56,7 +57,8 @@ internal fun ReplayGainTargetLoudnessSheetSalt(
                     onChange = { onCustomSelected() },
                 )
                 if (customSelected) SaltTextInput(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        .then(dialogInputFocusModifier(customState, show && customSelected)),
                     backgroundColor = SaltTheme.colors.background,
                     state = customState,
                     inputTransformation = clearInputError,

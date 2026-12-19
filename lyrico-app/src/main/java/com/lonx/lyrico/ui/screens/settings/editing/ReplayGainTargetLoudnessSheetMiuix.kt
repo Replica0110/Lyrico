@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.sheet.YesNoBottomSheet
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -66,7 +67,8 @@ internal fun ReplayGainTargetLoudnessSheetMiuix(
                             inputTransformation = clearInputError,
                             label = stringResource(R.string.replay_gain_target_custom_hint),
                             useLabelAsPlaceholder = true,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth()
+                                .then(dialogInputFocusModifier(customState, show && customSelected)),
                             lineLimits = TextFieldLineLimits.SingleLine,
                         )
                         if (invalid) {

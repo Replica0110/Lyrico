@@ -27,6 +27,7 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
+import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
@@ -137,7 +138,7 @@ internal fun CleanupRuleInputDialogMiuix(
                 state = inputState,
                 label = stringResource(R.string.non_lyrics_cleanup_rule_input_hint),
                 useLabelAsPlaceholder = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(dialogInputFocusModifier(inputState, show)),
                 lineLimits = TextFieldLineLimits.SingleLine,
             )
             if (errorMessage != null) {

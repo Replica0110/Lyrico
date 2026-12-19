@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
@@ -21,7 +19,7 @@ internal fun CustomTagInputFieldsSalt(
     nameState: TextFieldState,
     keyState: TextFieldState,
     valueState: TextFieldState,
-    nameFocus: FocusRequester,
+    nameModifier: Modifier,
 ) {
     // 输入框各自独立成卡片，与页面里的分组输入保持一致。
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -29,7 +27,7 @@ internal fun CustomTagInputFieldsSalt(
             SaltTextInput(
                 state = nameState,
                 hint = stringResource(R.string.custom_tag_display_name),
-                modifier = Modifier.focusRequester(nameFocus),
+                modifier = nameModifier,
             )
         }
         RoundedColumn(paddingValues = PaddingValues(0.dp)) {

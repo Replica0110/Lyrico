@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
+import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.screens.settings.CustomTagKeyError
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -48,7 +49,7 @@ internal fun AddCustomTagDialogMiuix(
                 state = nameState,
                 label = stringResource(R.string.custom_tag_display_name),
                 useLabelAsPlaceholder = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(dialogInputFocusModifier(nameState, show)),
                 lineLimits = TextFieldLineLimits.SingleLine,
             )
             if (editingKey == null) {

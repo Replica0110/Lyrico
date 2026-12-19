@@ -98,7 +98,7 @@ private fun RenameSongDialog(
     val extensionDot = if (!song.fileExtension.isNullOrEmpty()) "." + song.fileExtension else ""
     val oldName = song.fileName.substringBeforeLast('.')
 
-    val nameState = remember(song.uri, song.fileName) { TextFieldState(oldName) }
+    val nameState = remember(show, song.uri, song.fileName) { TextFieldState(oldName) }
     val newName = nameState.text.toString()
 
     YesNoDialog(

@@ -7,8 +7,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
@@ -19,13 +17,13 @@ internal fun CustomTagInputFieldsMiuix(
     nameState: TextFieldState,
     keyState: TextFieldState,
     valueState: TextFieldState,
-    nameFocus: FocusRequester,
+    nameModifier: Modifier,
 ) {
     TextField(
         state = nameState,
         label = stringResource(R.string.custom_tag_display_name),
         useLabelAsPlaceholder = true,
-        modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
+        modifier = nameModifier.fillMaxWidth(),
         lineLimits = TextFieldLineLimits.SingleLine,
     )
     Spacer(modifier = Modifier.height(12.dp))

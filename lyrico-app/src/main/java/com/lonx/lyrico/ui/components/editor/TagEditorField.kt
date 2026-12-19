@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -89,6 +90,7 @@ internal fun TagEditorField(
     modifier: Modifier = Modifier,
     textStyle: TextStyle? = null,
     grouped: Boolean = true,
+    inputTransformation: InputTransformation? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     var focused by remember(state) { mutableStateOf(false) }
@@ -119,6 +121,7 @@ internal fun TagEditorField(
         UiEngine.SALT -> TagEditorFieldSalt(
             label = label,
             state = state,
+            inputTransformation = inputTransformation,
             modifier = modifier,
             textStyle = textStyle,
             collapsed = collapsed,
@@ -132,6 +135,7 @@ internal fun TagEditorField(
         UiEngine.MIUIX -> TagEditorFieldMiuix(
             label = label,
             state = state,
+            inputTransformation = inputTransformation,
             modifier = modifier,
             textStyle = textStyle,
             collapsed = collapsed,
@@ -201,6 +205,7 @@ internal fun EditorUndoAction(visible: Boolean, onUndo: () -> Unit, onCancelUndo
 @Composable
 internal fun TagEditorTextInput(
     state: TextFieldState,
+    inputTransformation: InputTransformation?,
     modifier: Modifier,
     collapsed: Boolean,
     textStyle: TextStyle,
@@ -226,6 +231,7 @@ internal fun TagEditorTextInput(
     CompositionLocalProvider(LocalBringIntoViewSpec provides TextFieldBringIntoViewSpec) {
         BasicTextField(
             state = state,
+            inputTransformation = inputTransformation,
             modifier = modifier.fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)
                 .then(viewportModifier),

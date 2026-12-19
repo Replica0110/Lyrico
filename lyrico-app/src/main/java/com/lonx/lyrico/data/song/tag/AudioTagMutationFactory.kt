@@ -22,7 +22,7 @@ internal object AudioTagMutationFactory {
             field("GENRE", original.genre, edited.genre)
             field("DATE", original.date, edited.date)
             field("LANGUAGE", original.language, edited.language)
-            field("TRACKNUMBER", original.trackNumber, edited.trackNumber)
+            field("TRACKNUMBER", original.trackNumber?.trim(), edited.trackNumber?.trim())
             field("DISCNUMBER", original.discNumber?.toString(), edited.discNumber?.toString())
             field("COMPOSER", original.composer, edited.composer)
             field("LYRICIST", original.lyricist, edited.lyricist)

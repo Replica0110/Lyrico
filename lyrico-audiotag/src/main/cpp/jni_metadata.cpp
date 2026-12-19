@@ -167,7 +167,7 @@ namespace lyrico {
 jobject toMetadata(JNIEnv *env, TagLib::File &file, bool readPictures) {
     const auto *audio = file.audioProperties();
     auto properties = toPropertyMap(env, file.properties());
-    auto images = toPictureArray(env, readPictures ? file.complexProperties("PICTURE") : Pictures{});
+    auto images = toPictureArray(env, readPictures ? lyrico::readPictures(file) : Pictures{});
     const int support = dynamic_cast<TagLib::MP4::File *>(&file) ? 0
                       : dynamic_cast<TagLib::APE::File *>(&file) ? 1 : 2;
     return env->NewObject(metadataClass, newMetadata,
@@ -178,7 +178,7 @@ jobject toMetadata(JNIEnv *env, TagLib::File &file, bool readPictures) {
 
 jbyteArray selectPicture(JNIEnv *env, TagLib::File &file, jobjectArray types,
                          jstring description, bool fallbackToAny) {
-    const auto pictures = file.complexProperties("PICTURE");
+    const auto pictures = readPictures(file);
     const bool matchOwner = description && env->GetStringLength(description) > 0;
     const auto count = env->GetArrayLength(types);
     std::vector<String> priority;

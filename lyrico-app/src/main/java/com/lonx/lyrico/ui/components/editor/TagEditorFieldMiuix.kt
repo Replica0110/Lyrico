@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun TagEditorFieldMiuix(
     label: String,
     state: TextFieldState,
+    inputTransformation: InputTransformation?,
     modifier: Modifier,
     textStyle: TextStyle?,
     collapsed: Boolean,
@@ -52,6 +54,7 @@ internal fun TagEditorFieldMiuix(
             EditorFieldHeader(label = label, headerModifier = headerModifier, actions = actions)
             TagEditorTextInput(
                 state = state,
+                inputTransformation = inputTransformation,
                 modifier = inputModifier,
                 collapsed = collapsed,
                 textStyle = contentTextStyle.copy(color = contentTextStyle.color.takeOrElse { MiuixTheme.colorScheme.onSurface }),

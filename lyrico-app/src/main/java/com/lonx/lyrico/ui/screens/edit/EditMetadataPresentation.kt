@@ -136,6 +136,11 @@ private fun EditMetadataFieldBlock(
             onExpandedChange = { actions.onFieldExpandedChange(definition.code, it) },
             label = stringResource(R.string.label_disc_number),
             state = state.discNumberState,
+            inputTransformation = {
+                // Only an empty field means delete. Invalid input must not become null.
+                val text = asCharSequence().toString()
+                if (text.isNotEmpty() && (text.toIntOrNull() ?: -1) < 0) revertAllChanges()
+            },
             isModified = editingTagData?.discNumber != originalTagData?.discNumber,
             onRevert = actions.onDiscRevert,
             onCancelUndo = state.fieldUndo.restoreAction(definition.code),

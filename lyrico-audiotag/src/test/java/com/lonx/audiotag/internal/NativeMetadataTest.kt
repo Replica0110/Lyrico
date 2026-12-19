@@ -59,6 +59,8 @@ class NativeMetadataTest {
 
     @Test
     fun pictureModesAndArtistMatchingUseTheNativeContract() {
+        assertTrue(AudioTagKeys.isReserved("Cover Art (Front)"))
+        assertTrue(AudioTagKeys.isReserved("Cover Art (Back)"))
         assertEquals(AudioPictureSupport.CoverOnly, metadata(support = 0).pictureSupport)
         assertEquals(AudioPictureSupport.FrontAndBack, metadata(support = 1).pictureSupport)
         assertTrue(metadata(support = 2).supportsTypedPictures)

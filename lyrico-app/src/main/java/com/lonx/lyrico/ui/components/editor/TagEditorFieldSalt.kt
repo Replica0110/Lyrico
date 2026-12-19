@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,6 +20,7 @@ import com.moriafly.salt.ui.SaltTheme
 internal fun TagEditorFieldSalt(
     label: String,
     state: TextFieldState,
+    inputTransformation: InputTransformation?,
     modifier: Modifier,
     textStyle: TextStyle?,
     collapsed: Boolean,
@@ -41,6 +43,7 @@ internal fun TagEditorFieldSalt(
             EditorFieldHeader(label = label, headerModifier = headerModifier, actions = actions)
             TagEditorTextInput(
                 state = state,
+                inputTransformation = inputTransformation,
                 modifier = inputModifier,
                 collapsed = collapsed,
                 textStyle = contentTextStyle.copy(color = contentTextStyle.color.takeOrElse { SaltTheme.colors.text }),

@@ -20,6 +20,15 @@ class AudioTagMutationTest {
     }, ImageMimeTypeDetector())
 
     @Test
+    fun `pasted track numbers preserve totals and compare as numbers`() {
+        val original = AudioTagData(trackNumber = "1")
+        val changes = AudioTagMutationFactory.changes(original, original.copy(trackNumber = " 2 "))
+        assertEquals(mapOf("TRACKNUMBER" to "2"), changes.updates)
+        val saved = AudioTagData(trackNumber = "2", rawProperties = mapOf("TRACKNUMBER" to arrayOf("2/09")))
+        assertNull(changes.firstMismatch(saved, null))
+    }
+
+    @Test
     fun `editing the title leaves multi-value tags totals rating and pictures alone`() {
         val original = AudioTagData(
             title = "Original", artist = "A & B", trackNumber = "1", rating = 5,

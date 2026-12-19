@@ -44,6 +44,20 @@ public:
     bool save() override { return false; }
 };
 
+// TagLib clamps a truncated RIFF chunk to EOF when reading. Appending an ID3
+// chunk there would put it inside the old chunk on every subsequent read.
+class WritableWave final : public TagLib::RIFF::WAV::File {
+public:
+    WritableWave(IOStream *stream, bool properties, TagLib::AudioProperties::ReadStyle style)
+        : TagLib::RIFF::WAV::File(stream, properties, style) {
+        if (!isValid() || !chunkCount()) return;
+        const auto last = chunkCount() - 1;
+        stream->seek(chunkOffset(last) - 4);
+        const auto size = stream->readBlock(4);
+        if (size.size() != 4 || size.toUInt(false) != chunkDataSize(last)) setValid(false);
+    }
+};
+
 bool frameSync(const ByteVector &data, unsigned i) {
     const auto next = static_cast<unsigned char>(data[i + 1]);
     return static_cast<unsigned char>(data[i]) == 0xff && next != 0xff && (next & 0xe0) == 0xe0;
@@ -121,8 +135,9 @@ std::unique_ptr<File> openAudioFile(IOStream *stream, bool readAudioProperties, 
 
     // Resolve container signatures before looking for sync bytes in their payload.
     if (head.startsWith("RIFF")) {
-        return head.containsAt("WAVE", 8)
-            ? parse<TagLib::RIFF::WAV::File>(stream, readAudioProperties) : nullptr;
+        if (!head.containsAt("WAVE", 8)) return nullptr;
+        return writable ? parse<WritableWave>(stream, readAudioProperties)
+                        : parse<TagLib::RIFF::WAV::File>(stream, readAudioProperties);
     }
     if (head.containsAt("ftyp", 4)) {
         return parse<TagLib::MP4::File>(stream, readAudioProperties);
@@ -131,6 +146,14 @@ std::unique_ptr<File> openAudioFile(IOStream *stream, bool readAudioProperties, 
         return openOgg(stream, head, 0, readAudioProperties);
     }
     if (head.startsWith("\x30\x26\xb2\x75") && TagLib::ASF::File::isSupported(stream)) {
+        // TagLib replaces exactly the declared header. Never let it eat into ASF audio data.
+        if (writable) {
+            const auto headerLength = head.toLongLong(16, false);
+            const ByteVector dataGuid("\x36\x26\xb2\x75\x8e\x66\xcf\x11\xa6\xd9\x00\xaa\x00\x62\xce\x6c", 16);
+            if (headerLength < 30 || headerLength > stream->length() - 16) return nullptr;
+            stream->seek(headerLength);
+            if (stream->readBlock(16) != dataGuid) return nullptr;
+        }
         return parse<TagLib::ASF::File>(stream, readAudioProperties);
     }
 
@@ -146,20 +169,25 @@ std::unique_ptr<File> openAudioFile(IOStream *stream, bool readAudioProperties, 
     // APE and FLAC can follow ID3. A literal "MAC " inside a FLAC title is
     // not an APE descriptor. Test at the audio start before probing MPEG.
     TagLib::offset_t start = 0;
-    if (id3 >= 0) {
-        const auto bytes = head.mid(id3, TagLib::ID3v2::Header::size());
+    int tagCount = 0;
+    int position = id3;
+    while (position >= 0) {
+        // TagLib folds consecutive ID3 tags into the first tag's padding on save.
+        if (++tagCount > 8 || (writable && tagCount > 1)) return nullptr;
+        const auto bytes = head.mid(position, TagLib::ID3v2::Header::size());
         if (bytes.size() < TagLib::ID3v2::Header::size() || bytes[3] < 2 || bytes[3] > 4 ||
             static_cast<unsigned char>(bytes[4]) == 0xff ||
             ((bytes[6] | bytes[7] | bytes[8] | bytes[9]) & 0x80) != 0) {
             return nullptr;
         }
         const TagLib::ID3v2::Header header(bytes);
-        start = id3 + header.completeTagSize();
+        start += position + header.completeTagSize();
         stream->seek(start);
-        head = stream->readBlock(8);
+        head = stream->readBlock(TagLib::ID3v2::Header::size());
         if (head.size() < 4) {
             return nullptr;
         }
+        position = head.startsWith("ID3") ? 0 : -1;
     }
     // Padding after ID3 can hide a real container. Inspect the first nonzero
     // bytes before accepting an MPEG sync from inside compressed FLAC data.
@@ -188,13 +216,14 @@ std::unique_ptr<File> openAudioFile(IOStream *stream, bool readAudioProperties, 
     }
 
     // TagLib's fast probe also accepts ADTS. It skips ID3 only at offset zero.
-    if (id3 <= 0 && TagLib::MPEG::File::isSupported(stream)) {
+    const bool canProbe = id3 <= 0 && tagCount <= 1;
+    if (canProbe && TagLib::MPEG::File::isSupported(stream)) {
         return parse<TagLib::MPEG::File>(stream, readAudioProperties);
     }
     // TagLib checks two sync bytes, so offset 1023 straddles its probe boundary.
     stream->seek(start);
     const auto data = stream->readBlock(recoverySize);
-    return hasMpegFrames(data, id3 > 0 ? 0 : headerSize - 1)
+    return hasMpegFrames(data, canProbe ? headerSize - 1 : 0)
         ? parse<TagLib::MPEG::File>(stream, readAudioProperties) : nullptr;
 }
 

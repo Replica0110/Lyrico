@@ -33,7 +33,8 @@ object AudioTagKeys {
         "LYRICIST" to listOf("WRITER")
     )
     private val readKeys = aliases.mapValues { (key, names) -> listOf(key) + names + fallbacks[key].orEmpty() }
-    private val reserved = readKeys.values.flatten().toSet() + setOf("PICTURE", "TIT1")
+    private val reserved = readKeys.values.flatten().toSet() +
+        setOf("PICTURE", "TIT1", "COVER ART (FRONT)", "COVER ART (BACK)")
 
     fun isReserved(key: String): Boolean = key.trim().uppercase() in reserved
 

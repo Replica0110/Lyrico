@@ -1,6 +1,7 @@
 package com.lonx.lyrico.ui.screens.edit
 
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ internal fun MetadataInputField(
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     textStyle: TextStyle? = null,
+    inputTransformation: InputTransformation? = null,
     isModified: Boolean = false,
     onRevert: () -> Unit,
     onCancelUndo: (() -> Unit)? = null,
@@ -36,6 +38,7 @@ internal fun MetadataInputField(
     TagEditorField(
         label = fieldLabel,
         state = state,
+        inputTransformation = inputTransformation,
         expanded = expanded,
         onExpandedChange = onExpandedChange,
         modifier = modifier,

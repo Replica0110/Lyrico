@@ -12,11 +12,13 @@
 #include <mp4itemfactory.h>
 #include <mpegfile.h>
 #include <popularimeterframe.h>
+#include <unknownframe.h>
 #include <wavfile.h>
 #include <xiphcomment.h>
 
 #include <algorithm>
 #include <cstdint>
+#include <initializer_list>
 #include <mutex>
 
 namespace lyrico {
@@ -63,7 +65,22 @@ bool isNumber(const String &s) {
     });
 }
 
+// Aliases are removed by the same update. Resolve the previous number before
+// iterating the sorted PropertyMap, where e.g. TRACK precedes TRACKNUMBER.
+void resolveNumber(PropertyMap &values, const PropertyMap &changes, const String &key,
+                   std::initializer_list<const char *> aliases) {
+    if (!changes.contains(key) || values.contains(key)) return;
+    for (const auto *alias : aliases) {
+        if (changes.contains(alias) && values.contains(alias)) {
+            values.replace(key, values.value(alias));
+            return;
+        }
+    }
+}
+
 void applyChanges(PropertyMap &values, const PropertyMap &changes) {
+    resolveNumber(values, changes, "TRACKNUMBER", {"TRACK", "TRCK"});
+    resolveNumber(values, changes, "DISCNUMBER", {"DISC", "TPOS", "DISKNUMBER"});
     for (const auto &[key, items] : changes) {
         if (items.isEmpty() || (items.size() == 1 && items.front().isEmpty())) {
             values.erase(key);
@@ -91,9 +108,28 @@ bool intersects(const PropertyMap &a, const PropertyMap &b) {
     });
 }
 
+// TagLib upgrades the v2.2 year to TDRC but discards the separate DDMM frame.
+bool preserveDate(ID3v2::Tag &tag) {
+    const auto &dates = tag.frameList("TDA");
+    if (dates.isEmpty()) return true;
+    const auto &years = tag.frameList("TDRC");
+    if (dates.size() != 1 || years.size() != 1) return false;
+    const auto *frame = dynamic_cast<ID3v2::UnknownFrame *>(dates.front());
+    if (!frame) return false;
+    const auto data = frame->data();
+    if (data.size() < 5 || (data[0] != 0 && data[0] != 1)) return false;
+    const String date(data.mid(1), static_cast<String::Type>(data[0]));
+    const auto year = years.front()->toString();
+    if (year.size() != 4 || date.size() != 4 || !isNumber(year) || !isNumber(date)) return false;
+    years.front()->setText(year + "-" + date.substr(2) + "-" + date.substr(0, 2));
+    tag.removeFrame(dates.front());
+    return true;
+}
+
 // A full setProperties() merges distinct frames that share a key (e.g. TXXX:comment
 // and COMM). Let TagLib map each frame in isolation and rebuild only affected ones.
 bool patchFrames(File &file, ID3v2::Tag &tag, const PropertyMap &changes) {
+    if (!changes.contains("DATE") && !preserveDate(tag)) return false;
     // TagUnion reads only the first non-empty tag. Carry visible text over when
     // adding ID3v2 to ID3v1, APE or RIFF INFO files, even on picture-only edits.
     auto values = tag.isEmpty() ? file.properties() : PropertyMap();
@@ -143,6 +179,20 @@ bool syncExisting(Tag &tag, const PropertyMap &changes) {
     return true;
 }
 
+// TagLib reads both halves of trkn/disk with toShort(). Reject values that
+// would turn into zero or wrap around before saving other changes to the file.
+bool validMp4Number(const String &value) {
+    const auto valid = [](const String &part, int minimum) {
+        bool ok = false;
+        const int n = part.toInt(&ok);
+        return ok && n >= minimum && n <= 32767 && isNumber(part);
+    };
+    // A zero total is read back as an absent total, so an explicit "/0" cannot round-trip.
+    const auto slash = value.find("/");
+    return slash < 0 ? valid(value, 0)
+                     : valid(value.substr(0, slash), 0) && valid(value.substr(slash + 1), 1);
+}
+
 // Free-form MP4 atoms are case sensitive, but their PropertyMap keys are
 // uppercase. Avoid duplicating mixed-case atoms when writing unrelated text.
 bool patchMp4(MP4::Tag &tag, const PropertyMap &changes) {
@@ -156,6 +206,8 @@ bool patchMp4(MP4::Tag &tag, const PropertyMap &changes) {
     }
     for (const auto &name : remove) tag.removeItem(name);
     for (const auto &[key, items] : values) {
+        if ((key == "TRACKNUMBER" || key == "DISCNUMBER") &&
+            (items.size() != 1 || !validMp4Number(items.front()))) return false;
         auto [name, item] = factory->itemFromProperty(key, items);
         if (!item.isValid()) return false;
         tag.setItem(String(name, String::Latin1), item);
@@ -175,6 +227,10 @@ bool patchAsf(ASF::Tag &tag, const PropertyMap &changes) {
         const std::lock_guard<std::mutex> guard(mappingMutex);
         if (intersects(tag.setProperties(values), changes)) return false;
     }
+    // Each fixed ASF description length includes the UTF-16 terminator in a WORD.
+    for (const auto &field : {tag.title(), tag.artist(), tag.copyright(), tag.comment(), tag.rating()}) {
+        if (field.size() > 32766) return false;
+    }
     for (const auto &[name, attributes] : original) {
         ASF::Tag single;
         single.setAttribute(name, attributes);
@@ -190,8 +246,17 @@ bool containsEmptyImage(const Pictures &pictures) {
 }
 
 bool preparePictures(File &file, Pictures &pictures) {
+    if (containsEmptyImage(pictures)) return false;
+    if (dynamic_cast<MP4::File *>(&file)) {
+        // covr has neither a picture role nor an owner. Only edit the album cover.
+        if (pictures.isEmpty()) return true;
+        const auto &cover = pictures.front();
+        const auto type = cover.value("pictureType").toString();
+        return pictures.size() == 1 && (type.isEmpty() || type == "Front Cover") &&
+               cover.value("description").toString().isEmpty();
+    }
     const auto current = file.complexProperties("PICTURE");
-    if (containsEmptyImage(current) || containsEmptyImage(pictures)) return false;
+    if (containsEmptyImage(current)) return false;
     int front = 0, back = 0;
     for (auto &picture : pictures) {
         const auto type = picture.value("pictureType").toString();
@@ -200,9 +265,6 @@ bool preparePictures(File &file, Pictures &pictures) {
             else if (type == "Back Cover") ++back;
             else return false;
             if (front > 1 || back > 1) return false;
-        } else if (dynamic_cast<MP4::File *>(&file)) {
-            if (!type.isEmpty() && type != "Front Cover" && type != "Other") return false;
-            if (!picture.value("description").toString().isEmpty()) return false;
         } else if (dynamic_cast<FLAC::File *>(&file)) {
             // FLAC silently drops blocks larger than a 24-bit length on save.
             const std::uint64_t bytes = picture.value("data").toByteVector().size();
@@ -223,9 +285,12 @@ bool preparePictures(File &file, Pictures &pictures) {
     return true;
 }
 
-// TagUnion exposes only the first tag with images. The other tag may have
-// a separate back cover that the editor never saw.
-bool syncApeCovers(APE::Tag &ape, const Pictures &before, const Pictures &after, int &tags) {
+bool samePicture(const VariantMap &a, const VariantMap &b) {
+    return a.value("data").toByteVector() == b.value("data").toByteVector() &&
+           a.value("description").toString() == b.value("description").toString();
+}
+
+bool syncApeCovers(APE::Tag &ape, const Pictures &before, Pictures &after, int &tags) {
     auto covers = ape.complexProperties("PICTURE");
     bool changed = false;
     for (auto it = covers.begin(); it != covers.end();) {
@@ -233,9 +298,9 @@ bool syncApeCovers(APE::Tag &ape, const Pictures &before, const Pictures &after,
         auto sameType = [&](const VariantMap &p) { return p.value("pictureType").toString() == type; };
         const auto old = std::find_if(before.begin(), before.end(), sameType);
         const auto next = std::find_if(after.begin(), after.end(), sameType);
-        if (old == before.end() || (next != after.end() &&
-            old->value("data").toByteVector() == next->value("data").toByteVector() &&
-            old->value("description").toString() == next->value("description").toString())) {
+        if (next != after.end() && samePicture(old == before.end() ? *it : *old, *next)) {
+            // An unchanged APE-only cover stays in APE. Don't duplicate it in ID3.
+            if (old == before.end()) after.erase(next);
             ++it;
             continue;
         }
@@ -249,24 +314,46 @@ bool syncApeCovers(APE::Tag &ape, const Pictures &before, const Pictures &after,
 }
 
 bool saveMpeg(MPEG::File &file, const PropertyMap &changes, int rating, const Pictures *pictures) {
-    const auto previous = pictures && file.APETag() ? file.complexProperties("PICTURE") : Pictures{};
     auto &id3 = *file.ID3v2Tag(true);
     if (!patchFrames(file, id3, changes)) return false;
     if (rating >= 0) updateRating(id3, rating);
-    if (pictures && !id3.setComplexProperties("PICTURE", *pictures)) return false;
 
     int tags = MPEG::File::ID3v2;
     if (file.hasID3v1Tag() && syncExisting(*file.ID3v1Tag(), changes)) {
         tags |= MPEG::File::ID3v1;
     }
-    if (auto *ape = file.APETag()) {
-        if (syncExisting(*ape, changes)) tags |= MPEG::File::APE;
-        if (pictures && !syncApeCovers(*ape, previous, *pictures, tags)) return false;
+    auto *ape = file.APETag();
+    if (ape && syncExisting(*ape, changes)) tags |= MPEG::File::APE;
+    if (pictures) {
+        auto next = *pictures;
+        if (ape && !syncApeCovers(*ape, id3.complexProperties("PICTURE"), next, tags)) return false;
+        if (!id3.setComplexProperties("PICTURE", next)) return false;
     }
     return file.save(tags, File::StripNone, ID3v2::v4, File::DoNotDuplicate);
 }
 
 } // namespace
+
+TagLib::List<TagLib::VariantMap> readPictures(TagLib::File &file) {
+    auto pictures = file.complexProperties("PICTURE");
+    if (dynamic_cast<TagLib::MP4::File *>(&file)) {
+        for (const auto &picture : pictures) {
+            if (!picture.value("data").toByteVector().isEmpty()) return Pictures{picture};
+        }
+        return {};
+    }
+    // TagUnion hides all APE pictures if any APIC exists. Show complementary
+    // cover types up front so deleting a front cover cannot reveal a hidden back.
+    auto *mpeg = dynamic_cast<TagLib::MPEG::File *>(&file);
+    if (mpeg && mpeg->hasAPETag() && mpeg->hasID3v2Tag()) {
+        for (const auto &cover : mpeg->APETag()->complexProperties("PICTURE")) {
+            const auto type = cover.value("pictureType").toString();
+            const auto matches = [&](const auto &p) { return p.value("pictureType").toString() == type; };
+            if (std::none_of(pictures.begin(), pictures.end(), matches)) pictures.append(cover);
+        }
+    }
+    return pictures;
+}
 
 int readRating(TagLib::File &file) {
     if (auto *asf = dynamic_cast<TagLib::ASF::File *>(&file)) {
@@ -325,6 +412,7 @@ bool saveTags(TagLib::File &file, const TagLib::PropertyMap &updates, int rating
         if (!patchFrames(file, *wav->ID3v2Tag(), changes)) return false;
         if (wav->hasInfoTag()) syncExisting(*wav->InfoTag(), changes);
     } else if (auto *ape = dynamic_cast<TagLib::APE::File *>(&file)) {
+        if (changes.contains("COVER ART (FRONT)") || changes.contains("COVER ART (BACK)")) return false;
         auto values = file.properties();
         applyChanges(values, changes);
         if (intersects(ape->APETag(true)->setProperties(values), changes)) return false;

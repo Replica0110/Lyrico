@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -24,6 +25,7 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.batch.BatchTaskStatus
 import com.lonx.lyrico.data.db.entity.BatchTaskEntity
 import com.lonx.lyrico.data.db.entity.BatchTaskItemEntity
+import com.lonx.lyrico.data.lyrics.LyricsOperation
 import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
@@ -75,6 +77,7 @@ internal fun BatchTaskDetailTopBar(
 internal fun BatchTaskDetailContentMiuix(
     task: BatchTaskEntity?,
     items: List<BatchTaskItemEntity>,
+    lyricsOperation: LyricsOperation?,
     tabs: List<TaskDetailTab>,
     tabLabels: List<String>,
     paddingValues: PaddingValues,
@@ -152,10 +155,7 @@ internal fun BatchTaskDetailContentMiuix(
                         Card(modifier = Modifier.padding(horizontal = 12.dp)) {
                             ArrowPreference(
                                 title = item.fileName,
-                                summary = buildString {
-                                    append(item.filePath ?: item.songUri)
-                                    item.errorMessage?.let { append("\n"); append(it) }
-                                },
+                                summary = item.detailSummary(LocalResources.current, lyricsOperation),
                                 onClick = { onItemClick(item) }
                             )
                         }

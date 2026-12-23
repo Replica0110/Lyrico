@@ -236,7 +236,8 @@
     <string name="action_add_folder">新增資料夾</string>
     <string name="action_refresh_folder">重新整理資料夾</string>
     <string name="scan_progress_listing">正在掃描資料夾…</string>
-    <string name="scan_progress_reading">正在讀取標籤 %1$d / %2$d</string>
+    <string name="scan_progress_reading">正在讀取標籤</string>
+    <string name="scan_progress_read_complete">已處理 %1$d / %2$d 個檔案</string>
     <string name="scan_progress_writing">正在更新音樂庫…</string>
     <string name="scan_progress_finished">掃描完成</string>
     <string name="cd_search">搜尋</string>

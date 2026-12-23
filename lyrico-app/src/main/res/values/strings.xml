@@ -237,7 +237,9 @@
     <string name="action_add_folder">Add folder</string>
     <string name="action_refresh_folder">Refresh folder</string>
     <string name="scan_progress_listing">Scanning folders…</string>
-    <string name="scan_progress_reading">Reading metadata %1$d / %2$d</string>
+    <string name="scan_progress_reading">Reading metadata</string>
+    <string name="scan_progress_count" translatable="false">%1$d / %2$d</string>
+    <string name="scan_progress_read_complete">Processed %1$d / %2$d files</string>
     <string name="scan_progress_writing">Updating library…</string>
     <string name="scan_progress_finished">Scan complete</string>
     <string name="cd_search">Search</string>

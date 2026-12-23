@@ -521,7 +521,7 @@
     <string name="release_to_refresh">Release to refresh</string>
     <string name="refresh">Refresh</string>
     <string name="refreshing">Refreshing</string>
-    <string name="refresh_success">Refreshed</string>
+    <string name="refresh_complete">Refresh complete</string>
     <string name="lyrics_empty">Lyrics is empty</string>
     <string name="lyrics_source_empty">No enabled plugin supports both song search and lyrics</string>
     <string name="cover_source_empty">No cover source enabled</string>

@@ -35,6 +35,7 @@ import com.lonx.lyrico.ui.components.library.AlbumActionBottomSheet
 import com.lonx.lyrico.ui.components.library.AlbumGridItem
 import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.LibraryScanStatus
 import com.lonx.lyrico.ui.components.library.LocalLibraryBottomContentPadding
 import com.lonx.lyrico.ui.components.library.libraryOverlayInsets
 import com.lonx.lyrico.ui.components.library.libraryScrollbarOverlay
@@ -60,11 +61,11 @@ fun AlbumsPage(
 ) {
     val viewModel: AlbumLibraryViewModel = koinViewModel()
     val albumActionsViewModel: AlbumActionsViewModel = koinViewModel()
-    val scanState by viewModel.scanState.collectAsStateWithLifecycle()
+    val page by viewModel.page.collectAsStateWithLifecycle()
     val albumActionsUiState by albumActionsViewModel.uiState.collectAsStateWithLifecycle()
 
-    val albums by viewModel.albums.collectAsStateWithLifecycle()
-    val sortInfo by viewModel.sortInfo.collectAsStateWithLifecycle()
+    val albums = page.items
+    val sortInfo = page.sortInfo
     val albumGridColumns by viewModel.gridColumns.collectAsStateWithLifecycle()
     val albumTextStyle = rememberAlbumGridTextStyle(albumGridColumns)
     val gridState = rememberLazyGridState()
@@ -100,12 +101,6 @@ fun AlbumsPage(
         map
     }
     val enableIndex = albums.isNotEmpty() && sortInfo.sortBy.supportsIndex
-    val refreshTexts = listOf(
-        stringResource(R.string.pull_to_refresh),
-        stringResource(R.string.release_to_refresh),
-        stringResource(R.string.refreshing),
-        stringResource(R.string.refresh_success)
-    )
     val pageContent: @Composable (PaddingValues, LibraryPageContent) -> Unit = { paddingValues, appearance ->
         Box(modifier = Modifier.fillMaxSize()) {
             if (albums.isEmpty()) {
@@ -114,24 +109,28 @@ fun AlbumsPage(
                         .padding(scaffoldTopHorizontalPadding(paddingValues))
                         .fillMaxSize()
                 ) {
-                    IllustratedEmptyState(
-                        kind = EmptyStateKind.Albums,
-                        title = stringResource(R.string.empty_albums_title),
-                        modifier = Modifier.align(Alignment.Center),
-                        icon = LucideIcons.RefreshCw,
-                        actionText = stringResource(R.string.refresh),
-                        onAction = { viewModel.refreshSongs() },
-                    )
+                    if (page.refreshing) {
+                        val scan by viewModel.scanState.collectAsStateWithLifecycle()
+                        LibraryScanStatus(progress = scan.displayProgress)
+                    } else {
+                        IllustratedEmptyState(
+                            kind = EmptyStateKind.Albums,
+                            title = stringResource(R.string.empty_albums_title),
+                            modifier = Modifier.align(Alignment.Center),
+                            icon = LucideIcons.RefreshCw,
+                            actionText = stringResource(R.string.refresh),
+                            onAction = { viewModel.refreshSongs() },
+                        )
+                    }
                 }
             } else {
                 appearance.Refresh(
-                    isRefreshing = scanState.isScanning,
+                    isRefreshing = page.refreshing,
                     onRefresh = { viewModel.refreshSongs() },
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         top = paddingValues.calculateTopPadding() + 12.dp,
                     ),
-                    refreshTexts = refreshTexts
                 ) {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(albumGridColumns),

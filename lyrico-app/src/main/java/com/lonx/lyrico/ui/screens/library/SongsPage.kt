@@ -63,10 +63,10 @@ fun SongsPage(
 ) {
     val viewModel: SongListViewModel = koinActivityViewModel()
     val selectionViewModel: SongSelectionViewModel = koinViewModel()
-    val scanState by viewModel.scanState.collectAsStateWithLifecycle()
+    val page by viewModel.page.collectAsStateWithLifecycle()
 
-    val sortInfo by viewModel.sortInfo.collectAsState()
-    val songs by viewModel.songs.collectAsState()
+    val sortInfo = page.sortInfo
+    val songs = page.items
     val isSelectionMode by selectionViewModel.isSelectionMode.collectAsState(initial = false)
     val selectedSongUris by selectionViewModel.selectedSongUris.collectAsState()
     val allSongsSelected = songs.isNotEmpty() && selectedSongUris.containsAll(songs.map { it.uri })
@@ -140,18 +140,11 @@ fun SongsPage(
     }
     val enableIndex = sections.isNotEmpty() && sortInfo.sortBy.supportsIndex
 
-    val refreshTexts = listOf(
-        stringResource(R.string.pull_to_refresh),
-        stringResource(R.string.release_to_refresh),
-        stringResource(R.string.refreshing),
-        stringResource(R.string.refresh_success)
-    )
     val pageContent: @Composable (PaddingValues, LibraryPageContent) -> Unit = { paddingValues, appearance ->
         Box(
             modifier = Modifier.fillMaxSize()
         ) {
             if (songs.isEmpty()) {
-                val scanProgress = scanState.progress
                 Box(
                     modifier = Modifier
                         .padding(scaffoldTopHorizontalPadding(paddingValues))
@@ -159,8 +152,9 @@ fun SongsPage(
                     contentAlignment = Alignment.Center
                 ) {
                     when {
-                        scanProgress != null -> {
-                            LibraryScanStatus(progress = scanProgress)
+                        page.refreshing -> {
+                            val scan by viewModel.scanState.collectAsStateWithLifecycle()
+                            LibraryScanStatus(progress = scan.displayProgress)
                         }
 
                         !hasFolders -> {
@@ -186,11 +180,10 @@ fun SongsPage(
                 }
             } else {
                 appearance.Refresh(
-                    isRefreshing = scanState.isScanning,
+                    isRefreshing = page.refreshing,
                     onRefresh = { viewModel.refreshSongs() },
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(top = paddingValues.calculateTopPadding()),
-                    refreshTexts = refreshTexts
                 ) {
                     LazyColumn(
                         modifier = Modifier

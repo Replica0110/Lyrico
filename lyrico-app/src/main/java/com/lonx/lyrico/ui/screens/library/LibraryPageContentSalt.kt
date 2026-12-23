@@ -21,12 +21,11 @@ internal object LibraryPageContentSalt : LibraryPageContent {
     override fun overscrollEffect(): OverscrollEffect? = rememberOverscrollEffect()
 
     @Composable
-    override fun Refresh(
+    override fun RefreshContainer(
         isRefreshing: Boolean,
         onRefresh: () -> Unit,
         modifier: Modifier,
         contentPadding: PaddingValues,
-        refreshTexts: List<String>,
         content: @Composable () -> Unit,
     ) {
         LibraryPullToRefreshSalt(isRefreshing, onRefresh, modifier, contentPadding, content)

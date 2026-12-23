@@ -506,7 +506,7 @@
     <string name="release_to_refresh">松开刷新</string>
     <string name="refresh">刷新</string>
     <string name="refreshing">正在刷新</string>
-    <string name="refresh_success">刷新成功</string>
+    <string name="refresh_complete">刷新完成</string>
     <string name="lyrics_empty">无歌词</string>
     <string name="lyrics_source_empty">没有已启用的插件同时支持歌曲搜索和歌词获取</string>
     <string name="cover_source_empty">没有启用任何封面源</string>

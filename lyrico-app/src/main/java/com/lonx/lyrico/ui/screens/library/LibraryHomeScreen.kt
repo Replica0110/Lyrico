@@ -56,7 +56,7 @@ fun LibraryHomeScreen(navigator: DestinationsNavigator) {
         UiEngine.MIUIX -> appearance.miuixBottomBar
         UiEngine.SALT -> appearance.saltBottomBar
     } == BottomBarStyle.FLOATING
-    val songs by viewModel.songs.collectAsState()
+    val page by viewModel.page.collectAsState()
     val isSelectionMode by selectionViewModel.isSelectionMode.collectAsState(initial = false)
     val selectedSongUris by selectionViewModel.selectedSongUris.collectAsState()
     var isFabMenuExpanded by remember { mutableStateOf(false) }
@@ -128,7 +128,7 @@ fun LibraryHomeScreen(navigator: DestinationsNavigator) {
 
                 SongBatchSelectionActions(
                     navigator = navigator,
-                    songs = songs,
+                    songs = page.items,
                     show = isSelectionMode && selectedTab == LibraryTab.Songs,
                     expanded = isFabMenuExpanded,
                     selectedSongUris = selectedSongUris,

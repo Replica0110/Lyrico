@@ -10,9 +10,11 @@ import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.data.song.scan.LibraryScanManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -23,12 +25,12 @@ class ArtistLibraryViewModel(
     private val libraryScanManager: LibraryScanManager,
     private val settingsRepository: SettingsRepository
 ) : ViewModel() {
-    val sortInfo: StateFlow<ArtistSortInfo> = settingsRepository.artistSortInfo
-        .stateIn(viewModelScope, SharingStarted.Eagerly, ArtistSortInfo())
-
     val scanState = libraryScanManager.state
-    val artists: StateFlow<List<ArtistEntity>> =
-        combine(libraryIndexRepository.observeArtists(), sortInfo) { artists, sort ->
+    internal val page: StateFlow<LibraryPageState<ArtistEntity, ArtistSortInfo>> =
+        combine(
+            libraryIndexRepository.observeArtists(),
+            settingsRepository.artistSortInfo.distinctUntilChanged()
+        ) { artists, sort ->
             val sorted = when (sort.sortBy) {
                 ArtistSortBy.NAME -> artists.sortedWith(
                     compareBy<ArtistEntity> { it.sortKey }.thenBy { it.name }
@@ -40,15 +42,13 @@ class ArtistLibraryViewModel(
                     compareByDescending<ArtistEntity> { it.albumCount }.thenBy { it.sortKey }.thenBy { it.name }
                 )
             }
-            if (sort.order == SortOrder.ASC) sorted else sorted.asReversed()
-        }.flowOn(Dispatchers.Default).stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            emptyList()
-        )
+            val items = if (sort.order == SortOrder.ASC) sorted else sorted.asReversed()
+            LibraryPageState(items, sort)
+        }.flowOn(Dispatchers.Default).libraryPageState(viewModelScope, scanState, ArtistSortInfo())
 
     val artistCoverCandidates = libraryIndexRepository
         .observeArtistCoverCandidates()
+        .whileLibraryIdle(scanState)
         .map { candidates -> candidates.groupBy { it.artistId } }
         .flowOn(Dispatchers.Default)
         .stateIn(
@@ -63,8 +63,8 @@ class ArtistLibraryViewModel(
         }
     }
 
-    fun refreshSongs() {
-        libraryScanManager.scanAll {
+    fun refreshSongs(): Job {
+        return libraryScanManager.scanAll {
             libraryIndexRepository.rebuildArtistIndex()
         }
     }

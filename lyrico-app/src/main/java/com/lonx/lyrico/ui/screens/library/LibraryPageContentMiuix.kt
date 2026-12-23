@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
+import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -23,14 +25,19 @@ internal class LibraryPageContentMiuix(private val scrollBehavior: PageScrollBeh
     override fun overscrollEffect(): OverscrollEffect? = null
 
     @Composable
-    override fun Refresh(
+    override fun RefreshContainer(
         isRefreshing: Boolean,
         onRefresh: () -> Unit,
         modifier: Modifier,
         contentPadding: PaddingValues,
-        refreshTexts: List<String>,
         content: @Composable () -> Unit,
     ) {
+        val refreshTexts = listOf(
+            stringResource(R.string.pull_to_refresh),
+            stringResource(R.string.release_to_refresh),
+            stringResource(R.string.refreshing),
+            stringResource(R.string.refresh_complete)
+        )
         LibraryPullToRefreshMiuix(isRefreshing, onRefresh, modifier, contentPadding, refreshTexts, content)
     }
 }

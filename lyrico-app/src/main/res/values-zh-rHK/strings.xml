@@ -506,7 +506,7 @@
     <string name="release_to_refresh">放開以重新整理</string>
     <string name="refresh">重新整理</string>
     <string name="refreshing">正在重新整理</string>
-    <string name="refresh_success">重新整理成功</string>
+    <string name="refresh_complete">重新整理完成</string>
     <string name="lyrics_empty">無歌詞</string>
     <string name="lyrics_source_empty">沒有已啟用的外掛同時支援歌曲搜尋和歌詞取得</string>
     <string name="cover_source_empty">沒有啟用任何封面來源</string>

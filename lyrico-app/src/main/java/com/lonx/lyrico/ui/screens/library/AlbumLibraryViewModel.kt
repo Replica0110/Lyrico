@@ -10,9 +10,11 @@ import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.data.song.scan.LibraryScanManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -22,15 +24,15 @@ class AlbumLibraryViewModel(
     private val libraryScanManager: LibraryScanManager,
     private val settingsRepository: SettingsRepository
 ) : ViewModel() {
-    val sortInfo: StateFlow<AlbumSortInfo> = settingsRepository.albumSortInfo
-        .stateIn(viewModelScope, SharingStarted.Eagerly, AlbumSortInfo())
-
     val gridColumns = settingsRepository.albumGridColumns
         .stateIn(viewModelScope, SharingStarted.Eagerly, 2)
 
     val scanState = libraryScanManager.state
-    val albums: StateFlow<List<AlbumEntity>> =
-        combine(libraryIndexRepository.observeAlbums(), sortInfo) { albums, sort ->
+    internal val page: StateFlow<LibraryPageState<AlbumEntity, AlbumSortInfo>> =
+        combine(
+            libraryIndexRepository.observeAlbums(),
+            settingsRepository.albumSortInfo.distinctUntilChanged()
+        ) { albums, sort ->
             val sorted = when (sort.sortBy) {
                 AlbumSortBy.NAME -> albums.sortedWith(
                     compareBy<AlbumEntity> { it.sortKey }.thenBy { it.name }
@@ -58,15 +60,12 @@ class AlbumLibraryViewModel(
                             .thenBy { it.sortKey }
                             .thenBy { it.name }
                     }
-                    return@combine albums.sortedWith(comparator)
+                    return@combine LibraryPageState(albums.sortedWith(comparator), sort)
                 }
             }
-            if (sort.order == SortOrder.ASC) sorted else sorted.asReversed()
-        }.flowOn(Dispatchers.Default).stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            emptyList()
-        )
+            val items = if (sort.order == SortOrder.ASC) sorted else sorted.asReversed()
+            LibraryPageState(items, sort)
+        }.flowOn(Dispatchers.Default).libraryPageState(viewModelScope, scanState, AlbumSortInfo())
 
     fun onSortChange(sortInfo: AlbumSortInfo) {
         viewModelScope.launch {
@@ -80,8 +79,8 @@ class AlbumLibraryViewModel(
         }
     }
 
-    fun refreshSongs() {
-        libraryScanManager.scanAll {
+    fun refreshSongs(): Job {
+        return libraryScanManager.scanAll {
             libraryIndexRepository.rebuildAlbumIndex()
         }
     }

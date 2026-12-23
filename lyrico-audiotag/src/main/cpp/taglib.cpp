@@ -1,5 +1,6 @@
 #include "audio_file.h"
 #include "jni_metadata.h"
+#include "metadata_stream.h"
 #include "tag_writer.h"
 
 #include <android/log.h>
@@ -31,11 +32,21 @@ std::unique_ptr<TagLib::FileStream> openStream(int borrowed, bool writable) {
     return stream;
 }
 
+enum class Operation { Metadata, MetadataWithPictures, Picture, Write };
+
 template<typename Result, typename Action>
-Result withFile(int fd, bool readProperties, bool writable, Action action) noexcept {
+Result withFile(int fd, Operation operation, Action action) noexcept {
     try {
+        const bool writable = operation == Operation::Write;
+        const bool readProperties = operation == Operation::Metadata || operation == Operation::MetadataWithPictures;
         auto stream = openStream(fd, writable);
         if (!stream) return {};
+        if (operation == Operation::Metadata) {
+            if (auto view = lyrico::openMetadataStream(*stream)) {
+                if (auto file = lyrico::openAudioFile(view.get(), true, false)) return action(*file);
+                if (!view->isCompacted()) return {};
+            }
+        }
         auto file = lyrico::openAudioFile(stream.get(), readProperties, writable);
         if (file) return action(*file);
     } catch (const std::exception &error) {
@@ -50,7 +61,8 @@ Result withFile(int fd, bool readProperties, bool writable, Action action) noexc
 
 extern "C" JNIEXPORT jobject JNICALL
 Java_com_lonx_audiotag_TagLib_read(JNIEnv *env, jclass, jint fd, jboolean readPictures) {
-    return withFile<jobject>(fd, true, false, [&](TagLib::File &file) {
+    const auto operation = readPictures ? Operation::MetadataWithPictures : Operation::Metadata;
+    return withFile<jobject>(fd, operation, [&](TagLib::File &file) {
         return lyrico::toMetadata(env, file, readPictures);
     });
 }
@@ -58,7 +70,7 @@ Java_com_lonx_audiotag_TagLib_read(JNIEnv *env, jclass, jint fd, jboolean readPi
 extern "C" JNIEXPORT jbyteArray JNICALL
 Java_com_lonx_audiotag_TagLib_readPicture(JNIEnv *env, jclass, jint fd, jobjectArray types,
                                          jstring description, jboolean fallbackToAny) {
-    return withFile<jbyteArray>(fd, false, false, [&](TagLib::File &file) {
+    return withFile<jbyteArray>(fd, Operation::Picture, [&](TagLib::File &file) {
         return lyrico::selectPicture(env, file, types, description, fallbackToAny);
     });
 }
@@ -66,7 +78,7 @@ Java_com_lonx_audiotag_TagLib_readPicture(JNIEnv *env, jclass, jint fd, jobjectA
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_lonx_audiotag_TagLib_write(JNIEnv *env, jclass, jint fd, jobjectArray keys,
                                    jobjectArray values, jint rating, jobjectArray pictures) {
-    return withFile<jboolean>(fd, false, true, [&](TagLib::File &file) {
+    return withFile<jboolean>(fd, Operation::Write, [&](TagLib::File &file) {
         const auto updates = lyrico::toUpdates(env, keys, values);
         if (!pictures) return lyrico::saveTags(file, updates, rating, nullptr);
         const auto images = lyrico::toPictures(env, pictures);

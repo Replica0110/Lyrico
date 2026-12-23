@@ -34,6 +34,7 @@ include_directories(
 
 add_library(${CMAKE_PROJECT_NAME} SHARED
         audio_file.cpp
+        metadata_stream.cpp
         jni_metadata.cpp
         taglib.cpp
         tag_writer.cpp)

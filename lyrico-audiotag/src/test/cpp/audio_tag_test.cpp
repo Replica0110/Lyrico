@@ -1,12 +1,15 @@
 #include "audio_file.h"
+#include "metadata_stream.h"
 #include "tag_writer.h"
 
 #include <apetag.h>
+#include <attachedpictureframe.h>
 #include <commentsframe.h>
 #include <flacfile.h>
 #include <id3v2tag.h>
 #include <mpegfile.h>
 #include <opusfile.h>
+#include <popularimeterframe.h>
 #include <tbytevectorstream.h>
 #include <textidentificationframe.h>
 #include <tfilestream.h>
@@ -56,6 +59,162 @@ void testDetection() {
         ByteVectorStream stream(bytes);
         check(!lyrico::openAudioFile(&stream, true, false), "invalid input accepted for reading");
         check(!lyrico::openAudioFile(&stream, false, true), "invalid input accepted for writing");
+    }
+}
+
+class CountingStream : public ByteVectorStream {
+public:
+    using ByteVectorStream::ByteVectorStream;
+    size_t bytesRead = 0;
+    size_t reads = 0;
+    ByteVector readBlock(size_t length) override {
+        ++reads;
+        auto data = ByteVectorStream::readBlock(length);
+        bytesRead += data.size();
+        return data;
+    }
+};
+
+enum class MetadataRead { Original, Compact, PrefixedOgg, EmbeddedCover };
+
+void checkMetadataRead(const ByteVector &bytes, MetadataRead mode) {
+    ByteVectorStream original(bytes);
+    auto full = lyrico::openAudioFile(&original, true, false);
+    check(full && full->audioProperties(), "invalid audio fixture");
+    if (mode == MetadataRead::Compact || mode == MetadataRead::EmbeddedCover)
+        check(!lyrico::readPictures(*full).isEmpty(), "missing source artwork");
+
+    CountingStream source(bytes);
+    auto view = lyrico::openMetadataStream(source);
+    check(view && view->readOnly(), "expected a read-only stream");
+    const auto viewSize = view->length();
+    const bool shorter = mode == MetadataRead::Compact || mode == MetadataRead::PrefixedOgg;
+    check((viewSize < source.length()) == shorter, "unexpected artwork handling");
+    auto fast = lyrico::openAudioFile(view.get(), true, false);
+    check(fast && fast->audioProperties(), "compact stream unreadable");
+    check(view->length() == viewSize, "audio property read changed stream length");
+    check(view->isCompacted() == (mode != MetadataRead::Original), "unexpected metadata fallback state");
+    check(full->properties() == fast->properties(), "compact stream changed tags");
+    check(lyrico::readRating(*full) == lyrico::readRating(*fast), "compact stream changed rating");
+    const auto *a = full->audioProperties();
+    const auto *b = fast->audioProperties();
+    check(a->lengthInMilliseconds() == b->lengthInMilliseconds() && a->bitrate() == b->bitrate() &&
+          a->channels() == b->channels() && a->sampleRate() == b->sampleRate(), "changed audio properties");
+    if (mode != MetadataRead::Original) {
+        check(source.bytesRead < 64 * 1024, "read large artwork during metadata scan");
+        check(source.reads < 32, "too many reads during metadata scan");
+    }
+    check(*source.data() == bytes, "read changed original data");
+}
+
+void testMetadataRead() {
+    for (const auto *name : {"xing.mp3", "sinewave.flac", "has-tags.m4a", "test.ogg", "silence-1.wma",
+                             "correctness_gain_silent_output.opus", "mac-399-tagged.ape", "alaw.wav"}) {
+        checkMetadataRead(fixture(name), MetadataRead::Original);
+    }
+
+    const ByteVector cover(1024 * 1024, 'x');
+    ID3v2::Tag tag;
+    auto *picture = new ID3v2::AttachedPictureFrame;
+    picture->setMimeType("image/jpeg");
+    picture->setPicture(cover);
+    tag.addFrame(picture);
+    const auto audio = fixture("xing.mp3");
+    // A cover-only ID3v2 must not expose the title of a lower-priority tag.
+    const auto legacy = ByteVector("TAGold") + ByteVector(122, 0);
+    checkMetadataRead(tag.render() + audio + legacy, MetadataRead::Compact);
+    tag.setTitle("after picture");
+    tag.addFrame(new ID3v2::UserTextIdentificationFrame("CUSTOM", StringList("value")));
+    auto *rating = new ID3v2::PopularimeterFrame;
+    rating->setRating(196);
+    tag.addFrame(rating);
+    for (const auto version : {ID3v2::v3, ID3v2::v4}) {
+        checkMetadataRead(tag.render(version) + audio, MetadataRead::Compact);
+        checkMetadataRead(tag.render(version) + ByteVector(2048, 0) + audio + legacy, MetadataRead::Compact);
+        for (const auto *name : {"test.ogg", "correctness_gain_silent_output.opus"}) {
+            const auto ogg = fixture(name);
+            checkMetadataRead(tag.render(version) + ogg, MetadataRead::PrefixedOgg);
+            checkMetadataRead(tag.render(version) + ByteVector(32, 0) + ogg, MetadataRead::PrefixedOgg);
+            checkMetadataRead(tag.render(version) + ByteVector("ID3\x04\0\0\0\0\0\0", 10) + ogg, MetadataRead::PrefixedOgg);
+        }
+    }
+
+    ByteVectorStream flac(fixture("sinewave.flac"));
+    {
+        FLAC::File file(&flac, false);
+        PropertyMap tags;
+        tags["LYRICS"] = String(std::string(5000, 'a'));
+        tags["ARTIST"] = StringList{"one", "two"};
+        tags["CUSTOM"] = String("value");
+        file.setProperties(tags);
+        for (int i = 0; i < 2; ++i) {
+            auto *image = new FLAC::Picture;
+            image->setMimeType("image/jpeg");
+            image->setData(cover);
+            file.addPicture(image);
+        }
+        check(file.save(), "FLAC cover fixture");
+    }
+    checkMetadataRead(*flac.data(), MetadataRead::Compact);
+
+    // An incomplete final page should defer to the original reader.
+    CountingStream truncated(tag.render() + fixture("test.ogg") + ByteVector("OggS"));
+    auto compact = lyrico::openMetadataStream(truncated);
+    check(compact && compact->isCompacted() && !lyrico::openAudioFile(compact.get(), true, false),
+          "incomplete Ogg page bypassed fallback");
+    check(lyrico::openAudioFile(&truncated, true, false) != nullptr, "original Ogg fallback unavailable");
+
+    auto flagged = tag.render();
+    flagged[5] = 0x40;
+    auto broken = tag.render();
+    broken[14] = 0x7f;
+    for (const auto &bytes : {flagged + audio, broken + audio, tag.render().mid(0, 10000),
+                              flac.data()->mid(0, 10000), audio, fixture("has-tags.m4a")}) {
+        ByteVectorStream source(bytes);
+        auto view = lyrico::openMetadataStream(source);
+        check(!view || (view->length() == source.length() && view->readBlock(bytes.size()) == bytes),
+              "expected the full original stream");
+    }
+}
+
+void testEmbeddedCoverRead() {
+    for (const auto *name : {"no-tags.m4a", "empty_alac.m4a", "alaw.wav", "mac-399.ape", "silence-1.wma"}) {
+        ByteVectorStream stream(fixture(name));
+        const ByteVector artwork(1024 * 1024, 'x');
+        VariantMap front;
+        front["pictureType"] = String("Front Cover");
+        front["mimeType"] = String("image/jpeg");
+        front["data"] = artwork;
+        const List<VariantMap> pictures{front};
+        PropertyMap tags;
+        tags["TITLE"] = String("track");
+        tags["LYRICS"] = String(std::string(10240, 'L'));
+        {
+            auto file = lyrico::openAudioFile(&stream, false, true);
+            check(file && lyrico::saveTags(*file, tags, -1, &pictures), "embedded cover fixture failed");
+        }
+        checkMetadataRead(*stream.data(), MetadataRead::EmbeddedCover);
+        auto original = lyrico::openAudioFile(&stream, true, false);
+        check(original != nullptr, "cannot reopen embedded cover");
+        const auto full = lyrico::readPictures(*original);
+        check(!full.isEmpty() && full.front().value("data").toByteVector() == artwork, "changed cover");
+        check(original->properties().value("LYRICS").toString().size() == 10240, "lost long lyrics");
+    }
+}
+
+void testLargeLyricsWithoutArtwork() {
+    for (const auto *name : {"xing.mp3", "sinewave.flac", "mac-399.ape", "alaw.wav"}) {
+        for (const unsigned length : {80 * 1024, 190 * 1024}) {
+            ByteVectorStream stream(fixture(name));
+            PropertyMap tags;
+            tags["LYRICS"] = String(std::string(length, 'L'));
+            save(stream, tags);
+            CountingStream source(*stream.data());
+            auto view = lyrico::openMetadataStream(source);
+            auto file = lyrico::openAudioFile(view.get(), true, false);
+            check(file && file->properties().value("LYRICS") == tags.value("LYRICS"), "lost lyrics without art");
+            check(source.bytesRead < length + 32 * 1024, "read long lyrics twice without artwork");
+        }
     }
 }
 
@@ -198,6 +357,9 @@ void testSecondaryTagsAndTotals() {
 int main() {
     try {
         testDetection();
+        testMetadataRead();
+        testEmbeddedCoverRead();
+        testLargeLyricsWithoutArtwork();
         testWriteBoundaries();
         testMp4Edits();
         testMixedCovers();

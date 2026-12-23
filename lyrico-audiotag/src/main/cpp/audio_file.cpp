@@ -1,4 +1,5 @@
 #include "audio_file.h"
+#include "metadata_stream.h"
 
 #include <apefile.h>
 #include <asffile.h>
@@ -79,6 +80,36 @@ bool hasMpegFrames(const ByteVector &data, unsigned firstCandidate) {
     return false;
 }
 
+// TagLib caches the first and last page headers. Resolve their offsets with
+// the compact EOF before letting the codec calculate bitrate from the original
+// size. TagLib still handles header packet sizes, Opus pre-skip and rounding.
+template<class Format, class Properties>
+class PrefixedOggFile final : public Format {
+public:
+    explicit PrefixedOggFile(MetadataStream &stream) : Format(&stream, false) {
+        if (!this->isValid() || !this->tag()) return;
+        if (!this->firstPageHeader() || !this->lastPageHeader()) return;
+        audio = stream.withOriginalLength([this] { return std::make_unique<Properties>(this); });
+    }
+
+    Properties *audioProperties() const override { return audio.get(); }
+
+private:
+    std::unique_ptr<Properties> audio;
+};
+
+template<class Format, class Properties>
+std::unique_ptr<File> parseOgg(IOStream *stream, bool readAudioProperties) {
+    auto *view = dynamic_cast<MetadataStream *>(stream);
+    if (!readAudioProperties || !view || !view->isCompacted()) {
+        return parse<Format>(stream, readAudioProperties);
+    }
+    view->seek(0);
+    auto file = std::make_unique<PrefixedOggFile<Format, Properties>>(*view);
+    if (!file->audioProperties()) return nullptr; // Retry with the original stream.
+    return file;
+}
+
 std::unique_ptr<File> openOgg(IOStream *stream, const ByteVector &head, unsigned offset,
                               bool readAudioProperties) {
     // The Ogg segment table follows the fixed 27-byte page header.
@@ -87,10 +118,10 @@ std::unique_ptr<File> openOgg(IOStream *stream, const ByteVector &head, unsigned
     }
     const auto packet = offset + 27 + static_cast<unsigned char>(head[offset + 26]);
     if (head.containsAt("\x01vorbis", packet)) {
-        return parse<TagLib::Ogg::Vorbis::File>(stream, readAudioProperties);
+        return parseOgg<TagLib::Ogg::Vorbis::File, TagLib::Ogg::Vorbis::Properties>(stream, readAudioProperties);
     }
     if (head.containsAt("OpusHead", packet)) {
-        return parse<TagLib::Ogg::Opus::File>(stream, readAudioProperties);
+        return parseOgg<TagLib::Ogg::Opus::File, TagLib::Ogg::Opus::Properties>(stream, readAudioProperties);
     }
     return nullptr;
 }

@@ -146,6 +146,7 @@ class AudioTagRepositoryImpl(
                     multiValueSeparator = separator,
                     strict = strict
                 ).copy(fileName = displayName).also { data ->
+                    if (!appLogRepository.recordingState.value.active) return@also
                     appLogRepository.recordOperation(AppLogType.METADATA, TAG, "Audio tags read",
                         "uri=$uri\nname=$displayName\nstrict=$strict\ndurationMs=${data.durationMilliseconds}\n" +
                             "pictures=${data.pictures.map { it.type }}\nlyricsChars=${data.lyrics?.length ?: 0}\ncustomKeys=${data.customFields.map { it.key }}", uri)

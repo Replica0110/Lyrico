@@ -40,7 +40,6 @@ internal fun IllustratedEmptyStateSalt(
     modifier: Modifier = Modifier,
     actionText: String? = null,
     onAction: () -> Unit = {},
-    illustration: (@Composable () -> Unit)? = null,
     icon: ImageVector,
     kind: EmptyStateKind,
 ) {
@@ -58,7 +57,7 @@ internal fun IllustratedEmptyStateSalt(
                 .padding(if (compact) 16.dp else 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (illustration != null) illustration() else EmptyStateAnimation(kind, compact)
+            EmptyStateIllustration(kind, compact)
             Spacer(Modifier.height(if (compact) 12.dp else 24.dp))
 
             Text(text = title, textAlign = TextAlign.Center)

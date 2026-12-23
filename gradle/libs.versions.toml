@@ -27,7 +27,6 @@ work = "2.12.0"
 tinypinyin = "2.0.3"
 miuix = "0.9.5-rc06"
 saltUi = "3.1.0"
-lottie = "6.7.1"
 workTesting = "2.12.0"
 zoomable = "2.16.0"
 junit = "4.13.2"
@@ -44,7 +43,6 @@ salt-ui = { module = "io.github.moriafly:salt-ui", version.ref = "saltUi" }
 miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur", version.ref = "miuix" }
 miuix-glass = { module = "top.yukonga.miuix.kmp:miuix-glass", version.ref = "miuix" }
 zoomable = { module = "net.engawapg.lib:zoomable", version.ref = "zoomable" }
-lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottie" }
 aboutlibraries-compose-core = { module = "com.mikepenz:aboutlibraries-compose-core", version.ref = "aboutLibraries" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleRuntimeKtx" }

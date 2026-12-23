@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.song.scan.LibraryScanProgress
 import com.lonx.lyrico.data.song.scan.LibraryScanStage
+import com.lonx.lyrico.ui.components.library.illustration.TagScanIllustration
 import com.lonx.lyrico.ui.components.progress.AppLinearProgressIndicator
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate

@@ -191,7 +191,6 @@ dependencies {
     implementation(libs.compose.destinations.core)
     implementation(libs.miuix.preference.android)
     implementation(libs.miuix.ui.android)
-    implementation(libs.lottie.compose)
     implementation(libs.coil.compose)
     implementation(libs.zoomable)
     implementation(libs.coil.network.okhttp)

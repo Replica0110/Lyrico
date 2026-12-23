@@ -1,60 +1,35 @@
 package com.lonx.lyrico.ui.components.library
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.dp
-import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.ui.theme.LocalUiEngine
+import com.lonx.lyrico.ui.components.library.illustration.AlbumsIllustration
+import com.lonx.lyrico.ui.components.library.illustration.ArtistsIllustration
+import com.lonx.lyrico.ui.components.library.illustration.CoverIllustration
+import com.lonx.lyrico.ui.components.library.illustration.FoldersIllustration
+import com.lonx.lyrico.ui.components.library.illustration.ListIllustration
+import com.lonx.lyrico.ui.components.library.illustration.LogsIllustration
+import com.lonx.lyrico.ui.components.library.illustration.LyricsIllustration
+import com.lonx.lyrico.ui.components.library.illustration.PluginsIllustration
+import com.lonx.lyrico.ui.components.library.illustration.SearchIllustration
+import com.lonx.lyrico.ui.components.library.illustration.SongsIllustration
+import com.lonx.lyrico.ui.components.library.illustration.TasksIllustration
 
-/** Neutral list illustration fallback; colors come from the active theme implementation. */
-@Composable
-internal fun EmptyStateIllustration(compact: Boolean) {
-    when (LocalUiEngine.current) {
-        UiEngine.SALT -> EmptyStateIllustrationSalt(compact)
-        UiEngine.MIUIX -> EmptyStateIllustrationMiuix(compact)
-    }
+enum class EmptyStateKind {
+    List, Songs, Albums, Artists, Folders, Search, Cover, Lyrics, Plugins, Tasks, Logs,
 }
 
 @Composable
-internal fun EmptyStateIllustrationContent(compact: Boolean, accent: Color, surface: Color) {
-    val scale = if (compact) 0.45f else 1f
-    val shape = RoundedCornerShape((16 * scale).dp)
-    Box(Modifier.size((188 * scale).dp, (152 * scale).dp), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.offset(x = (-18 * scale).dp, y = (6 * scale).dp)
-                .graphicsLayer { rotationZ = -10f }
-                .size((112 * scale).dp, (132 * scale).dp)
-                .background(accent.copy(alpha = 0.08f), shape)
-                .border(1.dp, accent.copy(alpha = 0.12f), shape),
-        )
-        Column(
-            Modifier.size((112 * scale).dp, (132 * scale).dp)
-                .background(surface, shape)
-                .border(1.dp, accent.copy(alpha = 0.12f), shape)
-                .padding((16 * scale).dp),
-            verticalArrangement = Arrangement.spacedBy((14 * scale).dp),
-        ) {
-            repeat(4) { index ->
-                Box(
-                    Modifier.fillMaxWidth(if (index == 3) 0.65f else 1f)
-                        .height((10 * scale).dp)
-                        .background(accent.copy(alpha = 0.12f), RoundedCornerShape((4 * scale).dp)),
-                )
-            }
-        }
+internal fun EmptyStateIllustration(kind: EmptyStateKind, compact: Boolean) {
+    when (kind) {
+        EmptyStateKind.List -> ListIllustration(compact)
+        EmptyStateKind.Songs -> SongsIllustration(compact)
+        EmptyStateKind.Albums -> AlbumsIllustration(compact)
+        EmptyStateKind.Artists -> ArtistsIllustration(compact)
+        EmptyStateKind.Folders -> FoldersIllustration(compact)
+        EmptyStateKind.Search -> SearchIllustration(compact)
+        EmptyStateKind.Cover -> CoverIllustration(compact)
+        EmptyStateKind.Lyrics -> LyricsIllustration(compact)
+        EmptyStateKind.Plugins -> PluginsIllustration(compact)
+        EmptyStateKind.Tasks -> TasksIllustration(compact)
+        EmptyStateKind.Logs -> LogsIllustration(compact)
     }
 }

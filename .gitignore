@@ -8,6 +8,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+/lyrico-app/alpha
 node_modules
 docs/.vitepress/dist
 docs/.vitepress/cache

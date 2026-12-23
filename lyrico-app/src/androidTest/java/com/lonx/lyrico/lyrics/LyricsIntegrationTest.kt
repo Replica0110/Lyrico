@@ -19,7 +19,7 @@ import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.data.song.search.LyricFtsIndexer
+import com.lonx.lyrico.data.song.search.SongSearchRepository
 import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
@@ -39,6 +39,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -81,21 +82,23 @@ class LyricsIntegrationTest {
         val folderId = database.folderDao().insert(FolderEntity(path = directory.path))
         database.songDao().insert(SongEntity(uri = uri, mediaId = 0, folderId = folderId,
             filePath = audio.path, fileName = audio.name, title = "Fixture"))
+        val settings = koin.get<SettingsRepository>()
+        val wasEnabled = settings.lyricIndexEnabled.first()
         try {
+            settings.saveLyricIndexEnabled(true)
             val saved = koin.get<SaveAudioTagsUseCase>().patch(uri, AudioTagData(title = "Fixture", lyrics = rendered))
             assertTrue("Tag write must succeed: $saved", saved is SaveAudioTagsResult.Success)
             val reopened = koin.get<AudioTagRepository>().read(uri, AudioTagReadOptions(strict = true))
             assertEquals(rendered, reopened.lyrics)
             assertEquals("Fixture", reopened.title)
             assertEquals(rendered, database.songDao().getLyrics(uri))
-            database.openHelper.readableDatabase.query(
-                "SELECT COUNT(*) FROM song_lyric_lines_fts WHERE songUri = ? AND indexedText MATCH ?",
-                arrayOf(uri, requireNotNull(LyricFtsIndexer.buildQuery("validation")))
-            ).use { cursor ->
-                assertTrue(cursor.moveToFirst())
-                assertTrue("Saved lyrics must be searchable", cursor.getInt(0) > 0)
+            val matches = withTimeout(30_000) {
+                koin.get<SongSearchRepository>().searchLyricsForLocalSearch("validation")
+                    .first { rows -> rows.any { it.song.uri == uri } }
             }
+            assertTrue(matches.first { it.song.uri == uri }.lyricLine.contains("validation"))
         } finally {
+            settings.saveLyricIndexEnabled(wasEnabled)
             database.songDao().deleteByUri(uri)
             database.folderDao().deleteFoldersPermanently(listOf(folderId))
             directory.deleteRecursively()

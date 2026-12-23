@@ -80,7 +80,10 @@
     <string name="theme_mode">主題模式</string>
 
     <string name="lyric_index_title">歌詞索引</string>
-    <string name="lyric_index_summary">用於本機歌詞搜尋，開啟後需重新掃描已有歌曲</string>
+    <string name="lyric_index_summary">開啟後自動在背景建立本機歌詞索引</string>
+    <string name="lyric_index_progress">正在整理歌詞 %1$d / %2$d</string>
+    <string name="lyric_index_paused">正在更新音樂庫，已暫停整理歌詞</string>
+    <string name="lyric_index_failed">歌詞索引未完成，部分結果可能缺失</string>
     <!-- 掃描 -->
     <string name="folder_manager">音訊資料夾</string>
     <string name="all_files_access_title">所有檔案存取權限</string>

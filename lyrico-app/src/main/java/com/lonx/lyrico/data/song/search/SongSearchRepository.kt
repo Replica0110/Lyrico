@@ -21,8 +21,6 @@ interface SongSearchRepository {
 
     fun searchLyricsForLocalSearch(query: String): Flow<List<LocalLyricSearchResult>>
 
-    suspend fun rebuildMissingLyricSearchTextIndex()
-
     fun searchAlbumsForLocalSearch(query: String): Flow<List<AlbumSearchRow>>
 
     fun searchArtistsForLocalSearch(query: String): Flow<List<ArtistSearchRow>>

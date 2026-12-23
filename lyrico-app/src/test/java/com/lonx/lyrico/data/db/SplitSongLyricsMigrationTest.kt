@@ -6,9 +6,9 @@ import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
-import com.lonx.lyrico.data.db.dao.SongLyricsForFts
 import com.lonx.lyrico.data.db.entity.FolderEntity
 import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.entity.SongLyricsEntity
 import com.lonx.lyrico.data.song.search.LyricFtsIndexer
 import com.lonx.lyrico.data.song.search.SongSearchRepositoryImpl
 import java.io.File
@@ -77,7 +77,7 @@ class SplitSongLyricsMigrationTest {
             assertEquals("", dao.getLyrics("song8"))
             assertNull(dao.getLyrics("song9"))
             assertEquals("未索引", dao.getLyrics("song10"))
-            assertEquals(listOf(10L), dao.getSongLyricsMissingIndex(listOf("song7", "song10")).map { it.id })
+            assertEquals(listOf(10L), dao.pendingLyricIds())
             assertEquals(listOf(true, true, false, true, false), dao.getSongsWithTags()
                 .sortedBy { it.song.id }.map { it.hasLyrics })
             assertTrue(db.query("PRAGMA foreign_key_check").use { !it.moveToFirst() })
@@ -109,15 +109,15 @@ class SplitSongLyricsMigrationTest {
             val song = SongEntity(folderId = folder, mediaId = 1, uri = "old", filePath = "/a", fileName = "a")
             val id = dao.upsertAll(listOf(song)).single()
             val text = "[00:01.00]validation"
-            val row = SongLyricsForFts(id, song.uri, text, null)
+            val row = SongLyricsEntity(id, text, null)
             database.withTransaction {
-                LyricFtsIndexer.saveSongLyrics(dao, listOf(row), indexLyrics = false)
+                dao.saveRawLyrics(listOf(row))
             }
             assertEquals(text, dao.getLyrics("old"))
             assertEquals(0, dao.getLyricFtsRowCount())
 
             val search = SongSearchRepositoryImpl(database)
-            search.rebuildMissingLyricSearchTextIndex()
+            LyricFtsIndexer.indexPending(database) { _, _ -> }
             assertEquals("old", search.searchLyricsForLocalSearch("validation").first().single().song.uri)
             database.withTransaction {
                 assertEquals(1, dao.renameSong(id, "old", "new", "/b", "b", "B", "B", 5))
@@ -128,8 +128,10 @@ class SplitSongLyricsMigrationTest {
             assertEquals("new", search.searchLyricsForLocalSearch("validation").first().single().song.uri)
 
             database.withTransaction {
-                LyricFtsIndexer.saveSongLyrics(dao, listOf(row.copy(uri = "new", lyrics = null)), indexLyrics = true)
+                dao.saveRawLyrics(listOf(row.copy(lyrics = null)))
             }
+            assertTrue(search.searchLyricsForLocalSearch("validation").first().isEmpty())
+            LyricFtsIndexer.indexPending(database) { _, _ -> }
             assertNull(dao.getLyrics("new"))
             assertFalse(dao.getSongsWithTags().single().hasLyrics)
             assertEquals(0, dao.getLyricFtsRowCount())

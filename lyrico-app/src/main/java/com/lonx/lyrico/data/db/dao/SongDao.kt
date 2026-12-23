@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RawQuery
 import androidx.room.SkipQueryVerification
+import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
@@ -73,8 +74,28 @@ interface SongDao {
     @Upsert
     suspend fun upsertAll(songs: List<SongEntity>): List<Long>
 
-    @Upsert
-    suspend fun upsertLyrics(rows: List<SongLyricsEntity>)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertLyrics(rows: List<SongLyricsEntity>): List<Long>
+
+    @Query("""
+        UPDATE song_lyrics SET lyrics = :lyrics, lyricSearchText = NULL
+        WHERE songId = :id AND lyrics IS NOT :lyrics
+    """)
+    suspend fun invalidateChangedLyrics(id: Long, lyrics: String?)
+
+    // 索引状态与原文一起提交。仅改标题、封面或强制重扫时复用未变化的歌词索引。
+    @Transaction
+    suspend fun saveRawLyrics(rows: List<SongLyricsEntity>) {
+        val newRows = rows.map { row ->
+            row.copy(lyricSearchText = if (row.lyrics.isNullOrBlank()) "" else null)
+        }
+        insertLyrics(newRows).forEachIndexed { index, id ->
+            if (id == -1L) {
+                val row = rows[index]
+                invalidateChangedLyrics(row.songId, row.lyrics)
+            }
+        }
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(song: SongEntity)
@@ -245,31 +266,56 @@ interface SongDao {
     """)
     suspend fun searchSongsForLocalSearch(query: String): List<SongMetadataRow>
 
+    @Query("SELECT songId FROM song_lyrics WHERE lyricSearchText IS NULL ORDER BY songId")
+    suspend fun pendingLyricIds(): List<Long>
+
     @Query("""
-        SELECT s.id, s.uri, l.lyrics FROM song_lyrics AS l
+        SELECT s.id, s.uri, l.lyrics, l.lyricSearchText FROM song_lyrics AS l
         JOIN songs AS s ON s.id = l.songId
-        WHERE l.songId > :lastId AND l.lyrics IS NOT NULL
-          AND TRIM(l.lyrics) != ''
-          AND (l.lyricSearchText IS NULL OR l.lyricSearchText = l.lyrics)
+        WHERE l.songId IN (:ids) AND l.lyricSearchText IS NULL
         ORDER BY l.songId
-        LIMIT :limit
     """)
-    suspend fun getSongsNeedingLyricSearchTextIndex(lastId: Long, limit: Int): List<SongLyrics>
+    suspend fun getPendingLyrics(ids: List<Long>): List<SongLyricsForFts>
 
+    // 解析在事务外进行，提交前核对版本，避免覆盖期间的编辑、重命名或删除。
     @Query("""
-        SELECT s.id, s.uri, l.lyrics, l.lyricSearchText FROM songs AS s
-        JOIN song_lyrics AS l ON l.songId = s.id
-        WHERE s.uri IN (:uris)
-          AND l.lyrics IS NOT NULL AND TRIM(l.lyrics) != ''
-          AND l.lyricSearchText IS NULL
+        UPDATE song_lyrics SET lyricSearchText = :text
+        WHERE songId = :id AND lyricSearchText IS NULL AND lyrics IS :lyrics
+          AND EXISTS (SELECT 1 FROM songs WHERE id = :id AND uri = :uri)
     """)
-    suspend fun getSongLyricsMissingIndex(uris: List<String>): List<SongLyricsForFts>
+    suspend fun publishLyricSearchText(id: Long, uri: String, lyrics: String?, text: String): Int
 
-    @Query("UPDATE song_lyrics SET lyricSearchText = :lyricSearchText WHERE songId = :songId")
-    suspend fun updateLyricSearchText(
-        songId: Long,
-        lyricSearchText: String?
-    )
+    // 与待建标记一起提交。中断后只需继续处理待建歌曲，无需再扫描整张 FTS 表。
+    @Transaction
+    suspend fun migrateLyricIndex() {
+        if (!hasLyricIndexMigration(version = 1)) {
+            invalidateLegacyLyricIndex()
+            recordLyricIndexMigration(version = 1)
+        }
+    }
+
+    @SkipQueryVerification
+    @Query("SELECT EXISTS(SELECT 1 FROM lyric_index_migrations WHERE version = :version)")
+    suspend fun hasLyricIndexMigration(version: Int): Boolean
+
+    @SkipQueryVerification
+    @Query("INSERT INTO lyric_index_migrations(version) VALUES(:version)")
+    suspend fun recordLyricIndexMigration(version: Int)
+
+    // 旧版可能只保存了搜索正文，或将 <tt:tt> 等带命名空间前缀的 TTML 多行拼成一行。
+    @SkipQueryVerification
+    @Query("""
+        UPDATE song_lyrics SET lyricSearchText = NULL
+        WHERE lyrics IS NOT NULL AND lyricSearchText IS NOT NULL AND (
+            (lyrics GLOB '*:tt[ />]*' AND instr(lyrics, '<') > 0)
+            OR (lyricSearchText <> '' AND songId IN (
+                SELECT id FROM songs WHERE uri NOT IN (
+                    SELECT songUri FROM song_lyric_lines_fts WHERE songUri IS NOT NULL
+                )
+            ))
+        )
+    """)
+    suspend fun invalidateLegacyLyricIndex()
 
     @SkipQueryVerification
     @Query("SELECT COUNT(*) FROM song_lyric_lines_fts")
@@ -280,36 +326,13 @@ interface SongDao {
     suspend fun clearLyricFts()
 
     @SkipQueryVerification
-    @Query("DELETE FROM song_lyric_lines_fts WHERE songUri IN (:uris)")
-    suspend fun deleteLyricFtsByUris(uris: List<String>)
-
-    @SkipQueryVerification
-    @Query(
-        """
-        INSERT INTO song_lyric_lines_fts(songUri, lineIndex, lineText, indexedText)
-        VALUES(:songUri, :lineIndex, :lineText, :indexedText)
-        """
-    )
-    suspend fun insertLyricFtsLine(
-        songUri: String,
-        lineIndex: Int,
-        lineText: String,
-        indexedText: String
-    )
-
     @Query("""
-        SELECT s.id, s.uri, l.lyrics, l.lyricSearchText FROM song_lyrics AS l
-        JOIN songs AS s ON s.id = l.songId
-        WHERE l.songId > :lastId
-          AND l.lyrics IS NOT NULL
-          AND TRIM(l.lyrics) != ''
-        ORDER BY l.songId ASC
-        LIMIT :limit
+        DELETE FROM song_lyric_lines_fts WHERE songUri IN (
+            SELECT s.uri FROM song_lyrics AS l JOIN songs AS s ON s.id = l.songId
+            WHERE l.lyricSearchText IS NULL
+        )
     """)
-    suspend fun getSongLyricsForFtsAfterId(
-        lastId: Long,
-        limit: Int
-    ): List<SongLyricsForFts>
+    suspend fun deletePendingLyricFts()
 
     @RawQuery
     suspend fun searchLyricFtsForLocalSearch(

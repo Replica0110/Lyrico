@@ -468,6 +468,8 @@ abstract class LyricoDatabase : RoomDatabase() {
         }
 
         fun createLyricFtsTable(db: SupportSQLiteDatabase) {
+            // 解析规则的升级记录随本地 FTS 保存，不随用户设置备份或还原。
+            db.execSQL("CREATE TABLE IF NOT EXISTS lyric_index_migrations (version INTEGER PRIMARY KEY)")
             db.execSQL(
                 """
                 CREATE VIRTUAL TABLE IF NOT EXISTS song_lyric_lines_fts

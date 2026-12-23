@@ -88,7 +88,10 @@
     <!-- Sections -->
     <string name="section_appearance">Appearance</string>
     <string name="lyric_index_title">Lyrics indexing</string>
-    <string name="lyric_index_summary">Used for local lyrics search. Rescan existing songs after enabling</string>
+    <string name="lyric_index_summary">Index local lyrics automatically in the background</string>
+    <string name="lyric_index_progress">Indexing lyrics %1$d / %2$d</string>
+    <string name="lyric_index_paused">Lyrics indexing paused while updating the library</string>
+    <string name="lyric_index_failed">Lyrics indexing incomplete. Some results may be missing.</string>
     <string name="section_scan">File scanning</string>
     <string name="section_search">Result display</string>
     <string name="section_lyrics">Lyrics</string>

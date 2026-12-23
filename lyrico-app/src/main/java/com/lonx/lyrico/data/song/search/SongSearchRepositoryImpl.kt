@@ -1,6 +1,5 @@
 package com.lonx.lyrico.data.song.search
 
-import androidx.room.withTransaction
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.lonx.lyrico.data.db.LyricoDatabase
 import com.lonx.lyrico.data.db.dao.AlbumSearchRow
@@ -10,7 +9,6 @@ import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.dao.SongMetadataRow
 import com.lonx.lyrico.data.song.library.observeLibraryList
 import com.lonx.lyrico.domain.lyrics.LyricsColumnSorter
-import com.lonx.lyrico.domain.lyrics.LyricsSearchTextExtractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -25,7 +23,8 @@ class SongSearchRepositoryImpl(
     }
 
     override fun searchSongsForLocalSearch(query: String): Flow<List<SongMetadataRow>> {
-        return database.observeLibraryList("songs", "folders", "song_lyrics") {
+        // 原文变更与歌曲更新同事务提交。后台仅写搜索索引时不重复查询所有标签。
+        return database.observeLibraryList("songs", "folders") {
             songDao.searchSongsForLocalSearch(query)
         }
     }
@@ -49,6 +48,7 @@ class SongSearchRepositoryImpl(
                 ON fts.songUri = best.songUri
                 AND CAST(fts.lineIndex AS INTEGER) = best.firstMatchIndex
             INNER JOIN songs AS s ON s.uri = fts.songUri
+            INNER JOIN song_lyrics AS l ON l.songId = s.id AND l.lyricSearchText <> ''
             INNER JOIN folders AS f ON s.folderId = f.id
             WHERE f.isIgnored = 0
             ORDER BY s.title ASC, s.fileName ASC, fts.lineIndex ASC
@@ -59,36 +59,6 @@ class SongSearchRepositoryImpl(
         return database.observeLibraryList("songs", "folders", "song_lyrics") {
             songDao.searchLyricFtsForLocalSearch(sql).map { row ->
                 LocalLyricSearchResult(song = row.song, lyricLine = row.matchedLine)
-            }
-        }
-    }
-
-    override suspend fun rebuildMissingLyricSearchTextIndex() = withContext(Dispatchers.IO) {
-        var lastIndexedId = 0L
-        while (true) {
-            val songs = songDao.getSongsNeedingLyricSearchTextIndex(lastIndexedId, FTS_REBUILD_BATCH_SIZE)
-            if (songs.isEmpty()) break
-            songs.forEach { song ->
-                songDao.updateLyricSearchText(
-                    songId = song.id,
-                    lyricSearchText = LyricsSearchTextExtractor.toSearchText(song.lyrics)
-                )
-            }
-            lastIndexedId = songs.last().id
-        }
-        if (songDao.getLyricFtsRowCount() == 0) {
-            database.withTransaction {
-                songDao.clearLyricFts()
-                var lastId = 0L
-                while (true) {
-                    val rows = songDao.getSongLyricsForFtsAfterId(
-                        lastId = lastId,
-                        limit = FTS_REBUILD_BATCH_SIZE
-                    )
-                    if (rows.isEmpty()) break
-                    LyricFtsIndexer.replaceSongLyrics(songDao, rows)
-                    lastId = rows.last().id
-                }
             }
         }
     }
@@ -136,6 +106,5 @@ class SongSearchRepositoryImpl(
     private companion object {
         const val LYRIC_PREVIEW_BATCH_SIZE = 16
         const val LOCAL_LYRIC_SEARCH_LIMIT = 500
-        const val FTS_REBUILD_BATCH_SIZE = 50
     }
 }

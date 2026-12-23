@@ -16,6 +16,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+private const val PROGRESS_INTERVAL_NS = 50_000_000L
+
 data class LibraryScanState(
     val isScanning: Boolean = false,
     val progress: LibraryScanProgress? = null,
@@ -23,7 +25,9 @@ data class LibraryScanState(
     val queuedFolderIds: Set<Long> = emptySet(),
     val queuedScanCount: Int = 0,
     val error: String? = null
-)
+) {
+    val isBusy: Boolean get() = isScanning || queuedScanCount > 0
+}
 
 interface LibraryScanManager {
     val state: StateFlow<LibraryScanState>
@@ -174,17 +178,18 @@ class LibraryScanManagerImpl(
                 }
             } ?: break
 
-            updateQueuedState()
             _state.update {
                 it.copy(
                     isScanning = true,
-                    progress = null,
+                    progress = LibraryScanProgress(LibraryScanStage.LISTING_FILES),
                     scanningFolderIds = request.folderIds.orEmpty(),
                     error = null
                 )
             }
 
+            updateQueuedState()
             try {
+                var lastUpdate = 0L
                 val result = libraryScanRepository.synchronize(
                     request = LibraryScanRequest(
                         fullRescan = request.fullRescan,
@@ -192,7 +197,14 @@ class LibraryScanManagerImpl(
                         ignoreShortAudio = settingsRepository.ignoreShortAudio.first()
                     ),
                     onProgress = { progress ->
-                        _state.update { it.copy(progress = progress) }
+                        val now = System.nanoTime()
+                        if (progress.stage != LibraryScanStage.READING_METADATA ||
+                            progress.current == 0 || progress.current == progress.total ||
+                            now - lastUpdate >= PROGRESS_INTERVAL_NS
+                        ) {
+                            lastUpdate = now
+                            _state.update { it.copy(progress = progress) }
+                        }
                     }
                 )
                 if (result.failures.isEmpty()) {

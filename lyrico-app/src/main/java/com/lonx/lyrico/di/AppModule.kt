@@ -42,6 +42,7 @@ import com.lonx.lyrico.data.song.scan.LibraryScanManagerImpl
 import com.lonx.lyrico.data.song.scan.LibraryScanRepository
 import com.lonx.lyrico.data.song.scan.LibraryScanRepositoryImpl
 import com.lonx.lyrico.data.song.scan.MediaScanner
+import com.lonx.lyrico.data.song.search.LyricIndexManager
 import com.lonx.lyrico.data.song.search.SongSearchRepository
 import com.lonx.lyrico.data.song.search.SongSearchRepositoryImpl
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
@@ -272,6 +273,7 @@ val appModule = module {
     single { SortKeyUpdater() }
     single { SongMetadataMapper(get()) }
     single<SongLibraryRepository> { SongLibraryRepositoryImpl(get(), get(), get(), get(), get()) }
+    single { LyricIndexManager(get(), get(), get()) }
     single<SongSearchRepository> { SongSearchRepositoryImpl(get()) }
     single<LibraryScanRepository> {
         LibraryScanRepositoryImpl(androidContext(), get(), get(), get(), get(), get(), get(), get(), get())
@@ -316,7 +318,7 @@ val appModule = module {
     viewModel { AlbumActionsViewModel(get(), get(), get(), get(), get()) }
     viewModel { SongListViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { SongSelectionViewModel(get(), get(), get(), get()) }
-    viewModel { LocalSearchViewModel(get(), get(), get()) }
+    viewModel { LocalSearchViewModel(get(), get(), get(), get()) }
     viewModel { (albumId: Long) ->
         AlbumDetailViewModel(
             libraryIndexRepository = get(),

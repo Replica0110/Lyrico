@@ -16,13 +16,15 @@ data class ArtistCoverCandidateRow(
     val lastModified: Long
 )
 
+data class LibraryGroupId(val id: Long, val normalizedKey: String)
+
 @Dao
 interface LibraryIndexDao {
-    @Query("DELETE FROM artist_song WHERE songId = :songId")
-    suspend fun deleteArtistRefsBySongId(songId: Long)
+    @Query("DELETE FROM artist_song WHERE songId IN (:songIds)")
+    suspend fun deleteArtistRefsBySongIds(songIds: List<Long>)
 
-    @Query("DELETE FROM album_song WHERE songId = :songId")
-    suspend fun deleteAlbumRefsBySongId(songId: Long)
+    @Query("DELETE FROM album_song WHERE songId IN (:songIds)")
+    suspend fun deleteAlbumRefsBySongIds(songIds: List<Long>)
 
     @Query("DELETE FROM artist_song")
     suspend fun clearArtistRefs()
@@ -37,22 +39,22 @@ interface LibraryIndexDao {
     suspend fun clearAlbums()
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertArtist(entity: ArtistEntity): Long
+    suspend fun insertArtists(artists: List<ArtistEntity>)
 
-    @Query("SELECT id FROM artists WHERE normalizedName = :normalizedName LIMIT 1")
-    suspend fun getArtistIdByNormalizedName(normalizedName: String): Long?
+    @Query("SELECT id, normalizedName AS normalizedKey FROM artists WHERE normalizedName IN (:names)")
+    suspend fun getArtistsByNames(names: List<String>): List<LibraryGroupId>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertArtistSongRef(ref: ArtistSongCrossRef)
+    suspend fun insertArtistSongRefs(refs: List<ArtistSongCrossRef>)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertAlbum(entity: AlbumEntity): Long
+    suspend fun insertAlbums(albums: List<AlbumEntity>)
 
-    @Query("SELECT id FROM albums WHERE normalizedKey = :normalizedKey LIMIT 1")
-    suspend fun getAlbumIdByNormalizedKey(normalizedKey: String): Long?
+    @Query("SELECT id, normalizedKey FROM albums WHERE normalizedKey IN (:keys)")
+    suspend fun getAlbumsByKeys(keys: List<String>): List<LibraryGroupId>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAlbumSongRef(ref: AlbumSongCrossRef)
+    suspend fun insertAlbumSongRefs(refs: List<AlbumSongCrossRef>)
 
     @Query(REFRESH_ARTIST_STATS)
     suspend fun refreshArtistStats(updatedAt: Long = System.currentTimeMillis())

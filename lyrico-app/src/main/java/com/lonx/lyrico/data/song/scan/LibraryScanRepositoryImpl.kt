@@ -3,9 +3,10 @@ package com.lonx.lyrico.data.song.scan
 import android.content.Context
 import android.util.Log
 import androidx.room.withTransaction
+import com.lonx.audiotag.model.AudioTagData
 import com.lonx.lyrico.data.db.LyricoDatabase
-import com.lonx.lyrico.data.db.dao.SongLyricsForFts
 import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.entity.SongLyricsEntity
 import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
@@ -14,12 +15,13 @@ import com.lonx.lyrico.data.log.withLogOperation
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import com.lonx.lyrico.data.song.mapper.SongMetadataMapper
-import com.lonx.lyrico.data.song.search.LyricFtsIndexer
 import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
-import com.lonx.lyrico.domain.lyrics.LyricsSearchTextExtractor
 import com.lonx.lyrico.platform.storage.UriUtils
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
@@ -52,7 +54,7 @@ class LibraryScanRepositoryImpl(
     private suspend fun synchronizeLocked(
         request: LibraryScanRequest,
         onProgress: suspend (LibraryScanProgress) -> Unit
-    ): LibraryScanResult {
+    ): LibraryScanResult = coroutineScope {
         val started = System.nanoTime()
         var filteredShort = 0
         var unchanged = 0
@@ -72,14 +74,12 @@ class LibraryScanRepositoryImpl(
             val impactedFolderIds = mutableSetOf<Long>()
             val scannedFolderIds = mutableMapOf<Pair<Long, String>, Long>()
             val failures = mutableListOf<LibraryScanFailure>()
-            val pending = mutableListOf<ScannedSongMetadata>()
+            var pending = mutableListOf<ScannedSongMetadata>()
+            var writer: Deferred<Unit>? = null
             var pendingLyricsChars = 0
             var inserted = 0
             var updated = 0
-            val minDuration = 60_000L
-            val indexLyrics = settingsRepository.lyricIndexEnabled.first()
             val separator = settingsRepository.separator.first()
-            val unchangedSongUris = mutableListOf<String>()
 
             val safFolders = if (request.folderIds == null) {
                 folderDao.getSafFolders()
@@ -101,7 +101,7 @@ class LibraryScanRepositoryImpl(
                 )
             }
             appLogRepository.recordOperation(AppLogType.APP, TAG, "Scan enumeration finished",
-                "fullRescan=${request.fullRescan}\nignoreShortAudio=${request.ignoreShortAudio}\nindexLyrics=$indexLyrics\n" +
+                "fullRescan=${request.fullRescan}\nignoreShortAudio=${request.ignoreShortAudio}\n" +
                     "roots=${safFolders.map { it.id }}\nfiles=${deviceSongs.size}\n" +
                     "successfulRoots=${safScanResult.successfulFolderIds}\nfailedRoots=${safScanResult.failedFolderIds}\nmissingRoots=${safScanResult.missingFolderIds}",
                 level = if (safScanResult.failedFolderIds.isEmpty()) AppLogLevel.DEBUG else AppLogLevel.WARNING)
@@ -114,85 +114,74 @@ class LibraryScanRepositoryImpl(
                 )
             )
 
-            for ((index, scannedSong) in deviceSongs.withIndex()) {
-                val deviceSong = scannedSong.songFile
-                try {
-                    val deviceUriString = deviceSong.uri.toString()
-                    val dbInfo = dbSongMap[deviceUriString]
-                    val needsUpdate = request.fullRescan ||
-                        dbInfo == null ||
-                        dbInfo.fileLastModified != deviceSong.lastModified ||
-                        dbInfo.fileSize != deviceSong.fileSize ||
-                        dbInfo.filePath != deviceSong.filePath
-                    val knownDuration = when {
-                        deviceSong.duration > 0L -> deviceSong.duration
-                        !needsUpdate -> dbInfo.durationMilliseconds.toLong()
-                        else -> 0L
-                    }
-
-                    if (
-                        request.ignoreShortAudio &&
-                        knownDuration > 0L &&
-                        knownDuration <= minDuration
-                    ) {
-                        filteredShort++
-                        if (filteredShort <= 20) appLogRepository.recordOperation(AppLogType.APP, TAG, "Scan skipped short audio",
-                            "uri=$deviceUriString\ndurationMs=$knownDuration\nthresholdMs=$minDuration", deviceUriString)
-                        continue
-                    }
-
-                    if (needsUpdate) {
-                        val folderId = scannedFolderIds.getOrPut(scannedSong.rootFolderId to scannedSong.folderPath) {
-                            val rootFolder = safFolderById[scannedSong.rootFolderId]
-                            folderDao.upsertScannedFolderTreeAndGetLeafId(
-                                rootPath = rootFolder?.path ?: scannedSong.folderPath,
-                                folderPath = scannedSong.folderPath,
-                                isIgnored = rootFolder?.isIgnored ?: false
-                            )
-                        }
-                        impactedFolderIds.add(folderId)
-
-                        val metadata = extractSongMetadata(
-                            songFile = deviceSong,
-                            folderId = folderId,
-                            existingId = dbInfo?.id ?: 0L,
-                            source = "SAF",
-                            separator = separator,
-                            indexLyrics = indexLyrics
+            // 目录解析也会写库。它与歌曲写入共用串行写入端，避免读取端在跨目录时等待事务。
+            suspend fun saveBatch(batch: List<ScannedSongMetadata>, refreshCounts: Boolean) {
+                if (batch.isEmpty()) return
+                val songs = batch.map { metadata ->
+                    val rootId = metadata.entity.folderId
+                    val folderId = scannedFolderIds.getOrPut(rootId to metadata.folderPath) {
+                        val root = safFolderById.getValue(rootId)
+                        folderDao.upsertScannedFolderTreeAndGetLeafId(
+                            rootPath = root.path,
+                            folderPath = metadata.folderPath,
+                            isIgnored = root.isIgnored
                         )
+                    }
+                    impactedFolderIds.add(folderId)
+                    metadata.entity.copy(folderId = folderId)
+                }
+                saveScannedSongs(batch, songs)
+                if (refreshCounts) songs.map { it.folderId }.distinct().forEach { folderDao.refreshSongCount(it) }
+            }
 
-                        if (
-                            request.ignoreShortAudio &&
-                            metadata != null &&
-                            metadata.entity.durationMilliseconds > 0 &&
-                            metadata.entity.durationMilliseconds <= minDuration
-                        ) {
+            readScanTags(deviceSongs, dbSongMap, request, read = { file ->
+                audioTagRepository.read(
+                    uri = file.uri.toString(),
+                    options = AudioTagReadOptions(
+                        strict = true,
+                        readPictures = false,
+                        fileName = file.fileName,
+                        multiValueSeparator = separator
+                    )
+                )
+            }) { index, scannedSong, tagRead ->
+                val deviceSong = scannedSong.songFile
+                val deviceUriString = deviceSong.uri.toString()
+                try {
+                    when (tagRead) {
+                        is ScanTagRead.ShortAudio -> {
                             filteredShort++
-                            if (filteredShort <= 20) appLogRepository.recordOperation(AppLogType.APP, TAG, "Scan skipped short audio after tag read",
-                                "uri=$deviceUriString\ndurationMs=${metadata.entity.durationMilliseconds}\nthresholdMs=$minDuration", deviceUriString)
-                            continue
+                            if (filteredShort <= 20) appLogRepository.recordOperation(AppLogType.APP, TAG, "Scan skipped short audio",
+                                "uri=$deviceUriString\ndurationMs=${tagRead.duration}\nthresholdMs=$SHORT_AUDIO_THRESHOLD_MS", deviceUriString)
+                            return@readScanTags
                         }
+                        ScanTagRead.Unchanged -> unchanged++
+                        is ScanTagRead.Pending -> {
+                            val audioData = tagRead.await()
+                            val duration = audioData.durationMilliseconds.toLong()
+                            if (request.shouldSkipDuration(duration)) {
+                                filteredShort++
+                                if (filteredShort <= 20) appLogRepository.recordOperation(AppLogType.APP, TAG, "Scan skipped short audio after tag read",
+                                    "uri=$deviceUriString\ndurationMs=$duration\nthresholdMs=$SHORT_AUDIO_THRESHOLD_MS", deviceUriString)
+                                return@readScanTags
+                            }
 
-                        if (metadata != null) {
+                            val metadata = extractSongMetadata(scannedSong, audioData, tagRead.existingId)
                             pending.add(metadata)
-                            pendingLyricsChars += metadata.lyrics.orEmpty().length +
-                                metadata.lyricSearchText.orEmpty().length
+                            pendingLyricsChars += metadata.lyrics.orEmpty().length
                             if (metadata.isInsert) inserted++ else updated++
                         }
-                    } else {
-                        unchanged++
-                        if (indexLyrics) unchangedSongUris.add(deviceUriString)
                     }
 
                     deviceUris.add(deviceUriString)
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
                     // The file was enumerated; a read failure alone cannot confirm its deletion.
-                    deviceUris.add(deviceSong.uri.toString())
+                    deviceUris.add(deviceUriString)
                     Log.e(TAG, "Failed to process song: ${deviceSong.fileName}", e)
                     failures.add(
                         LibraryScanFailure(
-                            uri = deviceSong.uri.toString(),
+                            uri = deviceUriString,
                             fileName = deviceSong.fileName,
                             stage = LibraryScanFailureStage.ReadingMetadata,
                             message = e.message ?: e::class.java.simpleName,
@@ -210,17 +199,20 @@ class LibraryScanRepositoryImpl(
                     )
                 }
 
-                // 写入失败必须中止扫描，不能被上面的单文件读取异常处理吞掉。
-                if (pending.size >= MAX_PENDING_SONGS || pendingLyricsChars >= MAX_PENDING_LYRICS_CHARS) {
-                    database.withTransaction {
-                        saveScannedSongs(pending, indexLyrics)
-                        pending.map { it.entity.folderId }.distinct().forEach { folderDao.refreshSongCount(it) }
-                    }
-                    pending.clear()
+                // 一批在写，一批在读。写入异常由父协程接收，不能当作单个文件读取失败。
+                val batchFull = pending.size >= MAX_PENDING_SONGS || pendingLyricsChars >= MAX_PENDING_LYRICS_CHARS
+                if (batchFull && index < deviceSongs.lastIndex) {
+                    writer?.await()
+                    val batch = pending
+                    writer = async { database.withTransaction { saveBatch(batch, refreshCounts = true) } }
+                    pending = mutableListOf()
                     pendingLyricsChars = 0
                 }
             }
 
+            // 保留最终读数，避免状态合流使界面跳过最后一首。
+            onProgress(LibraryScanProgress(LibraryScanStage.WRITING_DATABASE, deviceSongs.size, deviceSongs.size))
+            writer?.await()
             val missingSafFolderIds = safScanResult.missingFolderIds
             val successfulScannedFolderIds = folderDao
                 .getFolderTreeIds(safScanResult.successfulFolderIds)
@@ -250,27 +242,8 @@ class LibraryScanRepositoryImpl(
             }
             impactedFolderIds.addAll(missingSafFolderIds)
 
-            val databaseChanges = inserted + updated + allDeletedUris.size + missingSafFolderIds.size
-            onProgress(
-                LibraryScanProgress(
-                    stage = LibraryScanStage.WRITING_DATABASE,
-                    current = 0,
-                    total = databaseChanges
-                )
-            )
-
             database.withTransaction {
-                saveScannedSongs(pending, indexLyrics)
-                unchangedSongUris.chunked(BATCH_SIZE).forEach { uris ->
-                    val rows = songDao.getSongLyricsMissingIndex(uris).map { row ->
-                        row.copy(lyricSearchText = LyricsSearchTextExtractor.toSearchText(row.lyrics).orEmpty())
-                    }
-                    rows.forEach { row ->
-                        songDao.updateLyricSearchText(row.id, row.lyricSearchText)
-                    }
-                    LyricFtsIndexer.replaceSongLyrics(songDao, rows)
-                }
-
+                saveBatch(pending, refreshCounts = false)
                 allDeletedUris.chunked(BATCH_SIZE).forEach { chunk ->
                     songDao.deleteByUris(chunk)
                 }
@@ -287,14 +260,6 @@ class LibraryScanRepositoryImpl(
                 }
             }
 
-            onProgress(
-                LibraryScanProgress(
-                    stage = LibraryScanStage.WRITING_DATABASE,
-                    current = databaseChanges,
-                    total = databaseChanges
-                )
-            )
-
             if (failures.isEmpty()) settingsRepository.saveLastScanTime(System.currentTimeMillis())
             val result = LibraryScanResult(
                 scanned = deviceSongs.size,
@@ -307,7 +272,7 @@ class LibraryScanRepositoryImpl(
             logResult(request, result, removedSafFolders, impactedFolderIds.size, filteredShort, unchanged,
                 (System.nanoTime() - started) / 1_000_000)
             onProgress(LibraryScanProgress(stage = LibraryScanStage.FINISHED))
-            return result
+            result
         } catch (e: Exception) {
             logException("Library synchronization failed", e)
             throw e
@@ -315,21 +280,17 @@ class LibraryScanRepositoryImpl(
     }
 
     // 歌曲和关联索引在同一批事务内提交，后续扫描中断时已保存的曲目仍可使用。
-    private suspend fun saveScannedSongs(batch: List<ScannedSongMetadata>, indexLyrics: Boolean) {
-        if (batch.isEmpty()) return
-        val songs = batch.map { it.entity }
+    private suspend fun saveScannedSongs(batch: List<ScannedSongMetadata>, songs: List<SongEntity>) {
         val uris = songs.map { it.uri }
         val insertedIds = songDao.upsertAll(songs)
         val lyrics = batch.mapIndexed { index, metadata ->
             // Room 在更新已有歌曲时返回 -1，只有新歌曲才使用返回的自增 ID。
             val id = if (metadata.isInsert) insertedIds[index] else metadata.entity.id
             check(id > 0L) { "Missing song ID after scan" }
-            SongLyricsForFts(id, metadata.entity.uri, metadata.lyrics, metadata.lyricSearchText)
+            SongLyricsEntity(id, metadata.lyrics, lyricSearchText = null)
         }
-        LyricFtsIndexer.saveSongLyrics(songDao, lyrics, indexLyrics)
-        batch.forEach { metadata ->
-            database.songCustomTagKeyDao().replaceForSong(metadata.entity.uri, metadata.customKeys)
-        }
+        songDao.saveRawLyrics(lyrics)
+        database.songCustomTagKeyDao().replaceForSongs(batch.associate { it.entity.uri to it.customKeys })
         // 新曲目的自增 ID 在写入后才可用。
         // 同一分组的歌曲可能在后续批次移入，扫描结束后再清理空分组，保留原 ID。
         libraryIndexRepository.reindexSongsInTransaction(uris, pruneOrphans = false)
@@ -351,34 +312,22 @@ class LibraryScanRepositoryImpl(
         return folderIds.size
     }
 
-    private suspend fun extractSongMetadata(
-        songFile: SongFile,
-        folderId: Long,
-        existingId: Long,
-        source: String,
-        separator: String,
-        indexLyrics: Boolean
-    ): ScannedSongMetadata? {
-        val audioData = audioTagRepository.read(
-            uri = songFile.uri.toString(),
-            options = AudioTagReadOptions(
-                strict = true,
-                readPictures = false,
-                fileName = songFile.fileName,
-                multiValueSeparator = separator
-            )
-        )
+    private fun extractSongMetadata(
+        file: SafScannedSongFile,
+        audioData: AudioTagData,
+        existingId: Long
+    ): ScannedSongMetadata {
         val entity = songMetadataMapper.fromScannedFile(
-            file = songFile,
+            file = file.songFile,
             tag = audioData,
-            folderId = folderId,
+            folderId = file.rootFolderId,
             existingId = existingId,
-            source = source
+            source = "SAF"
         )
         return ScannedSongMetadata(
             entity = entity,
             lyrics = audioData.lyrics,
-            lyricSearchText = if (indexLyrics) LyricsSearchTextExtractor.toSearchText(audioData.lyrics).orEmpty() else null,
+            folderPath = file.folderPath,
             customKeys = audioData.customFields.map { it.key },
             isInsert = existingId == 0L
         )
@@ -436,7 +385,7 @@ class LibraryScanRepositoryImpl(
     private data class ScannedSongMetadata(
         val entity: SongEntity,
         val lyrics: String?,
-        val lyricSearchText: String?,
+        val folderPath: String,
         val customKeys: List<String>,
         val isInsert: Boolean
     )

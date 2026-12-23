@@ -7,7 +7,7 @@ Path: **Settings → Library Management**
 - **Audio Folders**: Add, refresh, hide, or remove scanned music directories. See [Audio Folder Management](../library.md#folder-management).
 - **All Files Access** (Android 11+): Opens the system permission page to allow reading and writing shared storage. You still need to add folders manually, and system permissions are not included in settings backups.
 - **Skip Audio Under 60 Seconds**: Ignores short clips such as notification tones and samples during scans.
-- **Lyrics Indexing**: Indexes embedded lyrics during scans so Local Search can match lyric text. Increases scan time; existing songs require a folder refresh to be indexed.
+- **Lyrics Indexing**: When enabled, Lyrico indexes lyrics already saved in your library in the background. You don't need to rescan your folders. Indexing pauses during library refreshes and resumes automatically afterward. Open Local Search to check progress and search lyrics as they become available.
 
 ## Artist Management
 

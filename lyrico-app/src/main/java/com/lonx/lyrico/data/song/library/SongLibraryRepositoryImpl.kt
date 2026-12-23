@@ -6,15 +6,13 @@ import com.lonx.lyrico.data.db.LyricoDatabase
 import com.lonx.lyrico.data.db.dao.SongDao
 import com.lonx.lyrico.data.db.dao.SongFileRow
 import com.lonx.lyrico.data.db.dao.SongListRow
-import com.lonx.lyrico.data.db.dao.SongLyricsForFts
 import com.lonx.lyrico.data.db.dao.SongMetadataRow
 import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.db.entity.SongLyricsEntity
 import com.lonx.lyrico.data.editfield.CustomTagKeyRepository
 import com.lonx.lyrico.data.song.file.RenameSongFileResult
 import com.lonx.lyrico.data.song.mapper.SongMetadataMapper
 import com.lonx.lyrico.data.song.mapper.SortKeyUpdater
-import com.lonx.lyrico.data.song.search.LyricFtsIndexer
-import com.lonx.lyrico.domain.lyrics.LyricsSearchTextExtractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -49,7 +47,7 @@ class SongLibraryRepositoryImpl(
     }
 
     override fun observeSongsWithTags(): Flow<List<SongMetadataRow>> =
-        database.observeLibraryList("songs", "folders", "song_lyrics") { songDao.getSongsWithTags() }
+        database.observeLibraryList("songs", "folders") { songDao.getSongsWithTags() }
 
     override suspend fun getSongsByUris(uris: List<String>): List<SongListRow> =
         loadInSelectionOrder(uris, songDao::getSongsByUris) { it.uri }
@@ -105,10 +103,7 @@ class SongLibraryRepositoryImpl(
                 val song = songDao.getSongByUri(uri) ?: return@withTransaction null
                 val updated = songMetadataMapper.applyAudioTagData(song, tagData)
                 songDao.update(updated)
-                val lyrics = SongLyricsForFts(
-                    updated.id, uri, tagData.lyrics, LyricsSearchTextExtractor.toSearchText(tagData.lyrics)
-                )
-                LyricFtsIndexer.saveSongLyrics(songDao, listOf(lyrics), indexLyrics = true)
+                songDao.saveRawLyrics(listOf(SongLyricsEntity(updated.id, tagData.lyrics, null)))
                 customTagKeyRepository.replaceForSong(uri, tagData.customFields)
                 libraryIndexRepository.reindexSongsInTransaction(listOf(updated.uri))
                 updated

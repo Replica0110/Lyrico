@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.LibraryIndexRepository
+import com.lonx.lyrico.data.song.search.LyricIndexManager
 import com.lonx.lyrico.data.song.search.SongSearchRepository
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +22,8 @@ import kotlinx.coroutines.flow.stateIn
 class LocalSearchViewModel(
     private val songSearchRepository: SongSearchRepository,
     private val libraryIndexRepository: LibraryIndexRepository,
-    private val settingsRepository: SettingsRepository
+    settingsRepository: SettingsRepository,
+    lyricIndexManager: LyricIndexManager
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -61,6 +63,7 @@ class LocalSearchViewModel(
                 }
             }
         }
+        .combine(lyricIndexManager.state) { results, index -> results.copy(lyricIndex = index) }
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),

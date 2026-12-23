@@ -1,11 +1,17 @@
 package com.lonx.lyrico.data.song.search
 
-import com.lonx.lyrico.data.db.dao.SongDao
+import androidx.room.withTransaction
+import com.lonx.lyrico.data.db.LyricoDatabase
 import com.lonx.lyrico.data.db.dao.SongLyricsForFts
-import com.lonx.lyrico.data.db.entity.SongLyricsEntity
 import com.lonx.lyrico.domain.lyrics.LyricsSearchTextExtractor
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
-object LyricFtsIndexer {
+internal object LyricFtsIndexer {
+    private const val BATCH_SIZE = 32
+    private const val INSERT_LINE =
+        "INSERT INTO song_lyric_lines_fts(songUri, lineIndex, lineText, indexedText) VALUES(?, ?, ?, ?)"
+
     fun buildQuery(raw: String): String? {
         val tokens = raw.toFtsIndexText().toFtsQueryTokens()
         if (tokens.isEmpty()) return null
@@ -17,36 +23,74 @@ object LyricFtsIndexer {
         }
     }
 
-    /** 与歌曲元数据在同一事务内保存。关闭索引仍保留原文，并清除旧的全文搜索结果。 */
-    suspend fun saveSongLyrics(songDao: SongDao, rows: List<SongLyricsForFts>, indexLyrics: Boolean) {
-        songDao.upsertLyrics(rows.map { SongLyricsEntity(it.id, it.lyrics, it.lyricSearchText) })
-        if (indexLyrics) {
-            replaceSongLyrics(songDao, rows)
-        } else {
-            songDao.deleteLyricFtsByUris(rows.map { it.uri })
+    suspend fun indexPending(database: LyricoDatabase, onProgress: (Int, Int) -> Unit) {
+        val dao = database.songDao()
+        // FTS4 的 songUri 没有普通索引。同一事务内确定本轮 ID 并一次清理旧行，避免每批全表扫描。
+        // 待处理行不会命中搜索，取消后仍可按空标记续建。后来新增的任务由下一次通知处理。
+        val ids = database.withTransaction {
+            val pending = dao.pendingLyricIds()
+            if (pending.isNotEmpty()) dao.deletePendingLyricFts()
+            pending
+        }
+        if (ids.isEmpty()) return
+        onProgress(0, ids.size)
+        var completed = 0
+        for (batch in ids.chunked(BATCH_SIZE)) {
+            var pending = batch
+            while (pending.isNotEmpty()) {
+                val documents = dao.getPendingLyrics(pending).map { row ->
+                    currentCoroutineContext().ensureActive()
+                    prepare(row)
+                }
+                if (documents.isEmpty()) break
+                // 重命名只改歌曲 URI，不一定触发歌词表通知。本批直接重读发生冲突的歌曲。
+                pending = publish(database, documents)
+            }
+            completed += batch.size
+            onProgress(completed, ids.size)
         }
     }
 
-    suspend fun replaceSongLyrics(songDao: SongDao, rows: List<SongLyricsForFts>) {
-        if (rows.isEmpty()) return
-        songDao.deleteLyricFtsByUris(rows.map { it.uri })
-        rows.forEach { row ->
-            lyricLines(row.lyrics, row.lyricSearchText).forEachIndexed { index, line ->
-                songDao.insertLyricFtsLine(
-                    songUri = row.uri,
-                    lineIndex = index,
-                    lineText = line,
-                    indexedText = line.toFtsIndexText()
-                )
+    private suspend fun publish(database: LyricoDatabase, documents: List<Document>): List<Long> =
+        database.withTransaction {
+            val dao = database.songDao()
+            val retry = mutableListOf<Long>()
+            val context = currentCoroutineContext()
+            database.openHelper.writableDatabase.compileStatement(INSERT_LINE).use { statement ->
+                for (document in documents) {
+                    val row = document.row
+                    if (dao.publishLyricSearchText(row.id, row.uri, row.lyrics, document.text) == 0) {
+                        retry += row.id
+                        continue
+                    }
+                    statement.bindString(1, row.uri)
+                    document.lines.forEachIndexed { index, line ->
+                        context.ensureActive()
+                        statement.bindLong(2, index.toLong())
+                        statement.bindString(3, line)
+                        statement.bindString(4, document.tokens[index])
+                        statement.executeInsert()
+                    }
+                }
             }
+            retry
         }
+
+    internal class Document(
+        val row: SongLyricsForFts,
+        val lines: List<String>,
+    ) {
+        val text = lines.joinToString("\n")
+        val tokens = lines.map { it.toFtsIndexText() }
     }
+
+    internal fun prepare(row: SongLyricsForFts) = Document(row, lyricLines(row.lyrics, row.lyricSearchText))
 
     private fun lyricLines(lyrics: String?, lyricSearchText: String?): List<String> {
         // An empty index marks lyrics that contained no searchable lines after processing.
         if (lyricSearchText == "") return emptyList()
+        if (lyricSearchText == null) return LyricsSearchTextExtractor.extractLines(lyrics)
         val searchTextLines = lyricSearchText
-            .orEmpty()
             .lineSequence()
             .map { it.trim() }
             .filter { it.isNotBlank() }
@@ -56,6 +100,9 @@ object LyricFtsIndexer {
             .distinct()
     }
 }
+
+private val spaces = Regex("\\s+")
+private val separators = Regex("[^\\p{L}\\p{Nd}]+")
 
 private fun String.toFtsIndexText(): String {
     return buildString {
@@ -68,13 +115,13 @@ private fun String.toFtsIndexText(): String {
                 append(ch)
             }
         }
-    }.replace(Regex("\\s+"), " ").trim()
+    }.replace(spaces, " ").trim()
 }
 
 private fun String.toFtsQueryTokens(): List<String> {
-    return split(Regex("\\s+"))
+    return split(spaces)
         .flatMap { token ->
-            token.split(Regex("[^\\p{L}\\p{Nd}]+"))
+            token.split(separators)
         }
         .map { it.trim() }
         .filter { it.isNotBlank() }

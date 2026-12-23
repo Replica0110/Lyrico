@@ -23,6 +23,7 @@ import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.settings.ThemeMode
+import com.lonx.lyrico.data.song.search.LyricIndexManager
 import com.lonx.lyrico.di.appModule
 import com.lonx.lyrico.worker.BatchTaskScheduler
 import com.moriafly.salt.ui.app.SaltApplication
@@ -52,6 +53,10 @@ class App : SaltApplication(), SingletonImageLoader.Factory {
         installCrashLogger()
         val koin = org.koin.core.context.GlobalContext.get()
         AppLog.initialize(koin.get(), koin.get())
+
+        koin.get<CoroutineScope>().launch(Dispatchers.IO) {
+            koin.get<LyricIndexManager>().run()
+        }
 
         koin.get<CoroutineScope>().launch(Dispatchers.IO) {
             try {

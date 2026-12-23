@@ -79,9 +79,9 @@ class LibraryIndexRepositoryImpl(
             indexDao.clearAlbumRefs()
             indexDao.clearAlbums()
 
-            forEachLibraryIndexSong { song ->
-                indexArtistsForSong(song, artistConfig)
-                indexAlbumForSong(song)
+            forEachIndexBatch { songs ->
+                indexArtists(songs, artistConfig)
+                indexAlbums(songs)
             }
 
             refreshAndPruneIndexesInTransaction()
@@ -95,8 +95,8 @@ class LibraryIndexRepositoryImpl(
             indexDao.clearArtistRefs()
             indexDao.clearArtists()
 
-            forEachLibraryIndexSong { song ->
-                indexArtistsForSong(song, artistConfig)
+            forEachIndexBatch { songs ->
+                indexArtists(songs, artistConfig)
             }
 
             indexDao.refreshArtistStats()
@@ -110,8 +110,8 @@ class LibraryIndexRepositoryImpl(
             indexDao.clearAlbumRefs()
             indexDao.clearAlbums()
 
-            forEachLibraryIndexSong { song ->
-                indexAlbumForSong(song)
+            forEachIndexBatch { songs ->
+                indexAlbums(songs)
             }
 
             indexDao.refreshAlbumStats()
@@ -130,14 +130,10 @@ class LibraryIndexRepositoryImpl(
         val songIds = songs.map { it.id }
         val artistIds = indexDao.getArtistIds(songIds).toMutableSet()
         val albumIds = indexDao.getAlbumIds(songIds).toMutableSet()
-        songs.forEach { song ->
-            indexDao.deleteArtistRefsBySongId(song.id)
-            indexDao.deleteAlbumRefsBySongId(song.id)
-            indexArtistsForSong(song, config)
-            indexAlbumForSong(song)
-        }
-        artistIds.addAll(indexDao.getArtistIds(songIds))
-        albumIds.addAll(indexDao.getAlbumIds(songIds))
+        if (artistIds.isNotEmpty()) indexDao.deleteArtistRefsBySongIds(songIds)
+        if (albumIds.isNotEmpty()) indexDao.deleteAlbumRefsBySongIds(songIds)
+        artistIds.addAll(indexArtists(songs, config))
+        albumIds.addAll(indexAlbums(songs))
 
         artistIds.chunked(INDEX_REBUILD_BATCH_SIZE).forEach { ids ->
             indexDao.refreshArtistStats(ids)
@@ -165,84 +161,64 @@ class LibraryIndexRepositoryImpl(
         settingsRepository.saveLibraryIndexVersion(LIBRARY_INDEX_VERSION)
     }
 
-    private suspend fun forEachLibraryIndexSong(action: suspend (LibraryIndexSong) -> Unit) {
+    private suspend fun forEachIndexBatch(action: suspend (List<LibraryIndexSong>) -> Unit) {
         var offset = 0
         while (true) {
             val songs = songDao.getLibraryIndexSongs(INDEX_REBUILD_BATCH_SIZE, offset)
             if (songs.isEmpty()) break
 
-            songs.forEach { song -> action(song) }
+            action(songs)
             offset += songs.size
         }
     }
 
-    private suspend fun indexArtistsForSong(
-        song: LibraryIndexSong,
-        config: ArtistSplitConfig
-    ) {
-        val artists = ArtistNameSplitter.splitArtists(song.artist, config)
-
-        for (artistName in artists) {
-            val normalizedName = artistName.normalizedArtistKey()
-            val sortKeys = SortKeyUtils.getSortKeys(artistName)
-
-            val insertedId = indexDao.insertArtist(
-                ArtistEntity(
-                    name = artistName,
-                    normalizedName = normalizedName,
-                    groupKey = sortKeys.groupKey,
-                    sortKey = sortKeys.sortKey
-                )
-            )
-
-            val artistId = if (insertedId > 0) {
-                insertedId
-            } else {
-                indexDao.getArtistIdByNormalizedName(normalizedName) ?: continue
+    // 一批内每个分组只计算一次排序键。插入时保留已有分组，统一回查 ID 后批量保存关联。
+    private suspend fun indexArtists(songs: List<LibraryIndexSong>, config: ArtistSplitConfig): Collection<Long> {
+        val artists = linkedMapOf<String, ArtistEntity>()
+        val refs = mutableListOf<Pair<String, Long>>()
+        for (song in songs) {
+            for (name in ArtistNameSplitter.splitArtists(song.artist, config)) {
+                val key = name.normalizedArtistKey()
+                artists.getOrPut(key) {
+                    val sort = SortKeyUtils.getSortKeys(name)
+                    ArtistEntity(name = name, normalizedName = key, groupKey = sort.groupKey, sortKey = sort.sortKey)
+                }
+                refs.add(key to song.id)
             }
-
-            indexDao.insertArtistSongRef(
-                ArtistSongCrossRef(
-                    artistId = artistId,
-                    songId = song.id
-                )
-            )
         }
+        if (artists.isEmpty()) return emptyList()
+        indexDao.insertArtists(artists.values.toList())
+        val ids = artists.keys.chunked(INDEX_REBUILD_BATCH_SIZE)
+            .flatMap { indexDao.getArtistsByNames(it) }
+            .associate { it.normalizedKey to it.id }
+        indexDao.insertArtistSongRefs(refs.map { (key, songId) -> ArtistSongCrossRef(ids.getValue(key), songId) })
+        return ids.values
     }
 
-    private suspend fun indexAlbumForSong(song: LibraryIndexSong) {
-        val albumName = song.album?.trim().orEmpty()
-        if (albumName.isBlank()) return
-
-        val albumArtist = song.albumArtist
-            ?.trim()
-            ?.takeIf { it.isNotBlank() }
-
-        val normalizedKey = normalizedAlbumKey(albumName, albumArtist)
-        val sortKeys = SortKeyUtils.getSortKeys(albumName)
-
-        val insertedId = indexDao.insertAlbum(
-            AlbumEntity(
-                name = albumName,
-                albumArtist = albumArtist,
-                normalizedKey = normalizedKey,
-                groupKey = sortKeys.groupKey,
-                sortKey = sortKeys.sortKey
-            )
-        )
-
-        val albumId = if (insertedId > 0) {
-            insertedId
-        } else {
-            indexDao.getAlbumIdByNormalizedKey(normalizedKey) ?: return
+    private suspend fun indexAlbums(songs: List<LibraryIndexSong>): Collection<Long> {
+        val albums = linkedMapOf<String, AlbumEntity>()
+        val refs = mutableListOf<Pair<String, Long>>()
+        for (song in songs) {
+            val name = song.album?.trim().orEmpty()
+            if (name.isBlank()) continue
+            val artist = song.albumArtist?.trim()?.takeIf { it.isNotBlank() }
+            val key = normalizedAlbumKey(name, artist)
+            albums.getOrPut(key) {
+                val sort = SortKeyUtils.getSortKeys(name)
+                AlbumEntity(
+                    name = name, albumArtist = artist, normalizedKey = key,
+                    groupKey = sort.groupKey, sortKey = sort.sortKey
+                )
+            }
+            refs.add(key to song.id)
         }
-
-        indexDao.insertAlbumSongRef(
-            AlbumSongCrossRef(
-                albumId = albumId,
-                songId = song.id
-            )
-        )
+        if (albums.isEmpty()) return emptyList()
+        indexDao.insertAlbums(albums.values.toList())
+        val ids = albums.keys.chunked(INDEX_REBUILD_BATCH_SIZE)
+            .flatMap { indexDao.getAlbumsByKeys(it) }
+            .associate { it.normalizedKey to it.id }
+        indexDao.insertAlbumSongRefs(refs.map { (key, songId) -> AlbumSongCrossRef(ids.getValue(key), songId) })
+        return ids.values
     }
 
     private suspend fun refreshAndPruneIndexesInTransaction() {

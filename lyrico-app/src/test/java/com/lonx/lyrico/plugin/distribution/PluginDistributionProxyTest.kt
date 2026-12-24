@@ -1,8 +1,10 @@
 package com.lonx.lyrico.plugin.distribution
 
-import java.io.IOException
-import com.lonx.lyrico.data.settings.NetworkSettings
+import com.lonx.lyrico.data.network.NetworkCallFactory
 import com.lonx.lyrico.data.settings.NetworkProxyMode
+import com.lonx.lyrico.data.settings.NetworkSettings
+import com.lonx.lyrico.platform.network.DirectNetwork
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.ProxySelector
@@ -11,6 +13,7 @@ import java.net.SocketAddress
 import java.net.URI
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.Request
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -57,12 +60,16 @@ class PluginDistributionProxyTest {
 
                     override fun connectFailed(uri: URI, address: SocketAddress, error: IOException) = Unit
                 }
-                val client = PluginDistributionClient.defaultClient(NetworkSettings(
+                val base = PluginDistributionClient.defaultClient().newBuilder().proxySelector(selector).build()
+                val settings = MutableStateFlow(NetworkSettings(proxyMode = NetworkProxyMode.DIRECT))
+                val network = DirectNetwork(base.socketFactory) { listOf(server.inetAddress) }
+                val client = NetworkCallFactory(base, settings) { network }
+                client.currentClient()
+                settings.value = NetworkSettings(
                     proxyMode = if (custom) NetworkProxyMode.CUSTOM else if (bypass) NetworkProxyMode.DIRECT else NetworkProxyMode.SYSTEM,
                     proxyAddress = "127.0.0.1:${server.localPort}",
-                ))
-                    .newBuilder().proxySelector(selector).build()
-                val url = if (bypass) "http://127.0.0.1:${server.localPort}/cover" else "http://proxy-test.invalid/cover"
+                )
+                val url = if (bypass) "http://direct.invalid:${server.localPort}/cover" else "http://proxy-test.invalid/cover"
                 client.newCall(Request.Builder().url(url).build()).execute().use {
                     assertEquals("OK", it.body.string())
                 }
@@ -71,8 +78,8 @@ class PluginDistributionProxyTest {
                     incoming.get(5, TimeUnit.SECONDS),
                 )
                 assertEquals(if (bypass || custom) 0 else 1, selections)
-                client.connectionPool.evictAll()
-                client.dispatcher.executorService.shutdown()
+                base.connectionPool.evictAll()
+                base.dispatcher.executorService.shutdown()
             } finally {
                 executor.shutdownNow()
             }

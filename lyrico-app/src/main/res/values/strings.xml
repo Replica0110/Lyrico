@@ -24,7 +24,6 @@
     <string name="network_custom">Custom</string>
     <string name="network_custom_seconds">Custom (%1$d seconds)</string>
     <string name="network_timeout_hint">1–120 seconds</string>
-    <string name="network_restart_required">Takes effect after restarting the app</string>
     <string name="app_language">App language</string>
     <string name="language_system">Follow system</string>
     <string name="language_english" translatable="false">English</string>
@@ -193,6 +192,7 @@
     <string name="update_already_latest">You are already on the latest version</string>
 
     <string name="update_api_error">API error: %1$d</string>
+    <string name="update_direct_unavailable">No direct connection available. Check your network and whether your VPN allows bypass.</string>
     <string name="update_network_error">Network error. Please check your connection</string>
     <string name="update_parse_error">Failed to parse update info</string>
     <string name="update_timeout">Update check timed out</string>

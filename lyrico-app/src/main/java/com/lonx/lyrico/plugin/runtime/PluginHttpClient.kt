@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 internal class PluginHttpClient(
     private val appInfo: HostAppInfo,
-    private val okHttpClient: OkHttpClient,
+    private val httpClient: () -> OkHttpClient,
     private val pluginId: String
 ) {
     private val cancelled = AtomicBoolean(false)
@@ -87,7 +87,7 @@ internal class PluginHttpClient(
         check(invocationDeadline == 0L || remainingNanos > 0) { "Plugin invocation timed out" }
         val remainingMs = if (invocationDeadline == 0L) 0L else
             TimeUnit.NANOSECONDS.toMillis(remainingNanos).coerceAtLeast(1L)
-        val client = okHttpClient.newBuilder()
+        val client = httpClient().newBuilder()
             .callTimeout(remainingMs, TimeUnit.MILLISECONDS)
             .followRedirects(payload.booleanOrNull("followRedirects") ?: true)
             .followSslRedirects(payload.booleanOrNull("followRedirects") ?: true)

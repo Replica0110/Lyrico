@@ -5,7 +5,7 @@ import com.lonx.lyrico.data.artwork.validArtwork
 import com.lonx.lyrico.data.song.file.AudioFileAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
+import okhttp3.Call
 import okhttp3.Request
 
 interface ImageBytesFetcher {
@@ -14,7 +14,7 @@ interface ImageBytesFetcher {
 
 class DefaultImageBytesFetcher(
     private val fileAccess: AudioFileAccess,
-    private val okHttpClient: OkHttpClient
+    private val calls: Call.Factory
 ) : ImageBytesFetcher {
     override suspend fun fetch(source: String): ByteArray? = withContext(Dispatchers.IO) {
         val bytes = if (source.startsWith("http://", ignoreCase = true) || source.startsWith("https://", ignoreCase = true)) {
@@ -27,7 +27,7 @@ class DefaultImageBytesFetcher(
 
     private fun fetchUrl(url: String): ByteArray? {
         val request = Request.Builder().url(url).build()
-        return okHttpClient.newCall(request).execute().use { response ->
+        return calls.newCall(request).execute().use { response ->
             if (response.isSuccessful) response.body.bytes() else null
         }
     }

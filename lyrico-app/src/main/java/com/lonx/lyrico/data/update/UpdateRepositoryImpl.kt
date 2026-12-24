@@ -8,7 +8,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
-import okhttp3.OkHttpClient
+import okhttp3.Call
 import okhttp3.Request
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -16,7 +16,7 @@ import java.net.SocketTimeoutException
 
 class UpdateRepositoryImpl(
     private val json: Json,
-    private val okHttpClient: OkHttpClient
+    private val calls: Call.Factory
 ) : UpdateRepository {
 
     private val TAG = "UpdateRepositoryImpl"
@@ -38,7 +38,7 @@ class UpdateRepositoryImpl(
                 .header("User-Agent", "Lyrico-App")
                 .build()
 
-            okHttpClient.newCall(request).execute().use { response ->
+            calls.newCall(request).execute().use { response ->
 
                 if (!response.isSuccessful) {
                     throw IOException("HTTP ${response.code}")

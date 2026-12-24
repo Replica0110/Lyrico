@@ -6,14 +6,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
-import okhttp3.OkHttpClient
+import okhttp3.Call
 import okhttp3.Request
 import java.io.IOException
 import java.net.SocketTimeoutException
 
 class GitHubContributorRepositoryImpl(
     private val json: Json,
-    private val okHttpClient: OkHttpClient
+    private val calls: Call.Factory
 ) : GitHubContributorRepository {
 
     private val TAG = "GitHubContributorRepo"
@@ -33,7 +33,7 @@ class GitHubContributorRepositoryImpl(
                 .header("User-Agent", "Lyrico-App")
                 .build()
 
-            okHttpClient.newCall(request).execute().use { response ->
+            calls.newCall(request).execute().use { response ->
 
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(IOException("HTTP ${response.code}"))

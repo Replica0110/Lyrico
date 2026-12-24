@@ -25,7 +25,6 @@
     <string name="network_custom">自訂</string>
     <string name="network_custom_seconds">自訂（%1$d 秒）</string>
     <string name="network_timeout_hint">1–120 秒</string>
-    <string name="network_restart_required">重新啟動應用程式後生效</string>
     <string name="app_language">應用程式語言</string>
     <string name="language_system">跟隨系統</string>
     <string name="search_settings">搜尋設定</string>
@@ -190,6 +189,7 @@
     <string name="update_already_latest">已經是最新版本</string>
 
     <string name="update_api_error">API 錯誤：%1$d</string>
+    <string name="update_direct_unavailable">無法直接連線，請檢查網路及 VPN 是否允許應用程式略過 VPN</string>
     <string name="update_network_error">網路錯誤，請檢查連線</string>
     <string name="update_parse_error">解析更新資訊失敗</string>
     <string name="update_timeout">檢查更新逾時</string>

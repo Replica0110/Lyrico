@@ -25,7 +25,6 @@
     <string name="network_custom">自定义</string>
     <string name="network_custom_seconds">自定义（%1$d 秒）</string>
     <string name="network_timeout_hint">1–120 秒</string>
-    <string name="network_restart_required">重启应用后生效</string>
     <string name="app_language">应用语言</string>
     <string name="language_system">跟随系统</string>
     <string name="search_settings">搜索设置</string>
@@ -190,6 +189,7 @@
     <string name="update_already_latest">已经是最新版本</string>
 
     <string name="update_api_error">API 错误：%1$d</string>
+    <string name="update_direct_unavailable">无法直连，请检查网络和 VPN 是否允许应用绕过</string>
     <string name="update_network_error">网络错误，请检查连接</string>
     <string name="update_parse_error">解析更新信息失败</string>
     <string name="update_timeout">检查更新超时</string>

@@ -32,7 +32,9 @@ import com.lonx.lyrico.platform.storage.AllFilesAccess
 import com.lonx.lyrico.platform.storage.DownloadsFileWriter
 import com.lonx.lyrico.ui.UiMessage
 import com.lonx.lyrico.ui.update.UpdatePromptCoordinator
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,6 +42,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -98,7 +101,9 @@ class SettingsViewModel(
     val updateState = updatePromptCoordinator.state
     val updateEffect = updatePromptCoordinator.effect
 
-    fun checkUpdate() = updatePromptCoordinator.checkForUpdate()
+    private var networkSave: Deferred<Boolean>? = null
+
+    fun checkUpdate() = updatePromptCoordinator.checkForUpdate(networkSave)
 
     private val _allFilesAccessGranted = MutableStateFlow(AllFilesAccess.isGranted())
     val allFilesAccessGranted: StateFlow<Boolean> = _allFilesAccessGranted.asStateFlow()
@@ -240,7 +245,7 @@ class SettingsViewModel(
 
     val uiState: StateFlow<SettingsUiState> = combine(
         baseUiState,
-        settingsRepository.networkSettings,
+        settingsRepository.networkSettings.filterNotNull(),
         settingsRepository.checkUpdateEnabled,
     ) { state, network, checkUpdates ->
         state.copy(networkSettings = network, checkUpdateEnabled = checkUpdates)
@@ -453,17 +458,21 @@ class SettingsViewModel(
     }
 
     fun updateNetworkSettings(transform: (NetworkSettings) -> NetworkSettings) {
-        viewModelScope.launch {
+        val save = viewModelScope.async {
             try {
                 settingsRepository.updateNetworkSettings(transform)
+                true
             } catch (error: kotlinx.coroutines.CancellationException) {
                 throw error
             } catch (error: Exception) {
                 _events.emit(SettingsEvent.ShowToast(
                     UiMessage.StringResource(R.string.unknown_error, error.message.orEmpty())
                 ))
+                false
             }
         }
+        networkSave = save
+        save.invokeOnCompletion { if (networkSave === save) networkSave = null }
     }
 
     fun setCheckUpdateEnabled(enabled: Boolean) {

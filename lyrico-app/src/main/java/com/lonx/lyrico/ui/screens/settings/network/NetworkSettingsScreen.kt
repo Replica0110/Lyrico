@@ -58,7 +58,6 @@ fun NetworkSettingsScreen(navigator: DestinationsNavigator) {
             Group {
                 Choice(
                     title = stringResource(R.string.network_proxy),
-                    summary = stringResource(R.string.network_restart_required),
                     items = modes,
                     selectedIndex = network.proxyMode.ordinal,
                     icon = LucideIcons.Route,

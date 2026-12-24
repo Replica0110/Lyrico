@@ -8,13 +8,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
+import okhttp3.Cache
 import java.io.File
 
 /** Operate on the application's live caches through their owning libraries. */
 class CacheManager(
     private val context: Context,
-    private val httpClient: OkHttpClient,
+    private val networkCache: Cache?,
 ) {
     private val mutex = Mutex()
     private val preferences = context.getSharedPreferences("cache_usage", Context.MODE_PRIVATE)
@@ -58,7 +58,7 @@ class CacheManager(
                 context.imageLoader.diskCache?.clear()
                 context.imageLoader.memoryCache?.clear()
             }
-            CacheCategory.NETWORK -> httpClient.cache?.evictAll()
+            CacheCategory.NETWORK -> networkCache?.evictAll()
             CacheCategory.EXTERNAL -> {
                 context.externalCacheDirs.filterNotNull().distinct().forEach { CacheDirectories.clearFiles(it, cutoff) }
                 return
@@ -73,7 +73,7 @@ class CacheManager(
             // Live journals belong to Coil/OkHttp; old directories have no active owner.
             val live = when (category) {
                 CacheCategory.IMAGE -> context.imageLoader.diskCache?.directory?.toFile()
-                CacheCategory.NETWORK -> httpClient.cache?.directory
+                CacheCategory.NETWORK -> networkCache?.directory
                 else -> null
             }
             if (directory.absoluteFile != live?.absoluteFile) {

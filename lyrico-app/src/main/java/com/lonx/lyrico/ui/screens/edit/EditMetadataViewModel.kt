@@ -71,7 +71,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
+import okhttp3.Call
 
 
 data class SongInfo(
@@ -127,7 +127,7 @@ class EditMetadataViewModel(
     private val replayGainScanner: ReplayGainScanner,
     private val appLogRepository: AppLogRepository,
     private val editFieldConfigRepository: EditFieldConfigRepository,
-    okHttpClient: OkHttpClient,
+    calls: Call.Factory,
 ) : ViewModel() {
 
     private val TAG = "EditMetadataVM"
@@ -175,7 +175,7 @@ class EditMetadataViewModel(
         songLibraryRepository = songLibraryRepository,
         readAudioTagsUseCase = readAudioTagsUseCase,
         appLogRepository = appLogRepository,
-        artworkFiles = ArtworkFiles(okHttpClient),
+        artworkFiles = ArtworkFiles(calls),
         recordFailure = { message, uri, detail -> recordMetadataFailure(message, uri, detail) },
         recordException = { message, uri, error -> recordMetadataException(message, uri, error) },
     )

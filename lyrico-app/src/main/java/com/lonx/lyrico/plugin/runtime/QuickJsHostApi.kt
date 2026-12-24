@@ -30,7 +30,7 @@ import javax.crypto.spec.SecretKeySpec
 class QuickJsHostApi(
     private val appInfo: HostAppInfo = HostAppInfo(),
     private val runtimeInfo: HostRuntimeInfo = HostRuntimeInfo(),
-    okHttpClient: OkHttpClient = OkHttpClient(),
+    httpClient: () -> OkHttpClient = lazy { OkHttpClient() }::value,
     private val pluginId: String = "default",
     cacheRootDir: File? = null,
     private val pluginStrings: com.lonx.lyrico.plugin.i18n.PluginStrings? = null,
@@ -41,7 +41,7 @@ class QuickJsHostApi(
     }
 ) {
     private val cache = PluginCache(pluginId, cacheRootDir, json)
-    private val http = PluginHttpClient(appInfo, okHttpClient, pluginId)
+    private val http = PluginHttpClient(appInfo, httpClient, pluginId)
 
     fun resetCancellation() { http.resetCancellation() }
 

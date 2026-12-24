@@ -16,9 +16,11 @@ import com.lonx.lyrico.data.song.search.SearchConfig
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import com.lonx.lyrico.data.text.ConversionMode
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 
 interface SettingsRepository {
-    val networkSettings: Flow<NetworkSettings>
+    /** Null only until DataStore emits its first persisted value. */
+    val networkSettings: StateFlow<NetworkSettings?>
     suspend fun updateNetworkSettings(transform: (NetworkSettings) -> NetworkSettings)
     val defaultPlayerComponent: Flow<String?>
     suspend fun saveDefaultPlayerComponent(component: String?)

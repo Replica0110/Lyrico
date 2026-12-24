@@ -1,7 +1,5 @@
 package com.lonx.lyrico.plugin.distribution
 
-import com.lonx.lyrico.data.network.applyNetworkSettings
-import com.lonx.lyrico.data.settings.NetworkSettings
 import com.lonx.lyrico.plugin.requirePluginUrl
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
@@ -15,10 +13,9 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /** Host-owned requests never inherit plugin request headers or cookies. */
-class PluginDistributionClient(private val client: OkHttpClient = defaultClient()) {
+class PluginDistributionClient(private val calls: Call.Factory = defaultClient()) {
     companion object {
-        internal fun defaultClient(settings: NetworkSettings = NetworkSettings()) = OkHttpClient.Builder()
-            .applyNetworkSettings(settings)
+        internal fun defaultClient() = OkHttpClient.Builder()
             .callTimeout(120, TimeUnit.SECONDS)
             .addNetworkInterceptor { chain ->
                 try { requirePluginUrl(chain.request().url.toString()) }
@@ -82,7 +79,7 @@ class PluginDistributionClient(private val client: OkHttpClient = defaultClient(
 
     private suspend fun <T> request(url: String, consume: (Response, () -> Boolean) -> T): T =
         suspendCancellableCoroutine { continuation ->
-            val call = client.newCall(Request.Builder().url(requirePluginUrl(url)).build())
+            val call = calls.newCall(Request.Builder().url(requirePluginUrl(url)).build())
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {

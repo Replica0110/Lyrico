@@ -1,7 +1,9 @@
 package com.lonx.lyrico.plugin.runtime
 
+import com.lonx.lyrico.data.network.NetworkCallFactory
 import com.lonx.lyrico.data.network.PluginRequestLogContext
-import java.util.concurrent.atomic.AtomicInteger
+import com.lonx.lyrico.data.settings.NetworkSettings
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -18,22 +20,25 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.atomic.AtomicInteger
 
 class PluginHttpClientTest {
     @Test
     fun inheritsGlobalTimeoutsUnlessPluginExplicitlyOverridesThem() {
         val observed = mutableListOf<Pair<Int, Int>>()
-        val client = OkHttpClient.Builder()
-            .connectTimeout(17, java.util.concurrent.TimeUnit.SECONDS)
-            .readTimeout(41, java.util.concurrent.TimeUnit.SECONDS)
+        val settings = MutableStateFlow(NetworkSettings(17, 41))
+        val base = OkHttpClient.Builder()
             .addInterceptor { chain ->
                 observed += chain.connectTimeoutMillis() to chain.readTimeoutMillis()
                 response(chain.request(), "ok".toResponseBody())
             }.build()
-        val http = PluginHttpClient(HostAppInfo(), client, "provider")
+        val calls = NetworkCallFactory(base, settings) { error("System proxy should not select a network") }
+        val http = PluginHttpClient(HostAppInfo(), calls::currentClient, "provider")
+        http.execute("GET", requestPayload(), binaryResponse = false)
+        settings.value = NetworkSettings(6, 16)
         http.execute("GET", requestPayload(), binaryResponse = false)
         http.execute("GET", payload("""{"url":"https://example.com/api","connectTimeoutMs":2300,"readTimeoutMs":5700}"""), binaryResponse = false)
-        assertEquals(listOf(17_000 to 41_000, 2300 to 5700), observed)
+        assertEquals(listOf(17_000 to 41_000, 6000 to 16_000, 2300 to 5700), observed)
     }
 
     @Test
@@ -156,7 +161,7 @@ class PluginHttpClientTest {
 
     private fun client(respond: (Request) -> Response): PluginHttpClient = PluginHttpClient(
         HostAppInfo(versionName = "1.2.3"),
-        OkHttpClient.Builder().addInterceptor { chain -> respond(chain.request()) }.build(),
+        { OkHttpClient.Builder().addInterceptor { chain -> respond(chain.request()) }.build() },
         "provider"
     )
 

@@ -1,6 +1,7 @@
 package com.lonx.lyrico.data.settings
 
 import android.content.Context
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -33,10 +34,17 @@ import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.data.song.search.SearchConfig
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import com.lonx.lyrico.data.text.ConversionMode
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -91,14 +99,23 @@ object SettingsDefaults {
     val THEME_MODE = ThemeMode.AUTO
 }
 
-class SettingsRepositoryImpl(private val context: Context) : SettingsRepository {
-    override val networkSettings: Flow<NetworkSettings>
-        get() = context.settingsDataStore.data.map { preferences ->
-            jsonFormatter.readNetworkSettings(preferences)
+class SettingsRepositoryImpl(
+    private val context: Context,
+    appScope: CoroutineScope,
+) : SettingsRepository {
+    private val networkWrites = Mutex()
+
+    // Serialize writes until the shared snapshot reflects the committed preferences.
+    private suspend fun editNetworkPreferences(change: (MutablePreferences) -> Unit) {
+        networkWrites.withLock {
+            val saved = context.settingsDataStore.edit { change(it) }
+            val expected = jsonFormatter.readNetworkSettings(saved)
+            networkSettings.first { it == expected }
         }
+    }
 
     override suspend fun updateNetworkSettings(transform: (NetworkSettings) -> NetworkSettings) {
-        context.settingsDataStore.edit { preferences ->
+        editNetworkPreferences { preferences ->
             val settings = transform(jsonFormatter.readNetworkSettings(preferences)).normalized()
             preferences[SettingsPreferenceKeys.NETWORK_SETTINGS] = jsonFormatter.encodeToString(settings)
         }
@@ -151,6 +168,11 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
     }
 
     private val backupMapper = SettingsBackupMapper(jsonFormatter)
+
+    override val networkSettings: StateFlow<NetworkSettings?> = context.settingsDataStore.data
+        .distinctUntilChangedBy { it[SettingsPreferenceKeys.NETWORK_SETTINGS] }
+        .map { jsonFormatter.readNetworkSettings(it) }
+        .stateIn(appScope, SharingStarted.Eagerly, null)
 
     override val lyricFormat: Flow<LyricsFormat>
         get() = context.settingsDataStore.data.map { preferences ->
@@ -720,7 +742,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         return try {
             val backup = jsonFormatter.decodeFromString<SettingsBackup>(jsonString)
 
-            context.settingsDataStore.edit { prefs ->
+            editNetworkPreferences { prefs ->
                 backupMapper.restore(backup, prefs)
             }
             true

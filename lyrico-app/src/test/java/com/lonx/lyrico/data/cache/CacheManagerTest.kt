@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.ContextWrapper
 import java.io.File
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,12 +32,12 @@ class CacheManagerTest {
             directory.mkdirs()
             File(directory, "entry").apply { writeText("cached") }
         }
-        val original = CacheManager(context, OkHttpClient())
+        val original = CacheManager(context, networkCache = null)
         assertTrue(original.categorizedCacheSize.value.isEmpty())
         val first = original.getCategorizedCacheSize()
         assertEquals(6L, first[CacheCategory.PLUGIN])
 
-        val reopened = CacheManager(context, OkHttpClient())
+        val reopened = CacheManager(context, networkCache = null)
         assertEquals(first, reopened.categorizedCacheSize.value)
         file.appendText(" data")
         reopened.getCategorizedCacheSize()
@@ -47,7 +46,7 @@ class CacheManagerTest {
         reopened.clearCache(setOf(CacheCategory.PLUGIN))
         assertEquals(0L, reopened.categorizedCacheSize.value[CacheCategory.PLUGIN])
         assertEquals(reopened.categorizedCacheSize.value,
-            CacheManager(context, OkHttpClient()).categorizedCacheSize.value)
+            CacheManager(context, networkCache = null).categorizedCacheSize.value)
     }
 
     @Test
@@ -56,7 +55,7 @@ class CacheManagerTest {
         val context = object : ContextWrapper(RuntimeEnvironment.getApplication()) {
             override fun getCacheDir(): File = root
         }
-        val manager = CacheManager(context, OkHttpClient())
+        val manager = CacheManager(context, networkCache = null)
         val pluginEntries = CacheDirectories.directories(root, CacheCategory.PLUGIN).map { directory ->
             directory.mkdirs()
             File(directory, "entry").apply { writeText("plugin") }

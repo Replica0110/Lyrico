@@ -41,6 +41,7 @@ Android 应用模块的代码按下表归入 `com.lonx.lyrico` 下的对应包�
 | `data/cache`、`data/export`、`data/text` | 缓存管理及分类、导出目的地类型、繁简转换模式等各自功能的数据与配置 |
 | `data/network` | 跨功能共用的网络基础设施，例如请求日志拦截器 |
 | `platform/<capability>` | 按系统能力组织的适配，如 `player` 或 `storage` |
+| `platform/network` | Android 可用网络监听、非 VPN 网络选择与连接绑定 |
 | `platform/player` | 外部播放器发现、Intent 构建与启动、系统选择器回退 |
 | `plugin/runtime`、`plugin/source`、`plugin/i18n` | 分别承载脚本执行与宿主 API、插件搜索源适配及运行配置应用、插件本地化 |
 | `plugin/install`、`plugin/distribution` | 分别承载插件包导入、安装事务与恢复，以及订阅目录、下载校验和更新协调。已安装记录的 DAO 和实体归 `data/db` |

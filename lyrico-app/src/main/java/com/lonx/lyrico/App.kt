@@ -32,7 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
+import okhttp3.Call
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
@@ -136,7 +136,7 @@ class App : SaltApplication(), SingletonImageLoader.Factory {
         return ImageLoader.Builder(context)
             .components {
                 add(OkHttpNetworkFetcherFactory(
-                    callFactory = { org.koin.core.context.GlobalContext.get().get<OkHttpClient>() }
+                    callFactory = { org.koin.core.context.GlobalContext.get().get<Call.Factory>() }
                 ))
                 add(AudioCoverKeyer())
                 add(PosterFileFetcherFactory())

@@ -32,7 +32,7 @@ import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.image.PreviewableImage
 import com.lonx.lyrico.ui.components.image.rememberTintedPainter
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
+import com.lonx.lyrico.ui.components.library.illustration.CoverIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
 import com.lonx.lyrico.ui.theme.LyricoColors
@@ -128,7 +128,7 @@ internal fun BatchEditCoverMiuixPicker(
                         }
                     } else {
                         IllustratedEmptyState(
-                            kind = EmptyStateKind.Cover,
+                            illustration = { CoverIllustration(it) },
                             title = stringResource(R.string.batch_edit_no_selected_covers),
                             compact = true,
                             modifier = Modifier.fillMaxWidth()

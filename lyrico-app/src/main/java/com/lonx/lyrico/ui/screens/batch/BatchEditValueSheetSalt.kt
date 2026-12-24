@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.TagsIllustration
 import com.lonx.lyrico.ui.components.sheet.SaltBottomSheet
 import com.moriafly.salt.ui.Card
 import com.moriafly.salt.ui.RoundedColumn
@@ -40,6 +41,7 @@ internal fun BatchEditValueSaltSheet(
                 Text(stringResource(R.string.batch_edit_loading_selected_values), modifier = Modifier.padding(16.dp))
             }
             options.isEmpty() -> IllustratedEmptyState(
+                illustration = { TagsIllustration(it) },
                 title = stringResource(R.string.batch_edit_no_selected_values),
                 compact = true,
                 modifier = Modifier.fillMaxWidth()

@@ -42,11 +42,13 @@ import com.lonx.lyrico.ui.components.crop.ImageCropperSheet
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.image.ImageViewer
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.LibraryScanStatus
 import com.lonx.lyrico.ui.components.library.LocalLibraryBottomContentPadding
 import com.lonx.lyrico.ui.components.library.SelectableLibraryItem
+import com.lonx.lyrico.ui.components.library.illustration.ArtistPosterIllustration
+import com.lonx.lyrico.ui.components.library.illustration.ArtistsIllustration
+import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
 import com.lonx.lyrico.ui.components.library.libraryOverlayInsets
 import com.lonx.lyrico.ui.components.library.libraryScrollbarOverlay
 import com.lonx.lyrico.ui.components.poster.viewerItem
@@ -153,7 +155,7 @@ fun ArtistsPage(
                         LibraryScanStatus(progress = scan.displayProgress)
                     } else {
                         IllustratedEmptyState(
-                            kind = EmptyStateKind.Artists,
+                            illustration = { ArtistsIllustration(it) },
                             title = stringResource(R.string.empty_artists_title),
                             modifier = Modifier.align(Alignment.Center),
                             icon = LucideIcons.RefreshCw,
@@ -307,7 +309,7 @@ fun ArtistsPage(
                 }
             }
             posterMenu.error -> IllustratedEmptyState(
-                kind = EmptyStateKind.Cover,
+                illustration = { LoadErrorIllustration(it) },
                 title = stringResource(R.string.artist_poster_read_error),
                 compact = true,
                 icon = LucideIcons.RefreshCw,
@@ -315,7 +317,7 @@ fun ArtistsPage(
                 onAction = { menuArtist?.let { editor.loadPoster(it.id, coverCandidates(it.id)) } }
             )
             source == null -> IllustratedEmptyState(
-                kind = EmptyStateKind.Cover,
+                illustration = { ArtistPosterIllustration(it) },
                 title = stringResource(R.string.artist_poster_missing_title),
                 compact = true,
                 summary = stringResource(R.string.artist_poster_missing_summary),

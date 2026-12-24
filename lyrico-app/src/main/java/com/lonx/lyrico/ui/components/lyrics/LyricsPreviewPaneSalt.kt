@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.ui.UiMessage
 import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
+import com.lonx.lyrico.ui.components.library.illustration.LyricsIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text as SaltText
@@ -84,7 +84,7 @@ internal fun LyricsPreviewPaneSalt(
 
                 lyricsText.isNullOrBlank() -> item("empty") {
                     IllustratedEmptyState(
-                        kind = EmptyStateKind.Lyrics,
+                        illustration = { LyricsIllustration(it) },
                         title = emptyText,
                         modifier = Modifier.fillParentMaxSize(),
                     )

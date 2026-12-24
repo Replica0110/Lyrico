@@ -13,8 +13,9 @@ import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.ArtistPosterFolderIllustration
+import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.moriafly.salt.ui.SaltTheme
@@ -105,7 +106,9 @@ internal fun ArtistPosterFoldersPageSalt(
                 }
             } else {
                 IllustratedEmptyState(
-                    kind = EmptyStateKind.Folders,
+                    illustration = {
+                        if (state.error) LoadErrorIllustration(it) else ArtistPosterFolderIllustration(it)
+                    },
                     title = stringResource(R.string.artist_poster_folder_not_selected),
                     summary = stringResource(if (state.error) R.string.artist_poster_folder_error else R.string.artist_poster_folders_empty),
                     icon = LucideIcons.FolderPlus,

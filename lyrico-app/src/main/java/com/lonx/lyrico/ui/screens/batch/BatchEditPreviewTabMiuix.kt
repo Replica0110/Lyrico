@@ -23,8 +23,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.EditPreviewIllustration
 import com.lonx.lyrico.ui.components.scaffold.pageScrollMiuix
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -56,7 +56,7 @@ internal fun BatchEditPreviewTabMiuix(
         if (previews.isEmpty()) {
             item {
                 IllustratedEmptyState(
-                    kind = EmptyStateKind.Tasks,
+                    illustration = { EditPreviewIllustration(it) },
                     title = stringResource(R.string.batch_edit_preview_empty),
                     modifier = Modifier.fillMaxWidth(),
                 )

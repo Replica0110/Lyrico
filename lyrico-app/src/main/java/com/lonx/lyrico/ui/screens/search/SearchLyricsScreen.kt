@@ -53,8 +53,10 @@ import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.button.PillButtonSize
 import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
+import com.lonx.lyrico.ui.components.library.illustration.LyricsIllustration
+import com.lonx.lyrico.ui.components.library.illustration.PluginsIllustration
 import com.lonx.lyrico.ui.components.lyrics.LyricsPreviewPane
 import com.lonx.lyrico.ui.components.lyrics.LyricsRenderConfigBottomSheet
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
@@ -317,7 +319,7 @@ private fun SearchLyricsContent(
             }
             uiState.availableSources.isEmpty() -> {
                 IllustratedEmptyState(
-                    kind = EmptyStateKind.Plugins,
+                    illustration = { PluginsIllustration(it) },
                     title = stringResource(R.string.lyrics_source_empty),
                     modifier = stateModifier,
                 )
@@ -339,7 +341,7 @@ private fun SearchLyricsContent(
             when {
                 isLoading && results.isEmpty() -> Box(stateModifier, Alignment.Center) { loadingIndicator(32.dp) }
                 error != null && results.isEmpty() -> IllustratedEmptyState(
-                    kind = EmptyStateKind.Lyrics,
+                    illustration = { LoadErrorIllustration(it) },
                     title = stringResource(R.string.load_failed),
                     summary = error.asString(),
                     modifier = stateModifier,
@@ -348,7 +350,7 @@ private fun SearchLyricsContent(
                     onAction = onSearch,
                 )
                 results.isEmpty() -> IllustratedEmptyState(
-                    kind = EmptyStateKind.Lyrics,
+                    illustration = { LyricsIllustration(it) },
                     title = stringResource(R.string.search_no_results),
                     modifier = stateModifier,
                 )

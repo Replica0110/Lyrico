@@ -22,6 +22,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.lonx.lyrico.data.settings.ThemeMode
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.library.illustration.LogsIllustration
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.lonx.lyrico.ui.theme.LyricoMiuixTheme
 import kotlinx.coroutines.CoroutineScope
@@ -90,7 +91,7 @@ class EmptyStateIllustrationTest {
                     LyricoMiuixTheme(ThemeMode.LIGHT, null, false) {
                         Box(Modifier.offset(x = if (offscreen.value) 500.dp else 0.dp)) {
                             // 日志只在内部闪动光标，方便独立验证外框是否跳变。
-                            EmptyStateIllustration(EmptyStateKind.Logs, compact = false)
+                            LogsIllustration(compact = false)
                         }
                     }
                 }

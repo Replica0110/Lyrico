@@ -2,6 +2,7 @@
 
 package com.lonx.lyrico.ui.screens.batch
 
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
@@ -33,6 +34,8 @@ import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.editor.rememberEditorTextFieldState
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.input.SaltTextInput
+import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.EditPreviewIllustration
 import com.lonx.lyrico.ui.components.progress.AppLinearProgressIndicator
 import com.lonx.lyrico.ui.components.sheet.SaltBottomSheet
 import com.lonx.lyrico.ui.components.sheet.SheetProgressAction
@@ -180,8 +183,8 @@ internal fun BatchRenameSaltPreviewTab(
         }
         if (uiState.previews.isEmpty()) {
             item {
-                com.lonx.lyrico.ui.components.library.IllustratedEmptyState(
-                    kind = com.lonx.lyrico.ui.components.library.EmptyStateKind.Tasks,
+                IllustratedEmptyState(
+                    illustration = { EditPreviewIllustration(it) },
                     title = stringResource(R.string.preview_empty_tip),
                     modifier = Modifier.fillMaxWidth()
                 )

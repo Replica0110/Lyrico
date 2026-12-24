@@ -47,8 +47,10 @@ import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.bar.SearchBar
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
+import com.lonx.lyrico.ui.components.library.illustration.PluginsIllustration
+import com.lonx.lyrico.ui.components.library.illustration.SearchIllustration
 import com.lonx.lyrico.ui.components.lyrics.LyricsRenderConfigBottomSheet
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
@@ -262,7 +264,7 @@ internal fun SearchResultsContent(
         }
         if (uiState.availableSources.isEmpty()) {
             IllustratedEmptyState(
-                kind = EmptyStateKind.Plugins,
+                illustration = { PluginsIllustration(it) },
                 title = stringResource(R.string.plugin_empty),
                 modifier = stateModifier,
             )
@@ -291,7 +293,7 @@ internal fun SearchResultsContent(
                     loadingIndicator()
                 }
                 searchError != null && results.isEmpty() -> IllustratedEmptyState(
-                    kind = EmptyStateKind.Search,
+                    illustration = { LoadErrorIllustration(it) },
                     title = stringResource(R.string.load_failed),
                     summary = searchError.asString(),
                     modifier = stateModifier,
@@ -300,7 +302,7 @@ internal fun SearchResultsContent(
                     onAction = onRefresh,
                 )
                 results.isEmpty() -> IllustratedEmptyState(
-                    kind = EmptyStateKind.Search,
+                    illustration = { SearchIllustration(it) },
                     title = stringResource(R.string.search_no_results),
                     modifier = stateModifier,
                 )

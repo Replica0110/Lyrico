@@ -39,7 +39,7 @@ internal fun IllustratedEmptyStateMiuix(
     actionText: String? = null,
     onAction: () -> Unit = {},
     icon: ImageVector,
-    kind: EmptyStateKind,
+    illustration: @Composable (compact: Boolean) -> Unit,
 ) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val scrollModifier = if (constraints.hasBoundedHeight) {
@@ -55,7 +55,7 @@ internal fun IllustratedEmptyStateMiuix(
                 .padding(if (compact) 16.dp else 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            EmptyStateIllustration(kind, compact)
+            illustration(compact)
             Spacer(Modifier.height(if (compact) 12.dp else 24.dp))
 
             Text(

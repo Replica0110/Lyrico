@@ -30,7 +30,7 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
+import com.lonx.lyrico.ui.components.library.illustration.TasksIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -128,7 +128,7 @@ internal fun BatchTaskListContentMiuix(
         if (tasks.isEmpty()) {
             item {
                 IllustratedEmptyState(
-                    kind = EmptyStateKind.Tasks,
+                    illustration = { TasksIllustration(it) },
                     title = stringResource(R.string.batch_task_no_tasks),
                     modifier = Modifier.fillMaxWidth()
                 )

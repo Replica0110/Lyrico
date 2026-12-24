@@ -28,7 +28,7 @@ import com.lonx.lyrico.ui.components.album.AlbumListItem
 import com.lonx.lyrico.ui.components.artist.ArtistListItemContent
 import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
+import com.lonx.lyrico.ui.components.library.illustration.SearchIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.SelectableLibraryItem
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
@@ -142,7 +142,7 @@ private fun LocalSearchResultsPage(
         if (searchQuery.isNotBlank() && !hasResults && !showProgress) {
             item {
                 IllustratedEmptyState(
-                    kind = EmptyStateKind.Search,
+                    illustration = { SearchIllustration(it) },
                     title = stringResource(R.string.search_empty),
                     modifier = Modifier.fillMaxWidth(),
                 )

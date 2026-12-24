@@ -38,8 +38,8 @@ import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.editor.rememberEditorTextFieldState
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.PluginConfigIllustration
 import com.lonx.lyrico.ui.components.plugin.labelRes
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
@@ -110,7 +110,7 @@ internal fun PluginConfigMiuix(
             PluginConfigSourceInfoMiuix(uiState)
             if (!hasConfigContent) {
                 IllustratedEmptyState(
-                    kind = EmptyStateKind.Plugins,
+                    illustration = { PluginConfigIllustration(it) },
                     title = stringResource(R.string.source_config_empty),
                     modifier = Modifier.fillMaxWidth(),
                 )

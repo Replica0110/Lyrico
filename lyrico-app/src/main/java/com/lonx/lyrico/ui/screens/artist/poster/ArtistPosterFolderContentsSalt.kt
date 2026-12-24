@@ -44,8 +44,9 @@ import com.lonx.lyrico.ui.components.image.ImageViewer
 import com.lonx.lyrico.ui.components.image.ImageViewerItem
 import com.lonx.lyrico.ui.components.image.ImageViewerMenuAction
 import com.lonx.lyrico.ui.components.image.ImageViewerSource
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.ArtistPosterIllustration
+import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
 import com.moriafly.salt.ui.Card
 import com.moriafly.salt.ui.Icon
 import com.moriafly.salt.ui.ItemValue
@@ -96,7 +97,9 @@ internal fun ArtistPosterFolderContentsSalt(
                 } else {
                     val unavailable = folder.posters == null
                     IllustratedEmptyState(
-                        kind = EmptyStateKind.Cover,
+                        illustration = {
+                            if (unavailable || hasError) LoadErrorIllustration(it) else ArtistPosterIllustration(it)
+                        },
                         title = stringResource(if (unavailable) R.string.artist_poster_folder_unavailable else R.string.artist_poster_no_files),
                         summary = stringResource(if (hasError) R.string.artist_poster_folder_error else if (unavailable) R.string.artist_poster_folders_empty else R.string.artist_poster_empty_hint),
                         icon = if (unavailable) LucideIcons.Folder else LucideIcons.RefreshCw,

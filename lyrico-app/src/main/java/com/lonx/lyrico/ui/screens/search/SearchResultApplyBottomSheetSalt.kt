@@ -37,8 +37,8 @@ import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.image.PreviewableImage
 import com.lonx.lyrico.ui.components.image.rememberTintedPainter
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.TagsIllustration
 import com.lonx.lyrico.ui.components.lyrics.LyricsPreviewPane
 import com.lonx.lyrico.ui.components.sheet.SheetActionBar
 import com.lonx.lyrico.ui.theme.LyricoColors
@@ -107,8 +107,9 @@ internal fun SearchResultApplyDataPageSalt(
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 12.dp)) {
             if (options.isEmpty()) item("empty") {
                 IllustratedEmptyState(
+                    illustration = { TagsIllustration(it) },
                     title = stringResource(R.string.search_no_results),
-                    kind = EmptyStateKind.Search,
+                    compact = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
             } else items(options, key = { it.target.name }) { option ->

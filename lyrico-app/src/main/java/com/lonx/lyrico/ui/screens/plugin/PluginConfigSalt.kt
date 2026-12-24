@@ -25,8 +25,8 @@ import com.lonx.lyrico.data.plugin.PluginConfigField
 import com.lonx.lyrico.data.plugin.PluginConfigFieldType
 import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.PluginConfigIllustration
 import com.lonx.lyrico.ui.components.plugin.labelRes
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
@@ -76,7 +76,7 @@ internal fun PluginConfigSalt(
             PluginConfigSourceInfoSalt(uiState)
             if (!hasConfigContent) {
                 IllustratedEmptyState(
-                    kind = EmptyStateKind.Plugins,
+                    illustration = { PluginConfigIllustration(it) },
                     title = stringResource(R.string.source_config_empty),
                     modifier = Modifier.fillMaxWidth(),
                 )

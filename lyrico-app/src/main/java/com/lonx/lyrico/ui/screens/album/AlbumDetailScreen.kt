@@ -28,7 +28,7 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
+import com.lonx.lyrico.ui.components.library.illustration.SongsIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.SelectableLibraryItem
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
@@ -176,7 +176,7 @@ fun AlbumDetailScreen(
                 if (songs.isEmpty()) {
                     item("empty") {
                         IllustratedEmptyState(
-                            kind = EmptyStateKind.Songs,
+                            illustration = { SongsIllustration(it) },
                             title = stringResource(R.string.empty_songs_title),
                             modifier = Modifier.fillMaxWidth(),
                         )

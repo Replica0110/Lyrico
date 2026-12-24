@@ -38,6 +38,8 @@ import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.editor.rememberEditorTextFieldState
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.input.MiuixListPopup
+import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.EditPreviewIllustration
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -229,8 +231,8 @@ internal fun BatchRenamePreviewTab(
         }
         if (uiState.previews.isEmpty()) {
             item {
-                com.lonx.lyrico.ui.components.library.IllustratedEmptyState(
-                    kind = com.lonx.lyrico.ui.components.library.EmptyStateKind.Tasks,
+                IllustratedEmptyState(
+                    illustration = { EditPreviewIllustration(it) },
                     title = stringResource(R.string.preview_empty_tip),
                     modifier = Modifier.fillMaxWidth()
                 )

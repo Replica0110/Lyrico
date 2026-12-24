@@ -43,8 +43,9 @@ import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.ContributorsIllustration
+import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
@@ -168,7 +169,7 @@ internal fun AboutPageMiuix(
                     errorText != null -> {
                         item {
                             IllustratedEmptyState(
-                                kind = EmptyStateKind.Artists,
+                                illustration = { LoadErrorIllustration(it) },
                                 title = errorText,
                                 modifier = Modifier.fillMaxWidth(),
                                 actionText = stringResource(R.string.refresh),
@@ -181,7 +182,7 @@ internal fun AboutPageMiuix(
                     contributors.isEmpty() -> {
                         item {
                             IllustratedEmptyState(
-                                kind = EmptyStateKind.Artists,
+                                illustration = { ContributorsIllustration(it) },
                                 title = stringResource(R.string.about_no_contributors),
                                 modifier = Modifier.fillMaxWidth(),
                             )

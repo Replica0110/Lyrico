@@ -22,7 +22,8 @@ import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.button.AppIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
+import com.lonx.lyrico.ui.components.library.illustration.AlbumsIllustration
+import com.lonx.lyrico.ui.components.library.illustration.SongsIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.SelectableLibraryItem
 import com.lonx.lyrico.ui.components.song.SongListItemActions
@@ -53,7 +54,7 @@ internal fun ArtistSongsPage(
         if (state.songs.isEmpty()) {
             item("empty") {
                 IllustratedEmptyState(
-                    kind = EmptyStateKind.Songs,
+                    illustration = { SongsIllustration(it) },
                     title = stringResource(R.string.empty_songs_title),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -114,7 +115,7 @@ internal fun ArtistAlbumsPage(
         if (albums.isEmpty()) {
             item("empty") {
                 IllustratedEmptyState(
-                    kind = EmptyStateKind.Albums,
+                    illustration = { AlbumsIllustration(it) },
                     title = stringResource(R.string.empty_albums_title),
                     modifier = Modifier.fillMaxWidth(),
                 )

@@ -27,7 +27,7 @@ import com.lonx.lyrico.data.artwork.CoverRequest
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.image.PreviewableImage
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
+import com.lonx.lyrico.ui.components.library.illustration.CoverIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
 import com.lonx.lyrico.ui.components.sheet.ItemMenuBottomSheet
@@ -81,7 +81,7 @@ internal fun BatchEditCoverSaltPicker(
                     Text(stringResource(R.string.batch_edit_loading_selected_values), modifier = Modifier.padding(16.dp))
                 } else {
                     IllustratedEmptyState(
-                        kind = EmptyStateKind.Cover,
+                        illustration = { CoverIllustration(it) },
                         title = stringResource(R.string.batch_edit_no_selected_covers),
                         compact = true,
                         modifier = Modifier.fillMaxWidth()

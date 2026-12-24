@@ -31,7 +31,7 @@ import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.SaltDropdownRow
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
+import com.lonx.lyrico.ui.components.library.illustration.TasksIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.moriafly.salt.ui.Card
 import com.moriafly.salt.ui.SaltTheme
@@ -101,7 +101,7 @@ internal fun BatchTaskListSaltContent(
         if (tasks.isEmpty()) {
             item {
                 IllustratedEmptyState(
-                    kind = EmptyStateKind.Tasks,
+                    illustration = { TasksIllustration(it) },
                     title = stringResource(R.string.batch_task_no_tasks),
                     modifier = Modifier.fillMaxWidth()
                 )

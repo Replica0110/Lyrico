@@ -51,7 +51,7 @@ import com.lonx.lyrico.plugin.distribution.PluginUpdateState
 import com.lonx.lyrico.ui.components.ItemOrderState
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
+import com.lonx.lyrico.ui.components.library.illustration.PluginsIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.plugin.PluginImportCandidateItem
 import com.lonx.lyrico.ui.components.plugin.PluginImportFailedItem
@@ -241,7 +241,7 @@ fun PluginManagerScreen(
                 if (currentList.isEmpty()) {
                     item("empty") {
                         IllustratedEmptyState(
-                            kind = EmptyStateKind.Plugins,
+                            illustration = { PluginsIllustration(it) },
                             title = if (plugins.isEmpty()) {
                                 stringResource(R.string.plugin_empty)
                             } else {

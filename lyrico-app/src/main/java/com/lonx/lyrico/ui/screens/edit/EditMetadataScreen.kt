@@ -70,6 +70,7 @@ import com.lonx.lyrico.ui.components.fab.FabMenuItem
 import com.lonx.lyrico.ui.components.fab.edgePadding
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
 import com.lonx.lyrico.ui.components.lyrics.LyricsProcessingSheet
 import com.lonx.lyrico.ui.components.poster.ArtistPosterMenu
 import com.lonx.lyrico.ui.components.poster.rememberArtistPosterMenuState
@@ -593,6 +594,7 @@ fun EditMetadataScreen(
     if (uiState.editingTagData == null) {
         if (uiState.readFailed) {
             IllustratedEmptyState(
+                illustration = { LoadErrorIllustration(it) },
                 title = stringResource(R.string.load_failed),
                 modifier = Modifier.fillMaxSize(),
                 actionText = stringResource(R.string.refresh),

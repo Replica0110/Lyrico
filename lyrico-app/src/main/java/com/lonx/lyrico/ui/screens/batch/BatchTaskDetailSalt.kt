@@ -28,8 +28,8 @@ import com.lonx.lyrico.data.db.entity.BatchTaskItemEntity
 import com.lonx.lyrico.data.lyrics.LyricsOperation
 import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.ListIllustration
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.tabs.AppTabs
 import com.moriafly.salt.ui.Card
@@ -116,7 +116,7 @@ internal fun BatchTaskDetailSaltContent(
                 if (filteredItems.isEmpty()) {
                     item {
                         IllustratedEmptyState(
-                            kind = EmptyStateKind.Tasks,
+                            illustration = { ListIllustration(it) },
                             title = stringResource(R.string.batch_task_detail_no_records),
                             modifier = Modifier.fillMaxWidth()
                         )

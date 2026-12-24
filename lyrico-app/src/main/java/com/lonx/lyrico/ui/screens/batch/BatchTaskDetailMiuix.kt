@@ -31,8 +31,8 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.ListIllustration
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
 import kotlinx.coroutines.launch
@@ -145,7 +145,7 @@ internal fun BatchTaskDetailContentMiuix(
                 if (filteredItems.isEmpty()) {
                     item {
                         IllustratedEmptyState(
-                            kind = EmptyStateKind.Tasks,
+                            illustration = { ListIllustration(it) },
                             title = stringResource(R.string.batch_task_detail_no_records),
                             modifier = Modifier.fillMaxWidth()
                         )

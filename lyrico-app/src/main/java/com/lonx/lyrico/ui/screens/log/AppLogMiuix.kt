@@ -39,7 +39,7 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
+import com.lonx.lyrico.ui.components.library.illustration.LogsIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
@@ -165,7 +165,7 @@ internal fun AppLogPageMiuix(
             if (logs.isEmpty()) {
                 item("empty") {
                     IllustratedEmptyState(
-                        kind = EmptyStateKind.Logs,
+                        illustration = { LogsIllustration(it) },
                         title = stringResource(R.string.app_log_empty),
                         modifier = Modifier.fillMaxWidth(),
                     )

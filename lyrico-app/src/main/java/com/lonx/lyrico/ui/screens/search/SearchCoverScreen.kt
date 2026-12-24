@@ -45,8 +45,9 @@ import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.bar.SearchBar
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.CoverIllustration
+import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.tabs.SourcePillTab
@@ -218,7 +219,7 @@ private fun SearchCoverContent(
                     Box(stateModifier, Alignment.Center) { loadingIndicator(32.dp) }
                 }
                 searchError != null && results.isEmpty() -> IllustratedEmptyState(
-                    kind = EmptyStateKind.Cover,
+                    illustration = { LoadErrorIllustration(it) },
                     title = stringResource(R.string.load_failed),
                     summary = searchError.asString(),
                     modifier = stateModifier,
@@ -227,7 +228,7 @@ private fun SearchCoverContent(
                     onAction = onSearch,
                 )
                 results.isEmpty() -> IllustratedEmptyState(
-                    kind = EmptyStateKind.Cover,
+                    illustration = { CoverIllustration(it) },
                     title = stringResource(R.string.search_no_results),
                     modifier = stateModifier,
                 )

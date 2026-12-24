@@ -37,7 +37,7 @@ import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.SaltDropdownRow
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
+import com.lonx.lyrico.ui.components.library.illustration.LogsIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
@@ -130,7 +130,7 @@ internal fun AppLogPageSalt(
             if (logs.isEmpty()) {
                 item("empty") {
                     IllustratedEmptyState(
-                        kind = EmptyStateKind.Logs,
+                        illustration = { LogsIllustration(it) },
                         title = stringResource(R.string.app_log_empty),
                         modifier = Modifier.fillMaxWidth(),
                     )

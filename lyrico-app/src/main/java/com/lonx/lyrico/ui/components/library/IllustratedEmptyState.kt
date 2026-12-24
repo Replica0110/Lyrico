@@ -16,14 +16,14 @@ fun IllustratedEmptyState(
     actionText: String? = null,
     onAction: () -> Unit = {},
     icon: ImageVector = LucideIcons.ArrowRight,
-    kind: EmptyStateKind = EmptyStateKind.List,
+    illustration: @Composable (compact: Boolean) -> Unit,
 ) {
     when (LocalUiEngine.current) {
         UiEngine.SALT -> IllustratedEmptyStateSalt(
-            title, summary, compact, modifier, actionText, onAction, icon, kind,
+            title, summary, compact, modifier, actionText, onAction, icon, illustration,
         )
         UiEngine.MIUIX -> IllustratedEmptyStateMiuix(
-            title, summary, compact, modifier, actionText, onAction, icon, kind,
+            title, summary, compact, modifier, actionText, onAction, icon, illustration,
         )
     }
 }

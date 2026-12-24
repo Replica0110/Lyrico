@@ -52,8 +52,9 @@ import com.lonx.lyrico.ui.components.button.PillButtonSize
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.PluginsIllustration
+import com.lonx.lyrico.ui.components.library.illustration.SubscriptionsIllustration
 import com.lonx.lyrico.ui.components.plugin.PluginImportEntry
 import com.lonx.lyrico.ui.components.plugin.PluginImportSectionTitle
 import com.lonx.lyrico.ui.components.plugin.PluginSheetError
@@ -202,7 +203,7 @@ internal fun PluginSubscriptionsSheet(
                         if (sources.isEmpty()) {
                             item("empty") {
                                 IllustratedEmptyState(
-                                    kind = EmptyStateKind.Plugins,
+                                    illustration = { SubscriptionsIllustration(it) },
                                     compact = true,
                                     title = stringResource(R.string.plugin_subscription_empty),
                                     summary = stringResource(R.string.plugin_subscription_empty_hint),
@@ -279,7 +280,7 @@ internal fun PluginSubscriptionsSheet(
                             if (catalog != null && catalog.plugins.isEmpty()) {
                                 item("empty") {
                                     IllustratedEmptyState(
-                                        kind = EmptyStateKind.Plugins,
+                                        illustration = { PluginsIllustration(it) },
                                         compact = true,
                                         title = stringResource(R.string.plugin_subscription_catalog_empty),
                                         modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)

@@ -33,7 +33,7 @@ import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.AlbumActionBottomSheet
 import com.lonx.lyrico.ui.components.library.AlbumGridItem
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
+import com.lonx.lyrico.ui.components.library.illustration.AlbumsIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.LibraryScanStatus
 import com.lonx.lyrico.ui.components.library.LocalLibraryBottomContentPadding
@@ -114,7 +114,7 @@ fun AlbumsPage(
                         LibraryScanStatus(progress = scan.displayProgress)
                     } else {
                         IllustratedEmptyState(
-                            kind = EmptyStateKind.Albums,
+                            illustration = { AlbumsIllustration(it) },
                             title = stringResource(R.string.empty_albums_title),
                             modifier = Modifier.align(Alignment.Center),
                             icon = LucideIcons.RefreshCw,

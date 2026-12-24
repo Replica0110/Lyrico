@@ -7,15 +7,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 
 @Composable
-internal fun LogsIllustration(compact: Boolean) {
-    EmptyStateCanvas(compact) { colors, motion ->
-        drawCard(colors, Offset(26f, 16f), Size(128f, 95f), 16f)
-        drawCircle(colors.warm, 5f, Offset(44f, 34f))
-        drawCircle(colors.fresh, 5f, Offset(60f, 34f))
-        drawCircle(Color.White, 5f, Offset(76f, 34f), alpha = 0.68f)
-        drawLine(Color.White, Offset(26f, 51f), Offset(154f, 51f), 2f, alpha = 0.28f)
-        drawLine(Color.White, Offset(48f, 68f), Offset(63f, 80f), 6f, StrokeCap.Round)
-        drawLine(Color.White, Offset(63f, 80f), Offset(48f, 92f), 6f, StrokeCap.Round)
-        drawLine(Color.White, Offset(79f, 92f), Offset(106f, 92f), 6f, StrokeCap.Round, alpha = 1f - motion * 0.82f)
+fun LogsIllustration(compact: Boolean = false) {
+    AnimatedIllustrationCanvas(compact, durationMillis = 2000) { colors, phase ->
+        drawShadow(colors, width = 70f)
+        drawTile(colors.primary, Offset(27f, 19f), Size(114f, 84f), 14f, colors.shadow)
+        drawCircle(Color(0xFFFFDA78), 3.5f, Offset(41f, 31f))
+        drawCircle(Color(0xFF95FFE3), 3.5f, Offset(53f, 31f))
+        drawCircle(Color.White, 3.5f, Offset(65f, 31f))
+        drawBar(28f, 42f, 112f, Color.White.copy(alpha = 0.4f), 1.4f)
+        drawLine(Color.White, Offset(45f, 60f), Offset(58f, 72f), 5.5f, StrokeCap.Round)
+        drawLine(Color.White, Offset(58f, 72f), Offset(45f, 84f), 5.5f, StrokeCap.Round)
+        drawBar(71f, 84f, 16f, Color.White.copy(alpha = 1f - 0.82f * smoothWave(phase)), 5.5f)
+
+        val clock = Offset(128f, 89f)
+        drawCircle(colors.shadow, 25f, clock + Offset(0f, 2.5f))
+        drawCircle(colors.honey, 25f, clock)
+        drawCircle(colors.paper, 19.5f, clock)
+        drawLine(colors.shade, clock, Offset(128f, 78f), 4f, StrokeCap.Round)
+        drawLine(colors.shade, clock, Offset(137f, 94f), 4f, StrokeCap.Round)
     }
 }

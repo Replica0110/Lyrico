@@ -24,8 +24,9 @@ import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
+import com.lonx.lyrico.ui.components.library.illustration.SongsIllustration
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.tabs.AppTabs
@@ -96,7 +97,9 @@ private fun FieldSongsPageContentSalt(
         }
 
         songs.isEmpty() -> IllustratedEmptyState(
-            kind = EmptyStateKind.Songs,
+            illustration = {
+                if (state.loadFailed) LoadErrorIllustration(it) else SongsIllustration(it)
+            },
             title = stringResource(if (state.loadFailed) R.string.load_failed else R.string.edit_field_songs_empty),
             summary = if (state.loadFailed) stringResource(R.string.edit_field_songs_load_failed_hint) else null,
             icon = LucideIcons.RefreshCw,

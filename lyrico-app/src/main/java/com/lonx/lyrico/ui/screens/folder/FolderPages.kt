@@ -20,7 +20,8 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.domain.folder.FolderTree
 import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
+import com.lonx.lyrico.ui.components.library.illustration.FoldersIllustration
+import com.lonx.lyrico.ui.components.library.illustration.SongsIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.SelectableLibraryItem
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
@@ -61,7 +62,7 @@ internal fun FolderChildrenPage(
         if (folders.isEmpty()) {
             item("empty") {
                 IllustratedEmptyState(
-                    kind = EmptyStateKind.Folders,
+                    illustration = { FoldersIllustration(it) },
                     title = stringResource(R.string.empty_folders_title),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -118,7 +119,7 @@ internal fun FolderSongsPage(
         if (songs.isEmpty()) {
             item("empty") {
                 IllustratedEmptyState(
-                    kind = EmptyStateKind.Songs,
+                    illustration = { SongsIllustration(it) },
                     title = stringResource(R.string.empty_songs_title),
                     modifier = Modifier.fillMaxWidth(),
                 )

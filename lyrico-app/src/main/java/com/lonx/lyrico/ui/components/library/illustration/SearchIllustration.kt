@@ -2,32 +2,34 @@ package com.lonx.lyrico.ui.components.library.illustration
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+
+private val rimLight = Stroke(3.5f, cap = StrokeCap.Round)
 
 @Composable
-internal fun SearchIllustration(compact: Boolean) {
-    EmptyStateCanvas(compact) { colors, motion ->
-        val lens = Offset(78f, 54f)
-        rotate(5f * motion - 3f, lens) {
-            drawLine(colors.shade, Offset(104f, 80f), Offset(132f, 108f), 20f, StrokeCap.Round)
-            drawLine(colors.warm, Offset(115f, 91f), Offset(132f, 108f), 20f, StrokeCap.Round)
-            drawLine(colors.fresh, Offset(108f, 98f), Offset(122f, 84f), 6f, StrokeCap.Round)
-            drawCircle(colors.shadow, 46f, lens + Offset(0f, 3f))
-            drawCircle(colors.front, 46f, lens)
-            drawCircle(Color.White, 37f, lens, alpha = 0.35f, style = Stroke(4f))
-            repeat(5) { i ->
-                val x = 56f + i * 11f
-                val height = when (i) {
-                    1 -> 17f - 6f * motion
-                    2 -> 11f + 8f * motion
-                    3 -> 14f - 5f * motion
-                    else -> 5f
-                }
-                drawLine(Color.White, Offset(x, 54f - height), Offset(x, 54f + height), 6f, StrokeCap.Round)
-            }
+fun SearchIllustration(compact: Boolean = false) {
+    AnimatedIllustrationCanvas(compact) { colors, phase ->
+        drawShadow(colors, width = 53f)
+        val lens = Offset(79f, 53f)
+        drawLine(colors.shade, Offset(105f, 79f), Offset(125f, 99f), 13f, StrokeCap.Round)
+        drawLine(colors.honey, Offset(117f, 91f), Offset(133f, 107f), 21f, StrokeCap.Round)
+        drawLine(Color.White, Offset(121f, 89f), Offset(135f, 103f), 3f, StrokeCap.Round, alpha = 0.38f)
+        drawCircle(colors.shadow, 43f, lens + Offset(0f, 3f))
+        drawCircle(colors.primary, 43f, lens)
+        drawCircle(colors.paper, 35.5f, lens)
+        drawCircle(colors.sky, 33f, lens, alpha = 0.38f)
+        drawArc(Color.White, 204f, 54f, false, Offset(51f, 25f), Size(56f, 56f), style = rimLight)
+        repeat(5) { i ->
+            val x = 59f + 10f * i
+            val h = when (i) {
+                0, 4 -> 4f
+                2 -> 14f
+                else -> 9f
+            } + 4f * smoothWave(2f * phase - i * 0.18f)
+            drawLine(colors.primary, Offset(x, 54f - h), Offset(x, 54f + h), 6f, StrokeCap.Round)
         }
     }
 }

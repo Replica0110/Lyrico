@@ -23,8 +23,8 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.EditPreviewIllustration
 import com.moriafly.salt.ui.Item
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
@@ -41,7 +41,7 @@ internal fun BatchEditPreviewTabSalt(
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = bottomPadding + 12.dp)) {
         if (previews.isEmpty()) item {
             IllustratedEmptyState(
-                kind = EmptyStateKind.Tasks,
+                illustration = { EditPreviewIllustration(it) },
                 title = stringResource(R.string.batch_edit_preview_empty),
                 modifier = Modifier.fillMaxWidth()
             )

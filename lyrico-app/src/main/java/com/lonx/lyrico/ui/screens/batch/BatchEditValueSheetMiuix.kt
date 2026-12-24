@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.TagsIllustration
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -42,6 +43,7 @@ internal fun BatchEditValueMiuixSheet(
                     BasicComponent(title = stringResource(R.string.batch_edit_loading_selected_values))
                 }
                 options.isEmpty() -> IllustratedEmptyState(
+                    illustration = { TagsIllustration(it) },
                     title = stringResource(R.string.batch_edit_no_selected_values),
                     compact = true,
                     modifier = Modifier.fillMaxWidth()

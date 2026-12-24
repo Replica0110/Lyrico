@@ -1,7 +1,6 @@
 package com.lonx.lyrico.ui.components.library.illustration
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -10,17 +9,19 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 
 @Composable
-internal fun PluginsIllustration(compact: Boolean) {
-    EmptyStateCanvas(compact) { colors, motion ->
-        val tile = Size(46f, 46f)
-        drawCard(colors, Offset(39f, 18f), tile, 12f)
-        drawRoundRect(colors.fresh, Offset(39f, 72f), tile, CornerRadius(12f))
-        drawCard(colors, Offset(93f, 72f), tile, 12f)
-        translate(left = 4f * motion, top = -4f * motion) {
-            rotate(12f + 6f * motion, Offset(122f, 35f)) {
-                drawRoundRect(colors.warm, Offset(99f, 12f), tile, CornerRadius(12f))
-                drawLine(Color.White, Offset(112f, 35f), Offset(132f, 35f), 5f, StrokeCap.Round)
-                drawLine(Color.White, Offset(122f, 25f), Offset(122f, 45f), 5f, StrokeCap.Round)
+fun PluginsIllustration(compact: Boolean = false) {
+    AnimatedIllustrationCanvas(compact) { colors, phase ->
+        drawShadow(colors)
+        val tile = Size(41f, 41f)
+        drawTile(colors.primary, Offset(45f, 20f), tile, 12f, colors.shadow)
+        drawTile(colors.mint, Offset(45f, 68f), tile, 12f, colors.shadow)
+        drawTile(colors.primary, Offset(93f, 68f), tile, 12f, colors.shadow)
+        val lift = 1f - smoothWave(phase)
+        translate(left = 8f * lift, top = -8f * lift) {
+            rotate(13f * lift, Offset(113.5f, 40.5f)) {
+                drawTile(colors.honey, Offset(93f, 20f), tile, 12f, colors.shadow)
+                drawBar(104.5f, 40.5f, 18f, Color.White)
+                drawLine(Color.White, Offset(113.5f, 31.5f), Offset(113.5f, 49.5f), 5f, StrokeCap.Round)
             }
         }
     }

@@ -33,11 +33,12 @@ import com.lonx.lyrico.platform.storage.UriUtils
 import com.lonx.lyrico.ui.components.bar.AlphabetSideBar
 import com.lonx.lyrico.ui.components.bar.rememberAlphabetSideBarScrollController
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.library.EmptyStateKind
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.LibraryScanStatus
 import com.lonx.lyrico.ui.components.library.LocalLibraryBottomContentPadding
 import com.lonx.lyrico.ui.components.library.SelectableLibraryItem
+import com.lonx.lyrico.ui.components.library.illustration.FoldersIllustration
+import com.lonx.lyrico.ui.components.library.illustration.SongsIllustration
 import com.lonx.lyrico.ui.components.library.libraryOverlayInsets
 import com.lonx.lyrico.ui.components.library.libraryScrollbarOverlay
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
@@ -159,7 +160,7 @@ fun SongsPage(
 
                         !hasFolders -> {
                             IllustratedEmptyState(
-                                kind = EmptyStateKind.Songs,
+                                illustration = { FoldersIllustration(it) },
                                 title = stringResource(R.string.song_list_empty_title),
                                 icon = LucideIcons.FolderPlus,
                                 actionText = stringResource(R.string.action_add_folder),
@@ -169,7 +170,7 @@ fun SongsPage(
 
                         else -> {
                             IllustratedEmptyState(
-                                kind = EmptyStateKind.Songs,
+                                illustration = { SongsIllustration(it) },
                                 title = stringResource(R.string.empty_songs_title),
                                 icon = LucideIcons.RefreshCw,
                                 actionText = stringResource(R.string.refresh),

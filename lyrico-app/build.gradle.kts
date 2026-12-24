@@ -16,9 +16,17 @@ aboutLibraries {
         configPath = file("config")
     }
 }
-// 记得在发布版本时更新此处的值
-val baseVersionName = "1.7.0"
-val baseVersionCode = 21
+
+fun gitOutput(vararg args: String): String = providers.exec {
+    workingDir(rootDir)
+    commandLine("git", *args)
+    isIgnoreExitValue = true
+}.standardOutput.asText.get().trim()
+
+val gitVersionCode = gitOutput("rev-list", "--first-parent", "--count", "HEAD").toIntOrNull()
+val gitVersionTag = gitOutput("describe", "--tags", "--first-parent", "--match", "v[0-9]*", "--abbrev=0", "HEAD")
+    .removePrefix("v")
+val gitCommitHash = gitOutput("rev-parse", "--short", "HEAD")
 
 val buildDate: String = LocalDate.now()
     .format(DateTimeFormatter.ofPattern("yyyyMMdd"))
@@ -36,14 +44,6 @@ if (hasReleaseSigning) {
             releaseSigningEnv.filterValues { it == null }.keys.joinToString()
     }
 }
-
-fun gitCommitHash(): Provider<String> = providers.exec {
-    commandLine("git", "rev-parse", "--short", "HEAD")
-    isIgnoreExitValue = true
-}.standardOutput.asText.map { it.trim().ifEmpty { "unknown" } }
-    .orElse("unknown")
-
-
 
 android {
     namespace = "com.lonx.lyrico"
@@ -67,8 +67,8 @@ android {
         minSdk = 28
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = baseVersionCode
-        versionName = "$baseVersionName-${gitCommitHash().get()}"
+        versionCode = gitVersionCode ?: 1
+        versionName = "${gitVersionTag.ifEmpty { "1.0.0" }}-${gitCommitHash.ifEmpty { "unknown" }}"
 
         externalNativeBuild {
             cmake {

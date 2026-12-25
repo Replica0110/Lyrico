@@ -16,8 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
 import com.lonx.lyrico.ui.components.effect.LocalMiuixMenuWindowHost
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import com.lonx.lyrico.ui.components.effect.rememberMiuixPanelBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
 import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
 import top.yukonga.miuix.kmp.layout.BottomSheetOverlayLayout
@@ -57,7 +56,7 @@ internal fun MiuixBottomSheet(
     }
     val backdrop = LocalMiuixBackdrop.current
     if (backdrop != null) {
-        val panelBackdrop = rememberLayerBackdrop()
+        val panelBackdrop = rememberMiuixPanelBackdrop(backdrop)
         val containerColor = GlassBottomSheetDefaults.containerColor()
         val material = GlassBottomSheetDefaults.material()
         val stroke = GlassBottomSheetDefaults.stroke()
@@ -75,7 +74,7 @@ internal fun MiuixBottomSheet(
             motion = SheetMotion.Glass,
             surface = {
                 val surface = nativeSurface()
-                if (isOverscroll) surface else Modifier.layerBackdrop(panelBackdrop).then(surface)
+                if (isOverscroll) surface else panelBackdrop.capture(scrimColor).then(surface)
             },
         ) {
             CompositionLocalProvider(LocalMiuixBackdrop provides panelBackdrop) { body() }

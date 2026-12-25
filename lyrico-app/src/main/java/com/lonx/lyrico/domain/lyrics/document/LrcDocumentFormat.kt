@@ -111,6 +111,7 @@ internal fun LyricsDocument.writePlainText(lineOrder: List<LyricsLineTrack>, rem
 private fun parseLrc(raw: String, sourceFormat: LyricsFormat): LyricsDocument {
     val metadata = mutableMapOf<String, String>()
     val lines = mutableListOf<LyricsDocumentLine>()
+    var hasRepeatedLines = false
 
     raw.lines().forEach { line ->
         if (line.isBlank()) return@forEach
@@ -127,6 +128,16 @@ private fun parseLrc(raw: String, sourceFormat: LyricsFormat): LyricsDocument {
         } else line
         val matches = LyricsTimestamp.lrcTimePattern.findAll(content).toList()
         if (matches.isEmpty()) return@forEach
+        if (sourceFormat == LyricsFormat.PLAIN_LRC && LyricsTimestamp.isRepeatedLine(content, matches)) {
+            // One text with several timestamps stands for one line at each of these times.
+            hasRepeatedLines = true
+            val text = content.substring(matches.last().range.last + 1)
+            if (text.isNotEmpty()) matches.map(::parseLrcTimeMs).distinct().forEach { repeatedStart ->
+                lines.add(LyricsDocumentLine(startMs = repeatedStart, endMs = repeatedStart + 500,
+                    text = text, agentId = agentId))
+            }
+            return@forEach
+        }
         val start = parseLrcTimeMs(matches.first())
         val words = mutableListOf<LyricsDocumentWord>()
 
@@ -166,6 +177,8 @@ private fun parseLrc(raw: String, sourceFormat: LyricsFormat): LyricsDocument {
         }
     }
 
+    // The later repeats belong further down, so restore the time order.
+    if (hasRepeatedLines) lines.sortBy { it.startMs }
     val tracks = separateLrcTracks(lines)
     return LyricsDocument(
         metadata = metadata.toLyricsMetadata(),

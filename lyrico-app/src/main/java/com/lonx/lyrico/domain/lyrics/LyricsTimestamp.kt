@@ -9,6 +9,16 @@ object LyricsTimestamp {
     val lrcTimePattern = Regex("([<\\[])(\\d{2,}):(\\d{2})\\.(\\d{2,3})([>\\]])")
 
     /**
+     * True for a line that is sung at several times, such as [00:12.00][01:15.00]副歌.
+     * There is no text between the timestamps, so they time the whole line and not its words.
+     */
+    fun isRepeatedLine(line: String, matches: List<MatchResult>): Boolean =
+        matches.size > 1 && matches.all { it.value.startsWith("[") } &&
+                matches.zipWithNext().all { (current, next) ->
+                    line.substring(current.range.last + 1, next.range.first).isBlank()
+                }
+
+    /**
      * LRC 格式时间戳 (格式: mm:ss.SSS)
      */
     @SuppressLint("DefaultLocale")

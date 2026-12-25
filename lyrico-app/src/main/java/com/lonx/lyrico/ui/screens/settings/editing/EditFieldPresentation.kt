@@ -15,10 +15,11 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
  * 内置字段用资源文案，自定义标签优先用显示名称；组件（目前只有回放增益）用分组名，因为成员字段各自有名称。
  */
 
+internal val EditFieldBlock.titleRes: Int
+    get() = if (isComposite) R.string.group_replay_gain else fields.first().titleRes
+
 @Composable
-internal fun EditFieldBlock.displayTitle(): String = stringResource(
-    if (isComposite) R.string.group_replay_gain else fields.first().titleRes
-)
+internal fun EditFieldBlock.displayTitle(): String = stringResource(titleRes)
 
 @Composable
 internal fun EditFieldDefinition.displayTitle(): String =

@@ -118,7 +118,7 @@ internal fun FolderManagerMiuix(
                                 MiuixTopBarIconButton(onClick = onAddFolder) {
                                     Icon(
                                         imageVector = LucideIcons.FolderPlus,
-                                        contentDescription = null,
+                                        contentDescription = stringResource(R.string.action_add_folder),
                                     )
                                 }
                             }

@@ -10,6 +10,9 @@ import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
+import com.lonx.lyrico.ui.screens.settings.Setting
+import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
+import com.lonx.lyrico.ui.screens.settings.SettingsSection
 import com.lonx.lyrico.ui.screens.settings.SettingsViewModel
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
@@ -20,7 +23,7 @@ import org.koin.androidx.compose.koinViewModel
 
 @Composable
 @Destination<RootGraph>(route = "lyrics_cleanup_rules")
-fun LyricsCleanupRulesScreen(navigator: DestinationsNavigator) {
+fun LyricsCleanupRulesScreen(navigator: DestinationsNavigator, target: String? = null) {
     val viewModel: SettingsViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsState()
     var addingRule by remember { mutableStateOf(false) }
@@ -32,10 +35,12 @@ fun LyricsCleanupRulesScreen(navigator: DestinationsNavigator) {
     val onRuleClick: (String) -> Unit = { editingRule = it }
     val onRuleDelete: (String) -> Unit = { deletingRule = it }
 
-    if (LocalUiEngine.current == UiEngine.SALT) {
-        LyricsCleanupRulesSalt(uiState.lyricsTagLineKeywords, navigator::popBackStack, onRuleClick, onRuleDelete, onAdd, viewModel::resetNonLyricsContentRules)
-    } else {
-        LyricsCleanupRulesMiuix(uiState.lyricsTagLineKeywords, navigator::popBackStack, onRuleClick, onRuleDelete, onAdd, viewModel::resetNonLyricsContentRules)
+    SettingsCategoryPage(Setting.Cleanup, target, navigator, uiState) {
+        section(SettingsSection.Rules) {
+            CleanupRuleChips(uiState.lyricsTagLineKeywords, onRuleClick, onRuleDelete)
+            if (LocalUiEngine.current == UiEngine.SALT) CleanupHintSalt() else CleanupHintMiuix()
+            RuleButtons(Setting.AddRule, Setting.ResetRules, onAdd, viewModel::resetNonLyricsContentRules)
+        }
     }
 
     CleanupRuleInputDialog(

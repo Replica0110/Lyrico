@@ -13,11 +13,11 @@ import com.lonx.lyrico.App.Companion.TELEGRAM_GROUP_LINK
 import com.lonx.lyrico.BuildConfig
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.OpensourceLicenceDestination
-import com.ramcosta.composedestinations.generated.destinations.ProDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -27,7 +27,8 @@ import java.io.IOException
 @Composable
 @Destination<RootGraph>(route = "about")
 fun AboutScreen(
-    navigator: DestinationsNavigator
+    navigator: DestinationsNavigator,
+    target: String? = null,
 ) {
     val viewModel: AboutViewModel = koinViewModel()
     val context = LocalContext.current
@@ -38,7 +39,7 @@ fun AboutScreen(
         scope.launch {
             try {
                 when (viewModel.onVersionTap()) {
-                    ProVersionTapResult.ACTIVATED -> navigator.navigate(ProDestination())
+                    ProVersionTapResult.ACTIVATED -> navigator.navigate(Setting.Pro.direction())
                     ProVersionTapResult.CONFIRM_DEACTIVATION,ProVersionTapResult.NONE -> Unit
                 }
             } catch (_: IOException) {
@@ -59,29 +60,31 @@ fun AboutScreen(
 
     when (LocalUiEngine.current) {
         UiEngine.SALT -> AboutPageSalt(
+            target = target,
             proActivated = proActivated,
             version = version,
             contributors = contributors,
             loading = loading,
             errorText = errorText,
             onBack = { navigator.popBackStack() },
-            onPro = { navigator.navigate(ProDestination()) },
+            onPro = { navigator.navigate(Setting.Pro.direction()) },
             onVersionClick = onVersionClick,
             onProject = { viewModel.openBrowser(context, projectUrl) },
             onTelegram = { viewModel.openBrowser(context, TELEGRAM_GROUP_LINK) },
-            onLicences = { navigator.navigate(OpensourceLicenceDestination()) },
+            onLicences = { navigator.navigate(Setting.Licences.direction()) },
             onContributor = { viewModel.openBrowser(context, it) },
             onRefreshContributors = viewModel::loadContributors,
         )
 
         UiEngine.MIUIX -> AboutPageMiuix(
+            target = target,
             proActivated = proActivated,
             version = version,
             contributors = contributors,
             loading = loading,
             errorText = errorText,
             onBack = { navigator.popBackStack() },
-            onPro = { navigator.navigate(ProDestination()) },
+            onPro = { navigator.navigate(Setting.Pro.direction()) },
             onVersionClick = onVersionClick,
             onProject = { viewModel.openBrowser(context, projectUrl) },
             onTelegram = { viewModel.openBrowser(context, TELEGRAM_GROUP_LINK) },

@@ -178,6 +178,7 @@
     <string name="about_app_version">App Version</string>
     <string name="about_project_url">GitHub</string>
     <string name="about_project_url_sub">View source on GitHub</string>
+    <string name="about_telegram" translatable="false">Telegram</string>
 
     <string name="about_auto_check_update">Auto-check for updates</string>
 
@@ -982,11 +983,15 @@
     <string name="settings_section_loudness">ReplayGain</string>
     <string name="settings_section_storage">Cache management</string>
     <string name="settings_section_diagnostics">Log recording</string>
-    <string name="settings_section_preferences">App settings</string>
-    <string name="settings_section_tools">Tools</string>
+    <string name="settings_section_interface_language">Interface and language</string>
+    <string name="settings_section_library_tags">Library and tags</string>
+    <string name="settings_section_online">Online services</string>
+    <string name="settings_section_data_maintenance">Data and maintenance</string>
     <string name="settings_section_help">Help</string>
     <string name="settings_section_general">General settings</string>
     <string name="settings_section_maintenance">Library maintenance</string>
+    <string name="settings_enable_first">Enable %1$s first</string>
+    <string name="settings_select_first">Set %1$s to %2$s first</string>
     <string name="rebuild_library_indexes">Rebuild library indexes</string>
     <string name="rebuild_library_indexes_summary">Artist and album associations from song records</string>
     <string name="rebuild_library_indexes_confirmation">Rebuild artist and album indexes from the current song records? Audio files will not be changed.</string>

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,16 +38,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.lonx.lyrico.App.Companion.TELEGRAM_GROUP_LINK
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.contributor.ContributorInfo
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.ContributorsIllustration
 import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
+import com.lonx.lyrico.ui.screens.settings.Setting
+import com.lonx.lyrico.ui.screens.settings.SettingsSection
+import com.lonx.lyrico.ui.screens.settings.TargetRow
+import com.lonx.lyrico.ui.screens.settings.rememberListFocus
 import com.moriafly.salt.ui.Item
 import com.moriafly.salt.ui.ItemArrowType
 import com.moriafly.salt.ui.ItemOuterTitle
@@ -57,6 +60,7 @@ import com.moriafly.salt.ui.screen.ScreenCard
 
 @Composable
 internal fun AboutPageSalt(
+    target: String?,
     proActivated: Boolean,
     version: String,
     contributors: List<ContributorInfo>,
@@ -71,6 +75,8 @@ internal fun AboutPageSalt(
     onContributor: (String) -> Unit,
     onRefreshContributors: () -> Unit,
 ) {
+    val topBarListState = rememberLazyListState()
+    val focus = rememberListFocus(topBarListState, Setting.About.child(target), 0)
     val outerMargin = SaltTheme.dimens.padding
     PageScaffold(
         title = stringResource(R.string.about_title),
@@ -85,20 +91,27 @@ internal fun AboutPageSalt(
             val columnCount = ((availableWidth + 8.dp) / (minCellWidth + 8.dp)).toInt().coerceAtLeast(1)
             val contributorRows = remember(contributors, columnCount) { contributors.chunked(columnCount) }
             LazyColumn(
+                state = topBarListState,
                 modifier = Modifier.fillMaxHeight(),
                 contentPadding = pagePadding,
                 overscrollEffect = rememberOverscrollEffect(),
             ) {
                 item {
-                    SaltAboutAppInfo(
-                        proActivated = proActivated,
-                        onPro = onPro,
-                        version = version,
-                        onVersionClick = onVersionClick,
-                        onProject = onProject,
-                        onTelegram = onTelegram,
-                        onLicences = onLicences,
-                    )
+                    Column(focus?.sectionModifier ?: Modifier) {
+                        ScreenCard(header = stringResource(SettingsSection.AppInfo.title)) {
+                            focus.TargetRow(Setting.AppVersion) {
+                                Item(
+                                    text = stringResource(Setting.AppVersion.title),
+                                    sub = version,
+                                    iconPainter = rememberVectorPainter(Setting.AppVersion.icon()),
+                                    iconColor = Setting.AppVersion.tone.color(),
+                                    arrowType = ItemArrowType.None,
+                                    onClick = onVersionClick,
+                                )
+                            }
+                            AboutLinks(focus, proActivated, onPro, onProject, onTelegram, onLicences)
+                        }
+                    }
                 }
 
                 item {
@@ -204,50 +217,6 @@ private fun ContributorGridItem(
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun SaltAboutAppInfo(
-    proActivated: Boolean,
-    onPro: () -> Unit,
-    version: String,
-    onVersionClick: () -> Unit,
-    onProject: () -> Unit,
-    onTelegram: () -> Unit,
-    onLicences: () -> Unit,
-) {
-    val versionLabel = stringResource(R.string.about_app_version)
-    ScreenCard(header = stringResource(R.string.about_app_info)) {
-        Item(
-            text = versionLabel,
-            sub = version,
-            iconPainter = rememberVectorPainter(LucideIcons.Info),
-            iconColor = PreferenceIconTone.Appearance.color(),
-            arrowType = ItemArrowType.None,
-            onClick = onVersionClick,
-        )
-        if (proActivated) AboutProEntry(onClick = onPro)
-        Item(
-            text = stringResource(R.string.about_project_url),
-            sub = stringResource(R.string.about_project_url_sub),
-            iconPainter = rememberVectorPainter(LucideIcons.CodeXml),
-            iconColor = PreferenceIconTone.Tools.color(),
-            onClick = onProject
-        )
-        Item(
-            text = "Telegram",
-            sub = TELEGRAM_GROUP_LINK,
-            iconPainter = rememberVectorPainter(LucideIcons.Send),
-            iconColor = PreferenceIconTone.Library.color(),
-            onClick = onTelegram
-        )
-        Item(
-            text = stringResource(R.string.title_opensource_licence),
-            iconPainter = rememberVectorPainter(LucideIcons.Scale),
-            iconColor = PreferenceIconTone.Lyrics.color(),
-            onClick = onLicences
         )
     }
 }

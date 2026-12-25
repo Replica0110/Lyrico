@@ -20,7 +20,7 @@ import org.koin.compose.koinInject
 
 @Composable
 @Destination<RootGraph>(route = "pro")
-fun ProScreen(navigator: DestinationsNavigator) {
+fun ProScreen(navigator: DestinationsNavigator, target: String? = null) {
     val settings: SettingsRepository = koinInject()
     var showDisablePro by rememberSaveable { mutableStateOf(false) }
     val onDisable: () -> Unit = { showDisablePro = true }
@@ -34,6 +34,7 @@ fun ProScreen(navigator: DestinationsNavigator) {
 
     when (LocalUiEngine.current) {
         UiEngine.SALT -> ProPageSalt(
+            target = target,
             activated = activated,
             onBack = { navigator.popBackStack() },
             onDisable = onDisable,
@@ -41,6 +42,7 @@ fun ProScreen(navigator: DestinationsNavigator) {
         )
 
         UiEngine.MIUIX -> ProPageMiuix(
+            target = target,
             activated = activated,
             onBack = { navigator.popBackStack() },
             onDisable = onDisable,

@@ -5,13 +5,17 @@ package com.lonx.lyrico.ui.screens.settings
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -25,6 +29,8 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.SaltDropdownRow
 import com.lonx.lyrico.ui.components.scaffold.scaffoldPageWindowInsets
+import com.moriafly.salt.ui.Button
+import com.moriafly.salt.ui.ButtonAppearance
 import com.moriafly.salt.ui.Item
 import com.moriafly.salt.ui.ItemDropdown
 import com.moriafly.salt.ui.ItemOuterTitle
@@ -44,9 +50,10 @@ internal fun SettingsPageSalt(
     initialized: Boolean,
     onBack: () -> Unit,
     title: String,
-    content: SettingsItemsScope.() -> Unit,
+    listState: LazyListState,
+    searchBar: (@Composable () -> Unit)?,
+    scope: SettingsItemsScope,
 ) {
-    val listState = rememberLazyListState()
     CompositionLocalProvider(
         LocalIndication provides SaltTheme.configs.indication,
         LocalOverscrollFactory provides CupertinoOverscrollEffectFactory(),
@@ -65,7 +72,14 @@ internal fun SettingsPageSalt(
                     contentPadding = padding,
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    SettingsItemsScope(this, SaltSettingsItems).content()
+                    if (searchBar != null) {
+                        item(key = "search") {
+                            Box(Modifier.padding(horizontal = SaltTheme.dimens.padding, vertical = 8.dp)) {
+                                searchBar()
+                            }
+                        }
+                    }
+                    scope.items.forEach { (key, row) -> item(key = key) { row() } }
                 }
             }
         }
@@ -214,5 +228,25 @@ internal object SaltSettingsItems : SettingsItemPresentation {
                 )
             }
         }
+    }
+}
+
+@Composable
+internal fun SettingsItemsScope.RuleButtonsSalt(add: Setting, reset: Setting, onAdd: () -> Unit, onReset: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Button(
+            text = stringResource(add.title),
+            modifier = Modifier.weight(1f).then(targetModifier(add)),
+            onClick = onAdd,
+        )
+        Button(
+            text = stringResource(reset.title),
+            modifier = Modifier.weight(1f).then(targetModifier(reset)),
+            appearance = ButtonAppearance.Subtle,
+            onClick = onReset,
+        )
     }
 }

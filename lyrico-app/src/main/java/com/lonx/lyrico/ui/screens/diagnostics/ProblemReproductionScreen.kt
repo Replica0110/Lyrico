@@ -26,10 +26,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
-import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
-import com.lonx.lyrico.ui.screens.settings.SettingsPage
+import com.lonx.lyrico.ui.screens.settings.Setting
+import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
+import com.lonx.lyrico.ui.screens.settings.SettingsSection
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
@@ -46,7 +46,7 @@ private enum class RecordingConfirmation { RESTART, CLEAR }
 
 @Composable
 @Destination<RootGraph>(route = "problem_reproduction")
-fun ProblemReproductionScreen(navigator: DestinationsNavigator) {
+fun ProblemReproductionScreen(navigator: DestinationsNavigator, target: String? = null) {
     val viewModel: ProblemReproductionViewModel = koinViewModel()
     val recording by viewModel.recording.collectAsStateWithLifecycle()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
@@ -86,77 +86,61 @@ fun ProblemReproductionScreen(navigator: DestinationsNavigator) {
     val canShareReport = canUseReport && recording.count > 0
     val canClear = canUseReport && !recording.active
 
-    SettingsPage(
-        engine = LocalUiEngine.current,
-        initialized = true,
-        title = stringResource(R.string.reproduction_title),
-        onBack = { navigator.popBackStack() },
-    ) {
-        item("recording") {
-            SectionTitle(stringResource(R.string.reproduction_section_recording))
-            Group {
-                Action(
-                    title = stringResource(if (recording.active) R.string.log_recording_stop else R.string.log_recording_start),
-                    summary = when {
-                        recording.active -> stringResource(R.string.reproduction_elapsed, elapsed)
-                        recording.limitReached -> stringResource(R.string.log_recording_limit, recording.count)
-                        recording.startedAt != 0L -> stringResource(R.string.reproduction_stopped, elapsed)
-                        else -> stringResource(R.string.reproduction_start_hint)
-                    },
-                    icon = LucideIcons.Activity,
-                    enabled = !ui.preparingReport,
-                    onClick = {
-                        if (!ui.preparingReport) when {
-                            recording.active -> viewModel.stop()
-                            recording.startedAt != 0L -> confirmation = RecordingConfirmation.RESTART
-                            else -> viewModel.start()
-                        }
-                    },
-                )
-            }
+    SettingsCategoryPage(Setting.Reproduction, target, navigator) {
+        section(SettingsSection.Recording) {
+            Action(
+                Setting.Record,
+                title = stringResource(if (recording.active) R.string.log_recording_stop else Setting.Record.title),
+                summary = when {
+                    recording.active -> stringResource(R.string.reproduction_elapsed, elapsed)
+                    recording.limitReached -> stringResource(R.string.log_recording_limit, recording.count)
+                    recording.startedAt != 0L -> stringResource(R.string.reproduction_stopped, elapsed)
+                    else -> stringResource(R.string.reproduction_start_hint)
+                },
+                enabled = !ui.preparingReport,
+                onClick = {
+                    if (!ui.preparingReport) when {
+                        recording.active -> viewModel.stop()
+                        recording.startedAt != 0L -> confirmation = RecordingConfirmation.RESTART
+                        else -> viewModel.start()
+                    }
+                },
+            )
         }
-        item("report") {
-            SectionTitle(stringResource(R.string.reproduction_section_report))
-            Group {
-                Action(
-                    title = stringResource(R.string.reproduction_preview),
-                    summary = when {
-                        !hasRecording -> stringResource(R.string.reproduction_empty)
-                        ui.preparingReport -> stringResource(R.string.reproduction_preparing)
-                        else -> stringResource(
-                            R.string.reproduction_counts, recording.count, recording.warningCount, recording.errorCount, recording.omittedCount,
-                        )
-                    },
-                    icon = LucideIcons.ClipboardList,
-                    enabled = canUseReport,
-                    onClick = viewModel::preview,
-                )
-                Action(
-                    title = stringResource(R.string.action_share),
-                    icon = LucideIcons.Share2,
-                    enabled = canShareReport,
-                    onClick = viewModel::share,
-                )
-                Action(
-                    title = stringResource(R.string.log_recording_export),
-                    icon = LucideIcons.Download,
-                    enabled = canShareReport,
-                    onClick = {
-                        if (canShareReport) {
-                            viewModel.stop()
-                            pendingExportSession = recording.startedAt
-                            exportLauncher.launch("lyrico_recording_${pendingExportSession}.log")
-                        }
-                    },
-                )
-                Action(
-                    title = stringResource(R.string.reproduction_clear),
-                    icon = LucideIcons.Trash,
-                    tone = PreferenceIconTone.Danger,
-                    enabled = canClear,
-                    onClick = { if (canClear) confirmation = RecordingConfirmation.CLEAR },
-                )
-            }
+        section(SettingsSection.Report) {
+            Action(
+                Setting.PreviewReport,
+                summary = when {
+                    !hasRecording -> stringResource(R.string.reproduction_empty)
+                    ui.preparingReport -> stringResource(R.string.reproduction_preparing)
+                    else -> stringResource(
+                        R.string.reproduction_counts, recording.count, recording.warningCount, recording.errorCount, recording.omittedCount,
+                    )
+                },
+                enabled = canUseReport,
+                onClick = viewModel::preview,
+            )
+            Action(
+                Setting.ShareReport,
+                enabled = canShareReport,
+                onClick = viewModel::share,
+            )
+            Action(
+                Setting.ExportReport,
+                enabled = canShareReport,
+                onClick = {
+                    if (canShareReport) {
+                        viewModel.stop()
+                        pendingExportSession = recording.startedAt
+                        exportLauncher.launch("lyrico_recording_${pendingExportSession}.log")
+                    }
+                },
+            )
+            Action(
+                Setting.ClearReport,
+                enabled = canClear,
+                onClick = { if (canClear) confirmation = RecordingConfirmation.CLEAR },
+            )
         }
     }
 

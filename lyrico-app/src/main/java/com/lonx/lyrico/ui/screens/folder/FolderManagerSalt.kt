@@ -45,7 +45,7 @@ internal fun FolderManagerSalt(
             if (state.isRoot) {
                 SaltIconButton(
                     icon = LucideIcons.FolderPlus,
-                    label = stringResource(R.string.folder_manager_title),
+                    label = stringResource(R.string.action_add_folder),
                     onClick = onAddFolder,
                 )
             }

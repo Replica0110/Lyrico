@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
@@ -35,13 +37,15 @@ import com.lonx.lyrico.data.db.entity.AppLogEntity
 import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.SaltDropdownRow
-import com.lonx.lyrico.ui.components.library.illustration.LogsIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.LogsIllustration
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.sheet.SaltBottomSheet
+import com.lonx.lyrico.ui.screens.settings.Setting
+import com.lonx.lyrico.ui.screens.settings.TargetRow
+import com.lonx.lyrico.ui.screens.settings.rememberListFocus
 import com.moriafly.salt.ui.Card
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
@@ -49,6 +53,7 @@ import com.moriafly.salt.ui.screen.ScreenCard
 
 @Composable
 internal fun AppLogPageSalt(
+    target: String?,
     logs: List<AppLogEntity>,
     levelLabels: List<String>,
     typeLabels: List<String>,
@@ -69,6 +74,8 @@ internal fun AppLogPageSalt(
     onDismissDetailFinished: () -> Unit,
     onCopyLog: (AppLogEntity) -> Unit,
 ) {
+    val topBarListState = rememberLazyListState()
+    val focus = rememberListFocus(topBarListState, Setting.Logs.child(target), 0)
     PageScaffold(
         title = stringResource(R.string.app_log_title),
         onBack = onBack,
@@ -90,6 +97,7 @@ internal fun AppLogPageSalt(
         // SaltUI 3.0.0-beta02 没有 Snackbar，Salt 侧改用平台 Toast（与项目其它 Salt 路径一致）。
     ) { paddingValues ->
         LazyColumn(
+            state = topBarListState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = scaffoldContentPadding(
                 paddingValues = paddingValues,
@@ -99,30 +107,38 @@ internal fun AppLogPageSalt(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item("filters") {
-                ScreenCard {
-                    SaltDropdownRow(
-                        title = stringResource(R.string.app_log_filter_level),
-                        icon = LucideIcons.ListFilter, tone = PreferenceIconTone.Appearance,
-                        labels = levelLabels,
-                        selectedIndex = selectedLevelIndex,
-                    ) { index ->
-                        onLevelSelected(index)
-                    }
-                    SaltDropdownRow(
-                        title = stringResource(R.string.app_log_filter_type),
-                        icon = LucideIcons.Logs, tone = PreferenceIconTone.Tools,
-                        labels = typeLabels,
-                        selectedIndex = selectedTypeIndex,
-                    ) { index ->
-                        onTypeSelected(index)
-                    }
-                    SaltDropdownRow(
-                        title = stringResource(R.string.log_retention_title),
-                        icon = LucideIcons.Calendar, tone = PreferenceIconTone.Library,
-                        labels = logRetentionItems,
-                        selectedIndex = selectedLogRetentionIndex,
-                    ) { index ->
-                        onRetentionSelected(index)
+                Box(focus?.sectionModifier ?: Modifier) {
+                    ScreenCard {
+                        focus.TargetRow(Setting.LogLevel) {
+                            SaltDropdownRow(
+                                title = stringResource(Setting.LogLevel.title),
+                                icon = Setting.LogLevel.icon(), tone = Setting.LogLevel.tone,
+                                labels = levelLabels,
+                                selectedIndex = selectedLevelIndex,
+                            ) { index ->
+                                onLevelSelected(index)
+                            }
+                        }
+                        focus.TargetRow(Setting.LogType) {
+                            SaltDropdownRow(
+                                title = stringResource(Setting.LogType.title),
+                                icon = Setting.LogType.icon(), tone = Setting.LogType.tone,
+                                labels = typeLabels,
+                                selectedIndex = selectedTypeIndex,
+                            ) { index ->
+                                onTypeSelected(index)
+                            }
+                        }
+                        focus.TargetRow(Setting.LogRetention) {
+                            SaltDropdownRow(
+                                title = stringResource(Setting.LogRetention.title),
+                                icon = Setting.LogRetention.icon(), tone = Setting.LogRetention.tone,
+                                labels = logRetentionItems,
+                                selectedIndex = selectedLogRetentionIndex,
+                            ) { index ->
+                                onRetentionSelected(index)
+                            }
+                        }
                     }
                 }
             }

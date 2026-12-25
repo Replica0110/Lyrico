@@ -13,12 +13,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.CustomArtistSeparator
 import com.lonx.lyrico.data.settings.CustomNoSplitArtist
-import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.domain.artist.visibleBuiltinSeparators
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.screens.settings.ArtistSplitSettingsViewModel
 import com.lonx.lyrico.ui.screens.settings.ArtistSplitValidationError
-import com.lonx.lyrico.ui.theme.LocalUiEngine
+import com.lonx.lyrico.ui.screens.settings.Setting
+import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
+import com.lonx.lyrico.ui.screens.settings.SettingsSection
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
@@ -27,7 +28,7 @@ import org.koin.androidx.compose.koinViewModel
 
 @Composable
 @Destination<RootGraph>(route = "artist_split_settings")
-fun ArtistSplitSettingsScreen(navigator: DestinationsNavigator) {
+fun ArtistSplitSettingsScreen(navigator: DestinationsNavigator, target: String? = null) {
     val viewModel: ArtistSplitSettingsViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -75,18 +76,35 @@ fun ArtistSplitSettingsScreen(navigator: DestinationsNavigator) {
         pendingDelete = PendingRuleDelete.NoSplitArtist(id, name)
     }
 
-    if (LocalUiEngine.current == UiEngine.SALT) {
-        ArtistSplitSettingsSalt(
-            uiState, separatorChips, navigator::popBackStack, viewModel::setEnabled, viewModel::rebuildArtistIndex,
-            { addingSeparator = true }, viewModel::resetSeparators, onEditSeparator, onDeleteSeparator,
-            { addingNoSplitArtist = true }, onEditNoSplitArtist, onDeleteNoSplitArtist,
-        )
-    } else {
-        ArtistSplitSettingsMiuix(
-            uiState, separatorChips, navigator::popBackStack, viewModel::setEnabled, viewModel::rebuildArtistIndex,
-            { addingSeparator = true }, viewModel::resetSeparators, onEditSeparator, onDeleteSeparator,
-            { addingNoSplitArtist = true }, onEditNoSplitArtist, onDeleteNoSplitArtist,
-        )
+    SettingsCategoryPage(Setting.ArtistSplit, target, navigator, initialized = uiState.initialized) {
+        section(SettingsSection.ArtistGrouping) {
+            Toggle(Setting.EnableArtistSplit, checked = uiState.config.enabled, onCheckedChange = viewModel::setEnabled)
+            Action(
+                Setting.RebuildArtistIndex,
+                title = stringResource(
+                    if (uiState.hasPendingIndexRebuild) R.string.rebuild_artist_index_now else Setting.RebuildArtistIndex.title
+                ),
+                summary = stringResource(
+                    when {
+                        uiState.isRebuildingIndex -> R.string.artist_index_rebuilding
+                        uiState.hasPendingIndexRebuild -> R.string.artist_index_rebuild_pending
+                        else -> R.string.artist_index_current
+                    }
+                ),
+                onClick = viewModel::rebuildArtistIndex,
+            )
+        }
+        section(SettingsSection.Separators) {
+            ArtistSplitSeparatorChips(separatorChips, onEditSeparator, onDeleteSeparator)
+            RuleButtons(
+                Setting.AddSeparator, Setting.ResetSeparators,
+                onAdd = { addingSeparator = true }, onReset = viewModel::resetSeparators,
+            )
+        }
+        section(SettingsSection.NoSplit) {
+            ArtistNoSplitChips(uiState, onEditNoSplitArtist, onDeleteNoSplitArtist)
+            Action(Setting.AddNoSplitArtist, onClick = { addingNoSplitArtist = true })
+        }
     }
 
     ArtistSplitRuleDialog(

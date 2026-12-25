@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.entity.AppLogEntity
@@ -25,6 +26,8 @@ import com.lonx.lyrico.data.log.LogFileReference
 import com.lonx.lyrico.data.log.LogRetentionOption
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
+import com.lonx.lyrico.ui.screens.settings.Setting
+import com.lonx.lyrico.ui.screens.settings.options
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
@@ -39,7 +42,8 @@ import java.util.Locale
 @Composable
 @Destination<RootGraph>(route = "app_logs")
 fun AppLogScreen(
-    navigator: DestinationsNavigator
+    navigator: DestinationsNavigator,
+    target: String? = null,
 ) {
     val viewModel: AppLogViewModel = koinViewModel()
     val clipboardManager = LocalClipboard.current
@@ -56,7 +60,9 @@ fun AppLogScreen(
     var pendingExportIds by rememberSaveable { mutableStateOf<List<Long>?>(null) }
     val copiedMessage = stringResource(R.string.msg_copied_to_clipboard)
     val logRetentionOption by viewModel.logRetentionOption.collectAsState()
-    val logRetentionItems = LogRetentionOption.entries.map { stringResource(it.labelRes) }
+    val resources = LocalResources.current
+    val engine = LocalUiEngine.current
+    val logRetentionItems = Setting.LogRetention.options(resources, engine)
     val selectedLogRetentionIndex = LogRetentionOption.entries.indexOf(logRetentionOption).coerceAtLeast(0)
     val filteredLogs by remember(viewModel, selectedLevel, selectedType) {
         viewModel.observeLogs(selectedLevel, selectedType)
@@ -78,16 +84,8 @@ fun AppLogScreen(
         }
     }
 
-    val levelItems = remember {
-        AppLogLevel.entries.map { it.labelRes }
-    }
-    val typeItems = remember {
-        AppLogType.entries.map { it.labelRes }
-    }
-    val levelLabels = listOf(stringResource(R.string.app_log_filter_all)) +
-        levelItems.map { stringResource(it) }
-    val typeLabels = listOf(stringResource(R.string.app_log_filter_all)) +
-        typeItems.map { stringResource(it) }
+    val levelLabels = Setting.LogLevel.options(resources, engine)
+    val typeLabels = Setting.LogType.options(resources, engine)
     val selectedLevelIndex = remember(selectedLevel) {
         selectedLevel?.let { level -> AppLogLevel.entries.indexOf(level) + 1 } ?: 0
     }
@@ -124,8 +122,9 @@ fun AppLogScreen(
         }
     }
 
-    when (LocalUiEngine.current) {
+    when (engine) {
         UiEngine.SALT -> AppLogPageSalt(
+            target = target,
             logs = filteredLogs,
             levelLabels = levelLabels,
             typeLabels = typeLabels,
@@ -167,6 +166,7 @@ fun AppLogScreen(
         )
 
         UiEngine.MIUIX -> AppLogPageMiuix(
+            target = target,
             logs = filteredLogs,
             levelLabels = levelLabels,
             typeLabels = typeLabels,

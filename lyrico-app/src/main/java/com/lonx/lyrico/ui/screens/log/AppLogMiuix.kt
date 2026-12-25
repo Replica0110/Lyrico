@@ -2,6 +2,7 @@ package com.lonx.lyrico.ui.screens.log
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -37,14 +38,16 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
-import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
-import com.lonx.lyrico.ui.components.library.illustration.LogsIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.LogsIllustration
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
+import com.lonx.lyrico.ui.screens.settings.Setting
+import com.lonx.lyrico.ui.screens.settings.TargetRow
+import com.lonx.lyrico.ui.screens.settings.rememberListFocus
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -56,6 +59,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @Composable
 internal fun AppLogPageMiuix(
+    target: String?,
     logs: List<AppLogEntity>,
     levelLabels: List<String>,
     typeLabels: List<String>,
@@ -78,6 +82,7 @@ internal fun AppLogPageMiuix(
     onCopyLog: (AppLogEntity) -> Unit,
 ) {
     val topBarListState = rememberLazyListState()
+    val focus = rememberListFocus(topBarListState, Setting.Logs.child(target), 0)
     val topAppBarScrollBehavior = rememberPageScrollBehavior { topBarListState.canScrollBackward }
     PageScaffold(
         title = stringResource(R.string.app_log_title),
@@ -136,29 +141,37 @@ internal fun AppLogPageMiuix(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item("filters") {
-                Card(modifier = Modifier.padding(horizontal = 12.dp)) {
-                    MiuixDropdownPreference(
-                        startAction = { PreferenceIcon(LucideIcons.ListFilter, PreferenceIconTone.Appearance) },
-                        title = stringResource(R.string.app_log_filter_level),
-                        items = levelLabels,
-                        selectedIndex = selectedLevelIndex,
-                        onSelectedIndexChange = onLevelSelected
-                    )
-                    MiuixDropdownPreference(
-                        startAction = { PreferenceIcon(LucideIcons.Logs, PreferenceIconTone.Tools) },
-                        title = stringResource(R.string.app_log_filter_type),
-                        items = typeLabels,
-                        selectedIndex = selectedTypeIndex,
-                        onSelectedIndexChange = onTypeSelected
-                    )
-                    MiuixDropdownPreference(
-                        startAction = { PreferenceIcon(LucideIcons.Calendar, PreferenceIconTone.Library) },
-                        title = stringResource(R.string.log_retention_title),
-                        summary = stringResource(R.string.log_retention_summary),
-                        items = logRetentionItems,
-                        selectedIndex = selectedLogRetentionIndex,
-                        onSelectedIndexChange = onRetentionSelected
-                    )
+                Box(focus?.sectionModifier ?: Modifier) {
+                    Card(modifier = Modifier.padding(horizontal = 12.dp)) {
+                        focus.TargetRow(Setting.LogLevel) {
+                            MiuixDropdownPreference(
+                                startAction = { PreferenceIcon(Setting.LogLevel.icon(), Setting.LogLevel.tone) },
+                                title = stringResource(Setting.LogLevel.title),
+                                items = levelLabels,
+                                selectedIndex = selectedLevelIndex,
+                                onSelectedIndexChange = onLevelSelected
+                            )
+                        }
+                        focus.TargetRow(Setting.LogType) {
+                            MiuixDropdownPreference(
+                                startAction = { PreferenceIcon(Setting.LogType.icon(), Setting.LogType.tone) },
+                                title = stringResource(Setting.LogType.title),
+                                items = typeLabels,
+                                selectedIndex = selectedTypeIndex,
+                                onSelectedIndexChange = onTypeSelected
+                            )
+                        }
+                        focus.TargetRow(Setting.LogRetention) {
+                            MiuixDropdownPreference(
+                                startAction = { PreferenceIcon(Setting.LogRetention.icon(), Setting.LogRetention.tone) },
+                                title = stringResource(Setting.LogRetention.title),
+                                summary = stringResource(R.string.log_retention_summary),
+                                items = logRetentionItems,
+                                selectedIndex = selectedLogRetentionIndex,
+                                onSelectedIndexChange = onRetentionSelected
+                            )
+                        }
+                    }
                 }
             }
 

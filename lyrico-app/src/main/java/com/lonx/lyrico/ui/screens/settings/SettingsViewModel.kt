@@ -98,6 +98,7 @@ class SettingsViewModel(
     private val cacheManager: CacheManager,
     private val updatePromptCoordinator: UpdatePromptCoordinator,
 ) : ViewModel() {
+    val proActivated = settingsRepository.proActivated
     val updateState = updatePromptCoordinator.state
     val updateEffect = updatePromptCoordinator.effect
 

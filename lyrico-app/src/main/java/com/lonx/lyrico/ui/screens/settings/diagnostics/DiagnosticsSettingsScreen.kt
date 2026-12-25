@@ -12,21 +12,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
-import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
-import com.lonx.lyrico.ui.screens.settings.SettingsPage
-import com.lonx.lyrico.ui.theme.LocalUiEngine
+import com.lonx.lyrico.ui.screens.settings.Setting
+import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
+import com.lonx.lyrico.ui.screens.settings.SettingsSection
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.AppLogsDestination
-import com.ramcosta.composedestinations.generated.destinations.ProblemReproductionDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import org.koin.androidx.compose.koinViewModel
 
 
 @Composable
 @Destination<RootGraph>(route = "settings_diagnostics")
-fun DiagnosticsSettingsScreen(navigator: DestinationsNavigator) {
+fun DiagnosticsSettingsScreen(navigator: DestinationsNavigator, target: String? = null) {
     val viewModel: DiagnosticsSettingsViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -53,65 +50,42 @@ fun DiagnosticsSettingsScreen(navigator: DestinationsNavigator) {
         }
     }
 
-    SettingsPage(
-        engine = LocalUiEngine.current,
-        initialized = true,
-        title = stringResource(R.string.settings_category_diagnostics),
-        onBack = { navigator.popBackStack() },
-    ) {
-        item(key = "diagnostics") {
-            SectionTitle(text = stringResource(R.string.settings_section_diagnostics))
-            Group {
-                Action(
-                    icon = LucideIcons.Logs, tone = PreferenceIconTone.Lyrics,
-                    title = stringResource(R.string.app_log_title),
-                    summary = stringResource(R.string.app_log_summary),
-                    onClick = { navigator.navigate(AppLogsDestination()) },
-                )
-                Action(
-                    icon = LucideIcons.Activity, tone = PreferenceIconTone.Tools,
-                    title = stringResource(R.string.reproduction_title),
-                    summary = stringResource(R.string.log_recording_summary),
-                    onClick = { navigator.navigate(ProblemReproductionDestination()) },
-                )
-            }
+    SettingsCategoryPage(Setting.Diagnostics, target, navigator) {
+        section(SettingsSection.Diagnostics) {
+            Link(Setting.Logs, navigator)
+            Link(Setting.Reproduction, navigator)
         }
-        item(key = "maintenance") {
-            SectionTitle(text = stringResource(R.string.settings_section_maintenance))
-            Group {
-                Action(
-                    icon = LucideIcons.RefreshCw, tone = PreferenceIconTone.Teal,
-                    title = stringResource(
-                        if (uiState.runningAction == LibraryMaintenanceAction.REBUILD_INDEXES) {
-                            R.string.library_indexes_rebuilding
-                        } else {
-                            R.string.rebuild_library_indexes
-                        }
-                    ),
-                    summary = stringResource(R.string.rebuild_library_indexes_summary),
-                    enabled = canRun,
-                    onClick = {
-                        pendingAction = LibraryMaintenanceAction.REBUILD_INDEXES
-                        showConfirmation = true
-                    },
-                )
-                Action(
-                    icon = LucideIcons.Database, tone = PreferenceIconTone.Danger,
-                    title = stringResource(
-                        if (uiState.runningAction == LibraryMaintenanceAction.RESET_LIBRARY) {
-                            R.string.library_resetting
-                        } else {
-                            R.string.clear_songs
-                        }
-                    ),
-                    summary = stringResource(R.string.reset_library_summary),
-                    enabled = canRun,
-                    onClick = {
-                        pendingAction = LibraryMaintenanceAction.RESET_LIBRARY
-                        showConfirmation = true
-                    },
-                )
-            }
+        section(SettingsSection.Maintenance) {
+            Action(
+                Setting.RebuildIndexes,
+                title = stringResource(
+                    if (uiState.runningAction == LibraryMaintenanceAction.REBUILD_INDEXES) {
+                        R.string.library_indexes_rebuilding
+                    } else {
+                        Setting.RebuildIndexes.title
+                    }
+                ),
+                enabled = canRun,
+                onClick = {
+                    pendingAction = LibraryMaintenanceAction.REBUILD_INDEXES
+                    showConfirmation = true
+                },
+            )
+            Action(
+                Setting.ResetLibrary,
+                title = stringResource(
+                    if (uiState.runningAction == LibraryMaintenanceAction.RESET_LIBRARY) {
+                        R.string.library_resetting
+                    } else {
+                        Setting.ResetLibrary.title
+                    }
+                ),
+                enabled = canRun,
+                onClick = {
+                    pendingAction = LibraryMaintenanceAction.RESET_LIBRARY
+                    showConfirmation = true
+                },
+            )
         }
     }
 

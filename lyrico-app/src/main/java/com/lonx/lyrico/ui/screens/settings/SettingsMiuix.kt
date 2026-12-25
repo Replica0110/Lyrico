@@ -1,11 +1,18 @@
 package com.lonx.lyrico.ui.screens.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +32,8 @@ import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
@@ -44,12 +53,14 @@ internal fun SettingsPageMiuix(
     initialized: Boolean,
     onBack: () -> Unit,
     title: String,
-    content: SettingsItemsScope.() -> Unit,
+    listState: LazyListState,
+    searchBar: (@Composable () -> Unit)?,
+    scope: SettingsItemsScope,
 ) {
-    val listState = rememberLazyListState()
     val behavior = rememberPageScrollBehavior { listState.canScrollBackward }
     val backdrop = rememberMiuixTopBarBackdrop()
     Scaffold(
+        modifier = if (searchBar != null) Modifier.imePadding() else Modifier,
         topBar = {
             MiuixTopBarContainer(backdrop) {
                 com.lonx.lyrico.ui.components.bar.MiuixTopAppBar(
@@ -81,7 +92,14 @@ internal fun SettingsPageMiuix(
                     contentPadding = scaffoldContentPadding(padding, bottomExtra = 12.dp),
                     overscrollEffect = null,
                 ) {
-                    SettingsItemsScope(this, MiuixSettingsItems).content()
+                    if (searchBar != null) {
+                        item(key = "search") {
+                            Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                searchBar()
+                            }
+                        }
+                    }
+                    scope.items.forEach { (key, row) -> item(key = key) { row() } }
                 }
             }
         } else
@@ -223,5 +241,31 @@ internal object MiuixSettingsItems : SettingsItemPresentation {
             onValueChangeFinished = onValueChangeFinished,
             startAction = { icon?.let { PreferenceIcon(it, tone) } },
         )
+    }
+}
+
+@Composable
+internal fun SettingsItemsScope.RuleButtonsMiuix(add: Setting, reset: Setting, onAdd: () -> Unit, onReset: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Button(
+            onClick = onAdd,
+            modifier = Modifier.weight(1f).then(targetModifier(add)),
+            colors = ButtonDefaults.buttonColorsPrimary(),
+        ) {
+            Icon(LucideIcons.Plus, null, Modifier.size(18.dp), tint = MiuixTheme.colorScheme.onPrimary)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(add.title), color = MiuixTheme.colorScheme.onPrimary, style = MiuixTheme.textStyles.button)
+        }
+        Button(
+            onClick = onReset,
+            modifier = Modifier.weight(1f).then(targetModifier(reset)),
+        ) {
+            Icon(LucideIcons.RotateCcw, null, Modifier.size(18.dp), tint = MiuixTheme.colorScheme.onSecondaryContainer)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(reset.title), color = MiuixTheme.colorScheme.onSecondaryContainer, style = MiuixTheme.textStyles.button)
+        }
     }
 }

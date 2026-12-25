@@ -16,11 +16,9 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.platform.player.AudioPlayerApp
 import com.lonx.lyrico.platform.player.AudioPlayerApps
-import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
-import com.lonx.lyrico.ui.screens.settings.MiuixSettingsItems
-import com.lonx.lyrico.ui.screens.settings.SaltSettingsItems
+import com.lonx.lyrico.ui.screens.settings.Setting
+import com.lonx.lyrico.ui.screens.settings.SettingsItemsScope
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +27,7 @@ import kotlinx.coroutines.withContext
 
 
 @Composable
-internal fun DefaultPlayerSetting(
+internal fun SettingsItemsScope.DefaultPlayerSetting(
     selected: String?,
     selectedLabel: String?,
     onSelect: (String?) -> Unit,
@@ -64,13 +62,9 @@ internal fun DefaultPlayerSetting(
         showPicker = false
     }
 
-    val title = stringResource(R.string.default_player)
     val summary = if (selected == null) stringResource(R.string.default_player_not_selected)
         else selectedLabel ?: stringResource(R.string.default_player_unavailable, ComponentName.unflattenFromString(selected)?.packageName.orEmpty())
-    val presentation = if (salt) SaltSettingsItems else MiuixSettingsItems
-    with(presentation) {
-        Action(title = title, summary = summary, icon = LucideIcons.Play, tone = PreferenceIconTone.Tools, onClick = ::openPicker)
-    }
+    Action(Setting.DefaultPlayer, summary = summary, onClick = ::openPicker)
 
     val maxListHeight = minOf(420.dp, LocalWindowInfo.current.containerDpSize.height * 0.6f)
     ActionBottomSheet(

@@ -1,98 +1,142 @@
 package com.lonx.lyrico.ui.screens.settings
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
-import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+import com.lonx.lyrico.ui.components.bar.SearchBar
+import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.SearchIllustration
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.AboutDestination
-import com.ramcosta.composedestinations.generated.destinations.BatchTaskListDestination
-import com.ramcosta.composedestinations.generated.destinations.SettingsAppearanceDestination
-import com.ramcosta.composedestinations.generated.destinations.SettingsDataDestination
-import com.ramcosta.composedestinations.generated.destinations.SettingsDiagnosticsDestination
-import com.ramcosta.composedestinations.generated.destinations.SettingsEditingDestination
-import com.ramcosta.composedestinations.generated.destinations.SettingsLibraryDestination
-import com.ramcosta.composedestinations.generated.destinations.SettingsNetworkDestination
-import com.ramcosta.composedestinations.generated.destinations.SettingsSearchDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-
+import kotlinx.coroutines.flow.drop
 
 @Composable
 @Destination<RootGraph>(route = "settings")
 fun SettingsScreen(navigator: DestinationsNavigator) {
     val uriHandler = LocalUriHandler.current
+    val settingsViewModel = settingsViewModelWithEvents()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val input = rememberTextFieldState()
+    val proActivated by settingsViewModel.proActivated.collectAsStateWithLifecycle(initialValue = false)
+    SettingsHome(input, proActivated, onBack = { navigator.popBackStack() }) { setting, target ->
+        when (setting) {
+            Setting.Guide -> uriHandler.openUri("https://replica0110.github.io/Lyrico/guide/")
+            Setting.Storage -> {
+                val query = input.text.toString()
+                settingsViewModel.prepareCache {
+                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && input.text.toString() == query) {
+                        navigator.navigate(setting.direction())
+                    }
+                }
+            }
+            else -> navigator.navigate(setting.direction(target))
+        }
+    }
+}
+
+@Composable
+internal fun SettingsHome(
+    input: TextFieldState,
+    proActivated: Boolean,
+    onBack: () -> Unit,
+    onOpen: (Setting, String?) -> Unit,
+) {
+    val engine = LocalUiEngine.current
+    val resources = LocalResources.current
+    val query = input.text.toString()
+    val list = rememberLazyListState()
+    val focusManager = LocalFocusManager.current
+    val search = remember(engine, LocalConfiguration.current, proActivated) {
+        lazy(LazyThreadSafetyMode.NONE) {
+            SettingsSearch(resources, engine, proActivated = proActivated)
+        }
+    }
+    val groups = remember(search, query) {
+        if (query.isBlank()) emptyMap() else search.value.findGrouped(query)
+    }
+
+    fun back() {
+        focusManager.clearFocus()
+        if (query.isNotEmpty()) input.clearText() else onBack()
+    }
+
+    fun open(setting: Setting, target: String? = null) {
+        focusManager.clearFocus()
+        onOpen(setting, target)
+    }
+
+    BackHandler(enabled = query.isNotEmpty(), onBack = ::back)
+    LaunchedEffect(input) {
+        // Keep the restored scroll position on return. Only new edits reset the results.
+        snapshotFlow { input.text.toString() }.drop(1).collect { list.scrollToItem(0) }
+    }
     SettingsPage(
-        engine = LocalUiEngine.current,
+        engine = engine,
         initialized = true,
-        onBack = { navigator.popBackStack() },
+        onBack = ::back,
+        listState = list,
+        searchBar = {
+            SearchBar(
+                state = input,
+                placeholder = stringResource(R.string.search_settings),
+                onSearch = { focusManager.clearFocus() },
+            )
+        },
     ) {
-        item(key = "preferences") {
-            SectionTitle(text = stringResource(R.string.settings_section_preferences))
-            Group {
-                Action(
-                    title = stringResource(R.string.settings_category_appearance),
-                    icon = LucideIcons.SwatchBook, tone = PreferenceIconTone.Appearance,
-                    onClick = { navigator.navigate(SettingsAppearanceDestination()) },
-                )
-                Action(
-                    title = stringResource(R.string.settings_category_library),
-                    icon = LucideIcons.LibraryBig, tone = PreferenceIconTone.Library,
-                    onClick = { navigator.navigate(SettingsLibraryDestination()) },
-                )
-                Action(
-                    title = stringResource(R.string.settings_category_search),
-                    icon = LucideIcons.Search, tone = PreferenceIconTone.Tools,
-                    onClick = { navigator.navigate(SettingsSearchDestination()) },
-                )
-                Action(
-                    title = stringResource(R.string.settings_category_editing),
-                    icon = LucideIcons.Tags, tone = PreferenceIconTone.Lyrics,
-                    onClick = { navigator.navigate(SettingsEditingDestination()) },
-                )
-                Action(
-                    title = stringResource(R.string.settings_category_data),
-                    icon = LucideIcons.Database, tone = PreferenceIconTone.Pink,
-                    onClick = { navigator.navigate(SettingsDataDestination()) },
-                )
-                Action(
-                    title = stringResource(R.string.settings_category_network),
-                    icon = LucideIcons.Globe, tone = PreferenceIconTone.Tools,
-                    onClick = { navigator.navigate(SettingsNetworkDestination()) },
-                )
+        when {
+            query.isBlank() -> {
+                SettingsSection.entries.filter { it.page == null }.forEach { group ->
+                    section(group) {
+                        Setting.entries.filter { it.section == group }.forEach { setting ->
+                            Action(setting, onClick = { open(setting) })
+                        }
+                    }
+                }
             }
-        }
-        item(key = "tools") {
-            SectionTitle(text = stringResource(R.string.settings_section_tools))
-            Group {
-                Action(
-                    icon = LucideIcons.ClipboardList, tone = PreferenceIconTone.Library,
-                    title = stringResource(R.string.batch_task_list_title),
-                    onClick = { navigator.navigate(BatchTaskListDestination()) }
-                )
-                Action(
-                    title = stringResource(R.string.settings_category_diagnostics),
-                    icon = LucideIcons.LifeBuoy, tone = PreferenceIconTone.Appearance,
-                    onClick = { navigator.navigate(SettingsDiagnosticsDestination()) },
-                )
+            groups.isEmpty() -> item("empty") {
+                IllustratedEmptyState(
+                    title = stringResource(R.string.search_empty),
+                    modifier = Modifier.padding(vertical = 32.dp),
+                ) { SearchIllustration(it) }
             }
-        }
-        item(key = "help") {
-            SectionTitle(text = stringResource(R.string.settings_section_help))
-            Group {
-                Action(
-                    title = stringResource(R.string.user_guide),
-                    icon = LucideIcons.NotebookPen, tone = PreferenceIconTone.Library,
-                    onClick = { uriHandler.openUri("https://replica0110.github.io/Lyrico/guide/") },
-                )
-                Action(
-                    title = stringResource(R.string.about_title),
-                    icon = LucideIcons.Info, tone = PreferenceIconTone.Tools,
-                    onClick = { navigator.navigate(AboutDestination()) },
-                )
+            else -> groups.forEach { (group, results) ->
+                item("results/$group") {
+                    Group {
+                        results.forEach { result ->
+                            key(result.setting, result.target) {
+                                Action(
+                                    title = result.title,
+                                    summary = result.path,
+                                    icon = result.icon(),
+                                    tone = result.tone,
+                                    onClick = { open(result.setting, result.target) },
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }

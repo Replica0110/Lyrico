@@ -51,8 +51,8 @@ import com.lonx.lyrico.plugin.distribution.PluginUpdateState
 import com.lonx.lyrico.ui.components.ItemOrderState
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.library.illustration.PluginsIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.PluginsIllustration
 import com.lonx.lyrico.ui.components.plugin.PluginImportCandidateItem
 import com.lonx.lyrico.ui.components.plugin.PluginImportFailedItem
 import com.lonx.lyrico.ui.components.plugin.PluginImportMenu
@@ -60,6 +60,7 @@ import com.lonx.lyrico.ui.components.plugin.PluginImportResult
 import com.lonx.lyrico.ui.components.plugin.PluginUpdateSheet
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.sheet.YesNoBottomSheet
+import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
@@ -98,17 +99,18 @@ private fun PluginMessage.localizedText(): String = when (this) {
 
 private enum class PluginTypeTab(
     val sourceType: PluginSourceType,
-    val labelRes: Int
+    val setting: Setting,
 ) {
-    METADATA(PluginSourceType.METADATA, R.string.plugin_type_metadata),
-    LYRICS(PluginSourceType.LYRICS, R.string.plugin_type_lyrics),
-    COVER(PluginSourceType.COVER, R.string.plugin_type_cover)
+    METADATA(PluginSourceType.METADATA, Setting.MetadataSource),
+    LYRICS(PluginSourceType.LYRICS, Setting.LyricsSource),
+    COVER(PluginSourceType.COVER, Setting.CoverSource)
 }
 
 @Composable
 @Destination<RootGraph>(route = "plugin_manager")
 fun PluginManagerScreen(
-    navigator: DestinationsNavigator
+    navigator: DestinationsNavigator,
+    target: String? = null,
 ) {
     val viewModel: PluginViewModel = koinViewModel()
     val plugins by viewModel.plugins.collectAsState()
@@ -118,13 +120,17 @@ fun PluginManagerScreen(
     }
     val uiState by viewModel.uiState.collectAsState()
     val updates by viewModel.online.updates.collectAsState()
-    var showOnline by rememberSaveable { mutableStateOf(false) }
+    var showOnline by rememberSaveable(target) {
+        mutableStateOf(target == Setting.Subscriptions.name || Setting.Subscriptions.child(target) != null)
+    }
     var updateCandidate by remember { mutableStateOf<PluginUpdateState?>(null) }
     var showUpdateSheet by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { viewModel.online.checkUpdates() }
     val pendingImport = uiState.pendingImport
     val context: Context = LocalContext.current
-    var selectedTypeTab by rememberSaveable { mutableStateOf(PluginTypeTab.METADATA) }
+    var selectedTypeTab by rememberSaveable {
+        mutableStateOf(PluginTypeTab.entries.firstOrNull { it.setting.name == target } ?: PluginTypeTab.METADATA)
+    }
     var compactMode by rememberSaveable {
         mutableStateOf(
             context.getSharedPreferences(
@@ -225,7 +231,7 @@ fun PluginManagerScreen(
                 .fillMaxSize()
                 .padding(visuals.contentPadding(paddingValues))
         ) {
-            val typeTabs = PluginTypeTab.entries.map { stringResource(it.labelRes) }
+            val typeTabs = PluginTypeTab.entries.map { stringResource(it.setting.title) }
             val onTypeTabSelected: (Int) -> Unit = { index ->
                 selectedTypeTab = PluginTypeTab.entries[index]
             }
@@ -247,7 +253,7 @@ fun PluginManagerScreen(
                             } else {
                                 stringResource(
                                     R.string.plugin_type_empty,
-                                    stringResource(selectedTypeTab.labelRes)
+                                    stringResource(selectedTypeTab.setting.title)
                                 )
                             },
                             modifier = Modifier

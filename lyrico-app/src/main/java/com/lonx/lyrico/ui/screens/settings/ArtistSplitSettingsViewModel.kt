@@ -21,7 +21,8 @@ data class ArtistSplitSettingsUiState(
     val isRebuildingIndex: Boolean = false,
     val hasPendingIndexRebuild: Boolean = false,
     val error: ArtistSplitValidationError? = null,
-    val rebuildCompleted: Boolean = false
+    val rebuildCompleted: Boolean = false,
+    val initialized: Boolean = false,
 )
 
 enum class ArtistSplitValidationError {
@@ -53,7 +54,8 @@ class ArtistSplitSettingsViewModel(
                 hasPendingIndexRebuild = pending,
                 isRebuildingIndex = rebuilding,
                 error = currentError,
-                rebuildCompleted = completed
+                rebuildCompleted = completed,
+                initialized = true,
             )
         }.stateIn(
             scope = viewModelScope,

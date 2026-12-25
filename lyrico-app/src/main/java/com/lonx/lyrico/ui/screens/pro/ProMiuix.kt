@@ -45,6 +45,8 @@ import com.lonx.lyrico.ui.components.pro.SponsorMethod
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
+import com.lonx.lyrico.ui.screens.settings.ScrollToSetting
+import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.theme.isDarkTheme
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -57,20 +59,23 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun ProPageMiuix(
+    target: String?,
     activated: Boolean,
     onBack: () -> Unit,
     onDisable: () -> Unit,
     onMethodSelected: (SponsorMethod) -> Unit,
 ) {
     val topBarListState = rememberLazyListState()
+    val selected = Setting.Pro.child(target)?.takeIf { activated }
+    ScrollToSetting(topBarListState, selected?.name, 2)
     val behavior = rememberPageScrollBehavior { topBarListState.canScrollBackward }
     val backdrop = rememberMiuixTopBarBackdrop()
     PageScaffold(
-        title = "Lyrico Pro",
+        title = stringResource(Setting.Pro.title),
         onBack = onBack,
         miuixTopBar = {
             MiuixTopAppBar(
-                title = "Lyrico Pro",
+                title = stringResource(Setting.Pro.title),
                 color = Color.Transparent,
                 defaultWindowInsetsPadding = false,
                 navigationIcon = {

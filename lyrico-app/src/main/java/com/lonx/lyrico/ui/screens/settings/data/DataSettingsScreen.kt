@@ -5,25 +5,21 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lonx.lyrico.R
 import com.lonx.lyrico.platform.storage.DownloadsFileWriter
-import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
-import com.lonx.lyrico.ui.screens.settings.SettingsPage
+import com.lonx.lyrico.ui.screens.settings.Setting
+import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
+import com.lonx.lyrico.ui.screens.settings.SettingsSection
 import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
-import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.SettingsStorageDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
 
 @Composable
 @Destination<RootGraph>(route = "settings_data")
-fun DataSettingsScreen(navigator: DestinationsNavigator) {
+fun DataSettingsScreen(navigator: DestinationsNavigator, target: String? = null) {
     val settingsViewModel = settingsViewModelWithEvents()
     val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -43,48 +39,33 @@ fun DataSettingsScreen(navigator: DestinationsNavigator) {
         uri?.let { settingsViewModel.importSettings(context, it) }
     }
 
-    SettingsPage(
-        engine = LocalUiEngine.current,
-        initialized = settingsUiState.isInitialized,
-        title = stringResource(R.string.settings_category_data),
-        onBack = { navigator.popBackStack() },
-    ) {
-        item(key = "backup") {
-            SectionTitle(text = stringResource(R.string.section_backup))
-            Group {
-                Action(
-                    icon = LucideIcons.FileUp, tone = PreferenceIconTone.Appearance,
-                    title = stringResource(R.string.export_config),
-                    onClick = {
-                        val currentTime = System.currentTimeMillis()
-                        if (DownloadsFileWriter.canWrite(context)) {
-                            settingsViewModel.exportSettings(context)
-                        } else {
-                            exportLauncher.launch("lyrico_settings_backup_${currentTime}.json")
-                        }
+    SettingsCategoryPage(Setting.Data, target, navigator, settingsUiState) {
+        section(SettingsSection.Backup) {
+            Action(
+                Setting.Export,
+                onClick = {
+                    val currentTime = System.currentTimeMillis()
+                    if (DownloadsFileWriter.canWrite(context)) {
+                        settingsViewModel.exportSettings(context)
+                    } else {
+                        exportLauncher.launch("lyrico_settings_backup_${currentTime}.json")
                     }
-                )
-                Action(
-                    icon = LucideIcons.FileDown, tone = PreferenceIconTone.Tools,
-                    title = stringResource(R.string.import_config),
-                    onClick = {
-                        importLauncher.launch(arrayOf("application/json"))
-                    }
-                )
-            }
+                }
+            )
+            Action(
+                Setting.Import,
+                onClick = {
+                    importLauncher.launch(arrayOf("application/json"))
+                }
+            )
         }
-        item(key = "storage") {
-            SectionTitle(text = stringResource(R.string.settings_section_storage))
-            Group {
-                Action(
-                    title = stringResource(R.string.storage_cache_title),
-                    icon = LucideIcons.Database,
-                    tone = PreferenceIconTone.Teal,
-                    onClick = {
-                        settingsViewModel.prepareCache { navigator.navigate(SettingsStorageDestination()) }
-                    },
-                )
-            }
+        section(SettingsSection.Storage) {
+            Action(
+                Setting.Storage,
+                onClick = {
+                    settingsViewModel.prepareCache { navigator.navigate(Setting.Storage.direction()) }
+                },
+            )
         }
     }
 }

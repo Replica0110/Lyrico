@@ -1,4 +1,5 @@
 <resources>
+    <string name="pro_title" translatable="false">Lyrico Pro</string>
     <string name="pro_activation_failed">Could not save activation. Please try again</string>
     <string name="sponsor_title">Support Lyrico</string>
     <string name="sponsor_open_afdian">Open Afdian page</string>

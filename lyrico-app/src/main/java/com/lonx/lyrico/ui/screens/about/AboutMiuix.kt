@@ -34,7 +34,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.lonx.lyrico.App.Companion.TELEGRAM_GROUP_LINK
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.contributor.ContributorInfo
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
@@ -42,25 +41,28 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
-import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.ContributorsIllustration
 import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
+import com.lonx.lyrico.ui.screens.settings.Setting
+import com.lonx.lyrico.ui.screens.settings.SettingsSection
+import com.lonx.lyrico.ui.screens.settings.TargetRow
+import com.lonx.lyrico.ui.screens.settings.rememberListFocus
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
 @Composable
 internal fun AboutPageMiuix(
+    target: String?,
     proActivated: Boolean,
     version: String,
     contributors: List<ContributorInfo>,
@@ -77,6 +79,7 @@ internal fun AboutPageMiuix(
 ) {
     val topBarListState = rememberLazyListState()
     val topAppBarScrollBehavior = rememberPageScrollBehavior { topBarListState.canScrollBackward }
+    val focus = rememberListFocus(topBarListState, Setting.About.child(target), 0)
     val outerMargin = 12.dp
     PageScaffold(
         title = stringResource(R.string.about_title),
@@ -115,41 +118,24 @@ internal fun AboutPageMiuix(
                 overscrollEffect = null,
             ) {
                 item {
-                    SmallTitle(text = stringResource(R.string.about_app_info))
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp)
-                    ) {
-                        BasicComponent(
-                            startAction = { PreferenceIcon(LucideIcons.Info, PreferenceIconTone.Appearance) },
-                            title = stringResource(R.string.about_app_version),
-                            summary = version,
-                            onClick = onVersionClick,
-                        )
-                        if (proActivated) {
-                            AboutProEntry(onClick = onPro)
+                    Column(focus?.sectionModifier ?: Modifier) {
+                        SmallTitle(text = stringResource(SettingsSection.AppInfo.title))
+                        Card(modifier = Modifier.padding(horizontal = 12.dp)) {
+                            focus.TargetRow(Setting.AppVersion) {
+                                BasicComponent(
+                                    startAction = { PreferenceIcon(Setting.AppVersion.icon(), Setting.AppVersion.tone) },
+                                    title = stringResource(Setting.AppVersion.title),
+                                    summary = version,
+                                    onClick = onVersionClick,
+                                )
+                            }
+                            AboutLinks(focus, proActivated, onPro, onProject, onTelegram, onLicences)
                         }
-                        ArrowPreference(
-                            startAction = { PreferenceIcon(LucideIcons.CodeXml, PreferenceIconTone.Tools) },
-                            title = stringResource(R.string.about_project_url),
-                            summary = stringResource(R.string.about_project_url_sub),
-                            onClick = onProject,
-                        )
-                        ArrowPreference(
-                            startAction = { PreferenceIcon(LucideIcons.Send, PreferenceIconTone.Library) },
-                            title = "Telegram",
-                            summary = TELEGRAM_GROUP_LINK,
-                            onClick = onTelegram,
-                        )
-                        ArrowPreference(
-                            startAction = { PreferenceIcon(LucideIcons.Scale, PreferenceIconTone.Lyrics) },
-                            title = stringResource(R.string.title_opensource_licence),
-                            onClick = onLicences,
-                        )
                     }
                 }
 
                 item {
-                    SmallTitle(text = stringResource(R.string.about_contributors))
+                    SmallTitle(stringResource(R.string.about_contributors))
                 }
 
                 when {

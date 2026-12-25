@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -40,6 +41,8 @@ import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.pro.SponsorMethod
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
+import com.lonx.lyrico.ui.screens.settings.ScrollToSetting
+import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.theme.isDarkTheme
 import com.moriafly.salt.ui.Icon
 import com.moriafly.salt.ui.Item
@@ -51,16 +54,21 @@ import com.moriafly.salt.ui.screen.ScreenCard
 
 @Composable
 internal fun ProPageSalt(
+    target: String?,
     activated: Boolean,
     onBack: () -> Unit,
     onDisable: () -> Unit,
     onMethodSelected: (SponsorMethod) -> Unit,
 ) {
+    val topBarListState = rememberLazyListState()
+    val selected = Setting.Pro.child(target)?.takeIf { activated }
+    ScrollToSetting(topBarListState, selected?.name, 2)
     PageScaffold(
-        title = "Lyrico Pro",
+        title = stringResource(Setting.Pro.title),
         onBack = onBack,
     ) { padding ->
         LazyColumn(
+            state = topBarListState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = scaffoldContentPadding(padding, bottomExtra = 24.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),

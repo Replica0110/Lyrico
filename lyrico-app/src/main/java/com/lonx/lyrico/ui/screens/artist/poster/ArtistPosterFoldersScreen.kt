@@ -24,6 +24,7 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
 import com.lonx.lyrico.ui.components.sheet.ItemMenuBottomSheet
+import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
@@ -33,7 +34,7 @@ import org.koin.androidx.compose.koinViewModel
 
 @Composable
 @Destination<RootGraph>(route = "artist_poster_folders")
-fun ArtistPosterFoldersScreen(navigator: DestinationsNavigator) {
+fun ArtistPosterFoldersScreen(navigator: DestinationsNavigator, target: String? = null) {
     val viewModel: ArtistPosterFoldersViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -49,7 +50,7 @@ fun ArtistPosterFoldersScreen(navigator: DestinationsNavigator) {
         }
     }
     var showRemoveDialog by rememberSaveable { mutableStateOf(false) }
-    var showHelp by rememberSaveable { mutableStateOf(false) }
+    var showHelp by rememberSaveable { mutableStateOf(target == Setting.PosterNaming.name) }
     var showFolderDetails by rememberSaveable { mutableStateOf(false) }
     var actionFile by remember { mutableStateOf<ArtistPosterFile?>(null) }
     var showFileMenu by remember { mutableStateOf(false) }

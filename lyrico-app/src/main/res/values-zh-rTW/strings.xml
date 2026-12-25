@@ -998,11 +998,15 @@
     <string name="settings_section_loudness">回放增益</string>
     <string name="settings_section_storage">快取管理</string>
     <string name="settings_section_diagnostics">記錄擷取</string>
-    <string name="settings_section_preferences">應用設定</string>
-    <string name="settings_section_tools">工具</string>
+    <string name="settings_section_interface_language">介面與語言</string>
+    <string name="settings_section_library_tags">音樂庫與標籤</string>
+    <string name="settings_section_online">線上服務</string>
+    <string name="settings_section_data_maintenance">資料與維護</string>
     <string name="settings_section_help">說明</string>
     <string name="settings_section_general">基本設定</string>
     <string name="settings_section_maintenance">音樂庫維護</string>
+    <string name="settings_enable_first">請先開啟「%1$s」</string>
+    <string name="settings_select_first">請先將「%1$s」設為「%2$s」</string>
     <string name="rebuild_library_indexes">重建音樂庫索引</string>
     <string name="rebuild_library_indexes_summary">從歌曲記錄重建藝術家及專輯關聯</string>
     <string name="rebuild_library_indexes_confirmation">將根據現有歌曲記錄重建藝術家和專輯索引，不會修改音訊檔案</string>

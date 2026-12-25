@@ -22,6 +22,7 @@ import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.screens.settings.EditFieldSettingsViewModel
+import com.lonx.lyrico.ui.screens.settings.ScrollToSetting
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
@@ -35,7 +36,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 /** 内置字段与自定义标签共用一份可排序列表。 */
 @Composable
 @Destination<RootGraph>(route = "edit_field_settings")
-fun EditFieldSettingsScreen(navigator: DestinationsNavigator) {
+fun EditFieldSettingsScreen(navigator: DestinationsNavigator, target: String? = null) {
     val viewModel: EditFieldSettingsViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -59,6 +60,11 @@ fun EditFieldSettingsScreen(navigator: DestinationsNavigator) {
     val savedOrder = remember(blocks) { blocks.map { it.key } }
     val orderState = remember { ItemOrderState(savedOrder) }
     val displayCodes = orderState.order
+    val targetIndex = displayCodes.indexOf(target)
+    ScrollToSetting(
+        lazyListState, target,
+        index = if (targetIndex >= 0) targetIndex + 1 else -1, // List hint precedes the fields.
+    )
     val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
         if (orderState.move(from.key, to.key)) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

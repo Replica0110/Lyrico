@@ -221,8 +221,8 @@ class ArtistSplitSettingsViewModel(
         config: ArtistSplitConfig,
         editingId: String? = null
     ): ArtistSplitValidationError? {
-        if (input.isBlank()) return ArtistSplitValidationError.EMPTY
         val key = input.normalizedArtistKey()
+        if (key.isEmpty()) return ArtistSplitValidationError.EMPTY
         if (config.customNoSplitArtists.any { it.id != editingId && it.name.normalizedArtistKey() == key }) {
             return ArtistSplitValidationError.DUPLICATE
         }

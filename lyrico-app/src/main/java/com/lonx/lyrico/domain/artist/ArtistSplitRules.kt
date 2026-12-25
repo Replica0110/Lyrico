@@ -26,8 +26,13 @@ object ArtistSplitDefaults {
     )
 }
 
+// 拆分标签后，BOM 可能成为名称首字符，SQLite 绑定 UTF-16 时会消耗它。
+// 仅清理分组和匹配用的名称，保留原始标签和名称内部的字符。
+internal fun String.trimTagName(): String =
+    trim { it.isWhitespace() || it == '\uFEFF' || it == '\uFFFE' }
+
 fun String.normalizedArtistKey(): String {
-    return trim()
+    return trimTagName()
         .replace(Regex("\\s+"), " ")
         .lowercase()
 }
@@ -58,7 +63,7 @@ fun ArtistSplitConfig.effectiveNoSplitArtistNames(): List<String> {
         .map { it.name }
 
     val custom = customNoSplitArtists
-        .map { it.name }
+        .map { it.name.trimTagName() }
 
     return (builtin + custom)
         .filter { it.isNotBlank() }

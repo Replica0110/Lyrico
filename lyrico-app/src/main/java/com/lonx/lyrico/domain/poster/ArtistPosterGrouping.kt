@@ -4,6 +4,7 @@ import com.lonx.audiotag.model.AudioPicture
 import com.lonx.audiotag.model.artistPictureTypes
 import com.lonx.audiotag.model.type
 import com.lonx.lyrico.domain.artist.normalizedArtistKey
+import com.lonx.lyrico.domain.artist.trimTagName
 
 /**
  * 一张艺术家图片及其归属。
@@ -46,14 +47,14 @@ object ArtistPosterGrouping {
     ): List<ArtistPictureEntry> {
         if (pictures.isEmpty()) return emptyList()
 
-        val artists = artistNames.map { it.trim() }.filter { it.isNotEmpty() }
+        val artists = artistNames.map { it.trimTagName() }.filter { it.isNotEmpty() }
         val byKey = artists.associateBy { it.normalizedArtistKey() }
         val soleArtist = artists.singleOrNull()
 
         return pictures.mapNotNull { picture ->
             if (picture.type !in artistPictureTypes) return@mapNotNull null
 
-            val description = picture.description.trim()
+            val description = picture.description.trimTagName()
             ArtistPictureEntry(
                 picture = picture,
                 description = description,

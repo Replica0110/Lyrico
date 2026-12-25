@@ -18,6 +18,7 @@ import com.lonx.lyrico.data.song.mapper.SongMetadataMapper
 import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
 import com.lonx.lyrico.platform.storage.UriUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -54,11 +55,11 @@ class LibraryScanRepositoryImpl(
     private suspend fun synchronizeLocked(
         request: LibraryScanRequest,
         onProgress: suspend (LibraryScanProgress) -> Unit
-    ): LibraryScanResult = coroutineScope {
-        val started = System.nanoTime()
-        var filteredShort = 0
-        var unchanged = 0
-        try {
+    ): LibraryScanResult = try {
+        coroutineScope {
+            val started = System.nanoTime()
+            var filteredShort = 0
+            var unchanged = 0
             Log.d(TAG, "Start library sync: fullRescan=${request.fullRescan}")
             onProgress(LibraryScanProgress(stage = LibraryScanStage.LISTING_FILES))
 
@@ -175,7 +176,7 @@ class LibraryScanRepositoryImpl(
 
                     deviceUris.add(deviceUriString)
                 } catch (e: Exception) {
-                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    if (e is CancellationException) throw e
                     // The file was enumerated; a read failure alone cannot confirm its deletion.
                     deviceUris.add(deviceUriString)
                     Log.e(TAG, "Failed to process song: ${deviceSong.fileName}", e)
@@ -273,10 +274,13 @@ class LibraryScanRepositoryImpl(
                 (System.nanoTime() - started) / 1_000_000)
             onProgress(LibraryScanProgress(stage = LibraryScanStage.FINISHED))
             result
-        } catch (e: Exception) {
-            logException("Library synchronization failed", e)
-            throw e
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // 等写入子协程退出后再记录原始异常，避免在已取消的扫描作用域内丢失日志。
+        logException("Library synchronization failed", e)
+        throw e
     }
 
     // 歌曲和关联索引在同一批事务内提交，后续扫描中断时已保存的曲目仍可使用。

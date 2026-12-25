@@ -7,8 +7,8 @@ object ArtistNameSplitter {
         rawArtist: String?,
         config: ArtistSplitConfig
     ): List<String> {
-        val raw = rawArtist?.trim().orEmpty()
-        if (raw.isBlank()) return emptyList()
+        val raw = rawArtist?.trimTagName().orEmpty()
+        if (raw.isEmpty()) return emptyList()
         if (!config.enabled) return listOf(raw)
 
         if (raw.normalizedArtistKey() in config.effectiveNoSplitArtists()) {
@@ -78,7 +78,7 @@ object ArtistNameSplitter {
     }
 
     private fun StringBuilder.flushTo(items: MutableList<String>) {
-        val value = toString().trim()
+        val value = toString().trimTagName()
         if (value.isNotEmpty()) {
             items += value
         }

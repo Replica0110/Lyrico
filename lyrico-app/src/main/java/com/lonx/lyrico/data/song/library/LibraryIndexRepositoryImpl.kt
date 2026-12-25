@@ -15,6 +15,7 @@ import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.mapper.SortKeyUtils
 import com.lonx.lyrico.domain.artist.ArtistNameSplitter
 import com.lonx.lyrico.domain.artist.normalizedArtistKey
+import com.lonx.lyrico.domain.artist.trimTagName
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
@@ -117,6 +118,7 @@ class LibraryIndexRepositoryImpl(
             indexDao.refreshAlbumStats()
             indexDao.refreshAlbumCovers()
             indexDao.deleteOrphanAlbums()
+            indexDao.refreshArtistStats()
         }
     }
 
@@ -199,9 +201,9 @@ class LibraryIndexRepositoryImpl(
         val albums = linkedMapOf<String, AlbumEntity>()
         val refs = mutableListOf<Pair<String, Long>>()
         for (song in songs) {
-            val name = song.album?.trim().orEmpty()
-            if (name.isBlank()) continue
-            val artist = song.albumArtist?.trim()?.takeIf { it.isNotBlank() }
+            val name = song.album?.trimTagName().orEmpty()
+            if (name.isEmpty()) continue
+            val artist = song.albumArtist?.trimTagName()?.takeIf { it.isNotEmpty() }
             val key = normalizedAlbumKey(name, artist)
             albums.getOrPut(key) {
                 val sort = SortKeyUtils.getSortKeys(name)
@@ -235,7 +237,7 @@ class LibraryIndexRepositoryImpl(
     }
 
     private companion object {
-        const val LIBRARY_INDEX_VERSION = 4
+        const val LIBRARY_INDEX_VERSION = 5
         const val INDEX_REBUILD_BATCH_SIZE = 500
     }
 }

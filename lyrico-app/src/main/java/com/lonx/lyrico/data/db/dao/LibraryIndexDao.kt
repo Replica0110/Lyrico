@@ -218,8 +218,9 @@ private const val REFRESH_ARTIST_STATS = """
               AND f.isIgnored = 0
         ),
         albumCount = (
-            SELECT COUNT(DISTINCT NULLIF(TRIM(s.album), ''))
+            SELECT COUNT(DISTINCT als.albumId)
             FROM artist_song AS ars
+            INNER JOIN album_song AS als ON als.songId = ars.songId
             INNER JOIN songs AS s ON s.id = ars.songId
             INNER JOIN folders AS f ON f.id = s.folderId
             WHERE ars.artistId = artists.id

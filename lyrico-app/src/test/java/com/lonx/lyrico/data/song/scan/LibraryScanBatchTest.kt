@@ -11,15 +11,19 @@ import com.lonx.audiotag.model.AudioTagData
 import com.lonx.lyrico.data.db.LyricoDatabase
 import com.lonx.lyrico.data.db.entity.FolderEntity
 import com.lonx.lyrico.data.log.AppLogRepository
+import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import com.lonx.lyrico.data.song.library.LibraryIndexRepositoryImpl
 import com.lonx.lyrico.data.song.mapper.SongMetadataMapper
 import com.lonx.lyrico.data.song.mapper.SortKeyUpdater
+import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -35,31 +39,21 @@ import org.robolectric.shadows.ShadowContentResolver
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [35], application = Application::class)
 class LibraryScanBatchTest {
+    private val request = LibraryScanRequest(fullRescan = false, removeMissingSafFolders = false, ignoreShortAudio = false)
+    private val settings = stub<SettingsRepository> { method ->
+        when (method) {
+            "getSeparator" -> flowOf("/")
+            "getArtistSplitConfigFlow" -> flowOf(ArtistSplitConfig())
+            "saveLastScanTime" -> Unit
+            else -> error(method)
+        }
+    }
+
     @Test
     fun tagReadsFinishWhileFirstBatchIsWritingAndIndexingIsDeferred() = runBlocking {
-        val context = RuntimeEnvironment.getApplication()
-        ShadowContentResolver.registerProviderInternal("music.test", MusicProvider())
         // 超过一批的歌词字符上限，但总文件数小于单批歌曲数上限。
         val raw = "[00:01.00]示例".padEnd(6948, '文')
-        val database = Room.inMemoryDatabaseBuilder(context, LyricoDatabase::class.java)
-            .allowMainThreadQueries().build()
-        try {
-            LyricoDatabase.configureLibraryIndexes(database.openHelper.writableDatabase)
-            database.folderDao().insert(FolderEntity(
-                path = "/music", treeUri = "content://music.test/tree/music", addedBySaf = true
-            ))
-            val settings = stub<SettingsRepository> { method ->
-                when (method) {
-                    "getSeparator" -> flowOf("/")
-                    "getArtistSplitConfigFlow" -> flowOf(ArtistSplitConfig())
-                    "saveLastScanTime" -> Unit
-                    else -> error(method)
-                }
-            }
-            val tags = stub<AudioTagRepository> {
-                AudioTagData(title = "Title", artist = "Artist", album = "Album", lyrics = raw)
-            }
-            val delegate = LibraryIndexRepositoryImpl(database, database.songDao(), database.libraryIndexDao(), settings)
+        withLibrary(489) { database, delegate ->
             val finishedReading = CompletableDeferred<Unit>()
             val writing = CompletableDeferred<Unit>()
             val indexes = object : LibraryIndexRepository by delegate {
@@ -69,11 +63,9 @@ class LibraryScanBatchTest {
                     delegate.reindexSongsInTransaction(uris, pruneOrphans)
                 }
             }
-            val repository = LibraryScanRepositoryImpl(
-                context, database, MediaScanner(context), settings, tags, SongMetadataMapper(SortKeyUpdater()),
-                indexes, stub<AppLogRepository> { Unit }, LibraryOperationLock()
-            )
-            val request = LibraryScanRequest(fullRescan = false, removeMissingSafFolders = false, ignoreShortAudio = false)
+            val repository = scanner(database, indexes) {
+                AudioTagData(title = "Title", artist = "Artist", album = "Album", lyrics = raw)
+            }
             val progress = mutableListOf<LibraryScanProgress>()
             val result = repository.synchronize(request) {
                 progress += it
@@ -109,9 +101,170 @@ class LibraryScanBatchTest {
             assertEquals(488, library.getAlbums().single { it.id == album.id }.songCount)
             assertEquals(1, library.getArtists().single { it.name == "Other artist" }.songCount)
             assertEquals(1, library.getAlbums().single { it.name == "Other album" }.songCount)
+        }
+    }
+
+    @Test
+    fun bomInOneTagDoesNotRollBackTheBatchOrSplitGroups() = runBlocking {
+        withLibrary(880) { database, indexes ->
+            val regular = AudioTagData(artist = "客席", album = "专辑", albumArtist = "主唱")
+            val unusual = AudioTagData(
+                artist = "主唱 / \uFEFF客席 / \uFEFF",
+                album = " \uFEFF专辑",
+                albumArtist = " \uFEFF主唱"
+            )
+            val repository = scanner(database, indexes) { if (it == "0.mp3") unusual else regular }
+            val result = repository.synchronize(request)
+            assertTrue(result.failures.toString(), result.failures.isEmpty())
+            assertEquals(880, result.inserted)
+            assertEquals(880, database.songDao().getSongCount())
+            assertEquals(880, database.folderDao().getSafFolders().single().songCount)
+            val library = database.libraryIndexDao()
+            suspend fun checkGroups() {
+                val artists = library.getArtists()
+                assertEquals(mapOf("主唱" to 1, "客席" to 880), artists.associate { it.name to it.songCount })
+                for (artist in artists) {
+                    assertEquals(1, artist.albumCount)
+                    assertEquals(artist.albumCount, library.getAlbumsByArtistId(artist.id).size)
+                }
+                val original = library.getSongsByArtistId(artists.single { it.name == "主唱" }.id).single()
+                assertEquals(unusual.artist, original.artist)
+                assertEquals(unusual.album, original.album)
+                assertEquals(unusual.albumArtist, original.albumArtist)
+                val album = library.getAlbums().single()
+                assertEquals("专辑", album.name)
+                assertEquals("主唱", album.albumArtist)
+                assertEquals(880, album.songCount)
+            }
+            checkGroups()
+            assertEquals(880, repository.synchronize(request).skipped)
+            assertEquals(880, repository.synchronize(request.copy(fullRescan = true)).updated)
+            checkGroups()
+            indexes.rebuildAllIndexes()
+            checkGroups()
+        }
+    }
+
+    @Test
+    fun albumCountTracksDistinctAlbumIdsAfterAnAlbumOnlyRebuild() = runBlocking {
+        withLibrary(3) { database, indexes ->
+            val repository = scanner(database, indexes) { fileName ->
+                when (fileName) {
+                    "0.mp3" -> AudioTagData(artist = "客席", album = "同名", albumArtist = "甲")
+                    "1.mp3" -> AudioTagData(artist = "客席", album = "同名", albumArtist = "乙")
+                    else -> AudioTagData(artist = "客席")
+                }
+            }
+            repository.synchronize(request)
+            val library = database.libraryIndexDao()
+            val artist = library.getArtists().single()
+            assertEquals(3, artist.songCount)
+            assertEquals(2, artist.albumCount)
+            assertEquals(2, library.getAlbumsByArtistId(artist.id).size)
+
+            val uri = library.getSongsByArtistId(artist.id).single { it.albumArtist == "乙" }.uri
+            val song = requireNotNull(database.songDao().getSongByUri(uri))
+            database.songDao().update(song.copy(albumArtist = "甲"))
+            indexes.rebuildAlbumIndex()
+            assertEquals(1, library.getArtists().single().albumCount)
+            assertEquals(1, library.getAlbumsByArtistId(artist.id).size)
+        }
+    }
+
+    @Test
+    fun versionFourIndexesAreRebuiltOnceFromStoredTags() = runBlocking {
+        withLibrary(2) { database, indexes ->
+            val repository = scanner(database, indexes) { fileName ->
+                val suffix = if (fileName == "0.mp3") "\uFEFF" else ""
+                AudioTagData(artist = "客席$suffix", album = "专辑$suffix")
+            }
+            repository.synchronize(request)
+            val library = database.libraryIndexDao()
+            // 模拟旧版已保存的分组键，歌曲保留原始标签。
+            val db = database.openHelper.writableDatabase
+            db.execSQL("UPDATE artists SET normalizedName = '客席' || char(65279)")
+            db.execSQL("UPDATE albums SET normalizedKey = '专辑' || char(65279) || char(0)")
+            val oldSettings = object : SettingsRepository by settings {
+                var version = 4
+                override suspend fun getLibraryIndexVersion() = version
+                override suspend fun saveLibraryIndexVersion(version: Int) {
+                    this.version = version
+                }
+            }
+            val upgraded = LibraryIndexRepositoryImpl(database, database.songDao(), library, oldSettings)
+            upgraded.ensureIndexesCurrent()
+            assertEquals(5, oldSettings.version)
+            val artist = library.getArtists().single()
+            val album = library.getAlbums().single()
+            assertEquals("客席", artist.normalizedName)
+            assertEquals("专辑\u0000", album.normalizedKey)
+            assertEquals(2, artist.songCount)
+            assertEquals(2, album.songCount)
+            assertEquals(1, artist.albumCount)
+            upgraded.ensureIndexesCurrent()
+            assertEquals(artist.id, library.getArtists().single().id)
+            assertEquals(album.id, library.getAlbums().single().id)
+        }
+    }
+
+    @Test
+    fun failedBackgroundWriteLogsTheOriginalErrorAfterRollback() = runBlocking {
+        withLibrary(501) { database, delegate ->
+            val indexes = object : LibraryIndexRepository by delegate {
+                override suspend fun reindexSongsInTransaction(uris: List<String>, pruneOrphans: Boolean) {
+                    error("index failed")
+                }
+            }
+            val failures = mutableListOf<String?>()
+            val log = object : AppLogRepository by stub<AppLogRepository>({ Unit }) {
+                override suspend fun logException(
+                    type: AppLogType, tag: String, message: String, throwable: Throwable, relatedId: String?
+                ) {
+                    currentCoroutineContext().ensureActive()
+                    failures.add(throwable.message)
+                }
+            }
+            val repository = scanner(database, indexes, log) { AudioTagData(title = "Title") }
+            val failure = runCatching { repository.synchronize(request) }.exceptionOrNull()
+            assertEquals("index failed", failure?.message)
+            assertEquals(listOf("index failed"), failures)
+            assertEquals(0, database.songDao().getSongCount())
+        }
+    }
+
+    private suspend fun withLibrary(
+        fileCount: Int,
+        test: suspend (LyricoDatabase, LibraryIndexRepository) -> Unit
+    ) {
+        val context = RuntimeEnvironment.getApplication()
+        ShadowContentResolver.registerProviderInternal("music.test", MusicProvider(fileCount))
+        val database = Room.inMemoryDatabaseBuilder(context, LyricoDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            LyricoDatabase.configureLibraryIndexes(database.openHelper.writableDatabase)
+            database.folderDao().insert(FolderEntity(
+                path = "/music", treeUri = "content://music.test/tree/music", addedBySaf = true
+            ))
+            test(database, LibraryIndexRepositoryImpl(database, database.songDao(), database.libraryIndexDao(), settings))
         } finally {
             database.close()
         }
+    }
+
+    private fun scanner(
+        database: LyricoDatabase,
+        indexes: LibraryIndexRepository,
+        log: AppLogRepository = stub { Unit },
+        readTags: (String?) -> AudioTagData
+    ): LibraryScanRepository {
+        val context = RuntimeEnvironment.getApplication()
+        val tags = object : AudioTagRepository by stub<AudioTagRepository>({ error(it) }) {
+            override suspend fun read(uri: String, options: AudioTagReadOptions) = readTags(options.fileName)
+        }
+        return LibraryScanRepositoryImpl(
+            context, database, MediaScanner(context), settings, tags, SongMetadataMapper(SortKeyUpdater()),
+            indexes, log, LibraryOperationLock()
+        )
     }
 
     private inline fun <reified T> stub(crossinline call: (String) -> Any): T =
@@ -119,14 +272,14 @@ class LibraryScanBatchTest {
             call(method.name)
         } as T
 
-    private class MusicProvider : ContentProvider() {
+    private class MusicProvider(private val fileCount: Int) : ContentProvider() {
         override fun onCreate() = true
         override fun query(
             uri: Uri, projection: Array<out String>?, selection: String?,
             selectionArgs: Array<out String>?, sortOrder: String?
         ) = MatrixCursor(projection!!).apply {
             if (uri.lastPathSegment == "children") {
-                repeat(489) { addRow(arrayOf<Any>("music/$it", "$it.mp3", "audio/mpeg", 10000L, 42L)) }
+                repeat(fileCount) { addRow(arrayOf<Any>("music/$it", "$it.mp3", "audio/mpeg", 10000L, 42L)) }
             } else addRow(arrayOf("music", DocumentsContract.Document.MIME_TYPE_DIR))
         }
         override fun getType(uri: Uri): String? = null

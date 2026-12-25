@@ -34,6 +34,7 @@ import com.lonx.lyrico.ui.components.fab.FabMenuItem
 import com.lonx.lyrico.ui.components.fab.GlassFabBackdrop
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
+import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
@@ -277,7 +278,7 @@ fun BatchEditScreen(navigator: DestinationsNavigator) {
     )
     BatchEditCoverPickerSheet(
         show = coverPicker.visible,
-        loading = coverPicker.loading,
+        loading = rememberSheetValue(coverPicker.visible, coverPicker.loading),
         covers = coverPicker.items,
         onDismiss = coverPicker::dismiss,
         onPick = { option ->
@@ -297,7 +298,7 @@ fun BatchEditScreen(navigator: DestinationsNavigator) {
                 .firstOrNull { it.code == EditFieldRegistry.customTagCode(target.key) }?.customTagTitle ?: target.key
             null -> ""
         },
-        loading = valuePicker.loading,
+        loading = rememberSheetValue(valuePicker.visible, valuePicker.loading),
         options = valuePicker.items,
         onDismiss = valuePicker::dismiss,
         onPick = { option ->

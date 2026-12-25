@@ -18,7 +18,7 @@ fun ExportDestinationBottomSheet(
     onDismissRequest: () -> Unit,
     onConfirm: (ExportDestination) -> Unit,
 ) {
-    var destination by remember(show) {
+    var destination by remember {
         mutableStateOf(ExportDestination.SELECTED_DIRECTORY)
     }
 
@@ -26,6 +26,7 @@ fun ExportDestinationBottomSheet(
         show = show,
         title = stringResource(R.string.export_destination_title),
         onDismissRequest = onDismissRequest,
+        onDismissFinished = { destination = ExportDestination.SELECTED_DIRECTORY },
         onConfirm = { onConfirm(destination) },
         groupContent = false,
         content = {

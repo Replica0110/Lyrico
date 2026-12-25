@@ -125,6 +125,18 @@ internal fun PluginSubscriptionsSheet(
         if (selectedId != null) catalogListState.scrollToItem(0)
     }
 
+    val editorDialog: @Composable () -> Unit = {
+        PluginSubscriptionEditor(
+            show = show && showEditor,
+            editing = editingId != null,
+            name = name,
+            url = url,
+            state = editor,
+            onDismiss = { if (!editor.saving) showEditor = false },
+            onSave = { viewModel.saveSubscription(editingId, name.text.toString(), url.text.toString()) }
+        )
+    }
+
     ActionBottomSheet(
         show = show,
         title = selectedSource?.name ?: stringResource(R.string.plugin_subscriptions_title),
@@ -183,6 +195,8 @@ internal fun PluginSubscriptionsSheet(
             BackHandler(enabled = show && selectedId != null && !showEditor && !showDelete) {
                 selectedId = null
             }
+            // 恢复订阅编辑状态时，让 Salt 的编辑框在 Sheet 窗口建立后再打开。
+            if (salt) editorDialog()
             AnimatedContent(
                 targetState = selectedId,
                 modifier = Modifier.fillMaxWidth().clipToBounds(),
@@ -317,15 +331,7 @@ internal fun PluginSubscriptionsSheet(
         }
     )
 
-    PluginSubscriptionEditor(
-        show = show && showEditor,
-        editing = editingId != null,
-        name = name,
-        url = url,
-        state = editor,
-        onDismiss = { if (!editor.saving) showEditor = false },
-        onSave = { viewModel.saveSubscription(editingId, name.text.toString(), url.text.toString()) }
-    )
+    if (!salt) editorDialog()
     YesNoDialog(
         show = show && showDelete,
         title = stringResource(R.string.plugin_subscription_delete),

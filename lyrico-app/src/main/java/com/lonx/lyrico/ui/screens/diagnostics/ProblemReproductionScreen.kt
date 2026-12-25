@@ -27,6 +27,7 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
+import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
 import com.lonx.lyrico.ui.screens.settings.SettingsSection
@@ -164,11 +165,13 @@ fun ProblemReproductionScreen(navigator: DestinationsNavigator, target: String? 
         title = stringResource(R.string.reproduction_preview),
         onDismissRequest = viewModel::dismissPreview,
         content = {
-            if (ui.previewTruncated) ReproductionText(
+            val preview = rememberSheetValue(ui.preview != null, ui.preview)
+            val truncated = rememberSheetValue(ui.preview != null, ui.previewTruncated)
+            if (truncated) ReproductionText(
                 stringResource(R.string.reproduction_preview_truncated), Modifier.padding(16.dp),
             )
             SelectionContainer {
-                ReproductionText(ui.preview.orEmpty(), Modifier.padding(16.dp), monospace = true)
+                ReproductionText(preview.orEmpty(), Modifier.padding(16.dp), monospace = true)
             }
         },
     )

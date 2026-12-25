@@ -43,7 +43,7 @@ fun BatchMatchConfigBottomSheet(
 ) {
     val singleTarget = matchType.targets.singleOrNull()
 
-    var config by remember(show, initialConfig, matchType) {
+    var config by remember(initialConfig, matchType) {
         mutableStateOf(
             if (singleTarget != null &&
                 (initialConfig.targetModes[singleTarget] ?: MetadataWriteMode.DISABLED) ==
@@ -60,7 +60,6 @@ fun BatchMatchConfigBottomSheet(
     }
 
     val targets = visibleTargets.filter { it in matchType.targets }
-    var selectedTab by remember(show, matchType) { mutableIntStateOf(0) }
     val pageStateHolder = rememberSaveableStateHolder()
 
     fun updateTarget(
@@ -104,6 +103,7 @@ fun BatchMatchConfigBottomSheet(
         scrollContent = false,
         confirmEnabled = config.selectSourceIds(sources.map { it.id }, matchType.sourceType).isNotEmpty(),
         content = {
+            var selectedTab by remember(matchType) { mutableIntStateOf(0) }
             Column(Modifier.fillMaxWidth()) {
                 AppTabs(
                     tabs = listOf(

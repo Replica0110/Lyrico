@@ -13,6 +13,7 @@ import com.lonx.lyrico.ui.components.progress.AppLinearProgressIndicator
 import com.lonx.lyrico.ui.components.sheet.SaltBottomSheet
 import com.lonx.lyrico.ui.components.sheet.SheetProgressAction
 import com.lonx.lyrico.ui.components.sheet.SheetStatisticsRow
+import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
 
@@ -40,22 +41,23 @@ internal fun BatchEditSaveSaltSheet(
             )
         }
     ) {
+        val display = rememberSheetValue(state.saveProgressBottomSheet, state)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                if (state.isSaving) state.currentFile.ifEmpty { stringResource(R.string.batch_edit_processing) }
-                else stringResource(R.string.batch_matching_total_time, state.saveTimeMillis / 1000.0),
+                if (display.isSaving) display.currentFile.ifEmpty { stringResource(R.string.batch_edit_processing) }
+                else stringResource(R.string.batch_matching_total_time, display.saveTimeMillis / 1000.0),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Text("${state.saveProgress} / ${state.saveTotal}", style = SaltTheme.textStyles.sub, color = SaltTheme.colors.subText)
+            Text("${display.saveProgress} / ${display.saveTotal}", style = SaltTheme.textStyles.sub, color = SaltTheme.colors.subText)
             AppLinearProgressIndicator(
-                if (state.saveTotal > 0) state.saveProgress.toFloat() / state.saveTotal else 0f,
+                if (display.saveTotal > 0) display.saveProgress.toFloat() / display.saveTotal else 0f,
                 Modifier.fillMaxWidth()
             )
             SheetStatisticsRow {
-                Text(stringResource(R.string.batch_matching_success, state.successCount))
-                Text(stringResource(R.string.batch_replay_gain_skipped, state.skippedCount))
-                Text(stringResource(R.string.batch_matching_failure, state.failureCount))
+                Text(stringResource(R.string.batch_matching_success, display.successCount))
+                Text(stringResource(R.string.batch_replay_gain_skipped, display.skippedCount))
+                Text(stringResource(R.string.batch_matching_failure, display.failureCount))
             }
         }
     }

@@ -17,6 +17,7 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.progress.AppLinearProgressIndicator
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
 import com.lonx.lyrico.ui.components.sheet.SheetProgressAction
+import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
 import com.lonx.lyrico.ui.screens.artist.ArtistPosterEmbedUiState
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
@@ -41,28 +42,30 @@ internal fun ArtistPosterProgressSheetSalt(
         onDismissFinished = onDismissFinished,
         groupContent = true,
         saltFooter = {
+            val display = rememberSheetValue(show, state)
             SheetProgressAction(
-                running = state.isRunning,
+                running = display.isRunning,
                 onAbort = onCancel,
                 onClose = {
-                    if (state.permissionIntentSender != null) onGrantPermission() else onDismissRequest()
+                    if (display.permissionIntentSender != null) onGrantPermission() else onDismissRequest()
                 },
                 label = stringResource(
                     when {
-                        state.isRunning -> R.string.action_abort
-                        state.permissionIntentSender != null -> R.string.action_grant_permission
-                        state.message != null -> R.string.action_done
+                        display.isRunning -> R.string.action_abort
+                        display.permissionIntentSender != null -> R.string.action_grant_permission
+                        display.message != null -> R.string.action_done
                         else -> R.string.action_close
                     }
                 ),
             )
         },
     ) {
+        val display = rememberSheetValue(show, state)
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            state.message?.let { message ->
+            display.message?.let { message ->
                 Text(text = message, style = SaltTheme.textStyles.main, color = SaltTheme.colors.subText)
             }
             Row(
@@ -71,7 +74,7 @@ internal fun ArtistPosterProgressSheetSalt(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = state.activeSong ?: title,
+                    text = display.activeSong ?: title,
                     style = SaltTheme.textStyles.sub,
                     color = SaltTheme.colors.subText,
                     maxLines = 1,
@@ -80,22 +83,22 @@ internal fun ArtistPosterProgressSheetSalt(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "${(state.progress * 100).toInt()}%",
+                    text = "${(display.progress * 100).toInt()}%",
                     style = SaltTheme.textStyles.main,
                     color = SaltTheme.colors.text,
                     textAlign = TextAlign.End,
                 )
             }
-            AppLinearProgressIndicator(progress = state.progress, modifier = Modifier.fillMaxWidth())
+            AppLinearProgressIndicator(progress = display.progress, modifier = Modifier.fillMaxWidth())
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    text = stringResource(R.string.label_artist_poster_write_count, state.done, state.total),
+                    text = stringResource(R.string.label_artist_poster_write_count, display.done, display.total),
                     style = SaltTheme.textStyles.main,
                     color = SaltTheme.colors.text,
                 )
-                if (state.failures.isNotEmpty()) {
+                if (display.failures.isNotEmpty()) {
                     Text(
-                        text = stringResource(R.string.label_artist_poster_write_failed, state.failures.size),
+                        text = stringResource(R.string.label_artist_poster_write_failed, display.failures.size),
                         style = SaltTheme.textStyles.main,
                         color = SaltTheme.colors.error,
                     )

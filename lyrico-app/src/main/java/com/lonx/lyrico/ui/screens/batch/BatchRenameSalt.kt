@@ -40,6 +40,7 @@ import com.lonx.lyrico.ui.components.progress.AppLinearProgressIndicator
 import com.lonx.lyrico.ui.components.sheet.SaltBottomSheet
 import com.lonx.lyrico.ui.components.sheet.SheetProgressAction
 import com.lonx.lyrico.ui.components.sheet.SheetStatisticsRow
+import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
 import com.lonx.lyrico.ui.components.tabs.AppTabs
 import com.moriafly.salt.ui.Button
 import com.moriafly.salt.ui.Card
@@ -275,16 +276,17 @@ internal fun BatchRenameSaltProgressSheet(
             )
         }
     ) {
+        val display = rememberSheetValue(uiState.renameProgress != null, uiState)
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            uiState.renameProgress?.let { (current, total) ->
+            display.renameProgress?.let { (current, total) ->
                 val progress = if (total > 0) current.toFloat() / total.toFloat() else 0f
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = if (uiState.isRenamingInProgress) uiState.currentFile
-                        else stringResource(R.string.batch_matching_total_time, uiState.renameTimeMillis / 1000.0),
+                        text = if (display.isRenamingInProgress) display.currentFile
+                        else stringResource(R.string.batch_matching_total_time, display.renameTimeMillis / 1000.0),
                         style = SaltTheme.textStyles.sub,
                         color = SaltTheme.colors.subText,
                         maxLines = 1,
@@ -300,9 +302,9 @@ internal fun BatchRenameSaltProgressSheet(
                 AppLinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth())
             }
             SheetStatisticsRow {
-                Text(stringResource(R.string.batch_matching_success, uiState.successCount), style = SaltTheme.textStyles.main)
-                Text(stringResource(R.string.batch_replay_gain_skipped, uiState.skippedCount), style = SaltTheme.textStyles.main)
-                Text(stringResource(R.string.batch_matching_failure, uiState.failureCount), style = SaltTheme.textStyles.main)
+                Text(stringResource(R.string.batch_matching_success, display.successCount), style = SaltTheme.textStyles.main)
+                Text(stringResource(R.string.batch_replay_gain_skipped, display.skippedCount), style = SaltTheme.textStyles.main)
+                Text(stringResource(R.string.batch_matching_failure, display.failureCount), style = SaltTheme.textStyles.main)
             }
         }
     }

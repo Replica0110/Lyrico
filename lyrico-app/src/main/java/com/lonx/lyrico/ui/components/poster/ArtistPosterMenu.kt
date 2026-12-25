@@ -22,6 +22,7 @@ import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
 import com.lonx.lyrico.ui.components.sheet.ItemMenuBottomSheet
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
+import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -261,13 +262,14 @@ fun ArtistPosterMenu(
 
     if (com.lonx.lyrico.ui.theme.LocalUiEngine.current == com.lonx.lyrico.data.settings.UiEngine.SALT) {
         val request = state.pickerRequest
+        val picksArtist = rememberSheetValue(request != null, request?.picksArtist == true)
         com.lonx.lyrico.ui.components.sheet.ItemMenuBottomSheet(
             show = request != null,
-            label = stringResource(if (request?.picksArtist == true) R.string.label_select_artist
+            label = stringResource(if (picksArtist) R.string.label_select_artist
                 else R.string.label_select_artist_image),
             onDismissRequest = state::dismissPicker,
         ) {
-            if (request?.picksArtist == true) artists.forEach { name ->
+            if (picksArtist) artists.forEach { name ->
                 val count = ArtistPosterGrouping.countFor(entries, name)
                 com.lonx.lyrico.ui.components.sheet.ItemMenuAction(
                     title = name, icon = LucideIcons.UserSwitch,

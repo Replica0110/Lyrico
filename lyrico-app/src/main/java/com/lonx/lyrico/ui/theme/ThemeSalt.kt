@@ -8,6 +8,7 @@ import com.lonx.lyrico.data.settings.SaltTopBarEffect
 import com.lonx.lyrico.data.settings.ThemeMode
 import com.lonx.lyrico.ui.components.effect.LocalUiAppearance
 import com.lonx.lyrico.ui.components.effect.SaltPopupMenuBackdrop
+import com.lonx.lyrico.ui.components.sheet.ProvideSaltSheetHost
 import com.moriafly.salt.ui.SaltColors
 import com.moriafly.salt.ui.SaltConfigs
 import com.moriafly.salt.ui.SaltDynamicColors
@@ -50,6 +51,8 @@ internal fun LyricoSaltTheme(
         ),
     ) {
         // 保持组合树结构稳定，避免切换 UiEngine 时重建下游页面并重置导航栈；是否启用由内部 enabled 控制。
-        SaltPopupMenuBackdrop { content() }
+        ProvideSaltSheetHost {
+            SaltPopupMenuBackdrop { content() }
+        }
     }
 }

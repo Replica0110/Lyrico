@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -207,11 +206,9 @@ private fun PluginConfigSourceInfoSalt(uiState: SearchSourceConfigUiState) {
     val apiText = stringResource(R.string.plugin_api_versions_with_value, uiState.apiVersion, uiState.minHostApiVersion)
     ScreenCard {
         ItemValue(text = typeText, sub = apiText)
-        SelectionContainer {
-            ItemValue(text = stringResource(R.string.plugin_update_url), sub = uiState.updateUrl ?: "—")
-            uiState.installSourceUrl?.let {
-                ItemValue(text = stringResource(R.string.plugin_install_source), sub = it)
-            }
+        ItemValue(text = stringResource(R.string.plugin_update_url), sub = uiState.updateUrl ?: "—")
+        uiState.installSourceUrl?.let {
+            ItemValue(text = stringResource(R.string.plugin_install_source), sub = it)
         }
     }
 }

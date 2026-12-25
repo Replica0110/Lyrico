@@ -67,6 +67,18 @@ class LyricsFormatConverterTest {
     }
 
     @Test
+    fun `repeated line is kept next to a line with word timing`() {
+        val raw = "[00:12.00][01:15.00]Chorus\n[00:20.00]<00:20.00>A<00:20.50>B<00:21.00>"
+        val expected = LyricsProcessingResult.Changed(
+            "[00:12.000]Chorus\n[00:20.000]A[00:20.500]B[00:21.000]\n[01:15.000]Chorus")
+
+        assertEquals(LyricsFormat.ENHANCED_LRC, LyricsParser.detectFormat(raw))
+        assertEquals(expected, LyricsFormatConverter.convert(raw, LyricsFormat.VERBATIM_LRC))
+        assertEquals(expected, LyricsFormatConverter.convert(raw, LyricsFormat.VERBATIM_LRC,
+            requireWordLevelTiming = true))
+    }
+
+    @Test
     fun `repeated line is not word timing`() {
         assertEquals(LyricsProcessingResult.Unsupported(LyricsProcessingResult.Reason.WORD_TIMING_REQUIRED),
             LyricsFormatConverter.convert("[00:12.00][01:15.00]副歌", LyricsFormat.VERBATIM_LRC,

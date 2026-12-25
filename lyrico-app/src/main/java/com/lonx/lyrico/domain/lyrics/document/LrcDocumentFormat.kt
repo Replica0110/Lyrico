@@ -128,7 +128,7 @@ private fun parseLrc(raw: String, sourceFormat: LyricsFormat): LyricsDocument {
         } else line
         val matches = LyricsTimestamp.lrcTimePattern.findAll(content).toList()
         if (matches.isEmpty()) return@forEach
-        if (sourceFormat == LyricsFormat.PLAIN_LRC && LyricsTimestamp.isRepeatedLine(content, matches)) {
+        if (LyricsTimestamp.isRepeatedLine(content, matches)) {
             // One text with several timestamps stands for one line at each of these times.
             hasRepeatedLines = true
             val text = content.substring(matches.last().range.last + 1)

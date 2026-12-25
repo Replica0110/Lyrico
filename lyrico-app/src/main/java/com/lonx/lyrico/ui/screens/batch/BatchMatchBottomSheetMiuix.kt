@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,19 +29,20 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun BatchMatchMiuixSheet(
-    state: BatchMatchUiState,
+    uiState: BatchMatchUiState,
     onDismissRequest: () -> Unit,
     onDismissFinished: () -> Unit,
     enableNestedScroll: Boolean,
     onAbort: () -> Unit
 ) {
+    val state by rememberUpdatedState(uiState)
     ActionBottomSheet(
-        show = state.isRunning || state.batchProgress != null,
+        show = uiState.isRunning || uiState.batchProgress != null,
         title = stringResource(R.string.batch_matching_title),
         enableNestedScroll = enableNestedScroll,
         groupContent = true,
         scrollContent = false,
-        allowDismiss = !state.isRunning,
+        allowDismiss = !uiState.isRunning,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
         content = {

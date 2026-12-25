@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,6 +31,7 @@ internal fun AlbumReplayGainProgressBottomSheetMiuix(
     onDismissFinished: () -> Unit,
     onAbort: () -> Unit
 ) {
+    val state by rememberUpdatedState(uiState)
     ActionBottomSheet(
         show = uiState.showAlbumReplayGainProgressDialog,
         onDismissRequest = onDismissRequest,
@@ -41,17 +44,17 @@ internal fun AlbumReplayGainProgressBottomSheetMiuix(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                val progress = uiState.albumReplayGainProgress ?: 0f
+                val progress = state.albumReplayGainProgress ?: 0f
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val statusText = when {
-                        uiState.isCalculatingAlbumReplayGain -> stringResource(R.string.album_replay_gain_calculating)
+                        state.isCalculatingAlbumReplayGain -> stringResource(R.string.album_replay_gain_calculating)
                         else -> stringResource(
                             R.string.batch_replay_gain_total_time,
-                            uiState.albumReplayGainTotalTimeMillis / 1000.0
+                            state.albumReplayGainTotalTimeMillis / 1000.0
                         )
                     }
                     Text(
@@ -87,12 +90,12 @@ internal fun AlbumReplayGainProgressBottomSheetMiuix(
                         Text(
                             text = stringResource(
                                 R.string.batch_replay_gain_success,
-                                uiState.albumReplayGainWrittenCount
+                                state.albumReplayGainWrittenCount
                             ),
                             style = MiuixTheme.textStyles.main
                         )
                         Text(
-                            text = "${uiState.albumReplayGainWrittenCount} / ${uiState.albumReplayGainSongCount}",
+                            text = "${state.albumReplayGainWrittenCount} / ${state.albumReplayGainSongCount}",
                             style = MiuixTheme.textStyles.main,
                             textAlign = TextAlign.End
                         )
@@ -101,13 +104,13 @@ internal fun AlbumReplayGainProgressBottomSheetMiuix(
             }
         },
         footer = {
-            val actionLabel = if (uiState.isCalculatingAlbumReplayGain) {
+            val actionLabel = if (state.isCalculatingAlbumReplayGain) {
                 stringResource(R.string.action_abort)
             } else {
                 stringResource(R.string.action_close)
             }
             val onAction = {
-                if (uiState.isCalculatingAlbumReplayGain) onAbort() else onDismissRequest()
+                if (state.isCalculatingAlbumReplayGain) onAbort() else onDismissRequest()
             }
             TextButton(
                 text = actionLabel,

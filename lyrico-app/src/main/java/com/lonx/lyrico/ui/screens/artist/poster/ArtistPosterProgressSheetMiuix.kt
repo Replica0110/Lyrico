@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -25,7 +27,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun ArtistPosterProgressSheetMiuix(
-    state: ArtistPosterEmbedUiState,
+    uiState: ArtistPosterEmbedUiState,
     show: Boolean,
     title: String,
     onDismissRequest: () -> Unit,
@@ -33,11 +35,12 @@ internal fun ArtistPosterProgressSheetMiuix(
     onCancel: () -> Unit,
     onGrantPermission: () -> Unit,
 ) {
+    val state by rememberUpdatedState(uiState)
     ActionBottomSheet(
         show = show,
         title = title,
         enableNestedScroll = false,
-        allowDismiss = !state.isRunning,
+        allowDismiss = !uiState.isRunning,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
         footer = {

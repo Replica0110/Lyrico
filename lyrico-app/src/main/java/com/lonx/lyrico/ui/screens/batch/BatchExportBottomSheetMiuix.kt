@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,17 +29,18 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun BatchExportMiuixSheet(
-    state: BatchExportUiState,
+    uiState: BatchExportUiState,
     title: String,
     onDismissRequest: () -> Unit,
     onDismissFinished: () -> Unit,
     onAbort: () -> Unit
 ) {
+    val state by rememberUpdatedState(uiState)
     ActionBottomSheet(
-        show = state.showProgressDialog,
+        show = uiState.showProgressDialog,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
-        allowDismiss = !state.isRunning,
+        allowDismiss = !uiState.isRunning,
         title = title,
         groupContent = true,
         scrollContent = false,

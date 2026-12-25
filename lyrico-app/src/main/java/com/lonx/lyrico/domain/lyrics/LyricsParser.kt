@@ -35,10 +35,10 @@ object LyricsParser {
             if (hasBracket && hasAngle) {
                 hasEnhanced = true
                 break
-            } else if (hasBracket && matches.size > 1) {
+            } else if (hasBracket && matches.size > 1 && !LyricsTimestamp.isRepeatedLine(line, matches)) {
                 hasVerbatim = true
                 break
-            } else if (hasBracket && matches.size == 1) {
+            } else if (hasBracket) {
                 hasPlain = true
             }
         }

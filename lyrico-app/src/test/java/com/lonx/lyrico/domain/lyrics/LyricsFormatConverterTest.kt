@@ -45,6 +45,51 @@ class LyricsFormatConverterTest {
     }
 
     @Test
+    fun `line with several leading timestamps is repeated at each time in order`() {
+        val raw = "[00:12.00][01:15.00]副歌\n[00:20.00]主歌\n[00:30.00][01:30.00]"
+
+        assertEquals(LyricsFormat.PLAIN_LRC, LyricsParser.detectFormat(raw))
+        assertEquals(LyricsProcessingResult.Changed("[00:12.000]副歌\n[00:20.000]主歌\n[01:15.000]副歌"),
+            LyricsFormatConverter.convert(raw, LyricsFormat.ENHANCED_LRC))
+        val ttml = LyricsFormatConverter.convert(raw, LyricsFormat.TTML) as LyricsProcessingResult.Changed
+        val decoded = requireNotNull(LyricsParser.parseOrNull(ttml.text))
+        assertEquals(listOf(12_000L to "副歌", 20_000L to "主歌", 75_000L to "副歌"),
+            decoded.original.map { line -> line.start to line.words.joinToString("") { it.text } })
+    }
+
+    @Test
+    fun `repeated line keeps its translation at each time`() {
+        val decoded = requireNotNull(LyricsParser.parseOrNull(
+            "[01:15.00][00:12.00]Chorus\n[01:15.00][00:12.00]副歌"))
+
+        assertEquals(listOf(12_000L, 75_000L), decoded.original.map { it.start })
+        assertEquals(listOf(12_000L, 75_000L), decoded.translated?.map { it.start })
+    }
+
+    @Test
+    fun `repeated line is kept next to a line with word timing`() {
+        val raw = "[00:12.00][01:15.00]Chorus\n[00:20.00]<00:20.00>A<00:20.50>B<00:21.00>"
+        val expected = LyricsProcessingResult.Changed(
+            "[00:12.000]Chorus\n[00:20.000]A[00:20.500]B[00:21.000]\n[01:15.000]Chorus")
+
+        assertEquals(LyricsFormat.ENHANCED_LRC, LyricsParser.detectFormat(raw))
+        assertEquals(expected, LyricsFormatConverter.convert(raw, LyricsFormat.VERBATIM_LRC))
+        assertEquals(expected, LyricsFormatConverter.convert(raw, LyricsFormat.VERBATIM_LRC,
+            requireWordLevelTiming = true))
+    }
+
+    @Test
+    fun `repeated line is not word timing`() {
+        assertEquals(LyricsProcessingResult.Unsupported(LyricsProcessingResult.Reason.WORD_TIMING_REQUIRED),
+            LyricsFormatConverter.convert("[00:12.00][01:15.00]副歌", LyricsFormat.VERBATIM_LRC,
+                requireWordLevelTiming = true))
+        val verbatim = "[00:01.000][00:01.200]你[00:01.500]好[00:02.000]"
+        assertEquals(LyricsFormat.VERBATIM_LRC, LyricsParser.detectFormat(verbatim))
+        assertEquals(listOf(1200L, 1500L),
+            requireNotNull(LyricsParser.parseOrNull(verbatim)).original.single().words.map { it.start })
+    }
+
+    @Test
     fun `identical output is Unchanged and blank input is Empty`() {
         assertEquals(LyricsProcessingResult.Unchanged,
             LyricsFormatConverter.convert("[00:01.000]歌词", LyricsFormat.PLAIN_LRC))

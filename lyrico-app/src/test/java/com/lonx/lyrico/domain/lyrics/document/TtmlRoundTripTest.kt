@@ -3,6 +3,7 @@ package com.lonx.lyrico.domain.lyrics.document
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.document.LyricsDocument
 import com.lonx.lyrico.data.lyrics.document.LyricsTrackType
+import com.lonx.lyrico.domain.lyrics.LyricsTimestamp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -131,6 +132,65 @@ class TtmlRoundTripTest {
         assertEquals("500", line.extensions.attributes.entries.single { it.key.localName == "divBegin" }.value)
         assertEquals("singer", mapped.agents.single().id)
         assertEquals("Hello", mapped.lines(LyricsTrackType.Translation).single().visibleText())
+    }
+
+    @Test
+    fun `only the first line of the closest verse gets its timing even with nested ruby`() {
+        val raw = """
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:tts="http://www.w3.org/ns/ttml#styling">
+              <body><div begin="00:00:00.125" end="00:00:10.010">
+                <!-- Intro -->
+                <p begin="00:00:00.300" end="00:00:01.005">
+                  <span tts:ruby="container"><span><span tts:ruby="base">歌</span>
+                    <span tts:ruby="text" begin="00:00:00.300" end="00:00:01.005">うた</span></span></span>
+                </p>
+                <p begin="2s" end="3s">B</p>
+                <div begin="4s" end="8s"><p begin="5s" end="7s">C</p></div>
+                <p begin="8s" end="9s">D</p>
+              </div></body>
+            </tt>
+        """.trimIndent()
+        val lines = TtmlParser.parse(raw).lines(LyricsTrackType.Original)
+        fun times(key: String) = lines.map { line ->
+            line.extensions.attributes.entries.singleOrNull { it.key.localName == key }?.value
+        }
+        assertEquals(listOf("125", null, "4000", null), times("divBegin"))
+        assertEquals(listOf("10010", null, "8000", null), times("divEnd"))
+        val word = lines.first().words.single()
+        assertEquals("歌", word.text)
+        val reading = word.ruby.single()
+        assertEquals("うた", reading.text)
+        assertEquals(300L, reading.startMs)
+        assertEquals(1005L, reading.endMs)
+    }
+
+    @Test
+    fun `repeated writes do not accumulate indentation inside nested metadata`() {
+        val raw = """
+            <tt xmlns="http://www.w3.org/ns/ttml">
+              <head><metadata><credits>
+                  <writer>Author</writer>
+              </credits></metadata></head>
+              <body><div><p begin="1s" end="2s">A</p></div></body>
+            </tt>
+        """.trimIndent()
+        val written = TtmlWriter.write(TtmlParser.parse(raw))
+        val parsed = TtmlParser.parse(written)
+        assertEquals("Author", parsed.headMetadataElements.single().children.single().text)
+        assertEquals(written, TtmlWriter.write(parsed))
+    }
+
+    @Test
+    fun `syllable clock round trips padded fractions and long durations`() {
+        assertEquals("00:00:00.000", LyricsTimestamp.formatTtml(-1))
+        assertEquals("01:02:03.004", LyricsTimestamp.formatTtml(3_723_004L))
+        for (time in listOf(0L, 5L, 10L, 99L, 105L, 999L, 59_999L, 359_999_999L, 360_000_000L, Long.MAX_VALUE)) {
+            assertEquals(time, TtmlTime.parseMsOrNull(LyricsTimestamp.formatTtml(time)))
+        }
+        assertNull(TtmlTime.parseMsOrNull("00:00:0a.200"))
+        assertNull(TtmlTime.parseMsOrNull("01:00:02.20?"))
+        assertEquals(1200L, TtmlTime.parseMsOrNull("0:01.2"))
+        assertEquals(1200L, TtmlTime.parseMsOrNull("1.2s"))
     }
 
     private fun roundTrip(raw: String = SOURCE): LyricsDocument =

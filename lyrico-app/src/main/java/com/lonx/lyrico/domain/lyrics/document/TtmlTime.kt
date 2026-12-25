@@ -9,6 +9,17 @@ internal object TtmlTime {
 
     fun parseMsOrNull(value: String?): Long? {
         val text = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        // The writer emits this form twice per timed syllable. Avoid allocating regex matches.
+        if (text.length == 12 && text[2] == ':' && text[5] == ':' && text[8] == '.') {
+            val hours = text.twoDigits(0)
+            val minutes = text.twoDigits(3)
+            val seconds = text.twoDigits(6)
+            val centiseconds = text.twoDigits(9)
+            val last = text[11] - '0'
+            if (hours >= 0 && minutes >= 0 && seconds >= 0 && centiseconds >= 0 && last in 0..9) {
+                return ((hours * 60L + minutes) * 60 + seconds) * 1000 + centiseconds * 10 + last
+            }
+        }
         milliseconds.matchEntire(text)?.let { match ->
             return match.groupValues[1].toFiniteDoubleOrNull()?.toLong()
         }
@@ -38,6 +49,12 @@ internal object TtmlTime {
     }
 
     fun isValid(value: String?): Boolean = parseMsOrNull(value) != null
+
+    private fun String.twoDigits(index: Int): Int {
+        val tens = this[index] - '0'
+        val ones = this[index + 1] - '0'
+        return if (tens in 0..9 && ones in 0..9) tens * 10 + ones else -1
+    }
 
     private fun clockMs(hours: String, minutes: String, seconds: String, fraction: String): Long? {
         return runCatching {

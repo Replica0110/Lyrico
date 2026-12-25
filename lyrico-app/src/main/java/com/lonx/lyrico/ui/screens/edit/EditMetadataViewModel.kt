@@ -26,9 +26,7 @@ import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.log.recordOperation
 import com.lonx.lyrico.data.lyrics.LyricsFileNames
 import com.lonx.lyrico.data.lyrics.LyricsFileTransfer
-import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsProcessingOptions
-import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.metadata.MetadataApplyPolicy
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.metadata.MetadataWriteMode
@@ -45,7 +43,6 @@ import com.lonx.lyrico.data.text.ConversionMode
 import com.lonx.lyrico.domain.lyrics.LyricsParser
 import com.lonx.lyrico.domain.lyrics.LyricsProcessingResult
 import com.lonx.lyrico.domain.lyrics.LyricsProcessor
-import com.lonx.lyrico.domain.lyrics.LyricsRenderer
 import com.lonx.lyrico.domain.lyrics.LyricsTextTransform
 import com.lonx.lyrico.domain.metadata.SearchResultApplier
 import com.lonx.lyrico.domain.metadata.preserveHiddenEditFields
@@ -939,23 +936,5 @@ class EditMetadataViewModel(
     fun play(context: Context) {
         val uriStr = currentSong?.uri ?: currentSongUri ?: return
         viewModelScope.launch { externalPlayerLauncher.launch(context, uriStr.toUri()) }
-    }
-
-    fun getPlainLyrics(
-        showRomanization: Boolean = true,
-        showTranslation: Boolean = true
-    ): String? {
-        val lyricsResult = LyricsParser.parseOrNull(_uiState.value.editingTagData?.lyrics ?: "")
-            ?: return null
-        if (lyricsResult.original.isEmpty()) return null
-        val config = LyricsRenderConfig(
-            format = LyricsFormat.PLAIN_LRC,
-            conversionMode = ConversionMode.NONE,
-            showTranslation = showTranslation && lyricsResult.translated != null,
-            showRomanization = showRomanization && lyricsResult.romanization != null,
-            removeEmptyLines = true,
-            onlyTranslationIfAvailable = false
-        )
-        return LyricsRenderer.renderPlainText(lyricsResult, config)
     }
 }

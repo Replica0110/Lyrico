@@ -34,7 +34,6 @@ object LyricsTimestamp {
     /**
      * TTML 专属时间戳 (格式: HH:mm:ss.SSS)
      */
-    @SuppressLint("DefaultLocale")
     fun formatTtml(millis: Long): String {
         val safeMillis = millis.coerceAtLeast(0L)
         val totalSeconds = safeMillis / 1000
@@ -42,7 +41,17 @@ object LyricsTimestamp {
         val minutes = (totalSeconds % 3600) / 60
         val seconds = totalSeconds % 60
         val ms = safeMillis % 1000
-        return String.format("%02d:%02d:%02d.%03d", hours, minutes, seconds, ms)
+        return buildString(12) {
+            if (hours < 10) append('0')
+            append(hours).append(':')
+            if (minutes < 10) append('0')
+            append(minutes).append(':')
+            if (seconds < 10) append('0')
+            append(seconds).append('.')
+            if (ms < 100) append('0')
+            if (ms < 10) append('0')
+            append(ms)
+        }
     }
 
     /**

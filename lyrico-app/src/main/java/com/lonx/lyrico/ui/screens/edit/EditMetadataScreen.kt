@@ -1108,27 +1108,14 @@ fun EditMetadataScreen(
             showPlainLyricsSheet = true
         },
     )
-    // 歌词文本预览
-    var plainLyricsShowRomanization by remember { mutableStateOf(true) }
-    var plainLyricsShowTranslation by remember { mutableStateOf(true) }
-    val plainLyrics = viewModel.getPlainLyrics(
-        showRomanization = plainLyricsShowRomanization,
-        showTranslation = plainLyricsShowTranslation
-    )
     LyricsPreviewSheet(
         show = showPlainLyricsSheet,
+        raw = editingTagData?.lyrics.orEmpty(),
         onDismissRequest = { showPlainLyricsSheet = false },
-        plainLyrics = plainLyrics,
-        showRomanization = plainLyricsShowRomanization,
-        onShowRomanizationChange = { plainLyricsShowRomanization = it },
-        showTranslation = plainLyricsShowTranslation,
-        onShowTranslationChange = { plainLyricsShowTranslation = it },
-        onCopyLyrics = {
+        onCopyLyrics = { text ->
             showPlainLyricsSheet = false
-            if (!plainLyrics.isNullOrEmpty()) {
-                scope.launch {
-                    clipboardManager.setClipEntry(ClipEntry(ClipData.newPlainText("copy plain lyrics", plainLyrics)))
-                }
+            scope.launch {
+                clipboardManager.setClipEntry(ClipEntry(ClipData.newPlainText("copy plain lyrics", text)))
             }
         }
     )

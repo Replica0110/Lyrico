@@ -29,7 +29,7 @@ object TtmlParser : LyricsFormatParser {
 
     internal fun parse(dom: org.w3c.dom.Document): LyricsDocument {
         val root = dom.documentElement
-        val body = root.elementsByLocalName("body").firstOrNull()
+        val body = root.firstElementByLocalName("body")
         val (headMetadataElements, itunesMetadataElements) = parseHeadExtensionElements(root)
 
         val metadataTranslationTracks = parseMetadataTranslations(root)
@@ -329,11 +329,14 @@ object TtmlParser : LyricsFormatParser {
                 Node.TEXT_NODE, Node.CDATA_SECTION_NODE -> appendOriginalText(child.nodeValue ?: "")
                 Node.ELEMENT_NODE -> {
                     val element = child as Element
+                    val rubyWord = element.parseRubyWord(fallbackStart, fallbackEnd)
+                    if (rubyWord != null) {
+                        words.add(rubyWord)
+                        return@forEach
+                    }
                     val role = element.attr("role", TtmlXmlNames.NS_TTM)
                     val text = StringBuilder().also { appendVisibleText(element, it) }.toString()
-                    val rubyWord = element.parseRubyWord(fallbackStart, fallbackEnd)
                     when {
-                        rubyWord != null -> words.add(rubyWord)
                         role == "x-translation" -> {
                             translation.append(normalizeTtmlText(text, trimEdges = true))
                             translationWords.addAll(parseContentWords(element, fallbackStart, fallbackEnd))
@@ -353,9 +356,8 @@ object TtmlParser : LyricsFormatParser {
                         )
                         else -> {
                             val start = element.attr("begin")?.let(::parseTtmlTimeMs)
-                            val end = element.attr("end")?.let(::parseTtmlTimeMs)
-                            val parsedWords = parseContentWords(element, start ?: fallbackStart, fallbackEnd)
                             if (start != null) {
+                                val end = element.attr("end")?.let(::parseTtmlTimeMs)
                                 val normalized = normalizeTtmlText(text, trimEdges = false)
                                 val isFormattingWhitespace =
                                     normalized.isBlank() && (text.contains('\n') || text.contains('\r'))
@@ -369,10 +371,10 @@ object TtmlParser : LyricsFormatParser {
                                         )
                                     )
                                 }
-                            } else if (parsedWords.any { it.startMs != null }) {
-                                words.addAll(parsedWords)
                             } else {
-                                appendOriginalText(text)
+                                val parsedWords = parseContentWords(element, fallbackStart, fallbackEnd)
+                                if (parsedWords.any { it.startMs != null }) words.addAll(parsedWords)
+                                else appendOriginalText(text)
                             }
                         }
                     }
@@ -458,11 +460,9 @@ object TtmlParser : LyricsFormatParser {
     ): LyricsDocumentWord? {
         if (attr("ruby", TtmlXmlNames.NS_TTS) != "container") return null
 
-        val directSpans = childNodesList().filterIsInstance<Element>()
-            .filter { it.localName == "span" }
-        val descendantSpans = elementsByLocalName("span")
+        val directSpans = childElementsByLocalName("span")
         val base = directSpans.firstOrNull { it.attr("ruby", TtmlXmlNames.NS_TTS) == "base" }
-            ?: descendantSpans.firstOrNull { it.attr("ruby", TtmlXmlNames.NS_TTS) == "base" }
+            ?: elementsByLocalName("span").firstOrNull { it.attr("ruby", TtmlXmlNames.NS_TTS) == "base" }
             ?: return null
         val baseText = normalizeTtmlText(base.textContent.orEmpty(), trimEdges = false)
         if (baseText.isEmpty()) return null
@@ -473,7 +473,7 @@ object TtmlParser : LyricsFormatParser {
                 .filter { it.localName == "span" && it.attr("ruby", TtmlXmlNames.NS_TTS) == "text" }
         }
         val annotationElements = directAnnotationElements?.takeIf { it.isNotEmpty() }
-            ?: descendantSpans.filter { it.attr("ruby", TtmlXmlNames.NS_TTS) == "text" }
+            ?: elementsByLocalName("span").filter { it.attr("ruby", TtmlXmlNames.NS_TTS) == "text" }
         val ruby = annotationElements.mapNotNull { annotation ->
             val text = normalizeTtmlText(annotation.textContent.orEmpty(), trimEdges = false)
             text.takeIf { it.isNotEmpty() }?.let {
@@ -563,7 +563,7 @@ private fun Element.firstPInAncestorDiv(): Pair<Long?, Long?>? {
     var node: Node? = parentNode
     while (node != null) {
         if (node is Element && node.localName == "div") {
-            val firstP = node.elementsByLocalName("p").firstOrNull() ?: return null
+            val firstP = node.firstElementByLocalName("p") ?: return null
             if (firstP != this) return null
             val begin = node.attr("begin")?.let(::parseTtmlTimeMs)
             val end = node.attr("end")?.let(::parseTtmlTimeMs)
@@ -607,11 +607,16 @@ private fun ExtensionMap.withDivTiming(divTiming: Pair<Long?, Long?>?): Extensio
 }
 
 private fun Element.toExtensionElement(): ExtensionElement {
+    val children = childNodesList().filterIsInstance<Element>().map { it.toExtensionElement() }
+    // The writer indents nested metadata. Do not accumulate that indentation on each edit.
+    val text = directTextContent().takeUnless {
+        it.isEmpty() || (children.isNotEmpty() && it.isBlank() && ('\n' in it || '\r' in it))
+    }
     return ExtensionElement(
         name = QualifiedName(namespaceURI, localName ?: nodeName.substringAfter(':'), prefix),
         attributes = attributesAsExtensions().attributes,
-        text = directTextContent().takeIf { it.isNotEmpty() },
-        children = childNodesList().filterIsInstance<Element>().map { it.toExtensionElement() }
+        text = text,
+        children = children
     )
 }
 
@@ -625,11 +630,26 @@ private fun Element.directTextContent(): String {
         .joinToString("") { it.nodeValue.orEmpty() }
 }
 
-private fun Element.elementsByLocalName(localName: String): List<Element> {
+// Stop at the first match. A verse may contain thousands of Ruby nodes after its first line.
+private fun Element.firstElementByLocalName(name: String): Element? {
+    if (localName == name) return this
+    var child = firstChild
+    while (child != null) {
+        if (child is Element) child.firstElementByLocalName(name)?.let { return it }
+        child = child.nextSibling
+    }
+    return null
+}
+
+private fun Element.elementsByLocalName(name: String): List<Element> {
     val result = mutableListOf<Element>()
-    fun visit(node: Node) {
-        if (node is Element && node.localName == localName) result.add(node)
-        node.childNodesList().forEach(::visit)
+    fun visit(element: Element) {
+        if (element.localName == name) result.add(element)
+        var child = element.firstChild
+        while (child != null) {
+            if (child is Element) visit(child)
+            child = child.nextSibling
+        }
     }
     visit(this)
     return result
@@ -640,7 +660,8 @@ private fun Element.childElementsByLocalName(localName: String): List<Element> {
 }
 
 private fun Node.childNodesList(): List<Node> {
-    return (0 until childNodes.length).map { childNodes.item(it) }
+    val children = childNodes
+    return List(children.length) { children.item(it) }
 }
 
 private fun normalizeTtmlText(text: String, trimEdges: Boolean = false): String {

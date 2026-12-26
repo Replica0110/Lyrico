@@ -38,6 +38,6 @@ internal fun PluginListItem(
 internal fun pluginUpdateActionText(update: PluginUpdateState?): String = when (update?.phase) {
     PluginUpdateState.Phase.DOWNLOADING -> "${update.percent}%"
     PluginUpdateState.Phase.INSTALLING -> androidx.compose.ui.res.stringResource(com.lonx.lyrico.R.string.plugin_online_installing)
-    PluginUpdateState.Phase.FAILED -> androidx.compose.ui.res.stringResource(com.lonx.lyrico.R.string.plugin_online_retry)
+    PluginUpdateState.Phase.FAILED -> androidx.compose.ui.res.stringResource(com.lonx.lyrico.R.string.action_retry)
     else -> androidx.compose.ui.res.stringResource(com.lonx.lyrico.R.string.plugin_update)
 }

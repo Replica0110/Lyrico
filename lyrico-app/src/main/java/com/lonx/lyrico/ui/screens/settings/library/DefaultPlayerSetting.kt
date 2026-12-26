@@ -1,7 +1,6 @@
 package com.lonx.lyrico.ui.screens.settings.library
 
 import android.content.ComponentName
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +15,8 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.platform.player.AudioPlayerApp
 import com.lonx.lyrico.platform.player.AudioPlayerApps
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.diagnosticMessage
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.SettingsItemsScope
@@ -33,6 +34,7 @@ internal fun SettingsItemsScope.DefaultPlayerSetting(
     onSelect: (String?) -> Unit,
 ) {
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     val scope = rememberCoroutineScope()
     var players by remember { mutableStateOf<List<AudioPlayerApp>>(emptyList()) }
     var showPicker by remember { mutableStateOf(false) }
@@ -41,7 +43,7 @@ internal fun SettingsItemsScope.DefaultPlayerSetting(
 
     fun report(error: Exception) {
         if (error is CancellationException) throw error
-        Toast.makeText(context, context.getString(R.string.unknown_error, error.message), Toast.LENGTH_SHORT).show()
+        messages.show(diagnosticMessage(context.getString(R.string.unknown_error, error.message ?: error.javaClass.simpleName)))
     }
     fun openPicker() {
         if (loading) return

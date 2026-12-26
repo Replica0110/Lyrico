@@ -2,7 +2,6 @@
 
 package com.lonx.lyrico.ui.screens.batch
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -27,6 +26,7 @@ import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
 import com.lonx.lyrico.ui.components.input.SaltDropdownRow
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.ItemCheck
 import com.moriafly.salt.ui.RoundedColumn
@@ -43,6 +43,7 @@ internal fun BatchMatchSourceOptions(
     onChange: (BatchMatchConfig) -> Unit
 ) {
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     val selectedIds = config.selectedSourceIds[sourceType]
     val availableIds = sources.map { it.id }.toSet()
     val modeLabels = listOf(
@@ -63,7 +64,7 @@ internal fun BatchMatchSourceOptions(
         val current = selectedIds.orEmpty()
         if (selectedIds != null) {
             if (!checked && !canToggleBatchMatchSource(id, current, availableIds)) {
-                Toast.makeText(context, R.string.batch_match_sources_empty, Toast.LENGTH_SHORT).show()
+                messages.hint(context.getString(R.string.batch_match_sources_empty), durationMillis = 2800L)
             } else {
                 onChange(config.copy(selectedSourceIds = config.selectedSourceIds +
                     (sourceType to if (checked) current + id else current - id)))

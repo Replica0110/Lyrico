@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Parcelable
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
@@ -21,6 +20,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.components.poster.ArtistPosterDestinationPreferences
 import com.lonx.lyrico.ui.screens.artist.ArtistDetailViewModel
 import com.lonx.lyrico.ui.screens.artist.ArtistImageSource
@@ -36,6 +38,7 @@ fun ArtistPosterAddHost(
     enabled: Boolean = true
 ) {
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     val artist by viewModel.artist.collectAsStateWithLifecycle()
     val songs by viewModel.songs.collectAsStateWithLifecycle()
     val artistName = artist?.name.orEmpty()
@@ -70,11 +73,7 @@ fun ArtistPosterAddHost(
             viewModel.embedArtistImageForAllSongs(name, songs, source)
         } else {
             viewModel.clearArtistPosterStatus()
-            Toast.makeText(
-                context,
-                message,
-                Toast.LENGTH_SHORT
-            ).show()
+            messages.hint(message, LucideIcons.KeyRound, durationMillis = 5000L)
         }
     }
 
@@ -90,8 +89,9 @@ fun ArtistPosterAddHost(
 
     val artistPosterMessage = artistPosterState.message
     LaunchedEffect(artistPosterMessage, showArtistPosterProgress) {
-        if (artistPosterMessage != null && !showArtistPosterProgress) {
-            Toast.makeText(context, artistPosterMessage, Toast.LENGTH_SHORT).show()
+        // The progress sheet already owns the result once a write has started.
+        if (artistPosterMessage != null && !showArtistPosterProgress && artistPosterState.total == 0) {
+            messages.show(artistPosterMessage, MessageKind.Error)
             viewModel.clearArtistPosterMessage()
         }
     }
@@ -146,6 +146,7 @@ internal fun ArtistPosterPickerHost(
     embedSummary: String = stringResource(R.string.artist_poster_embed_summary),
 ) {
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     val permissionMessage = stringResource(R.string.permission_denied_cannot_save)
     var pendingRequest by rememberSaveable { mutableStateOf<ArtistPosterPickRequest?>(null) }
     val picked by rememberUpdatedState(onImagePicked)
@@ -167,7 +168,7 @@ internal fun ArtistPosterPickerHost(
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             }.isSuccess
             if (granted) onSetPosterFolder(uri) { launchImagePicker(request) }
-            else Toast.makeText(context, permissionMessage, Toast.LENGTH_SHORT).show()
+            else messages.hint(permissionMessage, LucideIcons.KeyRound, durationMillis = 5000L)
         }
     }
     com.lonx.lyrico.ui.components.sheet.ItemMenuBottomSheet(

@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ClipEntry
@@ -25,19 +24,22 @@ import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.log.LogFileReference
 import com.lonx.lyrico.data.log.LogRetentionOption
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.UiMessage
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
+import com.lonx.lyrico.ui.components.message.diagnosticMessage
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.options
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import kotlinx.coroutines.launch
-import org.koin.androidx.compose.koinViewModel
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.launch
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 @Destination<RootGraph>(route = "app_logs")
@@ -49,7 +51,7 @@ fun AppLogScreen(
     val clipboardManager = LocalClipboard.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val messages = LocalTopMessages.current
     var selectedLevel by remember { mutableStateOf<AppLogLevel?>(null) }
     var selectedType by remember { mutableStateOf<AppLogType?>(null) }
     var selectedLog by remember { mutableStateOf<AppLogEntity?>(null) }
@@ -92,7 +94,6 @@ fun AppLogScreen(
     val selectedTypeIndex = remember(selectedType) {
         selectedType?.let { type -> AppLogType.entries.indexOf(type) + 1 } ?: 0
     }
-    val showMessage by rememberUpdatedState(rememberAppLogMessage(snackbarHostState))
 
     LaunchedEffect(filteredLogs) {
         val visibleIds = filteredLogs.mapTo(mutableSetOf()) { it.id }
@@ -115,7 +116,11 @@ fun AppLogScreen(
             when (event) {
                 is AppLogEvent.ShowMessage -> {
                     event.message.asString(context)?.let { text ->
-                        showMessage(text)
+                        if ((event.message as? UiMessage.StringResource)?.resId == R.string.app_log_export_success) {
+                            messages.show(text, MessageKind.Success)
+                        } else {
+                            messages.show(diagnosticMessage(text))
+                        }
                     }
                 }
             }
@@ -159,7 +164,7 @@ fun AppLogScreen(
                 scope.launch {
                     val clipData = ClipData.newPlainText("copy log", log.formatForCopy())
                     clipboardManager.setClipEntry(ClipEntry(clipData))
-                    showMessage(copiedMessage)
+                    messages.copied(copiedMessage)
                 }
                 showDetailSheet = false
             },
@@ -176,7 +181,6 @@ fun AppLogScreen(
             selectedLogRetentionIndex = selectedLogRetentionIndex,
             selectedLog = selectedLog,
             showDetailSheet = showDetailSheet,
-            snackbarHostState = snackbarHostState,
             onBack = { navigator.popBackStack() },
             onExport = onExport,
             onDelete = prepareDelete,
@@ -202,7 +206,7 @@ fun AppLogScreen(
                 scope.launch {
                     val clipData = ClipData.newPlainText("copy log", log.formatForCopy())
                     clipboardManager.setClipEntry(ClipEntry(clipData))
-                    showMessage(copiedMessage)
+                    messages.copied(copiedMessage)
                 }
                 showDetailSheet = false
             },
@@ -245,10 +249,3 @@ internal fun formatTime(timestamp: Long): String =
 
 internal fun formatDateTime(timestamp: Long): String =
     SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(timestamp))
-
-@Composable
-private fun rememberAppLogMessage(snackbarHostState: SnackbarHostState): suspend (String) -> Unit =
-    when (LocalUiEngine.current) {
-        UiEngine.SALT -> rememberAppLogMessageSalt()
-        UiEngine.MIUIX -> rememberAppLogMessageMiuix(snackbarHostState)
-    }

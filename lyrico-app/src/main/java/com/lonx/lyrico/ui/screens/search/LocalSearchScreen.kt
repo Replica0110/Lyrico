@@ -17,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,7 +61,6 @@ fun LocalSearchScreen(navigator: DestinationsNavigator) {
     )
     val swipeSelectionSecondaryLabel = if (!isSelectionMode) stringResource(R.string.swipe_selection_range_start) else null
     val topAppBarScrollBehavior = rememberPageScrollBehavior()
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val searchTabs = LocalSearchTab.entries.filter { it != LocalSearchTab.Lyrics || lyricSearchEnabled == true }
     val pagerState = rememberPagerState(pageCount = { searchTabs.size })
@@ -194,7 +192,7 @@ fun LocalSearchScreen(navigator: DestinationsNavigator) {
             onShowDetail = { showDetailSheet = true },
             onShowDelete = { showDeleteDialog = true },
             onShowRename = { showRenameDialog = true },
-            onPlay = { song -> selectionViewModel.play(context, song) },
+            onPlay = selectionViewModel::play,
             onDelete = { song -> selectionViewModel.delete(song) },
             onRename = { song, newFileName -> selectionViewModel.renameSong(song, newFileName) }
         )

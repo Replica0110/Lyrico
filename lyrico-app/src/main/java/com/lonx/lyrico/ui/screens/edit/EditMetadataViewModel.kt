@@ -933,8 +933,8 @@ class EditMetadataViewModel(
         _uiState.update { it.copy(importLyricsResult = null) }
     }
 
-    fun play(context: Context) {
+    fun play(context: Context, onFailure: (String) -> Unit) {
         val uriStr = currentSong?.uri ?: currentSongUri ?: return
-        viewModelScope.launch { externalPlayerLauncher.launch(context, uriStr.toUri()) }
+        viewModelScope.launch { externalPlayerLauncher.launch(context, uriStr.toUri(), onFailure) }
     }
 }

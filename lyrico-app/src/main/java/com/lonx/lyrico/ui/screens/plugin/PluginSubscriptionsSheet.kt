@@ -413,7 +413,7 @@ private fun PluginCatalogItem(
     val same = installed?.versionCode == release.versionCode
     val action = stringResource(when {
         active -> R.string.action_abort
-        failed || cancelled -> R.string.plugin_online_retry
+        failed || cancelled -> R.string.action_retry
         !release.compatible -> R.string.plugin_online_incompatible
         installed == null -> R.string.plugin_import_install
         release.versionCode > installed.versionCode -> R.string.plugin_update

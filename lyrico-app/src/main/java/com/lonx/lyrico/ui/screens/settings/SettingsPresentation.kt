@@ -13,7 +13,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
@@ -66,11 +65,11 @@ internal fun SettingsPage(
         UiEngine.MIUIX -> MiuixSettingsItems
     }
     val scope = SettingsItemsScope(presentation, focus, animateChanges = searchBar != null).apply(content)
-    val context = LocalContext.current
+    focus?.ShowPrerequisiteHint()
     LaunchedEffect(focus) {
         if (focus != null) {
             val index = scope.items.keys.indexOf(focus.setting.section.name)
-            if (index >= 0) focus.show(context, listState, index, onFocused)
+            if (index >= 0) focus.show(listState, index, onFocused)
         }
     }
     when (engine) {

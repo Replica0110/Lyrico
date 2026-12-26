@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.lonx.lyrico.ui.components.effect.SaltPopupMenuBackdrop
+import com.lonx.lyrico.ui.components.message.TopMessageDialogLayer
 import com.moriafly.salt.ui.BasicButton
 import com.moriafly.salt.ui.ButtonAppearance
 import com.moriafly.salt.ui.ButtonDefaults
@@ -69,6 +70,7 @@ internal fun SaltBasicDialog(
         properties =
             DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        TopMessageDialogLayer()
         SaltPopupMenuBackdrop(Modifier.fillMaxSize()) {
             var surfaceBounds by remember { mutableStateOf<Rect?>(null) }
             var hostOrigin by remember { mutableStateOf(Offset.Zero) }

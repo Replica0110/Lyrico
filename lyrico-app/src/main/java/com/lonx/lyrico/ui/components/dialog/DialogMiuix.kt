@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
 import com.lonx.lyrico.ui.components.effect.LocalMiuixMenuWindowHost
 import com.lonx.lyrico.ui.components.effect.rememberMiuixPanelBackdrop
+import com.lonx.lyrico.ui.components.message.TopMessageDialogLayer
 import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
 import top.yukonga.miuix.kmp.glass.glassDialogSurface
 import top.yukonga.miuix.kmp.layout.DialogMotion
@@ -55,6 +56,7 @@ internal fun MiuixDialog(
             onDismissRequest = onDismissRequest,
             onDismissFinished = onDismissFinished,
             content = {
+                TopMessageDialogLayer()
                 CompositionLocalProvider(LocalMiuixMenuWindowHost provides true, content = content)
             },
         )

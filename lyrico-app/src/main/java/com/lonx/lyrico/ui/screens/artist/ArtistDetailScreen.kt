@@ -28,6 +28,7 @@ import com.lonx.lyrico.ui.components.library.AlbumActionBottomSheet
 import com.lonx.lyrico.ui.components.poster.ArtistPosterActionsSheet
 import com.lonx.lyrico.ui.components.poster.viewerItem
 import com.lonx.lyrico.ui.components.song.SongActionSheets
+import com.lonx.lyrico.ui.screens.album.AlbumActionMessages
 import com.lonx.lyrico.ui.screens.album.AlbumActionsViewModel
 import com.lonx.lyrico.ui.screens.batch.SongBatchSelectionActions
 import com.lonx.lyrico.ui.screens.library.SongSelectionViewModel
@@ -58,6 +59,7 @@ fun ArtistDetailScreen(
 
     var selectedAlbum by remember { mutableStateOf<AlbumEntity?>(null) }
     val albumActionsViewModel: AlbumActionsViewModel = koinViewModel()
+    AlbumActionMessages(albumActionsViewModel)
     val albumActionsUiState by albumActionsViewModel.uiState.collectAsStateWithLifecycle()
 
     val artistName = artist?.name.orEmpty()
@@ -175,7 +177,7 @@ fun ArtistDetailScreen(
                     onShowDetail = { showDetailSheet = true },
                     onShowDelete = { showDeleteDialog = true },
                     onShowRename = { showRenameDialog = true },
-                    onPlay = { song -> selectionViewModel.play(context, song) },
+                    onPlay = selectionViewModel::play,
                     onDelete = { song -> selectionViewModel.delete(song) },
                     onRename = { song, newFileName ->
                         selectionViewModel.renameSong(song, newFileName)

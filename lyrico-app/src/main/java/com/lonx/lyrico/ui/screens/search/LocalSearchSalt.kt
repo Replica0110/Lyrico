@@ -33,6 +33,7 @@ import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.effect.FloatingSearchSurfaceSalt
 import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceSalt
 import com.lonx.lyrico.ui.components.effect.LocalUiAppearance
+import com.lonx.lyrico.ui.components.message.messageTopBar
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.material.GlassEffect
@@ -84,7 +85,7 @@ internal fun LocalSearchSaltShell(
             if (!isSelectionMode) {
                 CompositionLocalProvider(LocalFloatingSearchSurfaceSalt provides surface) {
                     Column(
-                        Modifier.fillMaxWidth().padding(
+                        Modifier.fillMaxWidth().messageTopBar().padding(
                             start = padding.calculateStartPadding(direction),
                             top = padding.calculateTopPadding(),
                             end = padding.calculateEndPadding(direction),

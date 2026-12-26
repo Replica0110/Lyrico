@@ -22,6 +22,7 @@ import com.lonx.lyrico.plugin.install.PluginInstallResult
 import com.lonx.lyrico.plugin.install.PluginVersionConflict
 import com.lonx.lyrico.plugin.install.SourcePluginInstaller
 import com.lonx.lyrico.plugin.source.PluginSearchSourceManager
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,7 +41,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
-import java.io.File
 
 sealed interface PluginMessage {
     enum class Status : PluginMessage {
@@ -394,6 +394,10 @@ class PluginViewModel(
                 }
             }
         }
+    }
+
+    fun consumeMessage(version: Long) {
+        _uiState.update { if (it.messageVersion == version) it.copy(message = null) else it }
     }
 
     private fun publishMessage(message: PluginMessage) {

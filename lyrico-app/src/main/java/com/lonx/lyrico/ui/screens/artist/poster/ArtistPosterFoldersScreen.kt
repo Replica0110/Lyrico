@@ -22,6 +22,8 @@ import com.lonx.lyrico.domain.poster.PosterFileEditNames
 import com.lonx.lyrico.ui.components.crop.ImageCropperSheet
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
 import com.lonx.lyrico.ui.components.sheet.ItemMenuBottomSheet
 import com.lonx.lyrico.ui.screens.settings.Setting
@@ -38,6 +40,7 @@ fun ArtistPosterFoldersScreen(navigator: DestinationsNavigator, target: String? 
     val viewModel: ArtistPosterFoldersViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri?.let {
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
@@ -63,7 +66,7 @@ fun ArtistPosterFoldersScreen(navigator: DestinationsNavigator, target: String? 
     var cropBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var showCrop by remember { mutableStateOf(false) }
     LaunchedEffect(state.operationMessage) {
-        state.operationMessage?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show() }
+        state.operationMessage?.let { messages.show(it, MessageKind.Error) }
         viewModel.clearOperationMessage()
     }
 

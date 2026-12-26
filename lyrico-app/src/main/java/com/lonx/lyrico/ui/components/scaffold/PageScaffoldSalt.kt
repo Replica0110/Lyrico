@@ -5,7 +5,6 @@ package com.lonx.lyrico.ui.components.scaffold
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,10 +14,8 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.exclude
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -48,7 +45,6 @@ internal fun PageScaffoldSalt(
     onBack: () -> Unit,
     selection: SelectionTopBarState?,
     actions: @Composable () -> Unit,
-    snackbarHost: @Composable () -> Unit,
     content: @Composable (PaddingValues) -> Unit,
 ) {
 
@@ -108,15 +104,7 @@ internal fun PageScaffoldSalt(
                         }
                     }
                 },
-            ) {
-                // Salt 没有 Snackbar，宿主由调用方提供，这里只负责底部定位。
-                Box(Modifier.fillMaxSize()) {
-                    content(it)
-                    Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()) {
-                        snackbarHost()
-                    }
-                }
-            }
+            ) { paddingValues -> content(paddingValues) }
         }
     }
 }

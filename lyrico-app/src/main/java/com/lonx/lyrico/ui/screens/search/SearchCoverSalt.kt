@@ -56,6 +56,7 @@ import com.lonx.lyrico.ui.components.effect.floatingSearchSurfaceSalt
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.image.PreviewableImage
 import com.lonx.lyrico.ui.components.image.rememberTintedPainter
+import com.lonx.lyrico.ui.components.message.messageTopBar
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.theme.LyricoColors
 import com.lonx.lyrico.ui.theme.isDarkTheme
@@ -118,7 +119,7 @@ internal fun SearchCoverSaltShell(
             }
             CompositionLocalProvider(LocalFloatingSearchSurfaceSalt provides surface) {
                 Column(
-                    Modifier.fillMaxWidth().padding(
+                    Modifier.fillMaxWidth().messageTopBar().padding(
                         start = padding.calculateStartPadding(direction),
                         top = padding.calculateTopPadding(),
                         end = padding.calculateEndPadding(direction),

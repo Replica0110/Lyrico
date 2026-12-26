@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
 import com.lonx.lyrico.ui.components.effect.LocalMiuixMenuWindowHost
 import com.lonx.lyrico.ui.components.effect.rememberMiuixPanelBackdrop
+import com.lonx.lyrico.ui.components.message.TopMessageDialogLayer
 import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
 import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
 import top.yukonga.miuix.kmp.layout.BottomSheetOverlayLayout
@@ -88,6 +89,7 @@ internal fun MiuixBottomSheet(
             onDismissRequest = onDismissRequest,
             onDismissFinished = onDismissFinished,
             content = {
+                TopMessageDialogLayer()
                 CompositionLocalProvider(LocalMiuixMenuWindowHost provides true, content = body)
             },
         )

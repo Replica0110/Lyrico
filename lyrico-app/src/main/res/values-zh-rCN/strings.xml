@@ -58,6 +58,10 @@
     <string name="search_field_preview">%1$s：%2$s</string>
 
     <!-- 通用 -->
+    <string name="audio_access_denied">未授予音频权限，无法扫描和管理本地音乐</string>
+    <string name="notification_access_denied">未授予通知权限，可能无法收到通知</string>
+    <string name="external_audio_temporary_access">未授予音频权限，正尝试使用分享应用提供的临时授权</string>
+    <string name="app_settings_unavailable">无法打开应用设置</string>
     <string name="settings_title">设置</string>
     <string name="cancel">取消</string>
     <string name="confirm">确认</string>
@@ -388,6 +392,10 @@
     <string name="album_delete_success">已删除 %1$d / %2$d 首歌</string>
     <string name="dialog_rename_title">重命名</string>
     <string name="msg_copied_to_clipboard">已复制到剪贴板</string>
+    <plurals name="message_pending_count">
+        <item quantity="other">还有 %1$d 条待处理</item>
+    </plurals>
+    <string name="message_collapse">收起待处理消息</string>
 
     <string name="dialog_action_go_update">更新</string>
     <string name="dialog_title_update_available">发现新版本：%s</string>
@@ -919,7 +927,7 @@
     <string name="plugin_online_fetch">获取</string>
     <string name="plugin_update">更新</string>
     <string name="plugin_online_installing">安装中</string>
-    <string name="plugin_online_retry">重试</string>
+    <string name="action_retry">重试</string>
     <string name="plugin_online_incompatible">插件与当前应用不兼容</string>
     <string name="plugin_check_updates">检查更新</string>
     <string name="plugin_check_latest">未发现更新</string>

@@ -1,6 +1,5 @@
 package com.lonx.lyrico.ui.screens.settings.diagnostics
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,6 +11,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
 import com.lonx.lyrico.ui.screens.settings.SettingsSection
@@ -27,6 +28,7 @@ fun DiagnosticsSettingsScreen(navigator: DestinationsNavigator, target: String? 
     val viewModel: DiagnosticsSettingsViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     var pendingAction by remember { mutableStateOf<LibraryMaintenanceAction?>(null) }
     var showConfirmation by remember { mutableStateOf(false) }
     val canRun = uiState.runningAction == null
@@ -45,7 +47,7 @@ fun DiagnosticsSettingsScreen(navigator: DestinationsNavigator, target: String? 
                     R.string.library_clear_failed
                 }
             }
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            messages.show(context.getString(message), if (result.succeeded) MessageKind.Success else MessageKind.Error)
             viewModel.clearResult()
         }
     }

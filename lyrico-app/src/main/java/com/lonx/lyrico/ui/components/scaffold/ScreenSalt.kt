@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.lonx.lyrico.ui.components.message.MessageTopBarInset
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.screen.BasicScreen
 import com.moriafly.salt.ui.screen.BasicScreenDefaults
@@ -33,6 +34,9 @@ internal fun SaltScreen(
         contentPadding = contentPadding,
         style = style,
         overlay = overlay,
-        content = content,
+        content = { padding ->
+            MessageTopBarInset(padding.calculateTopPadding())
+            content(padding)
+        },
     )
 }

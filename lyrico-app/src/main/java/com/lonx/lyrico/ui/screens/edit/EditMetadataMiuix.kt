@@ -22,8 +22,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,11 +40,9 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
-import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorColors
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -57,7 +53,6 @@ internal fun EditMetadataPageMiuix(
     fabBottomPadding: Dp,
     onBack: () -> Unit,
     onSave: () -> Unit,
-    snackbarHost: @Composable () -> Unit,
     fields: LazyListScope.(@Composable () -> Unit) -> Unit,
     onCalculateReplayGain: () -> Unit,
     onCancelReplayGain: () -> Unit,
@@ -77,7 +72,6 @@ internal fun EditMetadataPageMiuix(
             PageScaffold(
                 title = title,
                 onBack = onBack,
-                snackbarHost = snackbarHost,
                 miuixTopBar = {
                     MiuixTopAppBar(
                         title = title,
@@ -186,13 +180,5 @@ private fun ReplayGainProgressMiuix(visible: Boolean, progress: Float?) {
                 fontWeight = FontWeight.Medium,
             )
         }
-    }
-}
-
-@Composable
-internal fun rememberPosterMessageMiuix(snackbarHostState: SnackbarHostState): (String) -> Unit {
-    val scope = rememberCoroutineScope()
-    return remember(scope, snackbarHostState) {
-        { text -> scope.launch { snackbarHostState.showSnackbar(text) } }
     }
 }

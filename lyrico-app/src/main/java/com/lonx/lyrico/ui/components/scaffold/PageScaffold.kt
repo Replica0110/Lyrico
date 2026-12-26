@@ -8,14 +8,13 @@ import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 
-/** 带返回导航的页面骨架，适配两套主题的顶栏、内容区域和 Snackbar 宿主。 */
+/** 带返回导航的页面骨架，适配两套主题的顶栏和内容区域。 */
 @Composable
 internal fun PageScaffold(
     title: String,
     onBack: () -> Unit,
     selection: SelectionTopBarState? = null,
     actions: @Composable () -> Unit = {},
-    snackbarHost: @Composable () -> Unit = {},
     // Miuix 顶栏槽位：Salt 分支忽略该参数，Salt 实现不要传值。
     miuixTopBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
@@ -24,8 +23,8 @@ internal fun PageScaffold(
 
     when (engine) {
         UiEngine.SALT ->
-            PageScaffoldSalt(title, onBack, selection, actions, snackbarHost, content)
-        UiEngine.MIUIX -> PageScaffoldMiuix(miuixTopBar, snackbarHost, content)
+            PageScaffoldSalt(title, onBack, selection, actions, content)
+        UiEngine.MIUIX -> PageScaffoldMiuix(miuixTopBar, content)
     }
 }
 

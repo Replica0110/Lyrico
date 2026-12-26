@@ -305,7 +305,7 @@ fun FolderManagerScreen(
             onShowDetail = { showDetailSheet = true },
             onShowDelete = { showDeleteDialog = true },
             onShowRename = { showRenameDialog = true },
-            onPlay = { song -> selectionViewModel.play(context, song) },
+            onPlay = selectionViewModel::play,
             onDelete = { song -> selectionViewModel.delete(song) },
             onRename = { song, newFileName -> selectionViewModel.renameSong(song, newFileName) },
         )

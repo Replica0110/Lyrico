@@ -3,7 +3,6 @@
 package com.lonx.lyrico.ui.screens.batch
 
 import android.util.Log
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -33,6 +32,8 @@ import com.lonx.lyrico.ui.components.fab.FabIconColors
 import com.lonx.lyrico.ui.components.fab.FabMenuItem
 import com.lonx.lyrico.ui.components.fab.GlassFabBackdrop
 import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
 import com.lonx.lyrico.ui.theme.LocalUiEngine
@@ -118,8 +119,9 @@ fun BatchEditScreen(navigator: DestinationsNavigator) {
     var valueTarget by remember { mutableStateOf<BatchEditValueTarget?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val onLoadFailed = remember(context) {
-        { Toast.makeText(context, R.string.load_failed, Toast.LENGTH_SHORT).show() }
+    val messages = LocalTopMessages.current
+    val onLoadFailed: () -> Unit = remember(context, messages) {
+        { messages.show(context.getString(R.string.load_failed), MessageKind.Error) }
     }
     val valuePicker = remember(scope, onLoadFailed) {
         BatchEditSelectionOptions<BatchEditSelectableValue>(scope, onLoadFailed)

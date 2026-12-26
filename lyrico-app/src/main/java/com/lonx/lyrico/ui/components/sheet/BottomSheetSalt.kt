@@ -23,6 +23,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
+import com.lonx.lyrico.ui.components.message.TopMessageDialogLayer
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.sheet.Sheet
@@ -99,6 +100,7 @@ internal fun SaltBottomSheet(
         ),
         actions = { footer?.invoke() },
     ) {
+        if (visible) TopMessageDialogLayer()
         header?.invoke()
         Column(
             Modifier.fillMaxWidth()

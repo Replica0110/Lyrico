@@ -56,8 +56,8 @@ class SongSelectionViewModel(
         return true
     }
 
-    fun play(context: Context, song: SongListRow) {
-        viewModelScope.launch { externalPlayerLauncher.launch(context, song.uri.toUri()) }
+    fun play(context: Context, song: SongListRow, onFailure: (String) -> Unit) {
+        viewModelScope.launch { externalPlayerLauncher.launch(context, song.uri.toUri(), onFailure) }
     }
 
     fun delete(song: SongListRow) {

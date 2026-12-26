@@ -14,7 +14,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,7 +57,6 @@ fun FieldSongsScreen(
     val selectedTab = pagerState.targetPage
     val songs = if (selectedTab == 0) uiState.songsWithField else uiState.songsWithoutField
     val scrollBehavior = rememberPageScrollBehavior()
-    val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
     var selectedSong by remember { mutableStateOf<SongListRow?>(null) }
     var showMenu by remember { mutableStateOf(false) }
@@ -165,7 +163,7 @@ fun FieldSongsScreen(
             onShowDetail = { showDetail = true },
             onShowDelete = { showDelete = true },
             onShowRename = { showRename = true },
-            onPlay = { selectionViewModel.play(context, it) },
+            onPlay = selectionViewModel::play,
             onDelete = { showDelete = false; selectionViewModel.delete(it) },
             onRename = { song, name -> showRename = false; selectionViewModel.renameSong(song, name) },
         )

@@ -51,6 +51,8 @@ import com.lonx.lyrico.ui.components.library.illustration.ArtistsIllustration
 import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
 import com.lonx.lyrico.ui.components.library.libraryOverlayInsets
 import com.lonx.lyrico.ui.components.library.libraryScrollbarOverlay
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.components.poster.viewerItem
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
@@ -91,6 +93,7 @@ fun ArtistsPage(
     var cropBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var showCrop by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     LaunchedEffect(cropTarget, showCrop) {
         val target = cropTarget
         if (showCrop && target != null) {
@@ -99,7 +102,7 @@ fun ArtistsPage(
             }
             if (cropBitmap == null) {
                 showCrop = false
-                android.widget.Toast.makeText(context, R.string.artist_poster_read_error, android.widget.Toast.LENGTH_LONG).show()
+                messages.show(context.getString(R.string.artist_poster_read_error), MessageKind.Error)
             }
         }
     }

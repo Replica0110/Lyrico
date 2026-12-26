@@ -1,6 +1,5 @@
 package com.lonx.lyrico.ui.screens.plugin
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -14,6 +13,8 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.plugin.isSatisfied
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.plugin.i18n.PluginLocales
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
@@ -27,6 +28,7 @@ fun PluginConfigScreen(pluginId: String, navigator: DestinationsNavigator) {
     val viewModel: SearchSourceConfigViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     val configuration = LocalConfiguration.current
     val requiredMessage = stringResource(R.string.source_config_required_error)
 
@@ -36,7 +38,7 @@ fun PluginConfigScreen(pluginId: String, navigator: DestinationsNavigator) {
     }
     LaunchedEffect(uiState.saved) {
         if (uiState.saved) {
-            Toast.makeText(context, R.string.source_config_saved, Toast.LENGTH_SHORT).show()
+            messages.show(context.getString(R.string.source_config_saved), MessageKind.Success)
             viewModel.consumeSaved()
         }
     }

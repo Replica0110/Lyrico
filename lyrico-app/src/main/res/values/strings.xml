@@ -75,6 +75,10 @@
     <string name="search_field_preview">%1$s: %2$s</string>
 
     <!-- General -->
+    <string name="audio_access_denied">Audio access denied. Local music cannot be scanned or managed.</string>
+    <string name="notification_access_denied">Notifications are disabled.</string>
+    <string name="external_audio_temporary_access">Trying temporary access from the app that shared the audio.</string>
+    <string name="app_settings_unavailable">Unable to open app settings.</string>
     <string name="settings_title">Settings</string>
     <string name="cancel">Cancel</string>
     <string name="confirm">Confirm</string>
@@ -340,7 +344,7 @@
     <string name="action_export_lyrics">Export</string>
     <string name="action_import_lyrics">Import</string>
 
-    <!-- Snackbar Messages -->
+    <!-- Editor messages -->
     <string name="msg_save_success">Save successful</string>
     <string name="msg_export_lyrics_success">Lyrics exported</string>
     <string name="msg_export_lyrics_failed">Failed to export lyrics</string>
@@ -406,6 +410,11 @@
     <string name="album_delete_success">Deleted %1$d / %2$d songs</string>
     <string name="dialog_rename_title">Rename</string>
     <string name="msg_copied_to_clipboard">Copied to clipboard</string>
+    <plurals name="message_pending_count">
+        <item quantity="one">%1$d pending message</item>
+        <item quantity="other">%1$d pending messages</item>
+    </plurals>
+    <string name="message_collapse">Collapse messages</string>
 
     <string name="dialog_action_go_update">Update</string>
     <string name="dialog_title_update_available">New version available: %s</string>
@@ -917,7 +926,7 @@
     <string name="plugin_online_fetch">Fetch</string>
     <string name="plugin_update">Update</string>
     <string name="plugin_online_installing">Installing</string>
-    <string name="plugin_online_retry">Retry</string>
+    <string name="action_retry">Retry</string>
     <string name="plugin_online_incompatible">Plugin is incompatible with this app</string>
     <string name="plugin_check_updates">Check for updates</string>
     <string name="plugin_check_latest">No updates found</string>

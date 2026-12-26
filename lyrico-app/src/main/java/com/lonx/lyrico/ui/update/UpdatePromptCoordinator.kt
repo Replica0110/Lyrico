@@ -68,7 +68,8 @@ class UpdatePromptCoordinator(
             UpdateCheckResult.ParsingError -> R.string.update_parse_error
             UpdateCheckResult.TimeoutError -> R.string.update_timeout
         }
-        _effect.emit(UpdatePromptEffect(message))
+        val args = if (result is UpdateCheckResult.ApiError) listOf(result.code) else emptyList()
+        _effect.emit(UpdatePromptEffect(message, args))
     }
 
     fun dismissUpdateDialog() {

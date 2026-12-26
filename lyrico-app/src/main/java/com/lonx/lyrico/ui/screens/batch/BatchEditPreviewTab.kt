@@ -1,7 +1,6 @@
 package com.lonx.lyrico.ui.screens.batch
 
 import android.util.Log
-import android.widget.Toast
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -11,6 +10,8 @@ import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import kotlinx.coroutines.CancellationException
 
@@ -45,6 +46,7 @@ internal fun BatchEditPreviewTab(
 @Composable
 internal fun BatchEditPreview.expandedChanges(): List<BatchEditPreviewChange> {
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     return produceState(emptyList<BatchEditPreviewChange>(), this) {
         value = emptyList()
         try {
@@ -53,7 +55,7 @@ internal fun BatchEditPreview.expandedChanges(): List<BatchEditPreviewChange> {
             throw e
         } catch (e: Exception) {
             Log.e("BatchEdit", "Failed to load preview", e)
-            Toast.makeText(context, R.string.load_failed, Toast.LENGTH_SHORT).show()
+            messages.show(context.getString(R.string.load_failed), MessageKind.Error)
         }
     }.value
 }

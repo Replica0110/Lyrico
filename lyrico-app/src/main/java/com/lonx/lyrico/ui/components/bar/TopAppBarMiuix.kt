@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.data.settings.MiuixTopBarEffect
 import com.lonx.lyrico.ui.components.effect.LocalUiAppearance
+import com.lonx.lyrico.ui.components.message.messageTopBar
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopAppBarInsetsPadding
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
@@ -154,7 +155,7 @@ internal fun MiuixTopBarContainer(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    BoxWithConstraints(modifier) {
+    BoxWithConstraints(modifier.messageTopBar()) {
         val density = LocalDensity.current
         // Selection mode drops the subtitle; keep the measured row space without retaining
         // other controls (such as search tabs). Re-measure after width or font changes.

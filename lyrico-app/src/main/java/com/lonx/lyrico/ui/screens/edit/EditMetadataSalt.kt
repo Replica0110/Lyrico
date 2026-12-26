@@ -2,7 +2,6 @@
 
 package com.lonx.lyrico.ui.screens.edit
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,10 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,7 +41,6 @@ internal fun EditMetadataPageSalt(
     fabBottomPadding: Dp,
     onBack: () -> Unit,
     onSave: () -> Unit,
-    snackbarHost: @Composable () -> Unit,
     fields: LazyListScope.(@Composable () -> Unit) -> Unit,
     onCalculateReplayGain: () -> Unit,
     onCancelReplayGain: () -> Unit,
@@ -67,7 +63,6 @@ internal fun EditMetadataPageSalt(
                         modifier = Modifier.size(24.dp), color = SaltTheme.colors.highlight,
                     ) else SaltIconButton(LucideIcons.Check, stringResource(R.string.confirm), onSave)
                 },
-                snackbarHost = snackbarHost,
             ) { paddingValues ->
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -142,13 +137,5 @@ private fun ReplayGainProgressSalt(visible: Boolean, progress: Float?) {
                 color = SaltTheme.colors.highlight,
             )
         }
-    }
-}
-
-@Composable
-internal fun rememberPosterMessageSalt(): (String) -> Unit {
-    val context = LocalContext.current
-    return remember(context) {
-        { text -> Toast.makeText(context, text, Toast.LENGTH_SHORT).show() }
     }
 }

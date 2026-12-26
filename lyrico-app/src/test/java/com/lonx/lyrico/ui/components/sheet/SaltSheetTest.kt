@@ -27,6 +27,10 @@ import androidx.compose.ui.platform.ComposeView
 import com.lonx.lyrico.data.settings.ThemeMode
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
+import com.lonx.lyrico.ui.components.message.LocalMessageWindows
+import com.lonx.lyrico.ui.components.message.TopMessage
+import com.lonx.lyrico.ui.components.message.TopMessageHost
+import com.lonx.lyrico.ui.components.message.TopMessageState
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.lonx.lyrico.ui.theme.LyricoSaltTheme
 import kotlinx.coroutines.CoroutineScope
@@ -268,6 +272,37 @@ class SaltSheetTest {
             assertEquals(0, dismissed)
             assertEquals(1, finished)
             assertFalse(dialog.isShowing)
+        }
+    }
+
+    @Test
+    fun messagesFollowTheFrontWindowWithoutRestartingTheTimer() {
+        val messages = TopMessageState()
+        var show by mutableStateOf(false)
+        var windowCount = 0
+        withSheets(content = {
+            TopMessageHost(messages) {
+                val windows = checkNotNull(LocalMessageWindows.current)
+                windowCount = windows.size
+                SaltBottomSheet(show = show, onDismissRequest = { show = false }) {
+                    BasicText("Song details")
+                }
+            }
+        }) { settle ->
+            val active = messages.show(TopMessage("Copied", durationMillis = 5000L))
+            settle()
+            show = true
+            settle()
+            assertEquals(1, windowCount)
+            assertSame(active, messages.visible.single())
+            shadowOf(Looper.getMainLooper()).idleFor(2200, TimeUnit.MILLISECONDS)
+            pressBack(currentDialog())
+            settle()
+            assertEquals(0, windowCount)
+            assertSame(active, messages.visible.single())
+            shadowOf(Looper.getMainLooper()).idleFor(2400, TimeUnit.MILLISECONDS)
+            settle()
+            assertTrue(messages.visible.isEmpty())
         }
     }
 

@@ -19,13 +19,11 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 @Composable
 internal fun PageScaffoldMiuix(
     topBar: @Composable () -> Unit,
-    snackbarHost: @Composable () -> Unit,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val backdrop = rememberMiuixTopBarBackdrop()
     Scaffold(
         topBar = { MiuixTopBarContainer(backdrop) { topBar() } },
-        snackbarHost = snackbarHost,
         content = { padding ->
             Box(Modifier.fillMaxSize().miuixTopBarSource(backdrop)) { content(padding) }
         },

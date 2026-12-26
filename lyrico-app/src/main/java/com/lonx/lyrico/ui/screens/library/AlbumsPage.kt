@@ -1,6 +1,5 @@
 package com.lonx.lyrico.ui.screens.library
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,7 +11,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,15 +31,16 @@ import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.AlbumActionBottomSheet
 import com.lonx.lyrico.ui.components.library.AlbumGridItem
-import com.lonx.lyrico.ui.components.library.illustration.AlbumsIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.LibraryScanStatus
 import com.lonx.lyrico.ui.components.library.LocalLibraryBottomContentPadding
+import com.lonx.lyrico.ui.components.library.illustration.AlbumsIllustration
 import com.lonx.lyrico.ui.components.library.libraryOverlayInsets
 import com.lonx.lyrico.ui.components.library.libraryScrollbarOverlay
 import com.lonx.lyrico.ui.components.library.rememberAlbumGridTextStyle
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
+import com.lonx.lyrico.ui.screens.album.AlbumActionMessages
 import com.lonx.lyrico.ui.screens.album.AlbumActionsViewModel
 import com.lonx.lyrico.ui.screens.album.AlbumReplayGainProgressBottomSheet
 import com.lonx.lyrico.ui.theme.LocalUiEngine
@@ -75,13 +74,7 @@ fun AlbumsPage(
     var showAlbumActionSheet by remember { mutableStateOf(false) }
     var showDeleteAlbumDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(albumActionsViewModel, context) {
-        albumActionsViewModel.events.collect { message ->
-            message.asString(context)?.let { text ->
-                Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
+    AlbumActionMessages(albumActionsViewModel)
 
     val sections = remember(sortInfo.order) {
         if (sortInfo.order == SortOrder.ASC) SECTIONS_ASC else SECTIONS_DESC

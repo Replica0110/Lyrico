@@ -1,6 +1,5 @@
 package com.lonx.lyrico.ui.components.pro
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,9 +11,11 @@ import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
+import java.io.IOException
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
-import java.io.IOException
 
 
 /** Both entry points share confirmation, persistence and failure handling. */
@@ -26,6 +27,7 @@ internal fun ProDeactivationDialog(
 ) {
     val settings: SettingsRepository = koinInject()
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     YesNoDialog(
@@ -44,7 +46,7 @@ internal fun ProDeactivationDialog(
                         onDismissRequest()
                         onDisabled()
                     } catch (_: IOException) {
-                        Toast.makeText(context, R.string.pro_deactivation_failed, Toast.LENGTH_SHORT).show()
+                        messages.show(context.getString(R.string.pro_deactivation_failed), MessageKind.Error)
                     } finally {
                         saving = false
                     }

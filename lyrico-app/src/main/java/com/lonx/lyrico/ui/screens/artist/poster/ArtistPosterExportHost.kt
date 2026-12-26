@@ -1,7 +1,6 @@
 package com.lonx.lyrico.ui.screens.artist.poster
 
 import android.content.Intent
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -15,11 +14,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
+import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
 
 
 @Composable
 fun ArtistPosterExportHost(viewModel: ArtistPosterEditViewModel, pendingIds: Set<Long>, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     val exportSettings by viewModel.exportSettings.collectAsStateWithLifecycle()
     var exportIds by rememberSaveable(
         stateSaver = Saver<Set<Long>, LongArray>(save = { it.toLongArray() }, restore = { it.toSet() })
@@ -33,7 +35,7 @@ fun ArtistPosterExportHost(viewModel: ArtistPosterEditViewModel, pendingIds: Set
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             }.isSuccess
             if (granted) viewModel.exportToFolder(targets, uri)
-            else Toast.makeText(context, R.string.permission_denied_cannot_save, Toast.LENGTH_SHORT).show()
+            else messages.hint(context.getString(R.string.permission_denied_cannot_save), LucideIcons.KeyRound, durationMillis = 5000L)
         }
     }
     YesNoDialog(

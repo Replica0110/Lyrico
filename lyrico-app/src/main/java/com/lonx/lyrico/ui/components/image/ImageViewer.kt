@@ -53,6 +53,9 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.crop.ImageCropperSheet
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
+import com.lonx.lyrico.ui.components.message.TopMessageDialogLayer
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -93,6 +96,7 @@ internal fun ImageViewer(
     val current = items[currentPage]
     LaunchedEffect(current.key) { onCurrentChanged?.invoke(currentPage) }
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     val scope = rememberCoroutineScope()
     val posterReader: com.lonx.lyrico.data.artwork.ArtistPosterReader = org.koin.compose.koinInject()
     val imageFetcher: com.lonx.lyrico.data.song.tag.ImageBytesFetcher = org.koin.compose.koinInject()
@@ -128,7 +132,7 @@ internal fun ImageViewer(
             try { block() }
             catch (error: CancellationException) { throw error }
             catch (_: Exception) {
-                android.widget.Toast.makeText(context, R.string.image_viewer_error, android.widget.Toast.LENGTH_LONG).show()
+                messages.show(context.getString(R.string.image_viewer_error), MessageKind.Error)
             } finally { busy = false }
         }
     }
@@ -144,6 +148,7 @@ internal fun ImageViewer(
         }
     }
     Dialog(onDismissRequest = ::dismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        TopMessageDialogLayer()
         ImageViewerHost {
             BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
                 val panelHeight = maxHeight * 0.48f
@@ -253,7 +258,7 @@ internal fun ImageViewer(
                         val target = crop
                         val index = items.indexOfFirst { target != null && it.key == target.key && it == target.media }
                         if (index >= 0) onCrop?.invoke(index, bitmap)
-                        else android.widget.Toast.makeText(context, R.string.image_viewer_operation_failed, android.widget.Toast.LENGTH_LONG).show()
+                        else messages.show(context.getString(R.string.image_viewer_operation_failed), MessageKind.Error)
                         onDismiss()
                     }, onDismissRequest = { showCrop = false }, onDismissFinished = { if (!showCrop) crop = null })
             }

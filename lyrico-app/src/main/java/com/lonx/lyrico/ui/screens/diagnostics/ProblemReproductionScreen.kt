@@ -3,7 +3,6 @@
 package com.lonx.lyrico.ui.screens.diagnostics
 
 import android.content.Intent
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
@@ -25,7 +24,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.UiMessage
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
+import com.lonx.lyrico.ui.components.message.diagnosticMessage
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
 import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
 import com.lonx.lyrico.ui.screens.settings.Setting
@@ -39,8 +42,8 @@ import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
 private enum class RecordingConfirmation { RESTART, CLEAR }
@@ -52,6 +55,7 @@ fun ProblemReproductionScreen(navigator: DestinationsNavigator, target: String? 
     val recording by viewModel.recording.collectAsStateWithLifecycle()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     var pendingExportSession by rememberSaveable { mutableLongStateOf(0L) }
     var confirmation by remember { mutableStateOf<RecordingConfirmation?>(null) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -68,7 +72,12 @@ fun ProblemReproductionScreen(navigator: DestinationsNavigator, target: String? 
     }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { message ->
-            message.asString(context)?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+            val text = message.asString(context) ?: return@collect
+            when ((message as? UiMessage.StringResource)?.resId) {
+                R.string.reproduction_export_success -> messages.show(text, MessageKind.Success)
+                R.string.reproduction_unavailable -> messages.hint(text)
+                else -> messages.show(diagnosticMessage(text))
+            }
         }
     }
     LaunchedEffect(viewModel, context) {
@@ -76,7 +85,9 @@ fun ProblemReproductionScreen(navigator: DestinationsNavigator, target: String? 
             try {
                 context.startActivity(Intent.createChooser(intent, null))
             } catch (error: Exception) {
-                Toast.makeText(context, context.getString(R.string.reproduction_report_failed, error.message.orEmpty()), Toast.LENGTH_SHORT).show()
+                messages.show(diagnosticMessage(context.getString(
+                    R.string.reproduction_report_failed, error.message ?: error.javaClass.simpleName,
+                )))
             }
         }
     }

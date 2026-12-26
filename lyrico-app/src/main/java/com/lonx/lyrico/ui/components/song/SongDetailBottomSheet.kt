@@ -2,7 +2,6 @@ package com.lonx.lyrico.ui.components.song
 
 import android.content.ClipData
 import android.text.format.Formatter
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -14,11 +13,12 @@ import com.lonx.lyrico.BuildConfig
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @Composable
 fun SongDetailBottomSheet(
@@ -27,6 +27,7 @@ fun SongDetailBottomSheet(
     onDismissRequest: () -> Unit
 ) {
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     val clipboardManager = LocalClipboard.current
     val coroutineScope = rememberCoroutineScope()
     val dateFormat = remember {
@@ -38,7 +39,7 @@ fun SongDetailBottomSheet(
             val clipData = ClipData.newPlainText("copy detail", text)
             val clipEntry = ClipEntry(clipData)
             clipboardManager.setClipEntry(clipEntry)
-            Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
+            messages.copied(copiedMessage)
         }
     }
 

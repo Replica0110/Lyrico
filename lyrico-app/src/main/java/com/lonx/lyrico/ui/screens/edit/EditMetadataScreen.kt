@@ -72,6 +72,12 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
 import com.lonx.lyrico.ui.components.lyrics.LyricsProcessingSheet
+import com.lonx.lyrico.ui.components.message.CopyMessageButton
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
+import com.lonx.lyrico.ui.components.message.TopMessage
+import com.lonx.lyrico.ui.components.message.TopMessageHandle
+import com.lonx.lyrico.ui.components.message.diagnosticMessage
 import com.lonx.lyrico.ui.components.poster.ArtistPosterMenu
 import com.lonx.lyrico.ui.components.poster.rememberArtistPosterMenuState
 import com.lonx.lyrico.ui.components.sheet.ExportDestinationBottomSheet
@@ -88,9 +94,6 @@ import com.ramcosta.composedestinations.result.onResult
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
-import top.yukonga.miuix.kmp.basic.SnackbarDuration
-import top.yukonga.miuix.kmp.basic.SnackbarHost
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
 
 @SuppressLint("LocalContextGetResourceValueCall")
 @OptIn(
@@ -150,7 +153,7 @@ fun EditMetadataScreen(
         artistPosterFolders = listOfNotNull(artistPosterSource.folder),
         artistPosterRevision = artistPosterSource.revision
     )
-    val snackbarHostState = remember { SnackbarHostState() }
+    val messages = LocalTopMessages.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val activity = context as Activity
@@ -344,8 +347,6 @@ fun EditMetadataScreen(
     val posterFileEditState by posterFileEditor.state.collectAsState()
     var pendingPosterFileDelete by remember { mutableStateOf<ResolvedArtistPoster.File?>(null) }
 
-    val showPosterText = rememberPosterMessage(snackbarHostState)
-
     // 各种 Launcher
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -357,7 +358,9 @@ fun EditMetadataScreen(
 
     fun showPosterMessage(message: UiMessage) {
         val text = message.asString(context) ?: return
-        showPosterText(text)
+        val saved = (message as? UiMessage.StringResource)?.resId == R.string.msg_artist_poster_saved_to_folder
+        if (saved) messages.show(TopMessage(text, MessageKind.Success, durationMillis = 4500L))
+        else messages.show(text, MessageKind.Error)
     }
 
     com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterPickerHost(
@@ -406,8 +409,8 @@ fun EditMetadataScreen(
                 bitmapToCrop = bitmap
                 showCropSheet = true
             } else {
-                snackbarHostState.showSnackbar(context.getString(
-                    if (request is CropRequest.Cover) R.string.msg_read_cover_failed else R.string.msg_read_artist_image_failed))
+                val error = if (request is CropRequest.Cover) R.string.msg_read_cover_failed else R.string.msg_read_artist_image_failed
+                messages.show(context.getString(error), MessageKind.Error)
             }
         }
     }
@@ -416,7 +419,9 @@ fun EditMetadataScreen(
         contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         viewModel.onWritePermissionResult(result.resultCode == Activity.RESULT_OK)
-        if (result.resultCode != Activity.RESULT_OK) scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.permission_denied_cannot_save)) }
+        if (result.resultCode != Activity.RESULT_OK) {
+            messages.show(context.getString(R.string.permission_denied_cannot_save), MessageKind.Error)
+        }
     }
 
     // 导入歌词文件选择器
@@ -497,6 +502,7 @@ fun EditMetadataScreen(
 
     LaunchedEffect(songFileUri) { viewModel.readMetadata(songFileUri) }
 
+    var saveFailure by remember(songFileUri) { mutableStateOf<TopMessageHandle?>(null) }
     LaunchedEffect(uiState.saveSuccess) {
         uiState.saveSuccess?.let { success ->
             val message = if (success) {
@@ -507,12 +513,20 @@ fun EditMetadataScreen(
                     uiState.saveFailureMessage?.asString(context) ?: context.getString(R.string.unknown_error_simple)
                 )
             }
-            scope.launch {
-                snackbarHostState.showSnackbar(
-                    message = message,
-                    withDismissAction = !success,
-                    duration = if (success) SnackbarDuration.Short else SnackbarDuration.Indefinite
+            if (success) {
+                saveFailure?.dismiss()
+                saveFailure = null
+                messages.show(message, MessageKind.Success)
+            } else {
+                val failure = TopMessage(
+                    text = message,
+                    kind = MessageKind.Error,
+                    durationMillis = null,
+                    showCloseButton = true,
+                    maxLines = 4,
+                    action = { CopyMessageButton(message) },
                 )
+                if (saveFailure?.update(failure) != true) saveFailure = messages.show(failure)
             }
             viewModel.clearSaveStatus()
             if (success) {
@@ -525,7 +539,7 @@ fun EditMetadataScreen(
         uiState.exportLyricsResult?.let { success ->
             val msg =
                 if (success) R.string.msg_export_lyrics_success else R.string.msg_export_lyrics_failed
-            scope.launch { snackbarHostState.showSnackbar(context.getString(msg)) }
+            messages.show(context.getString(msg), if (success) MessageKind.Success else MessageKind.Error)
             viewModel.clearExportLyricsStatus()
         }
     }
@@ -536,7 +550,7 @@ fun EditMetadataScreen(
                 if (success) R.string.msg_picture_saved else R.string.msg_picture_save_failed,
                 context.getString(R.string.label_cover)
             )
-            scope.launch { snackbarHostState.showSnackbar(message) }
+            messages.show(message, if (success) MessageKind.Success else MessageKind.Error)
             pictureEditor.clearExportCoverStatus()
         }
     }
@@ -547,7 +561,7 @@ fun EditMetadataScreen(
                 if (success) R.string.msg_picture_saved else R.string.msg_picture_save_failed,
                 context.getString(R.string.label_artist_image)
             )
-            scope.launch { snackbarHostState.showSnackbar(message) }
+            messages.show(message, if (success) MessageKind.Success else MessageKind.Error)
             pictureEditor.clearExportArtistImageStatus()
         }
     }
@@ -556,15 +570,19 @@ fun EditMetadataScreen(
         uiState.importLyricsResult?.let { success ->
             val msg =
                 if (success) R.string.msg_import_lyrics_success else R.string.msg_import_lyrics_failed
-            scope.launch { snackbarHostState.showSnackbar(context.getString(msg)) }
+            messages.show(context.getString(msg), if (success) MessageKind.Success else MessageKind.Error)
             viewModel.clearImportLyricsStatus()
         }
     }
 
     LaunchedEffect(uiState.replayGainScanMessage) {
         uiState.replayGainScanMessage?.let { message ->
-            scope.launch {
-                message.asString(context)?.let { it1 -> snackbarHostState.showSnackbar(it1) }
+            message.asString(context)?.let { text ->
+                when ((message as? UiMessage.StringResource)?.resId) {
+                    R.string.replay_gain_calculate_success -> messages.show(text, MessageKind.Success)
+                    R.string.replay_gain_calculate_cancelled -> messages.show(text)
+                    else -> messages.show(diagnosticMessage(text))
+                }
             }
             viewModel.clearReplayGainScanMessage()
         }
@@ -572,8 +590,12 @@ fun EditMetadataScreen(
 
     LaunchedEffect(uiState.sameAlbumCoverMessage) {
         uiState.sameAlbumCoverMessage?.let { message ->
-            scope.launch {
-                message.asString(context)?.let { it1 -> snackbarHostState.showSnackbar(it1) }
+            message.asString(context)?.let { text ->
+                when ((message as? UiMessage.StringResource)?.resId) {
+                    R.string.msg_same_album_cover_applied -> messages.show(text, MessageKind.Success)
+                    R.string.msg_no_same_album_cover_found -> messages.hint(text)
+                    else -> messages.show(text, MessageKind.Error)
+                }
             }
             pictureEditor.clearSameAlbumCoverMessage()
         }
@@ -881,7 +903,7 @@ fun EditMetadataScreen(
         if (editingTagData != null) count += 3 // 歌词操作、封面操作、艺术家图片操作
         count
     }
-    val snackbarHost: @Composable () -> Unit = { SnackbarHost(snackbarHostState) }
+
     val fabStyle = ExpandableFabMenuStyle.default()
     val actionsFabBottomOffset = 48.dp
     val searchFabBottomOffset = actionsFabBottomOffset + fabStyle.mainFabSize + 12.dp
@@ -1027,7 +1049,7 @@ fun EditMetadataScreen(
             iconTint = FabIconColors.amber,
             onClick = {
                 isFabMenuExpanded = false
-                viewModel.play(context)
+                viewModel.play(context) { messages.show(it, MessageKind.Error) }
             }
         )
 
@@ -1048,7 +1070,6 @@ fun EditMetadataScreen(
         fabBottomPadding = fabBottomPadding,
         onBack = onBack,
         onSave = viewModel::saveMetadata,
-        snackbarHost = snackbarHost,
         fields = fields,
         onCalculateReplayGain = viewModel::calculateReplayGain,
         onCancelReplayGain = viewModel::cancelScan,
@@ -1214,11 +1235,7 @@ fun EditMetadataScreen(
             }
         },
         onMissingArtist = {
-            scope.launch {
-                snackbarHostState.showSnackbar(
-                    context.getString(R.string.msg_artist_field_empty_for_poster)
-                )
-            }
+            messages.hint(context.getString(R.string.msg_artist_field_empty_for_poster))
         },
     )
     YesNoDialog(
@@ -1287,20 +1304,12 @@ fun EditMetadataScreen(
 }
 
 @Composable
-private fun rememberPosterMessage(snackbarHostState: SnackbarHostState): (String) -> Unit =
-    when (LocalUiEngine.current) {
-        UiEngine.SALT -> rememberPosterMessageSalt()
-        UiEngine.MIUIX -> rememberPosterMessageMiuix(snackbarHostState)
-    }
-
-@Composable
 private fun EditMetadataPage(
     uiState: EditMetadataUiState,
     title: String = "",
     fabBottomPadding: Dp = 0.dp,
     onBack: () -> Unit = {},
     onSave: () -> Unit = {},
-    snackbarHost: @Composable () -> Unit = {},
     fields: LazyListScope.(@Composable () -> Unit) -> Unit = {},
     onCalculateReplayGain: () -> Unit = {},
     onCancelReplayGain: () -> Unit = {},
@@ -1309,11 +1318,11 @@ private fun EditMetadataPage(
 ) {
     when (LocalUiEngine.current) {
         UiEngine.SALT -> EditMetadataPageSalt(
-            title, uiState, fabBottomPadding, onBack, onSave, snackbarHost, fields,
+            title, uiState, fabBottomPadding, onBack, onSave, fields,
             onCalculateReplayGain, onCancelReplayGain, searchFab, fab,
         )
         UiEngine.MIUIX -> EditMetadataPageMiuix(
-            title, uiState, fabBottomPadding, onBack, onSave, snackbarHost, fields,
+            title, uiState, fabBottomPadding, onBack, onSave, fields,
             onCalculateReplayGain, onCancelReplayGain, searchFab, fab,
         )
     }

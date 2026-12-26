@@ -360,6 +360,15 @@ internal object LucideIcons {
         )
     }
 
+    // https://github.com/lucide-icons/lucide/blob/main/icons/circle-exclamation-point.svg
+    val CircleExclamationPoint: ImageVector by lazy {
+        lucideIcon("circle-exclamation-point",
+            "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0",
+            "M12 8v4",
+            "M12 16h.01",
+        )
+    }
+
     val Info: ImageVector by lazy {
         lucideIcon("info",
             "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0",

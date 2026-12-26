@@ -7,7 +7,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -43,16 +42,18 @@ import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
 import com.lonx.lyrico.ui.components.text.AppText
 import com.lonx.lyrico.ui.components.text.AppTextTone
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Icon
-import java.io.File
-import java.io.IOException
 
 
 internal enum class SponsorMethod(
@@ -72,6 +73,7 @@ internal enum class SponsorMethod(
 @Composable
 internal fun SponsorQrCodeSheet(show: Boolean, method: SponsorMethod, onDismissRequest: () -> Unit) {
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
@@ -83,11 +85,11 @@ internal fun SponsorQrCodeSheet(show: Boolean, method: SponsorMethod, onDismissR
             scope.launch {
                 try {
                     saveSponsorImageToGallery(context, target)
-                    Toast.makeText(context, R.string.sponsor_saved_to_gallery, Toast.LENGTH_SHORT).show()
+                    messages.show(context.getString(R.string.sponsor_saved_to_gallery), MessageKind.Success)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    Toast.makeText(context, R.string.sponsor_save_failed, Toast.LENGTH_SHORT).show()
+                    messages.show(context.getString(R.string.sponsor_save_failed), MessageKind.Error)
                 } finally {
                     saving = false
                 }
@@ -97,7 +99,7 @@ internal fun SponsorQrCodeSheet(show: Boolean, method: SponsorMethod, onDismissR
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         permissionPending = false
         if (granted) save(SponsorMethod.valueOf(pendingMethodName))
-        else Toast.makeText(context, R.string.sponsor_storage_permission_required, Toast.LENGTH_SHORT).show()
+        else messages.hint(context.getString(R.string.sponsor_storage_permission_required), LucideIcons.KeyRound, durationMillis = 5000L)
     }
     val saveHint = stringResource(R.string.sponsor_long_press_save)
     val linkColors = PillButtonDefaults.plainColors()

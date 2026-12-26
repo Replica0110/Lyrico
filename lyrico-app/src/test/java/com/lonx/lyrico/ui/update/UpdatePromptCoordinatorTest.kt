@@ -17,6 +17,17 @@ import org.junit.Test
 
 class UpdatePromptCoordinatorTest {
     @Test
+    fun apiErrorProvidesTheStatusRequiredByTheMessage() = runBlocking {
+        val coordinator = UpdatePromptCoordinator(this, object : UpdateRepository {
+            override suspend fun checkForUpdate(owner: String, repo: String) =
+                UpdateCheckResult.ApiError(503, "Unavailable")
+        })
+        val result = async(start = CoroutineStart.UNDISPATCHED) { coordinator.effect.first() }
+        coordinator.checkForUpdate()
+        assertEquals(UpdatePromptEffect(R.string.update_api_error, listOf(503)), result.await())
+    }
+
+    @Test
     fun unavailableDirectNetworkExplainsVpnPermission() = runBlocking {
         val coordinator = UpdatePromptCoordinator(this, object : UpdateRepository {
             override suspend fun checkForUpdate(owner: String, repo: String) =

@@ -88,9 +88,7 @@ data class SettingsUiState(
     val filteredSearchSources: List<String>
         get() = searchSourceOrder.filter { it in enabledSearchSources }
 }
-sealed class SettingsEvent {
-    data class ShowToast(val message: UiMessage) : SettingsEvent()
-}
+data class SettingsEvent(val message: UiMessage.StringResource)
 class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val appLogRepository: AppLogRepository,
@@ -116,7 +114,7 @@ class SettingsViewModel(
     fun openAllFilesAccessSettings() {
         if (!AllFilesAccess.openSettings(applicationContext)) {
             viewModelScope.launch {
-                _events.emit(SettingsEvent.ShowToast(
+                _events.emit(SettingsEvent(
                     UiMessage.StringResource(R.string.all_files_access_settings_unavailable)
                 ))
             }
@@ -148,7 +146,7 @@ class SettingsViewModel(
             } catch (error: kotlinx.coroutines.CancellationException) {
                 throw error
             } catch (error: Exception) {
-                _events.emit(SettingsEvent.ShowToast(
+                _events.emit(SettingsEvent(
                     UiMessage.StringResource(R.string.unknown_error, error.message.orEmpty())
                 ))
             }
@@ -297,7 +295,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             try {
                 cacheManager.clearCache(selected)
-                _events.emit(SettingsEvent.ShowToast(UiMessage.StringResource(R.string.storage_cache_cleared)))
+                _events.emit(SettingsEvent(UiMessage.StringResource(R.string.storage_cache_cleared)))
             } catch (error: Exception) {
                 // A partially completed cleanup must not leave the chart showing the old sizes.
                 if (error !is kotlinx.coroutines.CancellationException) {
@@ -314,7 +312,7 @@ class SettingsViewModel(
         if (error is kotlinx.coroutines.CancellationException) throw error
         appLogRepository.recordOperation(AppLogType.APP, TAG, "Cache operation failed",
             error.stackTraceToString(), level = AppLogLevel.ERROR)
-        _events.emit(SettingsEvent.ShowToast(UiMessage.StringResource(
+        _events.emit(SettingsEvent(UiMessage.StringResource(
             R.string.cache_operation_failed, error.message ?: error::class.java.simpleName
         )))
     }
@@ -466,7 +464,7 @@ class SettingsViewModel(
             } catch (error: kotlinx.coroutines.CancellationException) {
                 throw error
             } catch (error: Exception) {
-                _events.emit(SettingsEvent.ShowToast(
+                _events.emit(SettingsEvent(
                     UiMessage.StringResource(R.string.unknown_error, error.message.orEmpty())
                 ))
                 false
@@ -483,7 +481,7 @@ class SettingsViewModel(
             } catch (error: kotlinx.coroutines.CancellationException) {
                 throw error
             } catch (error: Exception) {
-                _events.emit(SettingsEvent.ShowToast(
+                _events.emit(SettingsEvent(
                     UiMessage.StringResource(R.string.unknown_error, error.message.orEmpty())
                 ))
             }
@@ -528,7 +526,7 @@ class SettingsViewModel(
                     detail = "uri=$destination\nbytes=${bytes.size}",
                     level = AppLogLevel.INFO,
                 )
-                _events.emit(SettingsEvent.ShowToast(UiMessage.StringResource(
+                _events.emit(SettingsEvent(UiMessage.StringResource(
                     if (uri == null) R.string.settings_export_downloads_success else R.string.export_success
                 )))
             } catch (e: Exception) {
@@ -540,7 +538,7 @@ class SettingsViewModel(
                     detail = "uri=$destination\ndownloads=${uri == null}\n${e.stackTraceToString()}",
                     level = AppLogLevel.ERROR,
                 )
-                _events.emit(SettingsEvent.ShowToast(UiMessage.StringResource(R.string.export_failed, e.message ?: "Unknown error")))
+                _events.emit(SettingsEvent(UiMessage.StringResource(R.string.export_failed, e.message ?: "Unknown error")))
             }
         }
     }
@@ -560,7 +558,7 @@ class SettingsViewModel(
                         message = "Settings imported",
                         detail = "uri=$uri"
                     )
-                    _events.emit(SettingsEvent.ShowToast(
+                    _events.emit(SettingsEvent(
                         UiMessage.StringResource(R.string.import_success)
                     ))
                 } else {
@@ -571,7 +569,7 @@ class SettingsViewModel(
                         message = "Settings import rejected: invalid format",
                         detail = "uri=$uri"
                     )
-                    _events.emit(SettingsEvent.ShowToast(
+                    _events.emit(SettingsEvent(
                         UiMessage.StringResource(R.string.import_failed_format)
                     ))
                 }
@@ -584,7 +582,7 @@ class SettingsViewModel(
                     message = "Failed to import settings: uri=$uri",
                     throwable = e
                 )
-                _events.emit(SettingsEvent.ShowToast(
+                _events.emit(SettingsEvent(
                     UiMessage.StringResource(R.string.import_failed, e.message ?: "Unknown error")
                 ))
             }

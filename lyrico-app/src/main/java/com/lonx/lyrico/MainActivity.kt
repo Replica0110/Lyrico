@@ -2,6 +2,7 @@ package com.lonx.lyrico
 
 import android.Manifest
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -9,7 +10,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.widget.Toast
+import android.provider.Settings
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -24,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,6 +39,12 @@ import com.lonx.lyrico.data.settings.ThemeColor
 import com.lonx.lyrico.data.settings.ThemeMode
 import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import com.lonx.lyrico.ui.components.effect.MiuixBackdropContent
+import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.message.MessageKind
+import com.lonx.lyrico.ui.components.message.TopMessage
+import com.lonx.lyrico.ui.components.message.TopMessageButton
+import com.lonx.lyrico.ui.components.message.TopMessageHost
+import com.lonx.lyrico.ui.components.message.TopMessageState
 import com.lonx.lyrico.ui.components.update.UpdateDialog
 import com.lonx.lyrico.ui.screens.library.SongListViewModel
 import com.lonx.lyrico.ui.theme.LyricoTheme
@@ -75,26 +83,36 @@ open class MainActivity : AppCompatActivity(), ExternalAudioEditHost {
     private var externalUri by mutableStateOf<Uri?>(null)
     private var pendingExternalUri: Uri? = null
     private var externalEditRequestId by mutableStateOf(0L)
+    private val messages = TopMessageState()
     private val startupPermissionsLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
-            if (results[Manifest.permission.POST_NOTIFICATIONS] == false) {
-                Toast.makeText(
-                    this,
-                    "通知权限未授予，可能无法接收通知",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-
-            externalAudioReadPermission()?.let { audioPermission ->
-                if (results[audioPermission] == false) {
-                    Toast.makeText(
-                        this,
-                        "音频访问权限未授予，将无法扫描和管理本地音频文件",
-                        Toast.LENGTH_LONG
-                    ).show()
+            val notifications = results[Manifest.permission.POST_NOTIFICATIONS] == false
+            val audio = externalAudioReadPermission()?.let { results[it] == false } == true
+            if (!audio && !notifications) return@registerForActivityResult
+            val title = if (audio) R.string.audio_access_denied else R.string.notification_access_denied
+            messages.show(TopMessage(
+                text = getString(title),
+                detail = if (audio && notifications) getString(R.string.notification_access_denied) else null,
+                icon = LucideIcons.KeyRound,
+                durationMillis = 9000L,
+                showCloseButton = true,
+            ) { handle ->
+                TopMessageButton(stringResource(R.string.settings_title)) {
+                    handle.dismiss()
+                    openAppPermissions()
                 }
-            }
+            })
         }
+
+    private fun openAppPermissions() {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+        } catch (_: ActivityNotFoundException) {
+            messages.show(getString(R.string.app_settings_unavailable), MessageKind.Error)
+        } catch (_: SecurityException) {
+            messages.show(getString(R.string.app_settings_unavailable), MessageKind.Error)
+        }
+    }
 
     private val externalAudioPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -109,11 +127,7 @@ open class MainActivity : AppCompatActivity(), ExternalAudioEditHost {
             }
 
             if (!isGranted) {
-                Toast.makeText(
-                    this,
-                    "未授予音频读取权限，将尝试使用外部应用提供的临时授权",
-                    Toast.LENGTH_SHORT
-                ).show()
+                messages.hint(getString(R.string.external_audio_temporary_access), LucideIcons.KeyRound, durationMillis = 5000L)
             }
         }
 
@@ -199,36 +213,48 @@ open class MainActivity : AppCompatActivity(), ExternalAudioEditHost {
                             effect.messageRes,
                             *effect.formatArgs.toTypedArray()
                         )
-                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                        when (effect.messageRes) {
+                            R.string.update_already_latest -> messages.show(message, MessageKind.Success)
+                            R.string.update_network_error, R.string.update_timeout, R.string.update_direct_unavailable ->
+                                messages.show(TopMessage(message, MessageKind.Error, durationMillis = 8000L) { handle ->
+                                    TopMessageButton(stringResource(R.string.action_retry)) {
+                                        handle.dismiss()
+                                        updatePromptCoordinator.checkForUpdate()
+                                    }
+                                })
+                            else -> messages.show(message, MessageKind.Error)
+                        }
                     }
                 }
 
-                Scaffold(
-                    popupHost = { MiuixPopupHost() },
-                    containerColor = MiuixTheme.colorScheme.background,
-                    contentWindowInsets = WindowInsets(0, 0, 0, 0)
-                ) {
-                    MiuixBackdropContent {
-                        LyricoApp(
-                            externalUri = externalUri,
-                            externalEditRequestId = externalEditRequestId,
-                        )
-                    }
+                TopMessageHost(messages) {
+                    Scaffold(
+                        popupHost = { MiuixPopupHost() },
+                        containerColor = MiuixTheme.colorScheme.background,
+                        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+                    ) {
+                        MiuixBackdropContent {
+                            LyricoApp(
+                                externalUri = externalUri,
+                                externalEditRequestId = externalEditRequestId,
+                            )
+                        }
 
-                    updateState.releaseInfo?.let { releaseInfo ->
-                        UpdateDialog(
-                            show = updateState.showUpdateDialog,
-                            versionName = releaseInfo.versionName,
-                            onConfirm = {
-                                openBrowser(this@MainActivity, releaseInfo.url)
-                                updatePromptCoordinator.dismissUpdateDialog()
-                            },
-                            onDismissRequest = {
-                                updatePromptCoordinator.dismissUpdateDialog()
-                            },
-                            onDismissFinished = updatePromptCoordinator::resetUpdateState,
-                            releaseNote = releaseInfo.releaseNotes,
-                        )
+                        updateState.releaseInfo?.let { releaseInfo ->
+                            UpdateDialog(
+                                show = updateState.showUpdateDialog,
+                                versionName = releaseInfo.versionName,
+                                onConfirm = {
+                                    openBrowser(this@MainActivity, releaseInfo.url)
+                                    updatePromptCoordinator.dismissUpdateDialog()
+                                },
+                                onDismissRequest = {
+                                    updatePromptCoordinator.dismissUpdateDialog()
+                                },
+                                onDismissFinished = updatePromptCoordinator::resetUpdateState,
+                                releaseNote = releaseInfo.releaseNotes,
+                            )
+                        }
                     }
                 }
             }

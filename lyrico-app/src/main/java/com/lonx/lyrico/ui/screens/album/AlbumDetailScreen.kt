@@ -1,6 +1,5 @@
 package com.lonx.lyrico.ui.screens.album
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,9 +26,9 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
-import com.lonx.lyrico.ui.components.library.illustration.SongsIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.SelectableLibraryItem
+import com.lonx.lyrico.ui.components.library.illustration.SongsIllustration
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
 import com.lonx.lyrico.ui.components.song.SongActionSheets
@@ -95,13 +93,7 @@ fun AlbumDetailScreen(
     var showRenameDialog by remember { mutableStateOf(false) }
     var showDeleteAlbumDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(albumActionsViewModel, context) {
-        albumActionsViewModel.events.collect { message ->
-            message.asString(context)?.let { text ->
-                Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
+    AlbumActionMessages(albumActionsViewModel)
 
     BackHandler(enabled = isSelectionMode) {
         if (isFabMenuExpanded) {
@@ -252,7 +244,7 @@ fun AlbumDetailScreen(
             onShowDetail = { showDetailSheet = true },
             onShowDelete = { showDeleteDialog = true },
             onShowRename = { showRenameDialog = true },
-            onPlay = { song -> selectionViewModel.play(context, song) },
+            onPlay = selectionViewModel::play,
             onDelete = { song -> selectionViewModel.delete(song) },
             onRename = { song, newFileName ->
                 selectionViewModel.renameSong(song, newFileName)

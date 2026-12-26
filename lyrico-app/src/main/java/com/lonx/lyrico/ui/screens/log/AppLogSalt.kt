@@ -2,7 +2,6 @@
 
 package com.lonx.lyrico.ui.screens.log
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,11 +19,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -94,7 +91,6 @@ internal fun AppLogPageSalt(
                 onClick = onDelete
             )
         },
-        // SaltUI 3.0.0-beta02 没有 Snackbar，Salt 侧改用平台 Toast（与项目其它 Salt 路径一致）。
     ) { paddingValues ->
         LazyColumn(
             state = topBarListState,
@@ -373,13 +369,5 @@ private fun DetailRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-    }
-}
-
-@Composable
-internal fun rememberAppLogMessageSalt(): suspend (String) -> Unit {
-    val context = LocalContext.current
-    return remember(context) {
-        { text -> Toast.makeText(context, text, Toast.LENGTH_SHORT).show() }
     }
 }

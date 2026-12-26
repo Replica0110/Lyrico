@@ -1,6 +1,5 @@
 package com.lonx.lyrico.ui.screens.about
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -13,15 +12,17 @@ import com.lonx.lyrico.App.Companion.TELEGRAM_GROUP_LINK
 import com.lonx.lyrico.BuildConfig
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.OpensourceLicenceDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+import java.io.IOException
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
-import java.io.IOException
 
 
 @Composable
@@ -32,6 +33,7 @@ fun AboutScreen(
 ) {
     val viewModel: AboutViewModel = koinViewModel()
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
     val scope = rememberCoroutineScope()
     val proActivated by viewModel.proActivated.collectAsStateWithLifecycle()
     val version = "${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE})"
@@ -43,7 +45,7 @@ fun AboutScreen(
                     ProVersionTapResult.CONFIRM_DEACTIVATION,ProVersionTapResult.NONE -> Unit
                 }
             } catch (_: IOException) {
-                Toast.makeText(context, R.string.pro_activation_failed, Toast.LENGTH_SHORT).show()
+                messages.show(context.getString(R.string.pro_activation_failed), MessageKind.Error)
             }
         }
     }

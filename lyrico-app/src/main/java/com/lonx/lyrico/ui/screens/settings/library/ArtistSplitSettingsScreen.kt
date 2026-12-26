@@ -1,13 +1,11 @@
 package com.lonx.lyrico.ui.screens.settings.library
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
@@ -15,6 +13,8 @@ import com.lonx.lyrico.data.settings.CustomArtistSeparator
 import com.lonx.lyrico.data.settings.CustomNoSplitArtist
 import com.lonx.lyrico.domain.artist.visibleBuiltinSeparators
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.screens.settings.ArtistSplitSettingsViewModel
 import com.lonx.lyrico.ui.screens.settings.ArtistSplitValidationError
 import com.lonx.lyrico.ui.screens.settings.Setting
@@ -31,7 +31,7 @@ import org.koin.androidx.compose.koinViewModel
 fun ArtistSplitSettingsScreen(navigator: DestinationsNavigator, target: String? = null) {
     val viewModel: ArtistSplitSettingsViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val messages = LocalTopMessages.current
     var editingSeparator by remember { mutableStateOf<CustomArtistSeparator?>(null) }
     var addingSeparator by remember { mutableStateOf(false) }
     var editingNoSplitArtist by remember { mutableStateOf<CustomNoSplitArtist?>(null) }
@@ -46,14 +46,15 @@ fun ArtistSplitSettingsScreen(navigator: DestinationsNavigator, target: String? 
             ArtistSplitValidationError.REBUILD_FAILED -> stringResource(R.string.artist_index_rebuild_failed)
         }
         LaunchedEffect(error) {
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            if (error == ArtistSplitValidationError.REBUILD_FAILED) messages.show(message, MessageKind.Error)
+            else messages.hint(message, durationMillis = 2800L)
             viewModel.clearError()
         }
     }
     if (uiState.rebuildCompleted) {
         val message = stringResource(R.string.artist_index_rebuild_complete)
         LaunchedEffect(Unit) {
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            messages.show(message, MessageKind.Success)
             viewModel.clearRebuildCompleted()
         }
     }

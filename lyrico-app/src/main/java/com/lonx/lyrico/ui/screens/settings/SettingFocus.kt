@@ -1,7 +1,5 @@
 package com.lonx.lyrico.ui.screens.settings
 
-import android.content.Context
-import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyListState
@@ -17,13 +15,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.BottomBarStyle
 import com.lonx.lyrico.data.settings.NetworkProxyMode
 import com.lonx.lyrico.data.settings.UiEngine
-import kotlinx.coroutines.CompletableDeferred
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CompletableDeferred
 
 internal fun Setting.resolveTarget(name: String?, state: SettingsUiState?, engine: UiEngine): SettingFocus? {
     if (name == null) return null
@@ -62,11 +61,10 @@ internal fun ScrollToSetting(list: LazyListState, target: String?, index: Int) {
 @Composable
 internal fun rememberListFocus(list: LazyListState, setting: Setting?, index: Int): SettingFocus? {
     if (setting == null) return null
-    val context = LocalContext.current
     var visited by rememberSaveable(setting) { mutableStateOf(false) }
     val focus = remember(setting) { if (visited) null else SettingFocus(setting) }
     LaunchedEffect(focus) {
-        focus?.show(context, list, index) { visited = true }
+        focus?.show(list, index) { visited = true }
     }
     return focus
 }
@@ -95,7 +93,7 @@ internal class SettingFocus(
         rowBounds.complete(RowBounds(top, row.size.height))
     }
 
-    suspend fun show(context: Context, list: LazyListState, index: Int, onFocused: () -> Unit) {
+    suspend fun show(list: LazyListState, index: Int, onFocused: () -> Unit) {
         // The group is a single lazy item. Measure the actual row before scrolling within tall groups.
         list.scrollToItem(index)
         val row = rowBounds.await()
@@ -106,14 +104,18 @@ internal class SettingFocus(
             list.scrollToItem(index, row.top - margin)
         }
         onFocused()
-        if (requiresChange) {
-            val label = context.getString(setting.title)
-            val hint = if (option == null) {
-                context.getString(R.string.settings_enable_first, label)
-            } else {
-                context.getString(R.string.settings_select_first, label, context.getString(option))
-            }
-            Toast.makeText(context, hint, Toast.LENGTH_SHORT).show()
+    }
+
+    @Composable
+    fun ShowPrerequisiteHint() {
+        if (!requiresChange) return
+        val messages = LocalTopMessages.current
+        val label = stringResource(setting.title)
+        val hint = if (option == null) {
+            stringResource(R.string.settings_enable_first, label)
+        } else {
+            stringResource(R.string.settings_select_first, label, stringResource(option))
         }
+        LaunchedEffect(this) { messages.hint(hint, durationMillis = 4500L) }
     }
 }

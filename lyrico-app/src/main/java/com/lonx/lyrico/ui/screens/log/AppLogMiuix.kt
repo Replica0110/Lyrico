@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,8 +50,6 @@ import com.lonx.lyrico.ui.screens.settings.rememberListFocus
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.SnackbarHost
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -69,7 +66,6 @@ internal fun AppLogPageMiuix(
     selectedLogRetentionIndex: Int,
     selectedLog: AppLogEntity?,
     showDetailSheet: Boolean,
-    snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
@@ -87,7 +83,6 @@ internal fun AppLogPageMiuix(
     PageScaffold(
         title = stringResource(R.string.app_log_title),
         onBack = onBack,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         miuixTopBar = {
             MiuixTopAppBar(
                 color = Color.Transparent,
@@ -403,9 +398,3 @@ private fun DetailRow(
         }
     }
 }
-
-@Composable
-internal fun rememberAppLogMessageMiuix(snackbarHostState: SnackbarHostState): suspend (String) -> Unit =
-    remember(snackbarHostState) {
-        { text -> snackbarHostState.showSnackbar(text) }
-    }

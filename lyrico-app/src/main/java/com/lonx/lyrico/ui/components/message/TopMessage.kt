@@ -1,8 +1,6 @@
 package com.lonx.lyrico.ui.components.message
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.rememberTransition
@@ -13,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -248,22 +245,8 @@ private fun ColumnScope.VisibleMessages(
 
 @Composable
 private fun MessageSurface(handle: TopMessageHandle, surface: Modifier) {
-    AnimatedContent(
-        targetState = handle.message,
-        modifier = surface,
-        contentAlignment = Alignment.Center,
-        transitionSpec = {
-            (fadeIn(tween(130, delayMillis = 70)) togetherWith fadeOut(tween(80)))
-                .using(SizeTransform { _, _ -> tween(200) })
-        },
-        label = "MessageUpdate",
-    ) { item ->
-        MessageContent(item, handle)
-    }
-}
-
-@Composable
-private fun MessageContent(message: TopMessage, handle: TopMessageHandle) {
+    // Only the handle enters or exits. A task result updates the same opaque row in place.
+    val message = handle.message
     val foreground = LocalContentColor.current
     val close = stringResource(R.string.action_close)
     val hasControls = message.showCloseButton || message.action != null
@@ -274,7 +257,7 @@ private fun MessageContent(message: TopMessage, handle: TopMessageHandle) {
         Modifier.clickable(indication = null, interactionSource = null, onClickLabel = close, onClick = handle::dismiss)
     }
     Row(
-        modifier = taps
+        modifier = surface.then(taps)
             .semantics(mergeDescendants = true) {
                 liveRegion = LiveRegionMode.Polite
                 dismiss {
@@ -286,13 +269,16 @@ private fun MessageContent(message: TopMessage, handle: TopMessageHandle) {
         horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val iconSlot = Modifier.size(19.dp)
         when {
-            message.showProgress -> CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
-                color = messageAccent(),
-                trackColor = Color.Transparent,
-                strokeWidth = 2.dp,
-            )
+            message.showProgress -> Box(iconSlot, contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    color = messageAccent(),
+                    trackColor = Color.Transparent,
+                    strokeWidth = 2.dp,
+                )
+            }
             message.icon != null -> {
                 val salt = LocalUiEngine.current == UiEngine.SALT
                 val tint = when (message.kind) {
@@ -300,7 +286,7 @@ private fun MessageContent(message: TopMessage, handle: TopMessageHandle) {
                     MessageKind.Error -> if (salt) SaltTheme.colors.error else MiuixTheme.colorScheme.error
                     else -> foreground
                 }
-                Icon(message.icon, null, Modifier.size(19.dp), tint = tint)
+                Icon(message.icon, null, iconSlot, tint = tint)
             }
         }
         Column(Modifier.weight(1f, fill = false).padding(vertical = 11.dp), Arrangement.spacedBy(2.dp)) {

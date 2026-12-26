@@ -1,17 +1,15 @@
 package com.lonx.lyrico.ui.components.message
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.theme.LocalUiEngine
@@ -35,10 +33,8 @@ internal fun messageSurfaceModifier(): Modifier {
         else -> MiuixTheme.colorScheme.surfaceContainer
     }
     val shape = if (salt) SaltTheme.shapes.medium else RoundedCornerShape(CardDefaults.CornerRadius)
-    val shadow = Shadow(
-        radius = if (salt) 7.dp else 9.dp,
-        color = if (dark) Color.Black.copy(alpha = 0.14f) else ink.copy(alpha = 0.07f),
-        offset = DpOffset(0.dp, 2.dp),
-    )
-    return Modifier.dropShadow(shape, shadow).clip(shape).background(fill.copy(alpha = 1f))
+    val edge = if (salt) SaltTheme.colors.stroke else MiuixTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    return Modifier.background(fill.copy(alpha = 1f), shape)
+        .border(1.dp, edge, shape)
+        .clip(shape)
 }

@@ -55,6 +55,8 @@ import org.robolectric.shadows.ShadowApplication
 import org.robolectric.shadows.ShadowDialog
 import java.util.concurrent.TimeUnit
 
+private const val SETTLE_FRAMES = 24
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, qualifiers = "w360dp-h800dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -304,7 +306,7 @@ class SaltSheetTest {
                 val vertical = IntArray(bitmap.height) { bitmap.getPixel(bitmap.width / 2, it) ushr 24 }
                 val alpha = vertical.max()
                 if (alpha > 8) {
-                    // Sample the card above the shadow, even during a partial fade.
+                    // Find the middle of the card even during a partial fade.
                     val top = vertical.indexOfFirst { it > alpha / 2 }
                     val bottom = vertical.indexOfLast { it > alpha / 2 }
                     val y = (top + bottom) / 2
@@ -312,6 +314,10 @@ class SaltSheetTest {
                     val left = horizontal.indexOfFirst { it > alpha / 2 }
                     val right = horizontal.indexOfLast { it > alpha / 2 }
                     assertEquals(content.width / 2f, view.left + (left + right) / 2f, 2f)
+                    if (alpha == 255) {
+                        assertEquals(0, horizontal[left - 2])
+                        assertEquals(0, horizontal[right + 2])
+                    }
                     frames += Frame(alpha, y)
                 }
                 bitmap.recycle()
@@ -330,8 +336,9 @@ class SaltSheetTest {
             frames.clear()
             handle.update(TopMessage("A longer status update", durationMillis = null, showCloseButton = false))
             settle()
+            assertEquals("The message must remain visible on every update frame", SETTLE_FRAMES, frames.size)
+            assertTrue("Updating a visible message must not fade it", frames.all { it.alpha == 255 })
             val updated = frames.last()
-            assertEquals(255, updated.alpha)
             frames.clear()
             tapDialog(dialog, requireNotNull(dialog.window).decorView.width / 2f, updated.centerY.toFloat())
             settle()
@@ -424,7 +431,7 @@ class SaltSheetTest {
         var nanos = 0L
         fun settle() {
             // Advance both the Compose transition and the dialog window's main looper.
-            repeat(24) {
+            repeat(SETTLE_FRAMES) {
                 Snapshot.sendApplyNotifications()
                 shadowOf(Looper.getMainLooper()).idle()
                 clock.sendFrame(nanos)

@@ -172,13 +172,17 @@ class TopMessageTest {
     private fun checkContrast(root: ComposeView, bounds: Rect, theme: ThemeMode) {
         val bitmap = Bitmap.createBitmap(root.width, bounds.bottom.toInt() + 1, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bitmap))
-        val corner = Color(bitmap.getPixel(bounds.left.toInt() + 3, bounds.top.toInt() + 3))
-        assertTrue("The card corners should show only the shadow", corner.alpha < 0.5f)
-        val surface = Color(bitmap.getPixel(bounds.left.toInt() + 6, bounds.center.y.toInt()))
-        assertEquals("The message must fully cover the page behind it", 1f, surface.alpha, 0f)
+        val corner = Color(bitmap.getPixel(bounds.left.toInt() + 2, bounds.top.toInt() + 2))
+        assertEquals("The rounded corner should be clear", 0f, corner.alpha, 0f)
+        val middle = bounds.center.y.toInt()
+        assertEquals("No shadow outside the card", 0, bitmap.getPixel(bounds.left.toInt() - 2, middle) ushr 24)
+        for (x in bounds.left.toInt() + 2 until bounds.right.toInt() - 2) {
+            assertEquals("The full card width must be opaque", 255, bitmap.getPixel(x, middle) ushr 24)
+        }
+        val surface = Color(bitmap.getPixel(bounds.left.toInt() + 6, middle))
         if (theme == ThemeMode.LIGHT) assertTrue(surface.luminance() > 0.8f)
         else assertTrue(surface.luminance() < 0.2f)
-        // Sample inside the message, away from the rounded corners and shadow.
+        // Sample inside the message, away from the rounded corners and outline.
         var low = 1f
         var high = 0f
         for (y in bounds.top.toInt() + 6 until bounds.bottom.toInt() - 6) {
@@ -188,6 +192,7 @@ class TopMessageTest {
                 high = maxOf(high, luminance)
             }
         }
+        bitmap.recycle()
         assertTrue("Text must contrast with the message surface", (high + 0.05f) / (low + 0.05f) >= 4.5f)
     }
 
@@ -221,6 +226,7 @@ class TopMessageTest {
             .getAllSemanticsNodes(mergingEnabled = false)
         fun texts() = nodes().sortedBy { it.boundsInRoot.top }
             .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+        fun singleCard() = nodes().single { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
         fun buttons() = nodes().filter { it.config.getOrNull(SemanticsActions.OnClick) != null }
             .sortedBy { it.boundsInRoot.center.x }
         fun tapButton(index: Int) {
@@ -238,16 +244,17 @@ class TopMessageTest {
             }
         }
         fun touchButton(index: Int) = touch(buttons()[index].boundsInRoot.center)
-        fun touchText(label: String) = touch(nodes().single { node ->
+        fun textBounds(label: String) = nodes().single { node ->
             node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true
-        }.boundsInRoot.center)
+        }.boundsInRoot
+        fun touchText(label: String) = touch(textBounds(label).center)
         try {
             scope.launch { recomposer.runRecomposeAndApplyChanges() }
             root.setParentCompositionContext(recomposer)
             root.setContent {
-                LyricoMiuixTheme(theme, null, false) {
-                    LyricoSaltTheme(theme, Color.Blue, false, ripple()) {
-                        CompositionLocalProvider(LocalUiEngine provides engine) {
+                CompositionLocalProvider(LocalUiEngine provides engine) {
+                    LyricoMiuixTheme(theme, null, false) {
+                        LyricoSaltTheme(theme, Color.Blue, false, ripple()) {
                             TopMessageHost {
                                 state = LocalTopMessages.current
                                 Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { pageTaps++ } })
@@ -262,7 +269,7 @@ class TopMessageTest {
             state.show("Copied")
             settle()
             assertEquals(listOf("Copied"), texts())
-            val compact = nodes().single { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
+            val compact = singleCard()
             assertEquals(90f, compact.boundsInRoot.top, 1f)
             val compactHeight = compact.boundsInRoot.height
             checkContrast(root, compact.boundsInRoot, theme)
@@ -286,12 +293,36 @@ class TopMessageTest {
             assertNull(state.visible.firstOrNull())
             settle()
 
+            // Dictionary imports replace a single progress line with a title and a version.
+            val importing = root.resources.getString(R.string.annotation_importing)
+            val installedTitle = root.resources.getString(R.string.annotation_installed)
+            val version = "SudachiDict Core 20261015"
+            val task = state.show(importing, MessageKind.Progress)
+            settle()
+            val progressBounds = singleCard().boundsInRoot
+            val titleInset = textBounds(importing).left - progressBounds.left
+            checkContrast(root, progressBounds, theme)
+            val success = TopMessage(installedTitle, MessageKind.Success, detail = version)
+            assertTrue(task.update(success))
+            settle {
+                assertEquals(listOf(installedTitle, version), texts())
+                val bounds = singleCard().boundsInRoot
+                assertEquals(progressBounds.top, bounds.top, 1f)
+                assertEquals(titleInset, textBounds(installedTitle).left - bounds.left, 1f)
+                assertTrue(bounds.height > progressBounds.height)
+                checkContrast(root, bounds, theme)
+            }
+            assertSame(task, state.visible.single())
+            shadowOf(Looper.getMainLooper()).idleFor(requireNotNull(success.durationMillis), TimeUnit.MILLISECONDS)
+            settle()
+            assertTrue(state.visible.isEmpty())
+
             val progress = TopMessage("Installing", MessageKind.Progress)
             var dismissed = 0
             val handle = state.show(progress) { dismissed++ }
             settle()
             assertTrue("Installing" in texts())
-            val card = nodes().single { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
+            val card = singleCard()
             assertEquals(180f, card.boundsInRoot.center.x, 1f)
             assertTrue(card.boundsInRoot.top in 64f..100f)
             val messageStart = Offset(card.boundsInRoot.center.x, card.boundsInRoot.top)
@@ -308,7 +339,7 @@ class TopMessageTest {
             assertTrue(handle.update(result))
             settle()
             assertTrue(texts().containsAll(listOf("Installed", "Dictionary", "Done")))
-            val installed = nodes().single { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
+            val installed = singleCard()
             checkContrast(root, installed.boundsInRoot, theme)
             assertTrue("Installing" !in texts())
             assertSame(result, state.visible.firstOrNull()?.message)
@@ -330,7 +361,7 @@ class TopMessageTest {
             ))
             settle()
             assertEquals(listOf(reason), texts())
-            val persistent = nodes().single { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
+            val persistent = singleCard()
             assertTrue(persistent.boundsInRoot.left >= 16f && persistent.boundsInRoot.right <= 344f)
             assertTrue(persistent.boundsInRoot.height > compactHeight)
             assertEquals(2, buttons().size)

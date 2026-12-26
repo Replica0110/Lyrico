@@ -12,7 +12,8 @@ data class LyricsRenderConfig(
     val onlyTranslationIfAvailable: Boolean = SettingsDefaults.ONLY_TRANSLATION_IF_AVAILABLE,
     val lineOrder: List<LyricsLineTrack> = defaultLyricsLineOrder,
     val removeEmptyLines: Boolean = SettingsDefaults.REMOVE_EMPTY_LINES,
-    val conversionMode: ConversionMode = SettingsDefaults.CONVERSION_MODE
+    val conversionMode: ConversionMode = SettingsDefaults.CONVERSION_MODE,
+    val annotation: AnnotationOptions = AnnotationOptions()
 ) {
     val normalizedLineOrder: List<LyricsLineTrack>
         get() = lineOrder.normalizedLyricsLineOrder()

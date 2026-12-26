@@ -10,6 +10,7 @@ import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsLineTrack
+import com.lonx.lyrico.data.lyrics.LyricsReadingProvider
 import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.lyrics.LyricsResult
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
@@ -30,6 +31,7 @@ import com.lonx.lyrico.plugin.source.SearchSourceProvider
 import com.lonx.lyrico.ui.UiMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -50,6 +53,7 @@ import kotlin.coroutines.cancellation.CancellationException
 data class LyricsUiState(
     val song: SongSearchResult? = null,
     val lyricsResult: LyricsResult? = null,
+    val songLanguage: String? = null,
     val content: String? = null,
     val isLoading: Boolean = false,
     val error: UiMessage? = null
@@ -111,6 +115,7 @@ class SearchViewModel(
     private val appLogRepository: AppLogRepository,
     private val appScope: CoroutineScope,
     editFieldConfigRepository: EditFieldConfigRepository,
+    private val readings: LyricsReadingProvider
 ) : ViewModel() {
 
     val visibleResultTargets: StateFlow<Set<MetadataFieldTarget>?> =
@@ -147,15 +152,19 @@ class SearchViewModel(
             lyricConfigFlow.filterNotNull()
         ) { lyricsState, config ->
 
+            val song = lyricsState.song
+            val language = lyricsState.songLanguage?.takeIf { it.isNotBlank() } ?: song?.fields?.get("language")
             val raw = lyricsState.lyricsResult
-            val pluginId = lyricsState.song?.pluginId
+            val rendered = when {
+                raw != null -> LyricsRenderer.render(raw, config, readings = readings, songLanguage = language)
+                !lyricsState.isLoading -> song?.normalizedFields()?.get("lyrics")?.let {
+                    LyricsRenderer.renderText(it, config, readings = readings, songLanguage = language)
+                }
+                else -> null
+            }
 
-            val rendered = if (raw != null) {
-                LyricsRenderer.render(result = raw, config = config)
-            } else null
-
-            lyricsState.copy(content = rendered)
-        }
+            lyricsState.copy(content = rendered, error = lyricsState.error.takeIf { rendered.isNullOrBlank() })
+        }.flowOn(Dispatchers.Default)
     private val searchConfigFlow =
         settingsRepository.searchConfigFlow
             .stateIn(
@@ -543,16 +552,16 @@ class SearchViewModel(
     // -------------------------------------------------------------------------
 
     /** 加载指定歌曲的歌词；同一时间只允许一个加载任务。 */
-    fun loadLyrics(song: SongSearchResult) {
+    fun loadLyrics(song: SongSearchResult, songLanguage: String?) {
         lyricsJob?.cancel()
         val source = findSource(song.pluginId)
         if (source == null || PluginCapability.GET_LYRICS !in source.capabilities) {
-            lyricsState.value = LyricsUiState(song = song)
+            lyricsState.value = LyricsUiState(song = song, songLanguage = songLanguage)
             return
         }
 
         lyricsJob = viewModelScope.launch {
-            lyricsState.value = LyricsUiState(song = song, isLoading = true)
+            lyricsState.value = LyricsUiState(song = song, songLanguage = songLanguage, isLoading = true)
             try {
                 val lyricsResult = source
                     .getLyricsCandidates(song)

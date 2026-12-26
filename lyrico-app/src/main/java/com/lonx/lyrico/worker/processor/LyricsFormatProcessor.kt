@@ -4,6 +4,7 @@ import com.lonx.audiotag.model.AudioTagData
 import com.lonx.lyrico.data.db.entity.BatchTaskEntity
 import com.lonx.lyrico.data.db.entity.BatchTaskItemEntity
 import com.lonx.lyrico.data.lyrics.LyricsFormatConfig
+import com.lonx.lyrico.data.lyrics.LyricsReadingProvider
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
 import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
@@ -16,7 +17,8 @@ import kotlinx.serialization.json.Json
 class LyricsFormatProcessor(
     private val songLibraryRepository: SongLibraryRepository,
     private val saveAudioTagsUseCase: SaveAudioTagsUseCase,
-    private val audioTagRepository: AudioTagRepository
+    private val audioTagRepository: AudioTagRepository,
+    private val readings: LyricsReadingProvider
 ) : BatchTaskProcessor {
 
     override suspend fun process(
@@ -31,7 +33,8 @@ class LyricsFormatProcessor(
         val song = songLibraryRepository.getSongByUri(item.songUri)
             ?: throw BatchTaskSkippedException("Song not found")
 
-        val lyrics = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true, readPictures = false)).lyrics
+        val tag = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true, readPictures = false))
+        val lyrics = tag.lyrics
         if (lyrics.isNullOrBlank()) {
             throw BatchTaskSkippedException("No lyrics")
         }
@@ -44,7 +47,9 @@ class LyricsFormatProcessor(
             raw = lyrics,
             options = config.processingOptions(),
             requireWordLevelTiming = true,
-            columnEdit = columnEdit
+            columnEdit = columnEdit,
+            readings = readings,
+            songLanguage = tag.language
         )) {
             is LyricsProcessingResult.Changed -> processed.text
             LyricsProcessingResult.Unchanged -> throw BatchTaskSkippedException("Converted lyrics are unchanged")

@@ -174,6 +174,7 @@ dependencies {
     implementation(libs.miuix.glass)
     // Project Modules
     implementation(project(":lyrico-audiotag"))
+    implementation(project(":lyrico-phonetics"))
 
     // network
     implementation(libs.okhttp)

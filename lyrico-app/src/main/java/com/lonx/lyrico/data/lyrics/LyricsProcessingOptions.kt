@@ -10,9 +10,10 @@ data class LyricsProcessingOptions(
     val tagLineKeywords: List<String> = emptyList(),
     val removeEmptyLines: Boolean = false,
     val twoColumnMapping: LyricsColumnMapping = LyricsColumnMapping.identity(2),
-    val threeColumnMapping: LyricsColumnMapping = LyricsColumnMapping.identity(3)
+    val threeColumnMapping: LyricsColumnMapping = LyricsColumnMapping.identity(3),
+    val annotation: AnnotationOptions = AnnotationOptions()
 ) {
-    fun hasOperation(): Boolean = targetFormat != null || formatLineOrder || removeEmptyLines ||
+    fun hasOperation(): Boolean = annotation.enabled || targetFormat != null || formatLineOrder || removeEmptyLines ||
             (removeTagLines && tagLineKeywords.any { it.isNotBlank() })
 
     companion object {

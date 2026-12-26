@@ -58,7 +58,7 @@ internal fun LyricsOrganizationMenuSalt(
     Box {
         anchor { popup.expend() }
         PopupMenu(expanded = popup.expend, onDismissRequest = popup::dismiss) {
-            listOf(LyricsOperation.SORT, LyricsOperation.REMOVE_EMPTY, LyricsOperation.REMOVE_TAGS).forEach { action ->
+            organizationOperations.forEach { action ->
                 PopupMenuItem(
                     text = stringResource(action.titleRes),
                     onClick = {
@@ -155,6 +155,6 @@ internal fun LyricsOperationContentSalt(
         }
         LyricsOperation.REMOVE_EMPTY -> LyricsHint(stringResource(R.string.lyrics_remove_empty_lines_manual_hint))
         LyricsOperation.REMOVE_TAGS -> LyricsHint(stringResource(R.string.lyrics_remove_tag_lines_settings_hint))
-        LyricsOperation.SORT -> Unit
+        LyricsOperation.SORT, LyricsOperation.ANNOTATE -> Unit
     }
 }

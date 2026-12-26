@@ -83,6 +83,7 @@ fun SearchLyricsScreen(
     artist: String,
     album: String,
     date: String,
+    songLanguage: String? = null,
     navigator: DestinationsNavigator,
     resultNavigator: ResultBackNavigator<LyricsSearchResult>
 ) {
@@ -112,7 +113,9 @@ fun SearchLyricsScreen(
         viewModel.candidateKey(pendingSourceId.orEmpty(), candidate.song.id)
     }
 
-    LaunchedEffect(title, artist, album, date) { viewModel.initialize(title, artist, album, date) }
+    LaunchedEffect(title, artist, album, date, songLanguage) {
+        viewModel.initialize(title, artist, album, date, songLanguage)
+    }
     LaunchedEffect(uiState.selectedSource?.id, uiState.availableSources) {
         val selectedSource = uiState.selectedSource
         val targetPage = if (selectedSource == null) 0 else uiState.availableSources.indexOfFirst { it.id == selectedSource.id } + 1

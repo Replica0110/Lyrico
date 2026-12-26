@@ -23,6 +23,7 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.metadata.StandardPluginField
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.data.song.search.LyricsSearchResult
 import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
 import com.lonx.lyrico.ui.theme.LocalUiEngine
@@ -35,6 +36,39 @@ internal data class SearchResultApplyOption(
     val imageSize: Pair<Int, Int>? = null,
     val enabled: Boolean = true
 )
+
+internal fun LyricsUiState.forCandidate(song: SongSearchResult?, supportsLyrics: Boolean): LyricsUiState = when {
+    !supportsLyrics || song == null -> LyricsUiState()
+    this.song != null && this.song.id == song.id && this.song.pluginId == song.pluginId -> this
+    // The sheet can open before the first loading state reaches the UI.
+    else -> LyricsUiState(song = song, isLoading = true)
+}
+
+internal fun SongSearchResult.applySelection(
+    selected: Set<MetadataFieldTarget>,
+    preview: LyricsUiState,
+): LyricsSearchResult? {
+    val includeLyrics = MetadataFieldTarget.LYRICS in selected
+    if (includeLyrics && preview.isLoading) return null
+    val lyrics = preview.content?.takeIf { includeLyrics && it.isNotBlank() }
+    val targets = if (includeLyrics && lyrics == null) selected - MetadataFieldTarget.LYRICS else selected
+    // The editor interprets an empty target set as all available fields.
+    if (targets.isEmpty()) return null
+    return LyricsSearchResult(
+        title = title,
+        artist = artist,
+        album = album,
+        lyrics = lyrics,
+        date = date,
+        trackerNumber = trackNumber,
+        picUrl = picUrl,
+        pluginId = pluginId,
+        pluginName = pluginName,
+        applyTargets = targets,
+        // Inline lyrics are input to the renderer. Only its preview can reach the editor.
+        fields = fields - StandardPluginField.LYRICS.key,
+    )
+}
 
 /** 页面持有歌词与字段选择状态；面板持有页签与封面尺寸，主题只分发布局。 */
 @Composable
@@ -51,7 +85,7 @@ internal fun SearchResultApplyBottomSheet(
     onOpenLyricsConfig: () -> Unit,
     onDismissRequest: () -> Unit,
     onDismissFinished: () -> Unit,
-    onApply: (song: SongSearchResult, lyrics: String?, targets: Set<MetadataFieldTarget>) -> Unit
+    onApply: (LyricsSearchResult) -> Unit
 ) {
     val salt = LocalUiEngine.current == UiEngine.SALT
     val clipboardManager = LocalClipboard.current
@@ -66,22 +100,20 @@ internal fun SearchResultApplyBottomSheet(
         applyPagerState.scrollToPage(0)
         if (supportsLyrics) onLoadLyrics(targetSong)
     }
-    val lyricsText = if (lyricsState.song?.id == song?.id && lyricsState.song?.pluginId == song?.pluginId) {
-        lyricsState.content?.takeIf { it.isNotBlank() }
-    } else null
+    val preview = lyricsState.forCandidate(song, supportsLyrics)
+    val lyricsText = preview.content?.takeIf { it.isNotBlank() }
     val lyricsLoadingText = stringResource(R.string.lyrics_loading)
     val lyricsLoadFailedText = stringResource(R.string.fetch_lyrics_failed)
     val lyricsEmptyText = stringResource(R.string.lyrics_empty)
     val emptyFieldText = stringResource(R.string.search_result_empty_value)
     val lyricsStatusText = when {
-        lyricsState.isLoading -> lyricsLoadingText
-        lyricsState.error != null -> lyricsState.error.asString()?.ifBlank { lyricsLoadFailedText } ?: lyricsLoadFailedText
+        preview.isLoading -> lyricsLoadingText
+        preview.error != null -> preview.error.asString()?.ifBlank { lyricsLoadFailedText } ?: lyricsLoadFailedText
         else -> lyricsEmptyText
     }
-    val options = remember(song, lyricsText, lyricsState.isLoading, lyricsState.error, lyricsStatusText, imageSize, showAllFields, emptyFieldText, supportsLyrics, visibleTargets) {
+    val options = remember(song, lyricsText, lyricsStatusText, imageSize, showAllFields, emptyFieldText, supportsLyrics, visibleTargets) {
         val targetSong = song ?: return@remember emptyList()
-        val fields = targetSong.normalizedFields().toMutableMap()
-        lyricsText?.let { fields["lyrics"] = it }
+        val fields = targetSong.normalizedFields()
         val fieldOptions = StandardPluginField.entries.asSequence()
             .filter { it.target in visibleTargets }
             .filter { it.target != MetadataFieldTarget.LYRICS }
@@ -95,13 +127,8 @@ internal fun SearchResultApplyBottomSheet(
                     else -> null
                 }
             }.distinctBy { it.target }.toMutableList()
-        if (supportsLyrics && lyricsText != null) {
-            fieldOptions += SearchResultApplyOption(MetadataFieldTarget.LYRICS, lyricsText)
-        } else if (supportsLyrics && (showAllFields || lyricsState.isLoading || lyricsState.error != null || lyricsState.song != null)) {
-            fieldOptions += SearchResultApplyOption(
-                MetadataFieldTarget.LYRICS,
-                if (showAllFields && lyricsState.song == null) emptyFieldText else lyricsStatusText
-            )
+        if (supportsLyrics) {
+            fieldOptions += SearchResultApplyOption(MetadataFieldTarget.LYRICS, lyricsText ?: lyricsStatusText)
         }
         fieldOptions.sortedBy { if (it.target == MetadataFieldTarget.COVER) 0 else 1 }
     }
@@ -111,19 +138,24 @@ internal fun SearchResultApplyBottomSheet(
     val dataOptions = options.filter { it.target != MetadataFieldTarget.LYRICS }
     val lyricsOption = options.firstOrNull { it.target == MetadataFieldTarget.LYRICS }
     val toggleAll = { onSelectionChange(if (allSelected) emptySet() else enabledTargets) }
-    val applySelection = {
-        song?.let {
+    val result = song?.applySelection(selectedTargets, preview)
+    val applySelection: () -> Unit = {
+        if (result != null) {
             onSelectionChange(selectedTargets)
-            onApply(it, lyricsText?.takeIf { MetadataFieldTarget.LYRICS in selectedTargets }, selectedTargets)
+            onApply(result)
         }
-        Unit
     }
-    val applyLyricsOnly = {
-        song?.let {
-            onSelectionChange(setOf(MetadataFieldTarget.LYRICS))
-            if (lyricsText.isNullOrBlank()) onLoadLyrics(it) else onApply(it, lyricsText, setOf(MetadataFieldTarget.LYRICS))
+    val applyLyricsOnly: () -> Unit = {
+        if (song != null) {
+            val lyricsOnly = setOf(MetadataFieldTarget.LYRICS)
+            val lyricsResult = song.applySelection(lyricsOnly, preview)
+            if (lyricsResult == null) {
+                onLoadLyrics(song)
+            } else {
+                onSelectionChange(lyricsOnly)
+                onApply(lyricsResult)
+            }
         }
-        Unit
     }
     val copyLyrics: () -> Unit = {
         scope.launch {
@@ -139,11 +171,11 @@ internal fun SearchResultApplyBottomSheet(
         enableNestedScroll = false,
         tools = {
             if (salt) {
-                SearchResultApplyActionsSalt(allSelected, supportsLyrics, lyricsState.isLoading, song != null,
-                    selectedTargets.isNotEmpty(), toggleAll, applyLyricsOnly, applySelection)
+                SearchResultApplyActionsSalt(allSelected, supportsLyrics, preview.isLoading, song != null,
+                    result != null, toggleAll, applyLyricsOnly, applySelection)
             } else {
-                SearchResultApplyActionsMiuix(allSelected, supportsLyrics, lyricsState.isLoading, song != null,
-                    selectedTargets.isNotEmpty(), toggleAll, applyLyricsOnly, applySelection)
+                SearchResultApplyActionsMiuix(allSelected, supportsLyrics, preview.isLoading, song != null,
+                    result != null, toggleAll, applyLyricsOnly, applySelection)
             }
         },
         content = {
@@ -177,11 +209,11 @@ internal fun SearchResultApplyBottomSheet(
                             }
                             if (salt) SearchResultApplyLyricsPageSalt(
                                 lyricsOption, MetadataFieldTarget.LYRICS in selectedTargets, lyricsText,
-                                lyricsState, lyricsLoadingText, lyricsLoadFailedText, onSelectedChange,
+                                preview, lyricsLoadingText, lyricsLoadFailedText, onSelectedChange,
                                 onOpenLyricsConfig, copyLyrics
                             ) else SearchResultApplyLyricsPageMiuix(
                                 lyricsOption, MetadataFieldTarget.LYRICS in selectedTargets, lyricsText,
-                                lyricsState, lyricsLoadingText, lyricsLoadFailedText, onSelectedChange,
+                                preview, lyricsLoadingText, lyricsLoadFailedText, onSelectedChange,
                                 onOpenLyricsConfig, copyLyrics
                             )
                         }

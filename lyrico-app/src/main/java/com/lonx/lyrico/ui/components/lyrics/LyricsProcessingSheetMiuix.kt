@@ -70,13 +70,12 @@ internal fun LyricsOrganizationMenuMiuix(
         MiuixListPopup(
             show = expanded,
             onDismissRequest = { onExpandedChange(false) },
-            items = listOf(LyricsOperation.SORT, LyricsOperation.REMOVE_EMPTY, LyricsOperation.REMOVE_TAGS)
-                .map { action ->
-                    DropdownItem(
-                        text = stringResource(action.titleRes),
-                        onClick = { onSelect(action) },
-                    )
-                },
+            items = organizationOperations.map { action ->
+                DropdownItem(
+                    text = stringResource(action.titleRes),
+                    onClick = { onSelect(action) },
+                )
+            },
         )
     }
 }
@@ -172,6 +171,6 @@ internal fun LyricsOperationContentMiuix(
         }
         LyricsOperation.REMOVE_EMPTY -> LyricsHint(stringResource(R.string.lyrics_remove_empty_lines_manual_hint))
         LyricsOperation.REMOVE_TAGS -> LyricsHint(stringResource(R.string.lyrics_remove_tag_lines_settings_hint))
-        LyricsOperation.SORT -> Unit
+        LyricsOperation.SORT, LyricsOperation.ANNOTATE -> Unit
     }
 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsLineTrack
+import com.lonx.lyrico.data.lyrics.LyricsReadingProvider
 import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.lyrics.LyricsResult
 import com.lonx.lyrico.data.plugin.PluginCapability
@@ -18,12 +19,14 @@ import com.lonx.lyrico.domain.lyrics.LyricsRenderer
 import com.lonx.lyrico.plugin.source.SearchSourceConfigApplier
 import com.lonx.lyrico.plugin.source.SearchSourceProvider
 import com.lonx.lyrico.ui.UiMessage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -56,6 +59,7 @@ data class LyricsSearchUiState(
 )
 
 private data class LyricsSearchState(
+    val songLanguage: String? = null,
     val searchKeyword: String = "",
     val initialKeyword: String = "",
     val requestSong: SongSearchResult? = null,
@@ -90,7 +94,8 @@ private data class MergedLyricsSearchPage(
 class LyricsSearchViewModel(
     private val searchSourceProvider: SearchSourceProvider,
     private val settingsRepository: SettingsRepository,
-    searchSourceConfigApplier: SearchSourceConfigApplier
+    searchSourceConfigApplier: SearchSourceConfigApplier,
+    private val readings: LyricsReadingProvider
 ) : ViewModel() {
     private val state = MutableStateFlow(LyricsSearchState())
     private val resultCache =
@@ -146,7 +151,7 @@ class LyricsSearchViewModel(
                 current.results
             } else {
                 current.results.mapValues { (_, candidates) ->
-                    candidates.map { it.render(lyricConfig) }
+                    candidates.map { it.render(lyricConfig, current.songLanguage) }
                 }
             },
             loadingSourceIds = current.loadingSourceIds,
@@ -160,7 +165,7 @@ class LyricsSearchViewModel(
                 ?: SearchSourceTabStyle.ICON_AND_TEXT,
             isInitializing = searchConfig == null || lyricConfig == null
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
         LyricsSearchUiState()
@@ -170,8 +175,8 @@ class LyricsSearchViewModel(
         searchSourceConfigApplier.observeIn(viewModelScope, sourceFlow)
     }
 
-    fun initialize(title: String, artist: String, album: String, date: String) {
-        val key = listOf(title, artist, album, date).joinToString("\u0000")
+    fun initialize(title: String, artist: String, album: String, date: String, songLanguage: String?) {
+        val key = listOf(title, artist, album, date, songLanguage.orEmpty()).joinToString("\u0000")
         if (requestKey == key) return
         requestKey = key
 
@@ -188,6 +193,7 @@ class LyricsSearchViewModel(
             date = date
         )
         state.value = LyricsSearchState(
+            songLanguage = songLanguage,
             searchKeyword = initialKeyword,
             initialKeyword = initialKeyword,
             requestSong = requestSong
@@ -619,10 +625,12 @@ class LyricsSearchViewModel(
     }
 
     private fun LyricsSearchCandidateUi.render(
-        config: LyricsRenderConfig
+        config: LyricsRenderConfig,
+        songLanguage: String?
     ): LyricsSearchCandidateUi {
         val rawLyrics = lyrics ?: return copy(formattedLyrics = "")
-        return copy(formattedLyrics = LyricsRenderer.render(result = rawLyrics, config = config))
+        return copy(formattedLyrics = LyricsRenderer.render(result = rawLyrics, config = config,
+            readings = readings, songLanguage = songLanguage?.takeIf { it.isNotBlank() } ?: song.fields["language"]))
     }
 
     fun setLyricFormat(format: LyricsFormat) {

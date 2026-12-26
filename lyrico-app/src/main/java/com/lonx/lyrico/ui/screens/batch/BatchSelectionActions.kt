@@ -18,6 +18,7 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.batch.BatchTaskType
 import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.export.ExportDestination
+import com.lonx.lyrico.data.lyrics.LyricsOperation
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenu
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenuStyle
@@ -26,6 +27,8 @@ import com.lonx.lyrico.ui.components.fab.FabMenuItem
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.lyrics.LyricsOrganizationMenu
 import com.lonx.lyrico.ui.components.sheet.ExportDestinationBottomSheet
+import com.lonx.lyrico.ui.lyrics.rememberAnnotationDraft
+import com.lonx.lyrico.ui.screens.settings.Setting
 import com.ramcosta.composedestinations.generated.destinations.BatchEditDestination
 import com.ramcosta.composedestinations.generated.destinations.BatchRenameDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
@@ -173,6 +176,14 @@ fun BoxScope.SongBatchSelectionActions(
 
     BatchLyricsFormatConfigBottomSheet(
         state = batchLyricsFormatUiState,
+        annotation = rememberAnnotationDraft(
+            active = batchLyricsFormatUiState.showConfigDialog &&
+                batchLyricsFormatUiState.operation == LyricsOperation.ANNOTATE,
+        ),
+        onOpenAnnotationSettings = {
+            batchLyricsFormatViewModel.closeConfig()
+            navigator.navigate(Setting.ImportDictionary.direction())
+        },
         onDismiss = batchLyricsFormatViewModel::closeConfig,
         onFormat = batchLyricsFormatViewModel::setTargetFormat,
         onConcurrency = batchLyricsFormatViewModel::setConcurrency,

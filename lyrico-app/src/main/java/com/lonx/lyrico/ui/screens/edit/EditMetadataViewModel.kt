@@ -24,9 +24,11 @@ import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.log.recordOperation
+import com.lonx.lyrico.data.lyrics.AnnotationPolicy
 import com.lonx.lyrico.data.lyrics.LyricsFileNames
 import com.lonx.lyrico.data.lyrics.LyricsFileTransfer
 import com.lonx.lyrico.data.lyrics.LyricsProcessingOptions
+import com.lonx.lyrico.data.lyrics.LyricsReadingProvider
 import com.lonx.lyrico.data.metadata.MetadataApplyPolicy
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.metadata.MetadataWriteMode
@@ -108,6 +110,7 @@ data class EditMetadataUiState(
      */
     val exportLyricsResult: Boolean? = null,
     val importLyricsResult: Boolean? = null,
+    val annotationMessage: Int? = null,
 
     /**
      * 同专辑封面加载结果消息
@@ -125,6 +128,7 @@ class EditMetadataViewModel(
     private val appLogRepository: AppLogRepository,
     private val editFieldConfigRepository: EditFieldConfigRepository,
     calls: Call.Factory,
+    private val readings: LyricsReadingProvider
 ) : ViewModel() {
 
     private val TAG = "EditMetadataVM"
@@ -177,6 +181,8 @@ class EditMetadataViewModel(
         recordException = { message, uri, error -> recordMetadataException(message, uri, error) },
     )
     private var metadataReadJob: Job? = null
+    private var lyricsProcessingJob: Job? = null
+    private val lyricsDispatcher = Dispatchers.Default.limitedParallelism(1)
 
     /** 单曲编辑页按配置排序后的可见字段。 */
     val collapsedFields = editFieldConfigRepository.configFlow.map { it.collapsedFields }
@@ -203,6 +209,7 @@ class EditMetadataViewModel(
         val hadLoadedSong = !changedSong && loadedSongUri == uriString
         currentSongUri = uriString
         if (changedSong) {
+            lyricsProcessingJob?.cancel()
             loadedSongUri = null
             currentSong = null
             _uiState.value = EditMetadataUiState()
@@ -892,10 +899,12 @@ class EditMetadataViewModel(
     }
 
     fun processLyrics(options: LyricsProcessingOptions) {
-        val currentLyrics = _uiState.value.editingTagData?.lyrics ?: return
-        if (currentLyrics.isBlank()) return
+        val tag = _uiState.value.editingTagData ?: return
+        val currentLyrics = tag.lyrics?.takeIf { it.isNotBlank() } ?: return
 
-        viewModelScope.launch {
+        // Repeated submissions target the same draft. Only the latest one may write back.
+        lyricsProcessingJob?.cancel()
+        lyricsProcessingJob = viewModelScope.launch {
             try {
                 val tagLineKeywords = if (options.removeTagLines) {
                     settingsRepository.lyricsTagLineKeywords.first()
@@ -903,22 +912,34 @@ class EditMetadataViewModel(
                     emptyList()
                 }
                 val effectiveOptions = options.copy(tagLineKeywords = tagLineKeywords)
-                val processed = withContext(Dispatchers.Default) {
-                    LyricsProcessor.process(currentLyrics, effectiveOptions)
+                val processed = withContext(lyricsDispatcher) {
+                    val context = currentCoroutineContext()
+                    val activeReadings = LyricsReadingProvider { language, text, overrides ->
+                        context.ensureActive()
+                        readings.annotate(language, text, overrides)
+                    }
+                    LyricsProcessor.process(currentLyrics, effectiveOptions, readings = activeReadings, songLanguage = tag.language)
                 }
-                val converted = when (processed) {
-                    is LyricsProcessingResult.Changed -> processed.text
-                    LyricsProcessingResult.Empty,
-                    LyricsProcessingResult.Unchanged,
-                    is LyricsProcessingResult.Unsupported -> return@launch
+                // Ignore late results after the draft has changed.
+                if (_uiState.value.editingTagData?.lyrics != currentLyrics) return@launch
+                if (processed is LyricsProcessingResult.Changed) {
+                    updateTag { copy(lyrics = processed.text) }
                 }
-
-                // 处理期间用户可能已经改了歌词，此时不覆盖。
-                if (_uiState.value.editingTagData?.lyrics == currentLyrics) {
-                    updateTag { copy(lyrics = converted) }
+                if (options.annotation.enabled) {
+                    val message = when (processed) {
+                        is LyricsProcessingResult.Changed -> R.string.annotation_generated
+                        LyricsProcessingResult.Unchanged -> if (options.annotation.policy == AnnotationPolicy.REPLACE) {
+                            R.string.annotation_unchanged
+                        } else R.string.annotation_kept
+                        LyricsProcessingResult.Empty, is LyricsProcessingResult.Unsupported -> R.string.annotation_failed
+                    }
+                    _uiState.update { it.copy(annotationMessage = message) }
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
+                if (options.annotation.enabled) {
+                    _uiState.update { it.copy(annotationMessage = R.string.annotation_failed) }
+                }
                 Log.e(TAG, "歌词处理失败", e)
                 recordMetadataException(
                     message = "Failed to process lyrics",
@@ -927,6 +948,10 @@ class EditMetadataViewModel(
                 )
             }
         }
+    }
+
+    fun clearAnnotationMessage() {
+        _uiState.update { it.copy(annotationMessage = null) }
     }
 
     fun clearImportLyricsStatus() {

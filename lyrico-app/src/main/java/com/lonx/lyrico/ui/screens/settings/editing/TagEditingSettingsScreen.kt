@@ -45,7 +45,9 @@ fun TagEditingSettingsScreen(navigator: DestinationsNavigator, target: String? =
     val conversionMode = settingsUiState.conversionMode
     val selectedConversionModeIndex = ConversionMode.entries.indexOf(conversionMode).coerceAtLeast(0)
     var showLyricLineOrderSheet by remember { mutableStateOf(false) }
-    val visibleTracks = visibleLyricsLineTracks(romaEnabled, translationEnabled, onlyTranslationIfAvailable)
+    val visibleTracks = visibleLyricsLineTracks(
+        romaEnabled || settingsUiState.automaticReadings, translationEnabled, onlyTranslationIfAvailable,
+    )
     val lineOrderSummary = settingsUiState.lyricLineOrder.filter { it in visibleTracks }
         .joinToString(" / ") { context.getString(it.labelRes) }
     val artistSeparator = settingsUiState.separator
@@ -81,6 +83,7 @@ fun TagEditingSettingsScreen(navigator: DestinationsNavigator, target: String? =
                 checked = romaEnabled,
                 onCheckedChange = { settingsViewModel.setRomaEnabled(it) }
             )
+            Link(Setting.Annotation, navigator)
             Toggle(
                 Setting.Translation,
                 checked = translationEnabled,

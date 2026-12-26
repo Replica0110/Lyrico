@@ -7,6 +7,7 @@ import com.lonx.lyrico.data.log.AppLog
 import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.lyrics.LyricsCandidateResult
+import com.lonx.lyrico.data.lyrics.LyricsReadingProvider
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.metadata.MetadataWriteMode
 import com.lonx.lyrico.data.plugin.PluginCapability
@@ -28,7 +29,8 @@ class MatchLyricsProcessor(
     private val audioTagRepository: AudioTagRepository,
     private val saveAudioTagsUseCase: SaveAudioTagsUseCase,
     private val songLibraryRepository: SongLibraryRepository,
-    private val searchSourceProvider: SearchSourceProvider
+    private val searchSourceProvider: SearchSourceProvider,
+    private val readings: LyricsReadingProvider
 ) : BatchTaskProcessor {
     override suspend fun process(
         task: BatchTaskEntity,
@@ -45,9 +47,11 @@ class MatchLyricsProcessor(
 
         val song = songLibraryRepository.getSongByUri(item.songUri)
             ?: throw BatchTaskSkippedException("Song not found")
-        if (mode == MetadataWriteMode.SUPPLEMENT) {
-            val current = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true, readPictures = false))
-            if (!current.lyrics.isNullOrBlank()) throw BatchTaskSkippedException("Lyrics already exist")
+        val current = if (mode == MetadataWriteMode.SUPPLEMENT || config.lyricRenderConfig?.annotation?.enabled == true) {
+            audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true, readPictures = false))
+        } else null
+        if (mode == MetadataWriteMode.SUPPLEMENT && !current?.lyrics.isNullOrBlank()) {
+            throw BatchTaskSkippedException("Lyrics already exist")
         }
 
         val sources = config.resolveSources(
@@ -138,7 +142,9 @@ class MatchLyricsProcessor(
         val selected = best?.takeIf { it.score >= MIN_MATCH_SCORE }
             ?: throw BatchTaskSkippedException("No reliable lyrics match")
         val renderConfig = requireNotNull(config.lyricRenderConfig) { "Lyrics task snapshot was not prepared" }
-        val encoded = LyricsRenderer.render(selected.candidate.lyrics, renderConfig)
+        val encoded = LyricsRenderer.render(selected.candidate.lyrics, renderConfig,
+            readings = readings, songLanguage = current?.language?.takeIf { it.isNotBlank() }
+                ?: selected.candidate.song.fields["language"])
         if (encoded.isBlank()) throw BatchTaskSkippedException("Lyrics are empty")
 
         onProgress(0.85f)

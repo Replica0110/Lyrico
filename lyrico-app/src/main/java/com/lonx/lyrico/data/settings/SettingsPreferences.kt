@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.lonx.lyrico.data.lyrics.AnnotationOptions
 import com.lonx.lyrico.data.lyrics.LyricsLineTrack
 import com.lonx.lyrico.data.lyrics.normalizedLyricsLineOrder
 import com.lonx.lyrico.data.plugin.SourceSettingsStore
@@ -17,6 +18,7 @@ internal object SettingsPreferenceKeys {
     val RENAME_FORMAT = stringPreferencesKey("rename_format")
     val REMOVE_EMPTY_LINES = booleanPreferencesKey("remove_empty_lines")
     val LYRICS_TAG_LINE_KEYWORDS = stringPreferencesKey("lyrics_tag_line_keywords")
+    val ANNOTATION_OPTIONS = stringPreferencesKey("annotation_options")
     val LYRIC_FORMAT = stringPreferencesKey("lyric_display_mode")
     val LAST_SCAN_TIME = longPreferencesKey("last_scan_time")
     val SORT_BY = stringPreferencesKey("sort_by")
@@ -73,6 +75,10 @@ internal fun Json.decodeSourceSettingsStore(raw: String?): SourceSettingsStore {
         }
         ?: SourceSettingsStore()
 }
+
+internal fun Json.decodeAnnotationOptions(raw: String?): AnnotationOptions =
+    raw?.let { runCatching { decodeFromString<AnnotationOptions>(it) }.getOrNull() }
+        ?: AnnotationOptions()
 
 internal fun Json.decodeLyricsTagLineKeywords(raw: String?): List<String> {
     if (raw.isNullOrBlank()) return SettingsDefaults.LYRICS_TAG_LINE_KEYWORDS

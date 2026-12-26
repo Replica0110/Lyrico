@@ -19,6 +19,8 @@ import com.lonx.lyrico.data.editfield.CustomTagKeyRepository
 import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
 import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogRepositoryImpl
+import com.lonx.lyrico.data.lyrics.LyricsReadingProvider
+import com.lonx.lyrico.data.lyrics.PhoneticDictionaries
 import com.lonx.lyrico.data.network.NetworkCallFactory
 import com.lonx.lyrico.data.network.NetworkLoggingInterceptor
 import com.lonx.lyrico.data.plugin.SourcePluginRepository
@@ -109,6 +111,7 @@ import com.lonx.lyrico.ui.screens.settings.ArtistSplitSettingsViewModel
 import com.lonx.lyrico.ui.screens.settings.EditFieldSettingsViewModel
 import com.lonx.lyrico.ui.screens.settings.SettingsViewModel
 import com.lonx.lyrico.ui.screens.settings.diagnostics.DiagnosticsSettingsViewModel
+import com.lonx.lyrico.ui.screens.settings.editing.AnnotationSettingsViewModel
 import com.lonx.lyrico.ui.update.UpdatePromptCoordinator
 import com.lonx.lyrico.worker.BatchTaskScheduler
 import com.lonx.lyrico.worker.processor.BatchExportProcessor
@@ -160,6 +163,7 @@ val appModule = module {
             .build()
         NetworkCallFactory(base, get<SettingsRepository>().networkSettings, get<AndroidDirectNetworks>()::current)
     } bind Call.Factory::class
+    single { PhoneticDictionaries(androidContext(), get()) } bind LyricsReadingProvider::class
     single { SharedSelectionManager() }
     single {
         val context = androidContext()
@@ -296,15 +300,15 @@ val appModule = module {
     single { ProblemReproductionRecorder(get(), get(), get(), get(), get()) }
     single<GitHubContributorRepository> { GitHubContributorRepositoryImpl(get(), get()) }
     single { BatchTaskScheduler(androidContext(), get()) }
-    single { LyricsFormatProcessor(get(), get(), get()) }
+    single { LyricsFormatProcessor(get(), get(), get(), get()) }
     single {
         val context = androidContext()
         ReplayGainProcessor(get(), get(), get(), get(), get(), get()) { error ->
             error.toUiMessage().asString(context).orEmpty()
         }
     }
-    single { MatchMetadataProcessor(get(), get(), get(), get(), get()) }
-    single { MatchLyricsProcessor(get(), get(), get(), get()) }
+    single { MatchMetadataProcessor(get(), get(), get(), get(), get(), get()) }
+    single { MatchLyricsProcessor(get(), get(), get(), get(), get()) }
     single { MatchCoverProcessor(get(), get(), get(), get()) }
     single { RenameFilesProcessor(get(), get(), get()) }
     single { EditTagsProcessor(get(), get(), get()) }
@@ -346,13 +350,14 @@ val appModule = module {
     viewModel { ArtistSelectionViewModel() }
     viewModel { ArtistSplitSettingsViewModel(get(), get()) }
     viewModel { AlbumLibraryViewModel(get(), get(), get()) }
+    viewModel { AnnotationSettingsViewModel(get(), get()) }
     viewModel { SettingsViewModel(get(), get(), androidContext(), get(), get()) }
     viewModel { DiagnosticsSettingsViewModel(get(), get(), get()) }
-    viewModel { SearchViewModel(get(), get(), get(), get(), get(), get()) }
-    viewModel { LyricsSearchViewModel(get(), get(), get()) }
+    viewModel { SearchViewModel(get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { LyricsSearchViewModel(get(), get(), get(), get()) }
     viewModel { CoverSearchViewModel(get(), get(), get(), get()) }
     viewModel { SearchSourceConfigViewModel(get(), get(), get()) }
-    viewModel { EditMetadataViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { EditMetadataViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { EditFieldSettingsViewModel(get(), get()) }
     viewModel { (fieldCode: String, component: Boolean) -> FieldSongsViewModel(fieldCode, component, get(), get(), get(), get(), get()) }
     viewModel { BatchMatchViewModel(get(), get(), get(), get(), get(), get()) }

@@ -19,6 +19,10 @@ import com.lonx.lyrico.ui.components.effect.miuixTopBarEffects
 import com.lonx.lyrico.ui.components.effect.saltFloatingBarEffects
 import com.lonx.lyrico.ui.components.effect.saltTopBarEffects
 import com.lonx.lyrico.ui.components.pro.SponsorMethod
+import com.lonx.lyrico.ui.lyrics.annotationLanguages
+import com.lonx.lyrico.ui.lyrics.annotationOutputs
+import com.lonx.lyrico.ui.lyrics.annotationPolicies
+import com.lonx.lyrico.ui.lyrics.japaneseReadings
 import com.lonx.lyrico.ui.screens.settings.appearance.AppLanguage
 import com.lonx.lyrico.ui.theme.nameResId
 
@@ -84,6 +88,10 @@ internal fun Setting.options(
         Setting.Record -> listOf(getString(R.string.log_recording_stop), getString(R.string.reproduction_restart))
         Setting.ArtistSeparator -> artistSeparators.map { it.toText() }
         Setting.LyricMode -> LyricsFormat.entries.map { getString(it.labelRes) }
+        Setting.ReadingLanguage -> annotationLanguages()
+        Setting.ReadingPolicy -> annotationPolicies()
+        Setting.ReadingOutput -> annotationOutputs()
+        Setting.JapaneseReading -> japaneseReadings()
         Setting.Conversion -> ConversionMode.entries.map { getString(it.labelRes) }
         Setting.Loudness -> loudnessPresets.map {
             getString(R.string.replay_gain_target_value, formatLoudnessNumber(it))

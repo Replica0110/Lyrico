@@ -37,7 +37,7 @@ fun LyricsRenderConfigBottomSheet(
     }
     val context = LocalContext.current
     val visibleTracks = config?.let {
-        visibleLyricsLineTracks(it.showRomanization, it.showTranslation, it.onlyTranslationIfAvailable)
+        visibleLyricsLineTracks(it.showRomanization || it.annotation.enabled, it.showTranslation, it.onlyTranslationIfAvailable)
     }.orEmpty()
     val lineOrderSummary = config?.normalizedLineOrder.orEmpty()
         .filter { it in visibleTracks }

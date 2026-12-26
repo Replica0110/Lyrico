@@ -49,7 +49,7 @@ Open **Lyrics Options**:
 | Simplified / Traditional | Convert current lyrics between Simplified and Traditional Chinese |
 | Lyrics Offset | Shift timestamps by 100 ms steps or enter `-10000` to `10000` ms (+ delays, - advances) |
 | Convert Format | Convert between line-by-line, verbatim, enhanced verbatim, or TTML (line-by-line LRC cannot generate word timings) |
-| Clean Up Lyrics | **Sort Lines** (reorder or remove lines at the same timestamp in LRC), **Remove Empty Lines**, or **Remove Non-Lyrics** (by keyword filter rules) |
+| Clean Up Lyrics | [Automatic readings](./settings/editing.md#automatic-readings), **Sort Lines** (reorder or remove lines at the same timestamp in LRC), **Remove Empty Lines**, or **Remove Non-Lyrics** (by keyword filter rules) |
 | View Lyrics Text | View plain text with toggles for translation and romanization |
 
 ## ReplayGain

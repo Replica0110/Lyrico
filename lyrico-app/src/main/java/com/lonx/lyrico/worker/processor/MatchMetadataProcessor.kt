@@ -8,6 +8,7 @@ import com.lonx.lyrico.data.db.entity.BatchTaskItemEntity
 import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
+import com.lonx.lyrico.data.lyrics.LyricsReadingProvider
 import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.metadata.MetadataApplyPolicy
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
@@ -42,7 +43,8 @@ class MatchMetadataProcessor(
     private val saveAudioTagsUseCase: SaveAudioTagsUseCase,
     private val songLibraryRepository: SongLibraryRepository,
     private val searchSourceProvider: SearchSourceProvider,
-    private val appLogRepository: AppLogRepository
+    private val appLogRepository: AppLogRepository,
+    private val readings: LyricsReadingProvider
 ) : BatchTaskProcessor {
     override suspend fun process(
         task: BatchTaskEntity,
@@ -277,12 +279,14 @@ class MatchMetadataProcessor(
 
             onProgress(0.55f)
 
+            val songLanguage = currentTag.language?.takeIf { it.isNotBlank() } ?: finalMatch.result.fields["language"]
             val newLyrics = if (shouldWriteLyrics && lyricConfig != null) {
                 try {
                     coroutineScope {
                         val deferred = async(Dispatchers.Default) {
                             finalMatch.source?.getLyrics(finalMatch.result)?.let { result ->
-                                LyricsRenderer.render(result = result, config = lyricConfig)
+                                LyricsRenderer.render(result = result, config = lyricConfig,
+                                    readings = readings, songLanguage = songLanguage)
                             }
                         }
                         deferred.await()
@@ -309,7 +313,7 @@ class MatchMetadataProcessor(
             val rawFields = finalMatch.result.normalizedFields()
             val lyricsToApply = if (shouldWriteLyrics) {
                 // null means no fetched result; an explicitly empty rendered result must not revive inline text.
-                newLyrics ?: rawFields["lyrics"]?.let { LyricsRenderer.renderText(it, snapshot) }
+                newLyrics ?: rawFields["lyrics"]?.let { LyricsRenderer.renderText(it, snapshot, readings = readings, songLanguage = songLanguage) }
             } else null
             val candidateFields = fieldProcessor.processFields(
                 pluginId = sourceId,

@@ -22,6 +22,8 @@ import com.lonx.lyrico.data.lyrics.LyricsProcessingOptions
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
 import com.lonx.lyrico.ui.components.sheet.SheetConfirmActions
+import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
+import com.lonx.lyrico.ui.lyrics.AnnotationDraft
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 @Composable
@@ -62,6 +64,8 @@ fun LyricsHint(text: String, modifier: Modifier = Modifier) {
         )
     }
 }
+
+internal val organizationOperations = LyricsOperation.entries.filterNot { it == LyricsOperation.CONVERT }
 
 /** Anchored menu shared by the metadata actions and selection toolbar. */
 @Composable
@@ -176,8 +180,15 @@ fun LyricsOperationContent(
 }
 
 @Composable
-fun LyricsProcessingSheet(show: Boolean, raw: String, operation: LyricsOperation, onDismiss: () -> Unit,
-                          onConfirm: (LyricsProcessingOptions) -> Unit) {
+internal fun LyricsProcessingSheet(
+    show: Boolean,
+    raw: String,
+    operation: LyricsOperation,
+    annotation: AnnotationDraft?,
+    onOpenAnnotationSettings: () -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: (LyricsProcessingOptions) -> Unit,
+) {
     var target by remember { mutableStateOf(LyricsFormat.PLAIN_LRC) }
     var twoColumnMapping by remember { mutableStateOf(LyricsColumnMapping.identity(2)) }
     var threeColumnMapping by remember { mutableStateOf(LyricsColumnMapping.identity(3)) }
@@ -189,9 +200,17 @@ fun LyricsProcessingSheet(show: Boolean, raw: String, operation: LyricsOperation
             threeColumnMapping = LyricsColumnMapping.identity(3)
         }
     }
-    val canConfirm = raw.isNotBlank()
+    val displayed = rememberSheetValue(show, annotation)
+    val canConfirm = raw.isNotBlank() && (operation != LyricsOperation.ANNOTATE || annotation?.canConfirm == true)
     val confirm = {
-        onConfirm(operation.processingOptions(target).copy(twoColumnMapping = twoColumnMapping, threeColumnMapping = threeColumnMapping))
+        val options = operation.processingOptions(target)
+        onConfirm(
+            options.copy(
+                twoColumnMapping = twoColumnMapping,
+                threeColumnMapping = threeColumnMapping,
+                annotation = annotation?.options ?: options.annotation,
+            )
+        )
     }
     ActionBottomSheet(show = show, title = stringResource(operation.titleRes), onDismissRequest = onDismiss,
         scrollContent = false,
@@ -205,13 +224,14 @@ fun LyricsProcessingSheet(show: Boolean, raw: String, operation: LyricsOperation
             )
         },
         content = {
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-
-            ) {
-                if (operation == LyricsOperation.SORT) LyricsColumnOrderSettings(
-                    twoColumnMapping, threeColumnMapping, { twoColumnMapping = it }, { threeColumnMapping = it })
-                else LyricsOperationContent(operation, target) { target = it }
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                when (operation) {
+                    LyricsOperation.SORT -> LyricsColumnOrderSettings(
+                        twoColumnMapping, threeColumnMapping, { twoColumnMapping = it }, { threeColumnMapping = it },
+                    )
+                    LyricsOperation.ANNOTATE -> AnnotationOperationContent(displayed, onOpenAnnotationSettings)
+                    else -> LyricsOperationContent(operation, target) { target = it }
+                }
             }
         })
 }

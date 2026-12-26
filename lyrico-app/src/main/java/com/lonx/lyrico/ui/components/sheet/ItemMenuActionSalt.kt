@@ -12,7 +12,7 @@ import com.moriafly.salt.ui.SaltTheme
 @Composable
 internal fun ItemMenuActionSalt(
     title: String,
-    icon: ImageVector,
+    icon: ImageVector?,
     tone: PreferenceIconTone = PreferenceIconTone.Tools,
     summary: String? = null,
     enabled: Boolean = true,
@@ -22,7 +22,7 @@ internal fun ItemMenuActionSalt(
     Item(
         text = title,
         sub = summary,
-        iconPainter = rememberVectorPainter(icon),
+        iconPainter = icon?.let { rememberVectorPainter(it) },
         textColor = color,
         iconColor = tone.color(),
         enabled = enabled,

@@ -10,7 +10,7 @@ import com.lonx.lyrico.ui.theme.LocalUiEngine
 @Composable
 internal fun ItemMenuAction(
     title: String,
-    icon: ImageVector,
+    icon: ImageVector? = null,
     tone: PreferenceIconTone = PreferenceIconTone.Tools,
     summary: String? = null,
     enabled: Boolean = true,

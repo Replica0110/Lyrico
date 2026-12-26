@@ -2,6 +2,7 @@ package com.lonx.lyrico.data.settings.backup
 
 import com.lonx.lyrico.data.batch.BatchMatchConfig
 import com.lonx.lyrico.data.editfield.EditFieldConfigJson
+import com.lonx.lyrico.data.lyrics.AnnotationOptions
 import com.lonx.lyrico.data.plugin.PluginMetadataFieldWriteRule
 import com.lonx.lyrico.data.plugin.SourceSettingsStore
 import com.lonx.lyrico.data.rename.CharacterMappingConfig
@@ -17,6 +18,7 @@ internal data class SettingsBackup(
     @SerialName("network_settings") val networkSettings: NetworkSettings? = null,
     @SerialName("remove_empty_lines") val removeEmptyLines: Boolean? = null,
     @SerialName("lyrics_tag_line_keywords") val lyricsTagLineKeywords: List<String>? = null,
+    @SerialName("annotation_options") val annotationOptions: AnnotationOptions? = null,
     @SerialName("lyric_format") val lyricFormat: String? = null,
     @SerialName("sort_by") val sortBy: String? = null,
     @SerialName("sort_order") val sortOrder: String? = null,

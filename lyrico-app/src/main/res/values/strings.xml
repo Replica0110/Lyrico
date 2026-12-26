@@ -128,7 +128,7 @@
     <string name="lyric_line_romanization">Romanization</string>
     <string name="lyric_line_translation">Translation</string>
     <string name="roma">Romanization</string>
-    <string name="roma_hint">Include romanization in lyric</string>
+    <string name="roma_hint">Keep reading lines from the lyrics source</string>
     <string name="translation">Translation</string>
     <string name="translation_hint">Include translations in lyric</string>
 

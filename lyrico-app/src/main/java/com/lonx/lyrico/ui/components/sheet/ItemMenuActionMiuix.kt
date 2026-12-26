@@ -11,7 +11,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun ItemMenuActionMiuix(
     title: String,
-    icon: ImageVector,
+    icon: ImageVector?,
     tone: PreferenceIconTone = PreferenceIconTone.Tools,
     summary: String? = null,
     enabled: Boolean = true,
@@ -21,7 +21,7 @@ internal fun ItemMenuActionMiuix(
         title = title,
         summary = summary,
         enabled = enabled,
-        startAction = { PreferenceIcon(icon, tone, enabled = enabled) },
+        startAction = if (icon == null) null else { { PreferenceIcon(icon, tone, enabled = enabled) } },
         titleColor = BasicComponentColors(
             if (tone == PreferenceIconTone.Danger) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurface,
             MiuixTheme.colorScheme.disabledOnSecondaryVariant,

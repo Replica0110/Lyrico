@@ -209,32 +209,41 @@ object TtmlParser : LyricsFormatParser {
      */
     private fun parseMetadataTransliterations(root: Element): List<LyricsTrack> {
         return root.elementsByLocalName("transliteration").mapNotNull { transliteration ->
+            val language = transliteration.attr("lang", TtmlXmlNames.NS_XML)
+            val preserveSpacing = language.usesKanaSpacing
             val lines = transliteration.childElementsByLocalName("text").mapNotNull { text ->
                 val key = text.attr("for") ?: return@mapNotNull null
-                parseSidecarTextLine(text, key)
+                parseSidecarTextLine(text, key, preserveSpacing = preserveSpacing)
             }
             if (lines.isEmpty()) return@mapNotNull null
             LyricsTrack(
                 type = LyricsTrackType.Romanization,
-                language = transliteration.attr("lang", TtmlXmlNames.NS_XML),
+                language = language,
                 lines = lines,
                 extensions = transliteration.attributesAsExtensions()
             )
         }
     }
 
-    private fun parseSidecarTextLine(text: Element, key: String): LyricsDocumentLine? {
+    private fun parseSidecarTextLine(
+        text: Element,
+        key: String,
+        preserveSpacing: Boolean = false
+    ): LyricsDocumentLine? {
         val words = parseSidecarTimedWords(text)
         val start = text.attr("begin")?.let(::parseTtmlTimeMs)
         val end = text.attr("end")?.let(::parseTtmlTimeMs)
         if (words.any { it.startMs != null || it.ruby.isNotEmpty() }) {
+            val extensions = text.attributesAsExtensions()
             return LyricsDocumentLine(
                 startMs = start,
                 endMs = end,
                 text = words.joinToString("") { it.text },
                 words = words,
                 linkKey = key,
-                extensions = text.attributesAsExtensions()
+                extensions = if (preserveSpacing) {
+                    extensions.copy(values = extensions.values + (EXPLICIT_READING_SPACING to "true"))
+                } else extensions
             )
         }
         val whole = normalizeTtmlText(text.textContent ?: "", trimEdges = true)

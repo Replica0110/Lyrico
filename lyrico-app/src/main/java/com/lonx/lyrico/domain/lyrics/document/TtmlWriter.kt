@@ -161,13 +161,14 @@ object TtmlWriter : LyricsFormatWriter {
             if (transliterations.isNotEmpty()) {
                 builder.append("        <transliterations>\n")
                 transliterations.forEach { track ->
+                    val separateWords = !track.language.usesKanaSpacing
                     builder.append("          <transliteration")
                     track.language?.let { builder.append(" xml:lang=\"").append(escapeXml(it)).append("\"") }
                     builder.append(">\n")
                     track.lines.forEach { line ->
                         val key = originalKeyForLinkedLine(line, originalLines, originalLineKeys) ?: return@forEach
                         appendSidecarLineStart(builder, line, key)
-                        appendSidecarText(builder, line, separateRomanization = true)
+                        appendSidecarText(builder, line, separateRomanization = separateWords)
                         builder.append("</text>\n")
                     }
                     builder.append("          </transliteration>\n")
@@ -201,7 +202,7 @@ object TtmlWriter : LyricsFormatWriter {
             line.words.forEachIndexed { index, word ->
                 if (separateRomanization && index > 0 && word.startMs != null &&
                     line.words[index - 1].startMs != null &&
-                    needsRomanizationSeparator(line.words[index - 1].text, word.text)) {
+                    line.needsRomanizationSeparator(line.words[index - 1].text, word.text)) {
                     builder.append(" ")
                 }
                 val start = word.startMs

@@ -124,7 +124,7 @@
     <string name="lyric_line_romanization">音譯</string>
     <string name="lyric_line_translation">翻譯</string>
     <string name="roma">音譯</string>
-    <string name="roma_hint">歌詞中包含音譯</string>
+    <string name="roma_hint">保留歌詞來源提供的音譯行</string>
     <string name="translation">翻譯</string>
     <string name="translation_hint">歌詞中包含翻譯</string>
 

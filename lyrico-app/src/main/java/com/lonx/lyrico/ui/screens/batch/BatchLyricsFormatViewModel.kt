@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.lonx.lyrico.data.batch.BatchTaskRepository
 import com.lonx.lyrico.data.batch.BatchTaskStatus
 import com.lonx.lyrico.data.batch.BatchTaskType
+import com.lonx.lyrico.data.lyrics.AnnotationOptions
 import com.lonx.lyrico.data.lyrics.LyricsColumnMapping
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsFormatConfig
@@ -150,7 +151,7 @@ class BatchLyricsFormatViewModel(
     fun setTwoColumnMapping(mapping: LyricsColumnMapping) { _uiState.update { it.copy(twoColumnMapping = mapping) } }
     fun setThreeColumnMapping(mapping: LyricsColumnMapping) { _uiState.update { it.copy(threeColumnMapping = mapping) } }
 
-    fun startBatchConvert() {
+    fun startBatchConvert(annotation: AnnotationOptions) {
         val state = _uiState.value
         val uris = selectedUris.toList()
         if (uris.isEmpty()) return
@@ -163,7 +164,8 @@ class BatchLyricsFormatViewModel(
             tagLineKeywords = state.tagLineKeywords,
             removeEmptyLines = state.removeEmptyLines,
             twoColumnMapping = state.twoColumnMapping,
-            threeColumnMapping = state.threeColumnMapping
+            threeColumnMapping = state.threeColumnMapping,
+            annotation = annotation
         )
         if (!options.hasOperation()) return
 
@@ -199,7 +201,8 @@ class BatchLyricsFormatViewModel(
                     removeEmptyLines = options.removeEmptyLines,
                     twoColumnMapping = options.twoColumnMapping,
                     threeColumnMapping = options.threeColumnMapping,
-                    operation = state.operation
+                    operation = state.operation,
+                    annotation = options.annotation
                 )
             )
             val taskId = batchTaskScheduler.schedule(

@@ -71,6 +71,7 @@ import org.koin.androidx.compose.koinViewModel
 @Destination<RootGraph>(route = "search_results")
 fun SearchResultsScreen(
     keyword: String?,
+    songLanguage: String? = null,
     navigator: DestinationsNavigator,
     resultNavigator: ResultBackNavigator<LyricsSearchResult>
 ) {
@@ -195,35 +196,21 @@ fun SearchResultsScreen(
         onSelectionChange = viewModel::setResultFieldSelection,
         show = showApplyBottomSheet && visibleResultTargets != null,
         song = pendingApplySong,
-        supportsLyrics = uiState.availableSources.firstOrNull {
-            it.id == pendingApplySong?.pluginId
-        }?.supportsLyrics == true && visibleResultTargets?.contains(MetadataFieldTarget.LYRICS) == true,
+        supportsLyrics = visibleResultTargets?.contains(MetadataFieldTarget.LYRICS) == true &&
+            (!pendingApplySong?.fields?.get("lyrics").isNullOrBlank() ||
+                uiState.availableSources.any { it.id == pendingApplySong?.pluginId && it.supportsLyrics }),
         lyricsState = uiState.lyricsState,
         showAllFields = uiState.showAllSearchResultFields,
-        onLoadLyrics = viewModel::loadLyrics,
+        onLoadLyrics = { viewModel.loadLyrics(it, songLanguage) },
         onOpenLyricsConfig = { showLyricRenderConfigBottomSheet.value = true },
         onDismissRequest = { showApplyBottomSheet = false },
         onDismissFinished = {
             pendingApplySong = null
             viewModel.clearLyrics()
         },
-        onApply = { songToApply, lyrics, targets ->
+        onApply = { result ->
             showApplyBottomSheet = false
-            resultNavigator.navigateBack(
-                LyricsSearchResult(
-                    title = songToApply.title,
-                    artist = songToApply.artist,
-                    album = songToApply.album,
-                    lyrics = lyrics,
-                    date = songToApply.date,
-                    trackerNumber = songToApply.trackNumber,
-                    picUrl = songToApply.picUrl,
-                    pluginId = songToApply.pluginId,
-                    pluginName = songToApply.pluginName,
-                    applyTargets = targets,
-                    fields = songToApply.fields
-                )
-            )
+            resultNavigator.navigateBack(result)
         }
     )
 

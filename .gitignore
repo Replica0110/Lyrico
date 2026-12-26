@@ -9,6 +9,7 @@
 .cxx
 local.properties
 /lyrico-app/alpha
+/lyrico-phonetics/build
 node_modules
 docs/.vitepress/dist
 docs/.vitepress/cache

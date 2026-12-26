@@ -4,6 +4,12 @@ import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.lonx.lyrico.data.editfield.EditFieldConfigJson
 import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
+import com.lonx.lyrico.data.lyrics.AnnotationLanguage
+import com.lonx.lyrico.data.lyrics.AnnotationOptions
+import com.lonx.lyrico.data.lyrics.AnnotationOutput
+import com.lonx.lyrico.data.lyrics.AnnotationPolicy
+import com.lonx.lyrico.data.lyrics.JapaneseReading
+import com.lonx.lyrico.data.settings.decodeAnnotationOptions
 import com.lonx.lyrico.data.settings.UiAppearanceSettings
 import com.lonx.lyrico.data.settings.MiuixTopBarEffect
 import com.lonx.lyrico.data.settings.SaltFloatingBarEffect
@@ -28,6 +34,36 @@ import org.junit.Test
 class SettingsBackupMapperTest {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val mapper = SettingsBackupMapper(json)
+
+    @Test
+    fun annotationOptionsAndReadingsSurviveBackupAndLegacyImport() {
+        val options = AnnotationOptions(
+            enabled = true,
+            language = AnnotationLanguage.JAPANESE,
+            policy = AnnotationPolicy.FILL,
+            output = AnnotationOutput.BOTH,
+            followWords = false,
+            japanese = JapaneseReading.HIRAGANA,
+            tones = false,
+            japaneseOverrides = mapOf("宇宙" to "そら"),
+            cantoneseOverrides = mapOf("銀行" to "ngan4 hong4"),
+        )
+        val key = SettingsPreferenceKeys.ANNOTATION_OPTIONS
+        val backup = mapper.fromPreferences(
+            mutablePreferencesOf(key to json.encodeToString(options)),
+            CharacterMappingConfig(rules = CharacterMappingDefaults.ALL_BUILTIN_RULES),
+            BatchMatchConfigDefaults.DEFAULT_CONFIG,
+            ArtistSplitConfig(),
+            emptyList(),
+        )
+        val restored = mutablePreferencesOf()
+        mapper.restore(json.decodeFromString<SettingsBackup>(json.encodeToString(backup)), restored)
+        assertEquals(options, json.decodeAnnotationOptions(restored[key]))
+        mapper.restore(json.decodeFromString<SettingsBackup>("{}"), restored)
+        assertEquals(options, json.decodeAnnotationOptions(restored[key]))
+        assertFalse(json.decodeAnnotationOptions(null).enabled)
+        assertFalse(json.decodeAnnotationOptions("""{"enabled":true,"output":"unknown"}""").enabled)
+    }
 
     @Test
     fun networkSettingsSurviveBackupExportAndRestore() {

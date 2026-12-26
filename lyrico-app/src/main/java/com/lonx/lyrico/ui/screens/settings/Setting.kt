@@ -6,6 +6,7 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.ramcosta.composedestinations.generated.destinations.AboutDestination
+import com.ramcosta.composedestinations.generated.destinations.AnnotationSettingsDestination
 import com.ramcosta.composedestinations.generated.destinations.AppLogsDestination
 import com.ramcosta.composedestinations.generated.destinations.ArtistPosterFoldersDestination
 import com.ramcosta.composedestinations.generated.destinations.ArtistSplitSettingsDestination
@@ -65,6 +66,10 @@ internal enum class SettingsSection(
     Subscription(R.string.plugin_subscriptions_title, { Setting.Subscriptions }),
     FieldEditor(R.string.edit_field_settings_title, { Setting.EditFields }),
     Rules(R.string.non_lyrics_cleanup_rules_section, { Setting.Cleanup }),
+    Annotation(R.string.annotation_generation, { Setting.Annotation }),
+    Dictionaries(R.string.annotation_dictionaries, { Setting.Annotation }),
+    Japanese(R.string.annotation_japanese, { Setting.Annotation }),
+    Cantonese(R.string.annotation_cantonese, { Setting.Annotation }),
     LogOptions(R.string.app_log_title, { Setting.Logs }),
     Recording(R.string.reproduction_section_recording, { Setting.Reproduction }),
     Report(R.string.reproduction_section_report, { Setting.Reproduction });
@@ -189,7 +194,12 @@ internal enum class Setting(
     ),
 
     LyricMode(SettingsSection.Lyrics, R.string.lyric_mode, LucideIcons::FileMusic, PreferenceIconTone.Teal),
-    Roma(SettingsSection.Lyrics, R.string.roma, LucideIcons::Type, PreferenceIconTone.Orange),
+    Roma(SettingsSection.Lyrics, R.string.roma, LucideIcons::Type, PreferenceIconTone.Orange, R.string.roma_hint),
+    Annotation(
+        SettingsSection.Lyrics, R.string.annotation_title, LucideIcons::AudioLines, PreferenceIconTone.Library,
+        R.string.annotation_summary,
+        destination = { AnnotationSettingsDestination(target = it) },
+    ),
     Translation(SettingsSection.Lyrics, R.string.translation, LucideIcons::Languages, PreferenceIconTone.Appearance),
     OnlyTranslation(
         SettingsSection.Lyrics, R.string.only_translation_if_available, LucideIcons::Captions, PreferenceIconTone.Tools,
@@ -337,6 +347,41 @@ internal enum class Setting(
         SettingsSection.Rules, R.string.add_non_lyrics_cleanup_rule, LucideIcons::Plus, PreferenceIconTone.Appearance,
     ),
     ResetRules(SettingsSection.Rules, R.string.reset_to_default, LucideIcons::RotateCcw, PreferenceIconTone.Library),
+
+    EnableAnnotation(
+        SettingsSection.Annotation, R.string.annotation_enable, LucideIcons::Power, PreferenceIconTone.Teal,
+        R.string.annotation_enable_summary,
+    ),
+    ReadingLanguage(
+        SettingsSection.Annotation, R.string.annotation_language, LucideIcons::Languages, PreferenceIconTone.Appearance,
+        R.string.annotation_language_summary,
+    ),
+    ReadingPolicy(SettingsSection.Annotation, R.string.annotation_policy, LucideIcons::ListFilter, PreferenceIconTone.Library),
+    ReadingOutput(
+        SettingsSection.Annotation, R.string.annotation_output, LucideIcons::Captions, PreferenceIconTone.Lyrics,
+        R.string.annotation_output_summary,
+    ),
+    FollowWords(SettingsSection.Annotation, R.string.annotation_follow_words, LucideIcons::Timing, PreferenceIconTone.Tools),
+
+    JapaneseDictionary(
+        SettingsSection.Dictionaries, R.string.annotation_dictionary_ja, LucideIcons::LibraryBig, PreferenceIconTone.Lyrics,
+    ),
+    CantoneseDictionary(
+        SettingsSection.Dictionaries, R.string.annotation_dictionary_yue, LucideIcons::LibraryBig, PreferenceIconTone.Teal,
+    ),
+    ImportDictionary(
+        SettingsSection.Dictionaries, R.string.annotation_import, LucideIcons::FileDown, PreferenceIconTone.Tools,
+        R.string.annotation_import_summary,
+    ),
+    DownloadDictionary(
+        SettingsSection.Dictionaries, R.string.annotation_download, LucideIcons::CloudDownload, PreferenceIconTone.Library,
+        R.string.annotation_download_summary,
+    ),
+
+    JapaneseReading(SettingsSection.Japanese, R.string.annotation_japanese_style, LucideIcons::Type, PreferenceIconTone.Orange),
+    AddJapaneseReading(SettingsSection.Japanese, R.string.annotation_add_reading, LucideIcons::Plus, PreferenceIconTone.Teal),
+    JyutpingTones(SettingsSection.Cantonese, R.string.annotation_tones, LucideIcons::AudioLines, PreferenceIconTone.Lyrics),
+    AddCantoneseReading(SettingsSection.Cantonese, R.string.annotation_add_reading, LucideIcons::Plus, PreferenceIconTone.Teal),
 
     LogLevel(
         SettingsSection.LogOptions, R.string.app_log_filter_level, LucideIcons::ListFilter, PreferenceIconTone.Appearance,

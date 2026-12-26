@@ -6,7 +6,7 @@
 
 ### 一级包
 
-Android 应用模块的代码按下表归入 `com.lonx.lyrico` 下的对应包，包名与源码目录一致。根包承载 `App`、`MainActivity` 等应用入口，音频标签读写由 `lyrico-audiotag` 模块负责。
+Android 应用模块的代码按下表归入 `com.lonx.lyrico` 下的对应包，包名与源码目录一致。根包承载 `App`、`MainActivity` 等应用入口，音频标签读写由 `lyrico-audiotag` 模块负责。独立的 `lyrico-phonetics` 模块负责离线词典读取、分词与读音转换，不依赖 Android 和歌词模型。词典安装与管理归应用的 `data/lyrics`，注音与歌词时间轴的对齐归 `domain/lyrics/document`。
 
 | 包 | 职责 |
 | --- | --- |

@@ -70,6 +70,7 @@ internal fun LyricsDocumentLine.linkedOriginalIndex(originals: List<LyricsDocume
     return null
 }
 
-internal fun needsRomanizationSeparator(previous: String, current: String): Boolean {
+internal fun LyricsDocumentLine.needsRomanizationSeparator(previous: String, current: String): Boolean {
+    if (EXPLICIT_READING_SPACING in extensions.values) return false
     return previous.lastOrNull()?.isWhitespace() != true && current.firstOrNull()?.isWhitespace() != true
 }

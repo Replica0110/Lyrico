@@ -10,6 +10,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.lonx.lyrico.data.batch.BatchMatchConfig
 import com.lonx.lyrico.data.batch.BatchMatchConfigDefaults
 import com.lonx.lyrico.data.log.LogRetentionOption
+import com.lonx.lyrico.data.lyrics.AnnotationOptions
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsLineTrack
 import com.lonx.lyrico.data.lyrics.LyricsProcessingOptions
@@ -414,6 +415,11 @@ class SettingsRepositoryImpl(
         get() = context.settingsDataStore.data.map { preferences ->
             jsonFormatter.decodeLyricsTagLineKeywords(preferences[SettingsPreferenceKeys.LYRICS_TAG_LINE_KEYWORDS])
         }
+
+    override val annotationOptions = context.settingsDataStore.data
+        .distinctUntilChangedBy { it[SettingsPreferenceKeys.ANNOTATION_OPTIONS] }
+        .map { jsonFormatter.decodeAnnotationOptions(it[SettingsPreferenceKeys.ANNOTATION_OPTIONS]) }
+
     override val logRetentionOption: Flow<LogRetentionOption>
         get() = context.settingsDataStore.data.map { preferences ->
             val optionName = preferences[SettingsPreferenceKeys.LOG_RETENTION_OPTION]
@@ -460,11 +466,12 @@ class SettingsRepositoryImpl(
         }
 
     override val lyricRenderConfigFlow =
-        combine(baseConfigFlow, extraConfigFlow) { base, extra ->
+        combine(baseConfigFlow, extraConfigFlow, annotationOptions) { base, extra, annotation ->
             base.copy(
                 onlyTranslationIfAvailable = extra.first,
                 removeEmptyLines = extra.second,
-                conversionMode = extra.third
+                conversionMode = extra.third,
+                annotation = annotation
             )
         }
 
@@ -691,6 +698,13 @@ class SettingsRepositoryImpl(
         }
     }
 
+    override suspend fun updateAnnotationOptions(transform: (AnnotationOptions) -> AnnotationOptions) {
+        context.settingsDataStore.edit { preferences ->
+            val current = jsonFormatter.decodeAnnotationOptions(preferences[SettingsPreferenceKeys.ANNOTATION_OPTIONS])
+            preferences[SettingsPreferenceKeys.ANNOTATION_OPTIONS] = jsonFormatter.encodeToString(transform(current))
+        }
+    }
+
     override suspend fun saveLogRetentionOption(option: LogRetentionOption) {
         context.settingsDataStore.edit { preferences ->
             preferences[SettingsPreferenceKeys.LOG_RETENTION_OPTION] = option.name
@@ -722,7 +736,8 @@ class SettingsRepositoryImpl(
             showTranslation = showTranslation,
             lineOrder = decodeLyricLineOrder(prefs[SettingsPreferenceKeys.LYRIC_LINE_ORDER]),
             onlyTranslationIfAvailable = onlyTranslationIfAvailable,
-            conversionMode = conversionMode
+            conversionMode = conversionMode,
+            annotation = jsonFormatter.decodeAnnotationOptions(prefs[SettingsPreferenceKeys.ANNOTATION_OPTIONS])
         )
     }
 

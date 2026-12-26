@@ -7,7 +7,10 @@ import com.lonx.lyrico.data.db.entity.BatchTaskEntity
 import com.lonx.lyrico.data.db.entity.BatchTaskItemEntity
 import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.log.AppLogRepository
+import com.lonx.lyrico.data.lyrics.AnnotationOptions
 import com.lonx.lyrico.data.lyrics.LyricsFormat
+import com.lonx.lyrico.data.lyrics.LyricsOperation
+import com.lonx.lyrico.data.lyrics.LyricsReadingProvider
 import com.lonx.lyrico.data.lyrics.LyricsFormatConfig
 import com.lonx.lyrico.data.lyrics.LyricsColumnEdit
 import com.lonx.lyrico.data.lyrics.LyricsColumnMapping
@@ -18,6 +21,8 @@ import com.lonx.lyrico.data.song.tag.AudioTagRepository
 import com.lonx.lyrico.data.song.tag.AudioTagWriteResult
 import com.lonx.lyrico.domain.lyrics.LyricsColumnSorter
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsUseCase
+import com.lonx.lyrico.phonetics.PhoneticLanguage
+import com.lonx.lyrico.phonetics.ReadingToken
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CancellationException
@@ -27,6 +32,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LyricsFormatProcessorTest {
+    private val noReadings = LyricsReadingProvider { _, _, _ -> error("Unexpected dictionary access") }
+
+    @Test
+    fun annotationTaskUsesLanguageTagAndSerializedOptionsBeforePatching() = runBlocking {
+        val options = AnnotationOptions(enabled = true, tones = false)
+        val config = config().copy(targetFormat = null, operation = LyricsOperation.ANNOTATE, annotation = options)
+        val readings = LyricsReadingProvider { language, text, _ ->
+            assertEquals(PhoneticLanguage.CANTONESE, language)
+            assertEquals("我", text)
+            listOf(ReadingToken(0, 1, text, "ngo5"))
+        }
+        val raw = "[ar:Artist]\n[offset:100]\n[00:01.00]我"
+        assertSaved(raw, config, "$raw\n[00:01.000]ngo", readings, language = "yue")
+    }
+
+    @Test
+    fun ambiguousChineseWithoutLanguageIsSkippedWithoutOpeningADictionary() = runBlocking {
+        val config = config().copy(targetFormat = null, operation = LyricsOperation.ANNOTATE,
+            annotation = AnnotationOptions(enabled = true))
+        assertSkippedWithoutWrite("[00:01.00]我在等你回來", config, "unchanged")
+    }
+
     @Test
     fun `batch conversion writes word timing on all three tracks without adding metadata tags`() = runBlocking {
         val raw = "[ti:缘分一道桥]\n[hash:opaque]\n[key:opaque]\n" +
@@ -113,7 +140,7 @@ class LyricsFormatProcessorTest {
                 song
             }
             val log = strictProxy<AppLogRepository> { method, _ -> error("Unexpected log: $method") }
-            val processor = LyricsFormatProcessor(library, SaveAudioTagsUseCase(library, tags, log), tags)
+            val processor = LyricsFormatProcessor(library, SaveAudioTagsUseCase(library, tags, log), tags, noReadings)
             val failure = runCatching { processor.process(task(config()), item()) }.exceptionOrNull()
 
             assertTrue(failure != null && failure !is BatchTaskSkippedException)
@@ -122,14 +149,20 @@ class LyricsFormatProcessorTest {
         }
     }
 
-    private suspend fun assertSaved(raw: String, config: LyricsFormatConfig, expected: String) {
+    private suspend fun assertSaved(
+        raw: String,
+        config: LyricsFormatConfig,
+        expected: String,
+        readings: LyricsReadingProvider = noReadings,
+        language: String? = null
+    ) {
         val song = SongEntity(folderId = 1, mediaId = 1, filePath = "song.flac", fileName = "song.flac", uri = URI)
         val writes = mutableListOf<AudioTagMutation>()
         val synchronized = mutableListOf<AudioTagData>()
         val tags = object : AudioTagRepository {
             override suspend fun read(uri: String, options: AudioTagReadOptions): AudioTagData {
                 assertTrue(options.strict && !options.readPictures)
-                return AudioTagData(lyrics = raw)
+                return AudioTagData(lyrics = raw, language = language)
             }
 
             override suspend fun write(
@@ -157,7 +190,7 @@ class LyricsFormatProcessorTest {
             check(method == "log") { "Unexpected log operation: $method" }
             Unit
         }
-        val processor = LyricsFormatProcessor(library, SaveAudioTagsUseCase(library, tags, log), tags)
+        val processor = LyricsFormatProcessor(library, SaveAudioTagsUseCase(library, tags, log), tags, readings)
         processor.process(task(config), item())
 
         assertEquals(1, writes.size)
@@ -175,7 +208,7 @@ class LyricsFormatProcessorTest {
         val log = strictProxy<AppLogRepository> { method, _ -> error("Unexpected save log: $method") }
         val tags = ReadOnlyTags(raw)
         val save = SaveAudioTagsUseCase(library, tags, log)
-        val processor = LyricsFormatProcessor(library, save, tags)
+        val processor = LyricsFormatProcessor(library, save, tags, noReadings)
         val failure = runCatching { processor.process(task(config), item()) }.exceptionOrNull()
 
         assertTrue("Expected skip, got $failure", failure is BatchTaskSkippedException)

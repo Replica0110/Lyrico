@@ -81,6 +81,8 @@ import com.lonx.lyrico.ui.components.message.diagnosticMessage
 import com.lonx.lyrico.ui.components.poster.ArtistPosterMenu
 import com.lonx.lyrico.ui.components.poster.rememberArtistPosterMenuState
 import com.lonx.lyrico.ui.components.sheet.ExportDestinationBottomSheet
+import com.lonx.lyrico.ui.lyrics.rememberAnnotationDraft
+import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
@@ -566,6 +568,18 @@ fun EditMetadataScreen(
         }
     }
 
+    LaunchedEffect(uiState.annotationMessage) {
+        uiState.annotationMessage?.let { id ->
+            val kind = when (id) {
+                R.string.annotation_generated -> MessageKind.Success
+                R.string.annotation_failed -> MessageKind.Error
+                else -> MessageKind.Info
+            }
+            messages.show(context.getString(id), kind)
+            viewModel.clearAnnotationMessage()
+        }
+    }
+
     LaunchedEffect(uiState.importLyricsResult) {
         uiState.importLyricsResult?.let { success ->
             val msg =
@@ -942,7 +956,7 @@ fun EditMetadataScreen(
                         } else {
                             uiState.songInfo?.tagData?.fileName?.substringBeforeLast(".") ?: ""
                         }
-                        navigator.navigate(SearchResultsDestination(keyword))
+                        navigator.navigate(SearchResultsDestination(keyword, songLanguage = editingTagData?.language))
                     }
                 )
             }
@@ -958,7 +972,8 @@ fun EditMetadataScreen(
                                 title = editingTagData?.title.orEmpty(),
                                 artist = editingTagData?.artist.orEmpty(),
                                 album = editingTagData?.album.orEmpty(),
-                                date = editingTagData?.date.orEmpty()
+                                date = editingTagData?.date.orEmpty(),
+                                songLanguage = editingTagData?.language
                             )
                         )
                     }
@@ -1088,7 +1103,8 @@ fun EditMetadataScreen(
                     title = editingTagData?.title.orEmpty(),
                     artist = editingTagData?.artist.orEmpty(),
                     album = editingTagData?.album.orEmpty(),
-                    date = editingTagData?.date.orEmpty()
+                    date = editingTagData?.date.orEmpty(),
+                    songLanguage = editingTagData?.language
                 )
             )
         },
@@ -1295,6 +1311,15 @@ fun EditMetadataScreen(
         show = showLyricsProcessingSheet,
         raw = editingTagData?.lyrics.orEmpty(),
         operation = lyricsOperation,
+        annotation = rememberAnnotationDraft(
+            active = showLyricsProcessingSheet && lyricsOperation == LyricsOperation.ANNOTATE,
+            raw = editingTagData?.lyrics.orEmpty(),
+            songLanguage = editingTagData?.language,
+        ),
+        onOpenAnnotationSettings = {
+            showLyricsProcessingSheet = false
+            navigator.navigate(Setting.ImportDictionary.direction())
+        },
         onDismiss = { showLyricsProcessingSheet = false },
         onConfirm = { options ->
             viewModel.processLyrics(options)

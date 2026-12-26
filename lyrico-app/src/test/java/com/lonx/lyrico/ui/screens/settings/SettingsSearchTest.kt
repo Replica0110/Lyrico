@@ -9,6 +9,7 @@ import com.lonx.lyrico.data.settings.NetworkProxyMode
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.screens.settings.editing.titleRes
 import com.ramcosta.composedestinations.generated.destinations.AboutDestination
+import com.ramcosta.composedestinations.generated.destinations.AnnotationSettingsDestination
 import com.ramcosta.composedestinations.generated.destinations.ArtistSplitSettingsDestination
 import com.ramcosta.composedestinations.generated.destinations.EditFieldSettingsDestination
 import com.ramcosta.composedestinations.generated.destinations.OpensourceLicenceDestination
@@ -32,6 +33,20 @@ class SettingsSearchTest {
         createConfigurationContext(Configuration(resources.configuration).apply {
             setLocale(Locale.forLanguageTag(language))
         }).resources
+    }
+
+    @Test
+    fun annotationSettingsAndTheirOptionsOpenTheCorrectRows() {
+        for (engine in UiEngine.entries) {
+            val search = SettingsSearch(resources("zh-CN"), engine)
+            assertEquals(Setting.Annotation, search.find("自动注音").first().setting)
+            assertEquals(Setting.JapaneseReading, search.find("片假名").single().setting)
+            assertEquals(Setting.ReadingPolicy, search.find("补全缺失注音").single().setting)
+            val dictionary = search.find("导入词典").first().setting
+            assertEquals(Setting.ImportDictionary, dictionary)
+            assertEquals(AnnotationSettingsDestination(target = dictionary.name).route, dictionary.direction().route)
+            assertEquals(dictionary, Setting.Annotation.resolveTarget(dictionary.name, null, engine)?.setting)
+        }
     }
 
     @Test

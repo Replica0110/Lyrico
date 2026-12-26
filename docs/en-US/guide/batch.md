@@ -53,7 +53,7 @@ Placeholders: `@1` Title, `@2` Artist, `@3` Album Artist, `@4` Album, `@5` Track
 ## Batch Lyrics & ReplayGain
 
 - **Convert Lyrics Format**: Choose the target format and concurrency; tracks without lyrics or word timings (when required) are skipped.
-- **Clean Up Lyrics**: Run **Sort Lines**, **Remove Empty Lines**, or **Remove Non-Lyrics** in bulk using the same rules as [Single Song Editing](./single-song.md#lyrics-operations).
+- **Clean Up Lyrics**: Run [Automatic readings](./settings/editing.md#automatic-readings), **Sort Lines**, **Remove Empty Lines**, or **Remove Non-Lyrics** in bulk using the same rules as [Single Song Editing](./single-song.md#lyrics-operations).
 - **Calculate ReplayGain**: Analyzes loudness in bulk. Tracks that already have all three ReplayGain fields matching the current target loudness are skipped.
 
 ## Export, Delete & Share

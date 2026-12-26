@@ -1,7 +1,11 @@
 package com.lonx.lyrico.domain.lyrics
 
+import com.lonx.lyrico.data.log.AppLog
+import com.lonx.lyrico.data.log.AppLogLevel
+import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsPayloadType
+import com.lonx.lyrico.data.lyrics.LyricsReadingProvider
 import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.lyrics.LyricsResult
 import com.lonx.lyrico.data.lyrics.defaultLyricsLineOrder
@@ -15,10 +19,13 @@ import com.lonx.lyrico.data.text.ConversionMode
 import com.lonx.lyrico.domain.lyrics.document.LyricsDocumentPipeline
 import com.lonx.lyrico.domain.lyrics.document.LyricsTextPostProcessor
 import com.lonx.lyrico.domain.lyrics.document.RemoveEmptyLinesPostProcessor
+import com.lonx.lyrico.domain.lyrics.document.RemoveRomanizationPostProcessor
 import com.lonx.lyrico.domain.lyrics.document.TtmlParser
 import com.lonx.lyrico.domain.lyrics.document.TtmlXml
+import com.lonx.lyrico.domain.lyrics.document.annotateLyrics
 import com.lonx.lyrico.domain.lyrics.document.hasRenderableLyrics
 import com.lonx.lyrico.domain.lyrics.document.toLyricsDocument
+import com.lonx.lyrico.domain.lyrics.document.writeAnnotated
 import com.lonx.lyrico.domain.lyrics.document.writePlainText
 import kotlinx.coroutines.CancellationException
 
@@ -28,11 +35,19 @@ object LyricsRenderer {
         result: LyricsResult,
         config: LyricsRenderConfig,
         offset: Long = 0L,
-        fieldRule: FieldProcessRule = FieldProcessRule()
-    ): String = render(result, config, offset, resolve(config, fieldRule), plainText = false)
+        fieldRule: FieldProcessRule = FieldProcessRule(),
+        readings: LyricsReadingProvider? = null,
+        songLanguage: String? = null
+    ): String = render(result, config, offset, resolve(config, fieldRule), plainText = false,
+        readings = readings, songLanguage = songLanguage)
 
-    fun renderText(raw: String, config: LyricsRenderConfig, fieldRule: FieldProcessRule = FieldProcessRule()): String =
-        render(rawInput(raw), config, fieldRule = fieldRule)
+    fun renderText(
+        raw: String,
+        config: LyricsRenderConfig,
+        fieldRule: FieldProcessRule = FieldProcessRule(),
+        readings: LyricsReadingProvider? = null,
+        songLanguage: String? = null
+    ): String = render(rawInput(raw), config, fieldRule = fieldRule, readings = readings, songLanguage = songLanguage)
 
     internal fun renderFieldText(raw: String, rule: ResolvedFieldProcessRule): String {
         val config = LyricsRenderConfig(LyricsParser.detectFormat(raw) ?: LyricsFormat.PLAIN_LRC, true,
@@ -56,8 +71,26 @@ object LyricsRenderer {
         config: LyricsRenderConfig,
         offset: Long,
         rule: ResolvedFieldProcessRule,
-        plainText: Boolean
+        plainText: Boolean,
+        readings: LyricsReadingProvider? = null,
+        songLanguage: String? = null
     ): String {
+        // The source switch filters provider readings. Locally generated lines must survive
+        // that filter even if the user has disabled the source's romanization.
+        val generate = config.annotation.enabled && readings != null
+        fun annotate(input: LyricsDocument): LyricsDocument {
+            if (!generate) return input
+            val source = if (config.showRomanization) input else RemoveRomanizationPostProcessor.process(input)
+            return try {
+                source.annotateLyrics(config.annotation, config.format, songLanguage, readings::annotate)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                AppLog.record(AppLogType.METADATA, "LyricsRenderer", "Lyrics annotation failed", "format=${config.format}",
+                    level = AppLogLevel.WARNING, error = error)
+                source
+            }
+        }
+
         val source = if (result.payloadType.isRaw() || result.original.isEmpty()) {
             LyricsSourceSelector.select(result, config)
         } else null
@@ -81,25 +114,29 @@ object LyricsRenderer {
                 }
                 val parsed = TtmlParser.parse(dom)
                 if (!parsed.hasRenderableLyrics(actualFormat)) return ""
-                if (emptyFilterLeavesUnchanged(parsed, rule)) {
+                document = annotate(parsed)
+                if (document === parsed && emptyFilterLeavesUnchanged(parsed, rule)) {
                     if (offset == 0L) return source.text
                     TtmlXml.shift(dom, offset)
                     return TtmlXml.write(dom)
                 }
-                document = parsed
             } else {
-                document = LyricsDocumentPipeline.parse(source.text, actualFormat) ?: return ""
+                val parsed = LyricsDocumentPipeline.parse(source.text, actualFormat) ?: return ""
+                document = annotate(parsed)
                 if (preserveSource && emptyFilterLeavesUnchanged(document, rule)) {
                     if (!document.hasRenderableLyrics(actualFormat)) return ""
-                    return LyricsTextTransform.shiftOffset(source.text, offset)
+                    val text = if (parsed === document) source.text
+                        else document.writeAnnotated(source.text, actualFormat, parsed)
+                    return LyricsTextTransform.shiftOffset(text, offset)
                 }
             }
         } else {
             if (result.original.isEmpty()) return ""
-            document = result.toLyricsDocument()
+            document = annotate(result.toLyricsDocument())
         }
 
-        val processed = LyricsDocumentPipeline.transform(document, config, rule, offset)
+        val output = if (generate && !config.showRomanization) config.copy(showRomanization = true) else config
+        val processed = LyricsDocumentPipeline.transform(document, output, rule, offset)
         return if (plainText) processed.writePlainText(config.normalizedLineOrder, rule.removeEmptyLines)
         else LyricsDocumentPipeline.write(processed, config, rule.removeEmptyLines).orEmpty()
     }

@@ -8,26 +8,33 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.lyrics.AnnotationOptions
 import com.lonx.lyrico.data.lyrics.LyricsColumnMapping
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsOperation
+import com.lonx.lyrico.ui.components.lyrics.AnnotationOperationContent
 import com.lonx.lyrico.ui.components.lyrics.LyricsColumnOrderSettings
 import com.lonx.lyrico.ui.components.lyrics.LyricsConcurrency
 import com.lonx.lyrico.ui.components.lyrics.LyricsOperationContent
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
 import com.lonx.lyrico.ui.components.sheet.SheetConfirmActions
+import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
+import com.lonx.lyrico.ui.lyrics.AnnotationDraft
 
 
 @Composable
-fun BatchLyricsFormatConfigBottomSheet(
+internal fun BatchLyricsFormatConfigBottomSheet(
     state: BatchLyricsFormatUiState,
+    annotation: AnnotationDraft?,
+    onOpenAnnotationSettings: () -> Unit,
     onDismiss: () -> Unit,
     onFormat: (LyricsFormat) -> Unit,
     onConcurrency: (Int) -> Unit,
     onTwoColumnMapping: (LyricsColumnMapping) -> Unit,
     onThreeColumnMapping: (LyricsColumnMapping) -> Unit,
-    onConfirm: () -> Unit
+    onConfirm: (AnnotationOptions) -> Unit,
 ) {
+    val displayed = rememberSheetValue(state.showConfigDialog, annotation)
     ActionBottomSheet(
         scrollContent = false,
         footer = {
@@ -35,7 +42,8 @@ fun BatchLyricsFormatConfigBottomSheet(
                 cancelText = stringResource(R.string.cancel),
                 confirmText = stringResource(R.string.lyrics_process_action),
                 onCancel = onDismiss,
-                onConfirm = onConfirm,
+                confirmEnabled = state.operation != LyricsOperation.ANNOTATE || annotation?.canConfirm == true,
+                onConfirm = { onConfirm(annotation?.options ?: AnnotationOptions()) },
             )
         },
         show = state.showConfigDialog,
@@ -45,11 +53,12 @@ fun BatchLyricsFormatConfigBottomSheet(
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             ) {
-                if (state.operation == LyricsOperation.SORT) {
-                    LyricsColumnOrderSettings(state.twoColumnMapping, state.threeColumnMapping,
-                        onTwoColumnMapping, onThreeColumnMapping)
-                } else {
-                    LyricsOperationContent(state.operation, state.targetFormat ?: LyricsFormat.PLAIN_LRC, onFormat)
+                when (state.operation) {
+                    LyricsOperation.SORT -> LyricsColumnOrderSettings(
+                        state.twoColumnMapping, state.threeColumnMapping, onTwoColumnMapping, onThreeColumnMapping,
+                    )
+                    LyricsOperation.ANNOTATE -> AnnotationOperationContent(displayed, onOpenAnnotationSettings)
+                    else -> LyricsOperationContent(state.operation, state.targetFormat ?: LyricsFormat.PLAIN_LRC, onFormat)
                 }
                 LyricsConcurrency(state.concurrency, onConcurrency)
             }

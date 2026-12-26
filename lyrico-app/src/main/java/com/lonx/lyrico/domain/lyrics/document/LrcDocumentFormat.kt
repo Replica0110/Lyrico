@@ -77,7 +77,7 @@ private fun writeLrc(
             words = timedLine.words.mapIndexed { index, word ->
                 val next = timedLine.words.getOrNull(index + 1)
                 if (next != null && word.startMs != null && next.startMs != null &&
-                    needsRomanizationSeparator(word.text, next.text)) {
+                    timedLine.needsRomanizationSeparator(word.text, next.text)) {
                     word.copy(text = word.text + " ")
                 } else word
             }
@@ -98,7 +98,7 @@ internal fun LyricsDocument.writePlainText(lineOrder: List<LyricsLineTrack>, rem
             buildString {
                 line.words.forEachIndexed { index, word ->
                     if (index > 0 && word.startMs != null && line.words[index - 1].startMs != null &&
-                        needsRomanizationSeparator(line.words[index - 1].text, word.text)) append(" ")
+                        line.needsRomanizationSeparator(line.words[index - 1].text, word.text)) append(" ")
                     append(word.text)
                 }
             }
@@ -245,6 +245,13 @@ private fun LyricsDocument.forEachOrderedLine(
     }
 }
 
+internal fun LyricsDocumentLine.writeReadingLrc(format: LyricsFormat): String {
+    val output = StringBuilder()
+    val reading = if (format == LyricsFormat.PLAIN_LRC) copy(words = emptyList()) else this
+    appendTimedLine(output, reading, format, agentId)
+    return output.toString().trimEnd('\n')
+}
+
 private fun appendTimedLine(
     builder: StringBuilder,
     line: LyricsDocumentLine,
@@ -263,7 +270,7 @@ private fun appendTimedLine(
     val enhanced = format == LyricsFormat.ENHANCED_LRC
     val open = if (enhanced) "<" else "["
     val close = if (enhanced) ">" else "]"
-    if (enhanced || line.words.first().startMs != start) {
+    if (enhanced || vocalAgent != null || line.words.first().startMs != start) {
         builder.append("[").append(LyricsTimestamp.formatLrc(start)).append("]")
     }
     vocalAgent?.let { builder.append(it).append(":") }

@@ -2,6 +2,7 @@ package com.lonx.lyrico.ui.components.editor
 
 import androidx.compose.animation.core.TargetBasedAnimation
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.ui.unit.Constraints
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,6 +41,33 @@ class TagEditorViewportAnimationTest {
             assertTrue(expansionHeights[10] in 200f..fullHeight.toFloat())
             assertTrue(collapseHeights[10] in 200f..fullHeight.toFloat())
         }
+    }
+
+    @Test
+    fun oversizedTtmlKeepsParentWidthAndExpandsToItsNaturalHeight() {
+        val fullHeight = 322_953
+        for (width in listOf(1080, 9000)) {
+            val parent = Constraints.fixedWidth(width)
+            val heights = (0..100).map { step ->
+                val viewport = parent.tagEditorViewportConstraints(fullHeight, 600, step / 100f)
+                assertEquals(width, viewport.minWidth)
+                assertEquals(width, viewport.maxWidth)
+                viewport.maxHeight
+            }
+
+            assertEquals(600, heights.first())
+            assertTrue(heights.dropLast(1).all { it in 600..fullHeight })
+            assertTrue(heights.zipWithNext().all { (before, after) -> after >= before })
+            assertEquals(Constraints.Infinity, heights.last())
+        }
+    }
+
+    @Test
+    fun viewportRespectsParentHeightBounds() {
+        val parent = Constraints(maxWidth = 1080, minHeight = 300, maxHeight = 1200)
+        assertEquals(300, parent.tagEditorViewportConstraints(322_953, 200, 0f).maxHeight)
+        assertEquals(parent, parent.tagEditorViewportConstraints(322_953, 200, 0.99f))
+        assertEquals(parent, parent.tagEditorViewportConstraints(322_953, 200, 1f))
     }
 
     @Test

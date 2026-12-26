@@ -9,7 +9,6 @@ import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,13 +30,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
@@ -52,6 +53,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.ceil
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import com.moriafly.salt.ui.Icon as SaltIcon
 
 private const val COLLAPSED_TAG_INPUT_LINES = 10
@@ -70,6 +72,22 @@ internal fun tagEditorViewportHeight(fullHeightPx: Int, collapsedHeightPx: Int, 
         expansion >= 1f -> full
         else -> collapsed * (full / collapsed).pow(expansion)
     }
+}
+
+internal fun Constraints.tagEditorViewportConstraints(
+    fullHeightPx: Int,
+    collapsedHeightPx: Int,
+    expansion: Float,
+): Constraints {
+    // 展开时沿用父布局约束。长 TTML 的自然高度可能超出 Constraints 能编码的有限高度。
+    if (expansion >= 1f) return this
+    val height = tagEditorViewportHeight(fullHeightPx, collapsedHeightPx, expansion).roundToInt()
+    return Constraints.fitPrioritizingWidth(
+        minWidth = minWidth,
+        maxWidth = maxWidth,
+        minHeight = minHeight,
+        maxHeight = constrainHeight(height),
+    )
 }
 
 internal object TagEditorFieldDefaults {
@@ -214,7 +232,6 @@ internal fun TagEditorTextInput(
 ) {
     var fullHeightPx by remember(state) { mutableIntStateOf(0) }
     var collapsedHeightPx by remember(state) { mutableIntStateOf(0) }
-    val density = LocalDensity.current
     // Animate the scroll viewport proportionally: long lyrics should not fill the
     // screen in the first frame just because their expanded height is very large.
     val viewportModifier = if (fullHeightPx > 0) {
@@ -223,10 +240,11 @@ internal fun TagEditorTextInput(
             animationSpec = tagEditorViewportAnimationSpec,
             label = "TagEditorViewportExpansion",
         )
-        val viewportHeight = with(density) {
-            tagEditorViewportHeight(fullHeightPx, collapsedHeightPx, expansion).toDp()
+        Modifier.layout { measurable, constraints ->
+            val viewport = constraints.tagEditorViewportConstraints(fullHeightPx, collapsedHeightPx, expansion)
+            val placeable = measurable.measure(viewport)
+            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
         }
-        Modifier.heightIn(max = viewportHeight)
     } else Modifier
     CompositionLocalProvider(LocalBringIntoViewSpec provides TextFieldBringIntoViewSpec) {
         BasicTextField(

@@ -1,3 +1,5 @@
+@file:OptIn(com.moriafly.salt.ui.UnstableSaltUiApi::class)
+
 package com.lonx.lyrico.ui.components.message
 
 import androidx.compose.animation.AnimatedVisibility
@@ -28,7 +30,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -77,6 +78,7 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.material.glassSource
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -92,16 +94,20 @@ internal fun TopMessageHost(
 ) {
     val windows = remember { mutableStateListOf<Any>() }
     val bars = remember { mutableStateMapOf<Any, Dp>() }
+    val rows = rememberMessageRows(messages)
     CompositionLocalProvider(
         LocalTopMessages provides messages,
-        LocalMessageRows provides rememberMessageRows(messages),
+        LocalMessageRows provides rows,
         LocalMessageWindows provides windows,
         LocalMessageTopBars provides bars,
     ) {
         Box(Modifier.fillMaxSize()) {
-            content()
+            // Exiting rows still need their backdrop until the last frame.
+            val saltSource = rememberMessageGlassSource(windows.isEmpty() && rows.isNotEmpty())
+            val page = if (saltSource != null) Modifier.glassSource(saltSource) else Modifier
+            Box(Modifier.fillMaxSize().then(page)) { content() }
             messages.visible.forEach { handle -> key(handle) { MessageTimeout(handle) } }
-            if (windows.isEmpty()) TopMessageOverlay()
+            if (windows.isEmpty()) TopMessageOverlay { messageSurfaceModifier(saltSource) }
         }
     }
 }
@@ -155,14 +161,16 @@ private fun rememberMessageRows(messages: TopMessageState): List<MessageRow> {
 }
 
 @Composable
-internal fun TopMessageOverlay() {
+internal fun TopMessageOverlay(
+    // Each card owns its glass interaction state, including cards in the expanded list.
+    surface: @Composable () -> Modifier = { messageSurfaceModifier(null) },
+) {
     val rows = LocalMessageRows.current
     if (rows.isEmpty()) return
     val messages = LocalTopMessages.current
     val salt = LocalUiEngine.current == UiEngine.SALT
     val foreground = if (salt) SaltTheme.colors.text else MiuixTheme.colorScheme.onSurfaceContainer
     val style = if (salt) SaltTheme.textStyles.main else MiuixTheme.textStyles.body2
-    val surface = Modifier.widthIn(max = 440.dp).then(messageSurfaceModifier())
     CompositionLocalProvider(LocalContentColor provides foreground) {
         ProvideTextStyle(
             style.copy(color = foreground, fontSize = 15.sp, lineHeight = 20.sp, lineBreak = LineBreak.Heading)
@@ -182,13 +190,13 @@ internal fun TopMessageOverlay() {
 }
 
 @Composable
-private fun FoldedMessages(folded: List<TopMessageHandle>, surface: Modifier) {
+private fun FoldedMessages(folded: List<TopMessageHandle>, surface: @Composable () -> Modifier) {
     var expanded by remember { mutableStateOf(false) }
     val label = if (expanded) stringResource(R.string.message_collapse)
     else pluralStringResource(R.plurals.message_pending_count, folded.size, folded.size)
     val color = LocalContentColor.current
     Row(
-        modifier = Modifier.padding(bottom = if (expanded) 0.dp else 14.dp).then(surface)
+        modifier = Modifier.padding(bottom = if (expanded) 0.dp else 14.dp).then(surface())
             .clickable(role = Role.Button) { expanded = !expanded }
             .padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -208,7 +216,7 @@ private fun FoldedMessages(folded: List<TopMessageHandle>, surface: Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            for (handle in folded) key(handle) { MessageSurface(handle, surface) }
+            for (handle in folded) key(handle) { MessageSurface(handle, surface()) }
         }
     }
 }
@@ -217,7 +225,7 @@ private fun FoldedMessages(folded: List<TopMessageHandle>, surface: Modifier) {
 private fun ColumnScope.VisibleMessages(
     rows: List<MessageRow>,
     messages: TopMessageState,
-    surface: Modifier,
+    surface: @Composable () -> Modifier,
 ) {
     val scroll = rememberScrollState()
     Column(
@@ -237,7 +245,7 @@ private fun ColumnScope.VisibleMessages(
                 exit = shrinkVertically(tween(160), shrinkTowards = Alignment.Top, clip = false) +
                     slideOutVertically(tween(160)) { -it / 2 } + fadeOut(tween(110)),
             ) {
-                Box(Modifier.padding(top = 8.dp)) { MessageSurface(row.handle, surface) }
+                Box(Modifier.padding(top = 8.dp)) { MessageSurface(row.handle, surface()) }
             }
         }
     }

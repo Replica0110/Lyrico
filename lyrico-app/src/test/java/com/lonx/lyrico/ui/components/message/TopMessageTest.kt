@@ -173,16 +173,17 @@ class TopMessageTest {
         val bitmap = Bitmap.createBitmap(root.width, bounds.bottom.toInt() + 1, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bitmap))
         val corner = Color(bitmap.getPixel(bounds.left.toInt() + 2, bounds.top.toInt() + 2))
-        assertEquals("The rounded corner should be clear", 0f, corner.alpha, 0f)
+        assertTrue("Only the shadow should reach the rounded corner", corner.alpha < 0.5f)
         val middle = bounds.center.y.toInt()
-        assertEquals("No shadow outside the card", 0, bitmap.getPixel(bounds.left.toInt() - 2, middle) ushr 24)
+        val shadow = bitmap.getPixel(bounds.left.toInt() - 2, middle) ushr 24
+        assertTrue("The shadow should be visible outside the card", shadow in 1..63)
         for (x in bounds.left.toInt() + 2 until bounds.right.toInt() - 2) {
             assertEquals("The full card width must be opaque", 255, bitmap.getPixel(x, middle) ushr 24)
         }
         val surface = Color(bitmap.getPixel(bounds.left.toInt() + 6, middle))
         if (theme == ThemeMode.LIGHT) assertTrue(surface.luminance() > 0.8f)
         else assertTrue(surface.luminance() < 0.2f)
-        // Sample inside the message, away from the rounded corners and outline.
+        // Sample inside the message, away from the rounded corners and shadow.
         var low = 1f
         var high = 0f
         for (y in bounds.top.toInt() + 6 until bounds.bottom.toInt() - 6) {

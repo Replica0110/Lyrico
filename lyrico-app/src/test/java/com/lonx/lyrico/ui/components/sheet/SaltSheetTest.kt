@@ -315,8 +315,8 @@ class SaltSheetTest {
                     val right = horizontal.indexOfLast { it > alpha / 2 }
                     assertEquals(content.width / 2f, view.left + (left + right) / 2f, 2f)
                     if (alpha == 255) {
-                        assertEquals(0, horizontal[left - 2])
-                        assertEquals(0, horizontal[right + 2])
+                        assertTrue(horizontal[left - 2] in 1..63)
+                        assertTrue(horizontal[right + 2] in 1..63)
                     }
                     frames += Frame(alpha, y)
                 }

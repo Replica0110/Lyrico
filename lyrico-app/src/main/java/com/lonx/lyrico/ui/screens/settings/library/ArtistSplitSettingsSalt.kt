@@ -23,16 +23,18 @@ internal fun ArtistSplitRuleDialogSalt(
     show: Boolean,
     title: String,
     inputState: TextFieldState,
-    text: String,
     hint: String,
     onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
+    onDismissFinished: () -> Unit,
+    onSave: () -> Unit,
     onDelete: (() -> Unit)?,
 ) {
-    if (show) SaltConfirmDialog(
+    SaltConfirmDialog(
+        show = show,
         title = title,
         onDismissRequest = onDismiss,
-        onConfirm = { onSave(text) },
+        onDismissFinished = onDismissFinished,
+        onConfirm = onSave,
         cancelText = stringResource(R.string.cancel),
         confirmText = stringResource(R.string.confirm),
         dismissOnConfirm = false,

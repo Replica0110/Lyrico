@@ -33,13 +33,14 @@ internal fun CleanupRuleInputDialogSalt(
     show: Boolean,
     title: String,
     inputState: TextFieldState,
-    text: String,
     errorMessage: String?,
     onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
+    onDismissFinished: () -> Unit,
+    onSave: () -> Unit,
 ) {
     SaltConfirmDialog(
-        show = show, title = title, onDismissRequest = onDismiss, onConfirm = { onSave(text) },
+        show = show, title = title, onDismissRequest = onDismiss, onConfirm = onSave,
+        onDismissFinished = onDismissFinished,
         cancelText = stringResource(R.string.cancel), confirmText = stringResource(R.string.confirm),
         dismissOnConfirm = false,
     ) {

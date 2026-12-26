@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -47,8 +48,11 @@ internal fun DictionaryInfoSheet(
     val displayed = rememberSheetValue(dictionary != null, dictionary)
     var showLicense by rememberSaveable(dictionary?.language) { mutableStateOf(false) }
     var confirmDelete by rememberSaveable(dictionary?.language) { mutableStateOf(false) }
+    // 删除后词典会立即从列表移除，确认框退场前保留承载它的详情面板。
+    var closingAfterDelete by remember { mutableStateOf(false) }
     ActionBottomSheet(
-        show = dictionary != null,
+        show = dictionary != null || closingAfterDelete,
+        allowDismiss = !closingAfterDelete,
         title = stringResource(R.string.annotation_dictionary_info),
         onDismissRequest = onDismiss,
     ) {
@@ -73,9 +77,14 @@ internal fun DictionaryInfoSheet(
                 summary = stringResource(R.string.annotation_delete_summary),
                 confirmText = stringResource(R.string.common_delete),
                 onDismissRequest = { confirmDelete = false },
+                onDismissFinished = { closingAfterDelete = false },
                 onConfirm = {
-                    onDelete(info.language)
-                    onDismiss()
+                    if (confirmDelete && dictionary != null) {
+                        closingAfterDelete = true
+                        confirmDelete = false
+                        onDelete(info.language)
+                        onDismiss()
+                    }
                 },
             )
         }

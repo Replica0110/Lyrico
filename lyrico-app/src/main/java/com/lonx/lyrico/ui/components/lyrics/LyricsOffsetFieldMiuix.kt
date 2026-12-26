@@ -182,6 +182,7 @@ internal fun LyricsOffsetInputDialogMiuix(
     inputHint: String,
     onToggleSign: () -> Unit,
     onDismiss: () -> Unit,
+    onDismissFinished: () -> Unit,
     onConfirm: () -> Unit,
     modifier: Modifier,
 ) {
@@ -189,7 +190,8 @@ internal fun LyricsOffsetInputDialogMiuix(
     MiuixDialog(
         show = show,
         title = stringResource(R.string.label_lyrics_offset),
-        onDismissRequest = onDismiss
+        onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
     ) {
         val inputModifier = dialogInputFocusModifier(magnitudeState, show)
         Column(modifier = modifier.fillMaxWidth()) {

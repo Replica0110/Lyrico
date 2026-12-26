@@ -53,12 +53,12 @@ internal fun CleanupRuleInputDialogMiuix(
     show: Boolean,
     title: String,
     inputState: TextFieldState,
-    text: String,
     errorMessage: String?,
     onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
+    onDismissFinished: () -> Unit,
+    onSave: () -> Unit,
 ) {
-    MiuixDialog(show = show, title = title, onDismissRequest = onDismiss) {
+    MiuixDialog(show = show, title = title, onDismissRequest = onDismiss, onDismissFinished = onDismissFinished) {
         Column(modifier = Modifier.fillMaxWidth()) {
             TextField(
                 state = inputState,
@@ -75,7 +75,7 @@ internal fun CleanupRuleInputDialogMiuix(
             Row(horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
                 Spacer(Modifier.width(12.dp))
-                TextButton(stringResource(R.string.confirm), { onSave(text) }, Modifier.weight(1f), colors = ButtonDefaults.textButtonColorsPrimary())
+                TextButton(stringResource(R.string.confirm), onSave, Modifier.weight(1f), colors = ButtonDefaults.textButtonColorsPrimary())
             }
         }
     }

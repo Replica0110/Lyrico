@@ -104,12 +104,15 @@ internal fun LyricsOffsetInputDialogSalt(
     inputHint: String,
     onToggleSign: () -> Unit,
     onDismiss: () -> Unit,
+    onDismissFinished: () -> Unit,
     onConfirm: () -> Unit,
     modifier: Modifier,
 ) {
     SaltConfirmDialog(
         show = show, title = stringResource(R.string.label_lyrics_offset),
-        onDismissRequest = onDismiss, onConfirm = { onConfirm() },
+        onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
+        onConfirm = onConfirm,
         cancelText = stringResource(R.string.cancel), confirmText = stringResource(R.string.confirm),
         confirmEnabled = isValid, dismissOnConfirm = false,
     ) {

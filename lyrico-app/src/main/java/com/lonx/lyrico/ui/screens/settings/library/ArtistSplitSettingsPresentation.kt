@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.dialog.DialogWithValue
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 internal data class ArtistSplitChipItem(val id: String, val text: String, val isBuiltin: Boolean)
@@ -26,11 +27,13 @@ internal fun ArtistSplitRuleDialog(
     onSave: (String) -> Unit,
     onDelete: (() -> Unit)? = null,
 ) {
-    val inputState = remember(show, initialValue) { TextFieldState(initialValue) }
-    val text = inputState.text.toString()
-    if (LocalUiEngine.current == UiEngine.SALT) {
-        ArtistSplitRuleDialogSalt(show, title, inputState, text, hint, onDismiss, onSave, onDelete)
-    } else {
-        ArtistSplitRuleDialogMiuix(show, title, inputState, text, hint, onDismiss, onSave, onDelete)
+    DialogWithValue(initialValue.takeIf { show }) { initial, visible, finish ->
+        val inputState = remember { TextFieldState(initial) }
+        val save = { if (visible) onSave(inputState.text.toString()) }
+        if (LocalUiEngine.current == UiEngine.SALT) {
+            ArtistSplitRuleDialogSalt(visible, title, inputState, hint, onDismiss, finish, save, onDelete)
+        } else {
+            ArtistSplitRuleDialogMiuix(visible, title, inputState, hint, onDismiss, finish, save, onDelete)
+        }
     }
 }

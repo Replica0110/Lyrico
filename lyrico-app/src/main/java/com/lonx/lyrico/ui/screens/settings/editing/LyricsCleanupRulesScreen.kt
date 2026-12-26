@@ -29,9 +29,7 @@ fun LyricsCleanupRulesScreen(navigator: DestinationsNavigator, target: String? =
     var addingRule by remember { mutableStateOf(false) }
     var editingRule by remember { mutableStateOf<String?>(null) }
     var deletingRule by remember { mutableStateOf<String?>(null) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    val invalidOrDuplicateRule = stringResource(R.string.invalid_or_duplicate_rule)
-    val onAdd = { errorMessage = null; addingRule = true }
+    val onAdd = { addingRule = true }
     val onRuleClick: (String) -> Unit = { editingRule = it }
     val onRuleDelete: (String) -> Unit = { deletingRule = it }
 
@@ -47,28 +45,15 @@ fun LyricsCleanupRulesScreen(navigator: DestinationsNavigator, target: String? =
         show = addingRule,
         title = stringResource(R.string.add_non_lyrics_cleanup_rule),
         initialValue = "",
-        errorMessage = errorMessage,
-        onDismiss = { addingRule = false; errorMessage = null },
-        onSave = { value ->
-            if (viewModel.addNonLyricsContentRule(value)) {
-                addingRule = false
-                errorMessage = null
-            } else errorMessage = invalidOrDuplicateRule
-        },
+        onDismiss = { addingRule = false },
+        onSave = viewModel::addNonLyricsContentRule,
     )
     CleanupRuleInputDialog(
         show = editingRule != null,
         title = stringResource(R.string.edit_non_lyrics_cleanup_rule),
         initialValue = editingRule.orEmpty(),
-        errorMessage = errorMessage,
-        onDismiss = { editingRule = null; errorMessage = null },
-        onSave = { value ->
-            val oldRule = editingRule ?: return@CleanupRuleInputDialog
-            if (viewModel.updateNonLyricsContentRule(oldRule, value)) {
-                editingRule = null
-                errorMessage = null
-            } else errorMessage = invalidOrDuplicateRule
-        },
+        onDismiss = { editingRule = null },
+        onSave = { value -> editingRule?.let { viewModel.updateNonLyricsContentRule(it, value) } == true },
     )
     YesNoDialog(
         show = deletingRule != null,

@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.dialog.DialogWithValue
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 /** 歌词偏移单次调整步长（毫秒）。 */
@@ -122,45 +123,48 @@ fun LyricsOffsetInputDialog(
     minOffset: Long = LYRICS_OFFSET_MIN_MS,
     maxOffset: Long = LYRICS_OFFSET_MAX_MS,
 ) {
-    // 每次打开都使用当前偏移值作为初始输入，关闭后输入态不残留。
-    var negative by remember(show, initialValue) { mutableStateOf(initialValue < 0L) }
-    val magnitudeState = remember(show, initialValue) {
-        TextFieldState(kotlin.math.abs(initialValue).toString())
-    }
-    val magnitudeInput = magnitudeState.text.toString()
-    val magnitude = magnitudeInput.trim().toLongOrNull()
-    val value = magnitude?.let { if (negative) -it else it }
-    val isValid = value != null && value in minOffset..maxOffset
-    val rangeHint = stringResource(R.string.lyrics_offset_input_hint, minOffset, maxOffset)
+    DialogWithValue(initialValue.takeIf { show }) { initial, visible, finish ->
+        var negative by remember { mutableStateOf(initial < 0L) }
+        val magnitudeState = remember {
+            TextFieldState(kotlin.math.abs(initial).toString())
+        }
+        val magnitudeInput = magnitudeState.text.toString()
+        val magnitude = magnitudeInput.trim().toLongOrNull()
+        val value = magnitude?.let { if (negative) -it else it }
+        val isValid = value != null && value in minOffset..maxOffset
+        val rangeHint = stringResource(R.string.lyrics_offset_input_hint, minOffset, maxOffset)
 
-    val inputHint = when {
-        magnitude == null -> stringResource(R.string.lyrics_offset_input_invalid)
-        !isValid -> stringResource(R.string.lyrics_offset_input_out_of_range, rangeHint)
-        else -> rangeHint
-    }
-    when (LocalUiEngine.current) {
-        UiEngine.SALT -> LyricsOffsetInputDialogSalt(
-            show = show,
-            negative = negative,
-            magnitudeState = magnitudeState,
-            isValid = isValid,
-            inputHint = inputHint,
-            onToggleSign = { negative = !negative },
-            onDismiss = onDismiss,
-            onConfirm = { value?.let(onConfirm) },
-            modifier = modifier,
-        )
-        UiEngine.MIUIX -> LyricsOffsetInputDialogMiuix(
-            show = show,
-            negative = negative,
-            magnitudeState = magnitudeState,
-            isValid = isValid,
-            inputHint = inputHint,
-            onToggleSign = { negative = !negative },
-            onDismiss = onDismiss,
-            onConfirm = { value?.let(onConfirm) },
-            modifier = modifier,
-        )
+        val inputHint = when {
+            magnitude == null -> stringResource(R.string.lyrics_offset_input_invalid)
+            !isValid -> stringResource(R.string.lyrics_offset_input_out_of_range, rangeHint)
+            else -> rangeHint
+        }
+        when (LocalUiEngine.current) {
+            UiEngine.SALT -> LyricsOffsetInputDialogSalt(
+                show = visible,
+                negative = negative,
+                magnitudeState = magnitudeState,
+                isValid = isValid,
+                inputHint = inputHint,
+                onToggleSign = { negative = !negative },
+                onDismiss = onDismiss,
+                onDismissFinished = finish,
+                onConfirm = { if (visible) value?.let(onConfirm) },
+                modifier = modifier,
+            )
+            UiEngine.MIUIX -> LyricsOffsetInputDialogMiuix(
+                show = visible,
+                negative = negative,
+                magnitudeState = magnitudeState,
+                isValid = isValid,
+                inputHint = inputHint,
+                onToggleSign = { negative = !negative },
+                onDismiss = onDismiss,
+                onDismissFinished = finish,
+                onConfirm = { if (visible) value?.let(onConfirm) },
+                modifier = modifier,
+            )
+        }
     }
 }
 

@@ -16,6 +16,7 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.ChipGrid
 import com.lonx.lyrico.ui.components.ManagedChip
+import com.lonx.lyrico.ui.components.dialog.DialogWithValue
 import com.lonx.lyrico.ui.screens.settings.CustomTagKeyError
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 
@@ -32,19 +33,26 @@ internal fun AddCustomTagDialog(
     editingKey: String? = null,
     initialName: String = "",
 ) {
-    val inputState = remember(show, editingKey) { TextFieldState(editingKey.orEmpty()) }
-    val nameState = remember(show, editingKey, initialName) { TextFieldState(initialName) }
-    val title = stringResource(if (editingKey == null) R.string.custom_tag_add_key else R.string.custom_tag_edit_name)
-    if (LocalUiEngine.current == UiEngine.SALT) {
-        AddCustomTagDialogSalt(
-            show, title, editingKey, inputState, nameState, availableKeys, error,
-            onDismiss, onDismissFinished, onConfirm, onClearInputError,
-        )
-    } else {
-        AddCustomTagDialogMiuix(
-            show, title, editingKey, inputState, nameState, availableKeys, error,
-            onDismiss, onDismissFinished, onConfirm, onClearInputError,
-        )
+    DialogWithValue(Unit.takeIf { show }) { _, visible, finish ->
+        val inputState = remember { TextFieldState(editingKey.orEmpty()) }
+        val nameState = remember { TextFieldState(initialName) }
+        val title = stringResource(if (editingKey == null) R.string.custom_tag_add_key else R.string.custom_tag_edit_name)
+        val dismissed = {
+            finish()
+            onDismissFinished()
+        }
+        val confirm = { key: String, name: String -> if (visible) onConfirm(key, name) }
+        if (LocalUiEngine.current == UiEngine.SALT) {
+            AddCustomTagDialogSalt(
+                visible, title, editingKey, inputState, nameState, availableKeys, error,
+                onDismiss, dismissed, confirm, onClearInputError,
+            )
+        } else {
+            AddCustomTagDialogMiuix(
+                visible, title, editingKey, inputState, nameState, availableKeys, error,
+                onDismiss, dismissed, confirm, onClearInputError,
+            )
+        }
     }
 }
 

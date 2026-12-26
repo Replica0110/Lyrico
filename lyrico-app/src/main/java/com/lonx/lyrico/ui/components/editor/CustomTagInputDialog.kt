@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.editfield.CustomTagKey
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.dialog.DialogWithValue
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.theme.LocalUiEngine
@@ -21,25 +22,28 @@ internal fun CustomTagInputDialog(
     onDismissRequest: () -> Unit,
     onConfirm: (key: String, value: String, name: String) -> Unit,
 ) {
-    val keyState = remember(show) { TextFieldState() }
-    val valueState = remember(show) { TextFieldState() }
-    val nameState = remember(show) { TextFieldState() }
+    DialogWithValue(Unit.takeIf { show }) { _, visible, finish ->
+        val keyState = remember { TextFieldState() }
+        val valueState = remember { TextFieldState() }
+        val nameState = remember { TextFieldState() }
 
-    val key = CustomTagKey.forNewField(keyState.text.toString())
-    YesNoDialog(
-        show = show,
-        title = stringResource(R.string.action_add_custom_tag),
-        onDismissRequest = onDismissRequest,
-        confirmEnabled = key != null,
-        onConfirm = {
-            if (key != null) onConfirm(key, valueState.text.toString(), nameState.text.toString())
-        },
-        content = {
-            val nameModifier = dialogInputFocusModifier(nameState, show)
-            when (LocalUiEngine.current) {
-                UiEngine.SALT -> CustomTagInputFieldsSalt(nameState, keyState, valueState, nameModifier)
-                UiEngine.MIUIX -> CustomTagInputFieldsMiuix(nameState, keyState, valueState, nameModifier)
-            }
-        },
-    )
+        val key = CustomTagKey.forNewField(keyState.text.toString())
+        YesNoDialog(
+            show = visible,
+            title = stringResource(R.string.action_add_custom_tag),
+            onDismissRequest = onDismissRequest,
+            onDismissFinished = finish,
+            confirmEnabled = key != null,
+            onConfirm = {
+                if (visible && key != null) onConfirm(key, valueState.text.toString(), nameState.text.toString())
+            },
+            content = {
+                val nameModifier = dialogInputFocusModifier(nameState, visible)
+                when (LocalUiEngine.current) {
+                    UiEngine.SALT -> CustomTagInputFieldsSalt(nameState, keyState, valueState, nameModifier)
+                    UiEngine.MIUIX -> CustomTagInputFieldsMiuix(nameState, keyState, valueState, nameModifier)
+                }
+            },
+        )
+    }
 }

@@ -27,7 +27,6 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.ui.components.bar.AlphabetSideBar
 import com.lonx.lyrico.ui.components.bar.rememberAlphabetSideBarScrollController
-import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.AlbumActionBottomSheet
 import com.lonx.lyrico.ui.components.library.AlbumGridItem
@@ -71,8 +70,6 @@ fun AlbumsPage(
     val alphabetScrollController = rememberAlphabetSideBarScrollController(gridState)
     val context = LocalContext.current
     var selectedAlbum by remember { mutableStateOf<AlbumEntity?>(null) }
-    var showAlbumActionSheet by remember { mutableStateOf(false) }
-    var showDeleteAlbumDialog by remember { mutableStateOf(false) }
 
     AlbumActionMessages(albumActionsViewModel)
 
@@ -164,7 +161,6 @@ fun AlbumsPage(
                                 },
                                 onLongClick = {
                                     selectedAlbum = album
-                                    showAlbumActionSheet = true
                                 }
                             )
                         }
@@ -235,50 +231,14 @@ fun AlbumsPage(
         )
     }
 
-    selectedAlbum?.let { album ->
-        AlbumActionBottomSheet(
-            show = showAlbumActionSheet,
-            albumName = album.name,
-            isCalculatingReplayGain = albumActionsUiState.isCalculatingAlbumReplayGain,
-            onDismissRequest = { showAlbumActionSheet = false },
-            onDismissFinished = {
-                if (!showAlbumActionSheet && !showDeleteAlbumDialog) {
-                    selectedAlbum = null
-                }
-            },
-            onShare = {
-                showAlbumActionSheet = false
-                albumActionsViewModel.shareAlbum(context, album.id)
-            },
-            onDelete = {
-                showAlbumActionSheet = false
-                showDeleteAlbumDialog = true
-            },
-            onCalculateReplayGain = {
-                showAlbumActionSheet = false
-                albumActionsViewModel.calculateAlbumReplayGain(album.id)
-            }
-        )
-
-        YesNoDialog(
-            title = stringResource(R.string.dialog_delete_album_title),
-            show = showDeleteAlbumDialog,
-            summary = stringResource(
-                R.string.dialog_delete_album_content,
-                album.songCount,
-                album.name
-            ),
-            onConfirm = {
-                showDeleteAlbumDialog = false
-                albumActionsViewModel.deleteAlbum(album.id)
-                selectedAlbum = null
-            },
-            onDismissRequest = {
-                showDeleteAlbumDialog = false
-                selectedAlbum = null
-            }
-        )
-    }
+    AlbumActionBottomSheet(
+        album = selectedAlbum,
+        isCalculatingReplayGain = albumActionsUiState.isCalculatingAlbumReplayGain,
+        onDismissRequest = { selectedAlbum = null },
+        onShare = { albumActionsViewModel.shareAlbum(context, it) },
+        onDelete = albumActionsViewModel::deleteAlbum,
+        onCalculateReplayGain = albumActionsViewModel::calculateAlbumReplayGain,
+    )
 
     AlbumReplayGainProgressBottomSheet(
         uiState = albumActionsUiState,

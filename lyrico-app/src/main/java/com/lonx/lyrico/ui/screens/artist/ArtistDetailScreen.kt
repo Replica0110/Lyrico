@@ -22,7 +22,6 @@ import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.entity.AlbumEntity
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
-import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.image.ImageViewer
 import com.lonx.lyrico.ui.components.library.AlbumActionBottomSheet
 import com.lonx.lyrico.ui.components.poster.ArtistPosterActionsSheet
@@ -67,8 +66,6 @@ fun ArtistDetailScreen(
     val selectedSongUris by selectionViewModel.selectedSongUris.collectAsStateWithLifecycle()
     val swipeAnchorUri by selectionViewModel.swipeAnchorUri.collectAsStateWithLifecycle()
 
-    var showAlbumActionSheet by remember { mutableStateOf(false) }
-    var showDeleteAlbumDialog by remember { mutableStateOf(false) }
     val swipeSelectionLabel = stringResource(
         if (!isSelectionMode) {
             R.string.swipe_selection_enter_selection
@@ -153,7 +150,7 @@ fun ArtistDetailScreen(
             selectionViewModel.exitSelectionMode()
             navigator.navigate(AlbumDetailDestination(albumId = album.id))
         },
-        onAlbumActionClick = { album -> selectedAlbum = album; showAlbumActionSheet = true },
+        onAlbumActionClick = { album -> selectedAlbum = album },
         onSelectAll = { selectionViewModel.selectAll(songs) },
         onDeselectAll = { selectionViewModel.deselectAll() },
         onCloseSelection = { selectionViewModel.exitSelectionMode() },
@@ -190,50 +187,14 @@ fun ArtistDetailScreen(
         } else {
             ArtistDetailPageMiuix(layoutState, actions, songActions)
         }
-        selectedAlbum?.let { album ->
-            AlbumActionBottomSheet(
-                show = showAlbumActionSheet,
-                albumName = album.name,
-                isCalculatingReplayGain = albumActionsUiState.isCalculatingAlbumReplayGain,
-                onDismissRequest = { showAlbumActionSheet = false },
-                onDismissFinished = {
-                    if (!showAlbumActionSheet && !showDeleteAlbumDialog) {
-                        selectedAlbum = null
-                    }
-                },
-                onShare = {
-                    showAlbumActionSheet = false
-                    albumActionsViewModel.shareAlbum(context, album.id)
-                },
-                onDelete = {
-                    showAlbumActionSheet = false
-                    showDeleteAlbumDialog = true
-                },
-                onCalculateReplayGain = {
-                    showAlbumActionSheet = false
-                    albumActionsViewModel.calculateAlbumReplayGain(album.id)
-                }
-            )
-
-            YesNoDialog(
-                title = stringResource(R.string.dialog_delete_album_title),
-                show = showDeleteAlbumDialog,
-                summary = stringResource(
-                    R.string.dialog_delete_album_content,
-                    album.songCount,
-                    album.name
-                ),
-                onConfirm = {
-                    showDeleteAlbumDialog = false
-                    albumActionsViewModel.deleteAlbum(album.id)
-                    selectedAlbum = null
-                },
-                onDismissRequest = {
-                    showDeleteAlbumDialog = false
-                    selectedAlbum = null
-                }
-            )
-        }
+        AlbumActionBottomSheet(
+            album = selectedAlbum,
+            isCalculatingReplayGain = albumActionsUiState.isCalculatingAlbumReplayGain,
+            onDismissRequest = { selectedAlbum = null },
+            onShare = { albumActionsViewModel.shareAlbum(context, it) },
+            onDelete = albumActionsViewModel::deleteAlbum,
+            onCalculateReplayGain = albumActionsViewModel::calculateAlbumReplayGain,
+        )
         SongBatchSelectionActions(
             navigator = navigator,
             songs = songs,

@@ -153,19 +153,15 @@ fun TagEditingSettingsScreen(navigator: DestinationsNavigator, target: String? =
             )
         },
     )
-    if (showLoudnessDialog) {
-        SettingsValueDialog(
-            title = loudnessTitle,
-            initialValue = customLoudness.orEmpty(),
-            hint = stringResource(R.string.replay_gain_target_custom_hint),
-            invalidMessage = stringResource(R.string.replay_gain_target_invalid),
-            keyboardType = KeyboardType.DecimalSigned,
-            parseValue = { value -> value.replace(',', '.').toDoubleOrNull()?.takeIf { it in -60.0..0.0 } },
-            onDismiss = { showLoudnessDialog = false },
-            onSave = { value ->
-                settingsViewModel.setReplayGainTargetLoudness(value)
-                showLoudnessDialog = false
-            },
-        )
-    }
+    SettingsValueDialog(
+        show = showLoudnessDialog,
+        title = loudnessTitle,
+        initialValue = customLoudness.orEmpty(),
+        hint = stringResource(R.string.replay_gain_target_custom_hint),
+        invalidMessage = stringResource(R.string.replay_gain_target_invalid),
+        keyboardType = KeyboardType.DecimalSigned,
+        parseValue = { value -> value.replace(',', '.').toDoubleOrNull()?.takeIf { it in -60.0..0.0 } },
+        onDismiss = { showLoudnessDialog = false },
+        onSave = settingsViewModel::setReplayGainTargetLoudness,
+    )
 }

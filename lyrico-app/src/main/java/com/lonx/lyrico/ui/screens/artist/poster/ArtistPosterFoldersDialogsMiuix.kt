@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.dialog.DialogWithValue
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
@@ -108,14 +109,15 @@ internal fun ArtistPosterFoldersDialogsMiuix(
                 }
             }
         }
-        if (state.showRemoveDialog && folder != null) {
+        DialogWithValue(if (state.showRemoveDialog) folder?.path else null) { path, show, finish ->
             MiuixDialog(
                 title = stringResource(R.string.dialog_remove_folder_title),
-                show = true,
-                onDismissRequest = { actions.onDismissRemove() }
+                show = show,
+                onDismissRequest = actions.onDismissRemove,
+                onDismissFinished = finish,
             ) {
                 Column {
-                    Text(folder.path, modifier = Modifier.fillMaxWidth())
+                    Text(path, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(12.dp))
                     Text(
                         stringResource(R.string.artist_poster_folder_remove_tip),
@@ -126,15 +128,17 @@ internal fun ArtistPosterFoldersDialogsMiuix(
                     Row(horizontalArrangement = Arrangement.SpaceBetween) {
                         TextButton(
                             text = stringResource(R.string.cancel),
-                            onClick = { actions.onDismissRemove() },
+                            onClick = actions.onDismissRemove,
                             modifier = Modifier.weight(1f)
                         )
                         Spacer(Modifier.width(20.dp))
                         TextButton(
                             text = stringResource(R.string.confirm),
                             onClick = {
-                                actions.onRemoveFolder()
-                                actions.onDismissRemove()
+                                if (show) {
+                                    actions.onRemoveFolder()
+                                    actions.onDismissRemove()
+                                }
                             },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.textButtonColorsPrimary()

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.dialog.DialogWithValue
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
 import com.lonx.lyrico.ui.components.dialog.SaltInputDialog
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
@@ -47,6 +48,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun <T : Any> SettingsValueDialog(
+    show: Boolean,
     title: String,
     initialValue: String,
     hint: String,
@@ -56,53 +58,68 @@ internal fun <T : Any> SettingsValueDialog(
     onDismiss: () -> Unit,
     onSave: (T) -> Unit,
 ) {
-    val state = rememberTextFieldState(initialText = initialValue)
-    val input = state.text.toString().trim()
-    val value = parseValue(input)
-    val partialDecimal = keyboardType == KeyboardType.DecimalSigned &&
-        (input == "-" || input == "-." || input == "-,")
-    val showError = input.isNotEmpty() && !partialDecimal && value == null
-    val keyboard = KeyboardOptions(keyboardType = keyboardType)
-    val onConfirm: () -> Unit = { if (value != null) onSave(value) }
+    // A settings refresh must not replace the draft in an already open dialog.
+    DialogWithValue(Unit.takeIf { show }) { _, visible, finish ->
+        val state = rememberTextFieldState(initialText = initialValue)
+        val input = state.text.toString().trim()
+        val value = parseValue(input)
+        val partialDecimal = keyboardType == KeyboardType.DecimalSigned &&
+            (input == "-" || input == "-." || input == "-,")
+        val showError = input.isNotEmpty() && !partialDecimal && value == null
+        val keyboard = KeyboardOptions(keyboardType = keyboardType)
+        val onConfirm = {
+            if (visible && value != null) {
+                onDismiss()
+                onSave(value)
+            }
+        }
 
-    when (LocalUiEngine.current) {
-        UiEngine.SALT -> SaltInputDialog(
-            title = title,
-            state = state,
-            hint = hint,
-            keyboardOptions = keyboard,
-            confirmEnabled = value != null,
-            cancelText = stringResource(R.string.cancel),
-            confirmText = stringResource(R.string.confirm),
-            onDismissRequest = onDismiss,
-            onConfirm = onConfirm,
-            status = { InputWarning(showError, invalidMessage) },
-        )
-        UiEngine.MIUIX -> MiuixDialog(show = true, title = title, onDismissRequest = onDismiss) {
-            Column {
-                TextField(
-                    state = state,
-                    label = hint,
-                    useLabelAsPlaceholder = true,
-                    colors = TextFieldDefaults.textFieldColors(
-                        borderColor = if (showError) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
-                    ),
-                    keyboardOptions = keyboard,
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    modifier = Modifier.fillMaxWidth().then(dialogInputFocusModifier(state)),
-                )
-                InputWarning(showError, invalidMessage)
-                Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
-                    Spacer(Modifier.width(12.dp))
-                    TextButton(
-                        stringResource(R.string.confirm),
-                        onConfirm,
-                        Modifier.weight(1f),
-                        enabled = value != null,
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
+        when (LocalUiEngine.current) {
+            UiEngine.SALT -> SaltInputDialog(
+                show = visible,
+                title = title,
+                state = state,
+                hint = hint,
+                keyboardOptions = keyboard,
+                confirmEnabled = value != null,
+                cancelText = stringResource(R.string.cancel),
+                confirmText = stringResource(R.string.confirm),
+                onDismissRequest = onDismiss,
+                onDismissFinished = finish,
+                onConfirm = onConfirm,
+                status = { InputWarning(showError, invalidMessage) },
+            )
+            UiEngine.MIUIX -> MiuixDialog(
+                show = visible,
+                title = title,
+                onDismissRequest = onDismiss,
+                onDismissFinished = finish,
+            ) {
+                Column {
+                    TextField(
+                        state = state,
+                        label = hint,
+                        useLabelAsPlaceholder = true,
+                        colors = TextFieldDefaults.textFieldColors(
+                            borderColor = if (showError) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
+                        ),
+                        keyboardOptions = keyboard,
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        modifier = Modifier.fillMaxWidth().then(dialogInputFocusModifier(state, visible)),
                     )
+                    InputWarning(showError, invalidMessage)
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
+                        Spacer(Modifier.width(12.dp))
+                        TextButton(
+                            stringResource(R.string.confirm),
+                            onConfirm,
+                            Modifier.weight(1f),
+                            enabled = value != null,
+                            colors = ButtonDefaults.textButtonColorsPrimary(),
+                        )
+                    }
                 }
             }
         }

@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.audiotag.model.AudioPicture
 import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.dialog.DialogWithValue
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -22,36 +23,45 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun ArtistImageConflictDialogMiuix(
-    pending: PendingRebind,
+    pending: PendingRebind?,
     onDismissRequest: () -> Unit,
     onSwap: (AudioPicture, String) -> Unit,
     onReplace: (AudioPicture, String) -> Unit,
 ) {
-    MiuixDialog(
-        show = true,
-        title = stringResource(R.string.label_artist_image_conflict_title, pending.artistName),
-        onDismissRequest = onDismissRequest,
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(R.string.label_artist_image_conflict_message),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(
-                    text = stringResource(R.string.label_artist_image_swap),
-                    onClick = { onDismissRequest(); onSwap(pending.target, pending.artistName) },
-                    modifier = Modifier.weight(1f),
+    fun resolve(action: (AudioPicture, String) -> Unit) {
+        if (pending == null) return
+        onDismissRequest()
+        action(pending.target, pending.artistName)
+    }
+
+    DialogWithValue(pending?.artistName) { artistName, show, finish ->
+        MiuixDialog(
+            show = show,
+            title = stringResource(R.string.label_artist_image_conflict_title, artistName),
+            onDismissRequest = onDismissRequest,
+            onDismissFinished = finish,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.label_artist_image_conflict_message),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
-                Spacer(Modifier.width(20.dp))
-                TextButton(
-                    text = stringResource(R.string.label_artist_image_replace),
-                    onClick = { onDismissRequest(); onReplace(pending.target, pending.artistName) },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(
+                        text = stringResource(R.string.label_artist_image_swap),
+                        onClick = { resolve(onSwap) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(20.dp))
+                    TextButton(
+                        text = stringResource(R.string.label_artist_image_replace),
+                        onClick = { resolve(onReplace) },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                    )
+                }
             }
         }
     }

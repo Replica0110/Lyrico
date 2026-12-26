@@ -16,8 +16,8 @@ internal fun ArtistImageConflictDialog(
     onSwap: (target: AudioPicture, artistName: String) -> Unit,
     onReplace: (target: AudioPicture, artistName: String) -> Unit,
 ) {
-    if (pending == null) return
     if (LocalUiEngine.current == UiEngine.SALT) {
+        if (pending == null) return
         ArtistImageConflictDialogSalt(pending, onDismissRequest, onSwap, onReplace)
     } else {
         ArtistImageConflictDialogMiuix(pending, onDismissRequest, onSwap, onReplace)

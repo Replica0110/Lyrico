@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.phonetics.PhoneticLanguage
 import com.lonx.lyrico.ui.components.ChipGrid
 import com.lonx.lyrico.ui.components.ManagedChip
+import com.lonx.lyrico.ui.components.dialog.DialogWithValue
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.input.SaltTextInput
@@ -41,7 +43,7 @@ internal fun ReadingOverrides(
     addButton: @Composable (() -> Unit) -> Unit,
 ) {
     var editing by rememberSaveable(language) { mutableStateOf<String?>(null) }
-    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
+    var deleting by rememberSaveable(language) { mutableStateOf<String?>(null) }
     addButton { editing = "" }
     if (readings.isNotEmpty()) {
         ChipGrid(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
@@ -54,54 +56,65 @@ internal fun ReadingOverrides(
             }
         }
     }
-    editing?.let { original ->
+    DialogWithValue(editing) { original, show, finish ->
         ReadingDialog(
+            show = show,
             language = language,
             word = original,
             entries = readings,
             songOnly = songOnly,
             onDismiss = { editing = null },
+            onDismissFinished = finish,
             onSave = { word, reading -> onChange(readings - original + (word to reading)) },
         )
     }
-    YesNoDialog(
-        show = deleting != null,
-        title = stringResource(R.string.annotation_delete_reading),
-        summary = deleting,
-        confirmText = stringResource(R.string.common_delete),
-        onDismissRequest = { deleting = null },
-        onConfirm = {
-            deleting?.let { word -> onChange(readings - word) }
-        },
-    )
+    DialogWithValue(deleting) { word, show, finish ->
+        YesNoDialog(
+            show = show,
+            title = stringResource(R.string.annotation_delete_reading),
+            summary = word,
+            confirmText = stringResource(R.string.common_delete),
+            onDismissRequest = { deleting = null },
+            onDismissFinished = finish,
+            onConfirm = { if (show) onChange(readings - word) },
+        )
+    }
 }
 
 @Composable
 private fun ReadingDialog(
+    show: Boolean,
     language: PhoneticLanguage,
     word: String,
     entries: Map<String, String>,
     songOnly: Boolean,
     onDismiss: () -> Unit,
+    onDismissFinished: () -> Unit,
     onSave: (String, String) -> Unit,
 ) {
     val japanese = language == PhoneticLanguage.JAPANESE
     val wordState = rememberTextFieldState(initialText = word)
     val readingState = rememberTextFieldState(initialText = entries[word].orEmpty())
     val surface = wordState.text.toString().trim()
-    val duplicate = surface != word && surface in entries
+    // A saved entry can appear in the list while its editor is still leaving.
+    var saved by remember { mutableStateOf(false) }
+    val duplicate = !saved && surface != word && surface in entries
     val reading = normalizeReading(language, surface, readingState.text.toString())
     YesNoDialog(
-        show = true,
+        show = show,
         title = stringResource(if (word.isEmpty()) R.string.annotation_add_reading else R.string.annotation_edit_reading),
         summary = stringResource(if (songOnly) R.string.annotation_song_only else R.string.annotation_global),
         onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
         confirmEnabled = !duplicate && reading != null,
         onConfirm = {
-            if (!duplicate && reading != null) onSave(surface, reading)
+            if (show && !saved && !duplicate && reading != null) {
+                saved = true
+                onSave(surface, reading)
+            }
         },
         content = {
-            ReadingField(wordState, stringResource(R.string.annotation_word), dialogInputFocusModifier(wordState))
+            ReadingField(wordState, stringResource(R.string.annotation_word), dialogInputFocusModifier(wordState, show))
             Spacer(Modifier.height(12.dp))
             ReadingField(readingState, stringResource(if (japanese) R.string.annotation_kana else R.string.annotation_jyutping))
             Spacer(Modifier.height(8.dp))

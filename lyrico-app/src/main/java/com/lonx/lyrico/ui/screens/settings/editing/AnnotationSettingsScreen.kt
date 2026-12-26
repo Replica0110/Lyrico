@@ -153,21 +153,17 @@ fun AnnotationSettingsScreen(navigator: DestinationsNavigator, target: String? =
         }
     }
 
-    if (downloading) {
-        SettingsValueDialog(
-            title = stringResource(Setting.DownloadDictionary.title),
-            initialValue = "",
-            hint = stringResource(R.string.annotation_url),
-            invalidMessage = stringResource(R.string.annotation_invalid_url),
-            keyboardType = KeyboardType.Uri,
-            parseValue = { input -> input.takeIf { it.toHttpUrlOrNull()?.isHttps == true } },
-            onDismiss = { downloading = false },
-            onSave = { url ->
-                downloading = false
-                viewModel.downloadDictionary(url)
-            },
-        )
-    }
+    SettingsValueDialog(
+        show = downloading,
+        title = stringResource(Setting.DownloadDictionary.title),
+        initialValue = "",
+        hint = stringResource(R.string.annotation_url),
+        invalidMessage = stringResource(R.string.annotation_invalid_url),
+        keyboardType = KeyboardType.Uri,
+        parseValue = { input -> input.takeIf { it.toHttpUrlOrNull()?.isHttps == true } },
+        onDismiss = { downloading = false },
+        onSave = viewModel::downloadDictionary,
+    )
     DictionaryInfoSheet(
         dictionary = dictionaries.installed.find { it.language == details },
         onDismiss = { details = null },

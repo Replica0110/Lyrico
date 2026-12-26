@@ -21,6 +21,7 @@ import com.lonx.lyrico.data.cache.CacheManager
 import com.lonx.lyrico.data.log.AppLog
 import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
+import com.lonx.lyrico.data.lyrics.cleanLegacyDictionaries
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.settings.ThemeMode
 import com.lonx.lyrico.data.song.search.LyricIndexManager
@@ -60,6 +61,7 @@ class App : SaltApplication(), SingletonImageLoader.Factory {
 
         koin.get<CoroutineScope>().launch(Dispatchers.IO) {
             try {
+                cleanLegacyDictionaries(noBackupFilesDir)
                 koin.get<CacheManager>().getCategorizedCacheSize()
             } catch (error: kotlinx.coroutines.CancellationException) {
                 throw error

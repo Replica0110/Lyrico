@@ -67,7 +67,6 @@ internal enum class SettingsSection(
     FieldEditor(R.string.edit_field_settings_title, { Setting.EditFields }),
     Rules(R.string.non_lyrics_cleanup_rules_section, { Setting.Cleanup }),
     Annotation(R.string.annotation_generation, { Setting.Annotation }),
-    Dictionaries(R.string.annotation_dictionaries, { Setting.Annotation }),
     Japanese(R.string.annotation_japanese, { Setting.Annotation }),
     Cantonese(R.string.annotation_cantonese, { Setting.Annotation }),
     LogOptions(R.string.app_log_title, { Setting.Logs }),
@@ -350,7 +349,6 @@ internal enum class Setting(
 
     EnableAnnotation(
         SettingsSection.Annotation, R.string.annotation_enable, LucideIcons::Power, PreferenceIconTone.Teal,
-        R.string.annotation_enable_summary,
     ),
     ReadingLanguage(
         SettingsSection.Annotation, R.string.annotation_language, LucideIcons::Languages, PreferenceIconTone.Appearance,
@@ -362,21 +360,6 @@ internal enum class Setting(
         R.string.annotation_output_summary,
     ),
     FollowWords(SettingsSection.Annotation, R.string.annotation_follow_words, LucideIcons::Timing, PreferenceIconTone.Tools),
-
-    JapaneseDictionary(
-        SettingsSection.Dictionaries, R.string.annotation_dictionary_ja, LucideIcons::LibraryBig, PreferenceIconTone.Lyrics,
-    ),
-    CantoneseDictionary(
-        SettingsSection.Dictionaries, R.string.annotation_dictionary_yue, LucideIcons::LibraryBig, PreferenceIconTone.Teal,
-    ),
-    ImportDictionary(
-        SettingsSection.Dictionaries, R.string.annotation_import, LucideIcons::FileDown, PreferenceIconTone.Tools,
-        R.string.annotation_import_summary,
-    ),
-    DownloadDictionary(
-        SettingsSection.Dictionaries, R.string.annotation_download, LucideIcons::CloudDownload, PreferenceIconTone.Library,
-        R.string.annotation_download_summary,
-    ),
 
     JapaneseReading(SettingsSection.Japanese, R.string.annotation_japanese_style, LucideIcons::Type, PreferenceIconTone.Orange),
     AddJapaneseReading(SettingsSection.Japanese, R.string.annotation_add_reading, LucideIcons::Plus, PreferenceIconTone.Teal),

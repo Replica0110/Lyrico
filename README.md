@@ -87,7 +87,7 @@ git submodule update --init --recursive
 
 - `lyrico-app`：Android 应用主模块，包含 UI、音乐库、搜索、插件运行时和业务逻辑。
 - `lyrico-audiotag`：音频标签读写模块，封装底层音频元数据处理能力。
-- `lyrico-phonetics`：用于日语和粤语离线注音的 Kotlin/JVM 模块。词典编译和压缩工具由独立仓库 `Lyrico-Dictionaries` 维护。
+- `lyrico-phonetics`：Kotlin/JVM 离线注音模块，内置由 [Lyrico-Dictionaries](https://github.com/Replica0110/Lyrico-Dictionaries) 生成的日语和粤语词典。
 - `docs`：VitePress 文档站点，包含使用指南、设置说明和插件开发文档。
 
 ## 维护取向

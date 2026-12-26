@@ -4,6 +4,7 @@ import com.lonx.lyrico.data.lyrics.AnnotationLanguage
 import com.lonx.lyrico.data.lyrics.AnnotationOptions
 import com.lonx.lyrico.data.lyrics.AnnotationOutput
 import com.lonx.lyrico.data.lyrics.AnnotationPolicy
+import com.lonx.lyrico.data.lyrics.BuiltInReadings
 import com.lonx.lyrico.data.lyrics.JapaneseReading
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.defaultLyricsLineOrder
@@ -157,6 +158,63 @@ class LyricsAnnotationTest {
         assertSame(first, words.first())
         assertEquals("どう", words.last().ruby.single().text)
         assertEquals("こどう", result.readings().single().visibleText())
+    }
+
+    @Test
+    fun timedRubyKeepsBaseSpacingWhenFillingTheReadingLine() {
+        val words = listOf(
+            LyricsDocumentWord(1000, 1300, "　先  "),
+            LyricsDocumentWord(1300, 1600, "群"),
+            LyricsDocumentWord(1600, 2100, "青  ")
+        )
+        val line = LyricsDocumentLine(startMs = 1000, endMs = 2100, words = words)
+        val source = LyricsDocument(tracks = listOf(LyricsTrack(LyricsTrackType.Original, lines = listOf(line))))
+        val tokens = listOf(
+            ReadingToken(0, 1, "　", null),
+            ReadingToken(1, 2, "先", "サキ"),
+            ReadingToken(2, 4, "  ", null),
+            ReadingToken(4, 6, "群青", "グンジョウ"),
+            ReadingToken(6, 8, "  ", null)
+        )
+        val options = enabled.copy(language = AnnotationLanguage.JAPANESE, output = AnnotationOutput.RUBY,
+            japanese = JapaneseReading.HIRAGANA, policy = AnnotationPolicy.REPLACE)
+        val result = source.annotateLyrics(options, LyricsFormat.TTML) { _, _, _ -> tokens }
+        val reread = TtmlParser.parse(TtmlWriter.write(result))
+        val annotated = reread.tracks.single().lines.single().words
+        assertEquals(words.map { it.text }, annotated.map { it.text })
+        assertEquals(words.map { it.startMs to it.endMs }, annotated.map { it.startMs to it.endMs })
+        assertEquals(listOf("さき", "ぐん", "じょう"), annotated.map { it.ruby.single().text })
+        val fill = options.copy(output = AnnotationOutput.BOTH, policy = AnnotationPolicy.FILL)
+        val filled = reread.annotateLyrics(fill, LyricsFormat.TTML) { _, _, _ -> tokens }
+        assertEquals(annotated, filled.tracks.first().lines.single().words)
+        assertEquals("　さき  ぐんじょう  ", filled.readings().single().visibleText())
+    }
+
+    @Test
+    fun replacingMonthRubyReusesEachOriginalTimestampAfterTtmlRoundTrip() {
+        val source = VerbatimLrcParser.parse(
+            "[00:01.00]1[00:01.20]2[00:01.50]月[00:02.00]\n" +
+                "[00:03.00]12[00:03.50]月[00:04.00]\n" +
+                "[00:05.00]１[00:05.20]１[00:05.50]月[00:06.00]"
+        )
+        val options = enabled.copy(language = AnnotationLanguage.JAPANESE, output = AnnotationOutput.RUBY,
+            policy = AnnotationPolicy.REPLACE)
+        fun replace(input: LyricsDocument, style: JapaneseReading): LyricsDocument {
+            val annotated = input.annotateLyrics(options.copy(japanese = style), LyricsFormat.TTML,
+                annotate = BuiltInReadings::annotate)
+            return TtmlParser.parse(TtmlWriter.write(annotated))
+        }
+        val originals = source.tracks.single().lines.flatMap { it.words }
+        fun labels(result: LyricsDocument): List<String> {
+            val words = result.tracks.single().lines.flatMap { it.words }
+            assertEquals(originals.map { it.text }, words.map { it.text })
+            assertEquals(originals.map { it.startMs to it.endMs }, words.map { it.startMs to it.endMs })
+            return words.map { it.ruby.single().text }
+        }
+        val romaji = replace(source, JapaneseReading.ROMAJI)
+        assertEquals(listOf("jū", "ni", "gatsu", "jūni", "gatsu", "jū", "ichi", "gatsu"), labels(romaji))
+        val kana = replace(romaji, JapaneseReading.HIRAGANA)
+        assertEquals(listOf("じゅう", "に", "がつ", "じゅうに", "がつ", "じゅう", "いち", "がつ"), labels(kana))
     }
 
     @Test

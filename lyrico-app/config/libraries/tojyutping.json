@@ -1,0 +1,10 @@
+{
+  "uniqueId": "lyrico-phonetics:tojyutping",
+  "name": "ToJyutping",
+  "artifactVersion": "3.2.0",
+  "description": "Cantonese Jyutping readings",
+  "website": "https://github.com/CanCLID/ToJyutping",
+  "licenses": [
+    "tojyutping"
+  ]
+}

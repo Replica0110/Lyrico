@@ -185,7 +185,6 @@ internal fun LyricsProcessingSheet(
     raw: String,
     operation: LyricsOperation,
     annotation: AnnotationDraft?,
-    onOpenAnnotationSettings: () -> Unit,
     onDismiss: () -> Unit,
     onConfirm: (LyricsProcessingOptions) -> Unit,
 ) {
@@ -229,7 +228,7 @@ internal fun LyricsProcessingSheet(
                     LyricsOperation.SORT -> LyricsColumnOrderSettings(
                         twoColumnMapping, threeColumnMapping, { twoColumnMapping = it }, { threeColumnMapping = it },
                     )
-                    LyricsOperation.ANNOTATE -> AnnotationOperationContent(displayed, onOpenAnnotationSettings)
+                    LyricsOperation.ANNOTATE -> AnnotationOperationContent(displayed)
                     else -> LyricsOperationContent(operation, target) { target = it }
                 }
             }

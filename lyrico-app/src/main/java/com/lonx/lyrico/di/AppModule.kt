@@ -19,8 +19,8 @@ import com.lonx.lyrico.data.editfield.CustomTagKeyRepository
 import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
 import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogRepositoryImpl
+import com.lonx.lyrico.data.lyrics.BuiltInReadings
 import com.lonx.lyrico.data.lyrics.LyricsReadingProvider
-import com.lonx.lyrico.data.lyrics.PhoneticDictionaries
 import com.lonx.lyrico.data.network.NetworkCallFactory
 import com.lonx.lyrico.data.network.NetworkLoggingInterceptor
 import com.lonx.lyrico.data.plugin.SourcePluginRepository
@@ -163,7 +163,7 @@ val appModule = module {
             .build()
         NetworkCallFactory(base, get<SettingsRepository>().networkSettings, get<AndroidDirectNetworks>()::current)
     } bind Call.Factory::class
-    single { PhoneticDictionaries(androidContext(), get()) } bind LyricsReadingProvider::class
+    single<LyricsReadingProvider> { BuiltInReadings }
     single { SharedSelectionManager() }
     single {
         val context = androidContext()
@@ -350,7 +350,7 @@ val appModule = module {
     viewModel { ArtistSelectionViewModel() }
     viewModel { ArtistSplitSettingsViewModel(get(), get()) }
     viewModel { AlbumLibraryViewModel(get(), get(), get()) }
-    viewModel { AnnotationSettingsViewModel(get(), get()) }
+    viewModel { AnnotationSettingsViewModel(get()) }
     viewModel { SettingsViewModel(get(), get(), androidContext(), get(), get()) }
     viewModel { DiagnosticsSettingsViewModel(get(), get(), get()) }
     viewModel { SearchViewModel(get(), get(), get(), get(), get(), get(), get()) }

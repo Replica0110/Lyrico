@@ -8,14 +8,14 @@ import com.lonx.lyrico.data.lyrics.document.LyricsDocumentRubySyllable
 import com.lonx.lyrico.data.lyrics.document.LyricsDocumentWord
 import com.lonx.lyrico.phonetics.PhoneticLanguage
 import com.lonx.lyrico.phonetics.ReadingToken
-import com.lonx.lyrico.phonetics.alignKanji
-import com.lonx.lyrico.phonetics.furiganaSegments
-import com.lonx.lyrico.phonetics.romajiSegments
-import com.lonx.lyrico.phonetics.toHiragana
-import com.lonx.lyrico.phonetics.toKatakana
-import com.lonx.lyrico.phonetics.toRomaji
-import com.lonx.lyrico.phonetics.withCounterReading
-import com.lonx.lyrico.phonetics.withoutTones
+import com.lonx.lyrico.phonetics.cantonese.withoutTones
+import com.lonx.lyrico.phonetics.japanese.alignKanji
+import com.lonx.lyrico.phonetics.japanese.furiganaSegments
+import com.lonx.lyrico.phonetics.japanese.romajiSegments
+import com.lonx.lyrico.phonetics.japanese.toHiragana
+import com.lonx.lyrico.phonetics.japanese.toKatakana
+import com.lonx.lyrico.phonetics.japanese.toRomaji
+import com.lonx.lyrico.phonetics.japanese.withCounterReading
 
 /** A sung reading belongs to this occurrence, not every occurrence of the same word. */
 internal fun LyricsDocumentLine.preferRuby(
@@ -28,14 +28,18 @@ internal fun LyricsDocumentLine.preferRuby(
     val japanese = language == PhoneticLanguage.JAPANESE
     var offset = 0
     for (word in words) {
-        val start = offset
+        val wordStart = offset
         offset += word.text.length
-        if (word.ruby.isEmpty() || word.text.isEmpty()) continue
+        if (word.ruby.isEmpty() || word.text.isBlank()) continue
+        // A timed base can include surrounding spaces. Keep their tokens in the reading line.
+        val base = if (japanese) word.text.trim() else word.text
         val reading = word.ruby.joinToString(if (japanese) "" else " ") { it.text.trim() }
-        val counter = japanese && word.text == "人"
+        val counter = japanese && base == "人"
         if (reading.isBlank() || (japanese && !counter && !reading.any(::isKana))) continue
+        val start = wordStart + word.text.indexOf(base)
+        val end = start + base.length
         val first = result.indexOfFirst { it.endExclusive > start }
-        val last = result.indexOfLast { it.start < offset }
+        val last = result.indexOfLast { it.start < end }
         if (first < 0 || last < first) continue
         if ((first..last).any { (result[it].overrideWord ?: result[it].surface) in songOverrides }) continue
         val left = result[first]
@@ -49,24 +53,24 @@ internal fun LyricsDocumentLine.preferRuby(
         }
         val right = result[last]
         val prefix = left.surface.take(start - left.start)
-        val suffix = right.surface.drop(offset - right.start)
+        val suffix = right.surface.drop(end - right.start)
         val kanaEdges = japanese && prefix.all(::isKana) && suffix.all(::isKana)
         // A matching partial annotation must not erase the reading of the remaining kanji
         // or turn one romaji token into several words when a timed line is filled again.
         if (japanese && first == last && !kanaEdges) {
-            val match = left.alignKanji()?.firstOrNull { it.start == start && it.endExclusive == offset }
+            val match = left.alignKanji()?.firstOrNull { it.start == start && it.endExclusive == end }
             if (match?.kana == toHiragana(reading)) continue
         }
         result.subList(first, last + 1).clear()
         if (kanaEdges) {
             // Keep 食 + べる together even when only the kanji has ruby.
             result.add(first, ReadingToken(left.start, right.endExclusive,
-                prefix + word.text + suffix, prefix + reading + suffix))
+                prefix + base + suffix, prefix + reading + suffix))
         } else {
             val replacement = buildList {
                 if (prefix.isNotEmpty()) add(ReadingToken(left.start, start, prefix, null))
-                add(ReadingToken(start, offset, word.text, reading))
-                if (suffix.isNotEmpty()) add(ReadingToken(offset, right.endExclusive, suffix, null))
+                add(ReadingToken(start, end, base, reading))
+                if (suffix.isNotEmpty()) add(ReadingToken(end, right.endExclusive, suffix, null))
             }
             result.addAll(first, replacement)
         }

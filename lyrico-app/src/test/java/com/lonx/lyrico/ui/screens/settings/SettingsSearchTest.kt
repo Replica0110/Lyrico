@@ -40,12 +40,12 @@ class SettingsSearchTest {
         for (engine in UiEngine.entries) {
             val search = SettingsSearch(resources("zh-CN"), engine)
             assertEquals(Setting.Annotation, search.find("自动注音").first().setting)
-            assertEquals(Setting.JapaneseReading, search.find("片假名").single().setting)
+            val reading = search.find("片假名").single().setting
+            assertEquals(Setting.JapaneseReading, reading)
             assertEquals(Setting.ReadingPolicy, search.find("补全缺失注音").single().setting)
-            val dictionary = search.find("导入词典").first().setting
-            assertEquals(Setting.ImportDictionary, dictionary)
-            assertEquals(AnnotationSettingsDestination(target = dictionary.name).route, dictionary.direction().route)
-            assertEquals(dictionary, Setting.Annotation.resolveTarget(dictionary.name, null, engine)?.setting)
+            assertEquals(AnnotationSettingsDestination(target = reading.name).route, reading.direction().route)
+            assertEquals(reading, Setting.Annotation.resolveTarget(reading.name, null, engine)?.setting)
+            assertTrue(search.find("词典").isEmpty())
         }
     }
 

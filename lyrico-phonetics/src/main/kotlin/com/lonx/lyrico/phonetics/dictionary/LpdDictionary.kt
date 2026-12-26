@@ -1,15 +1,17 @@
-package com.lonx.lyrico.phonetics
+package com.lonx.lyrico.phonetics.dictionary
 
-import java.io.File
-import java.io.FileInputStream
+import com.lonx.lyrico.phonetics.PhoneticLanguage
+import java.io.DataInputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.CharBuffer
-import java.nio.channels.FileChannel
 import java.util.zip.CRC32
+import org.tukaani.xz.SingleXZInputStream
+import com.lonx.lyrico.phonetics.text.EncodedText
 
-/** Immutable LPD2 mapping. All queries use absolute offsets, including concurrent ones. */
-internal class LpdDictionary private constructor(private val data: ByteBuffer, verify: Boolean) {
+/** Once decoded, all queries use absolute offsets so workers can share the same buffer. */
+internal class LpdDictionary(bytes: ByteArray, packed: Boolean = false) {
+    private val data = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
     val language: PhoneticLanguage
     val version: String
     val license: String
@@ -33,6 +35,7 @@ internal class LpdDictionary private constructor(private val data: ByteBuffer, v
     private val poolStart: Int
 
     init {
+        require(bytes.size >= HEADER_SIZE)
         require(data.getInt(0) == MAGIC) { "Unsupported LPD version" }
         language = when (data.getInt(4)) {
             1 -> PhoneticLanguage.JAPANESE
@@ -69,11 +72,23 @@ internal class LpdDictionary private constructor(private val data: ByteBuffer, v
         version = string(HEADER_SIZE, versionBytes)
         license = string(HEADER_SIZE + versionBytes, licenseBytes)
         require(version.isNotBlank() && license.isNotBlank())
-        if (verify) {
-            val checksum = CRC32().apply { update(data.duplicate().apply { position(HEADER_SIZE) }) }
-            require(checksum.value.toInt() == data.getInt(36)) { "LPD checksum mismatch" }
-            validatePool()
-            validateIndex(leftSize)
+        if (packed && language == PhoneticLanguage.JAPANESE) restoreMatrix()
+        val checksum = CRC32().apply { update(bytes, HEADER_SIZE, bytes.size - HEADER_SIZE) }
+        require(checksum.value.toInt() == data.getInt(36)) { "LPD checksum mismatch" }
+        validatePool()
+        validateIndex(leftSize)
+    }
+
+    /** Undo the two differences in one pass, with the original 16-bit wraparound. */
+    private fun restoreMatrix() {
+        val rowBytes = columns * Short.SIZE_BYTES
+        var delta = 0
+        var offset = matrixStart
+        while (offset < poolStart) {
+            delta += data.getShort(offset)
+            val above = if (offset < matrixStart + rowBytes) 0 else data.getShort(offset - rowBytes).toInt()
+            data.putShort(offset, (delta + above).toShort())
+            offset += Short.SIZE_BYTES
         }
     }
 
@@ -154,8 +169,8 @@ internal class LpdDictionary private constructor(private val data: ByteBuffer, v
 
     private fun byteAt(offset: Int): Int = data.get(poolStart + offset).toInt() and 0xff
 
-    // Byte planes keep the high bytes of adjacent offsets together in the ZIP while
-    // preserving constant-time access without expanding a second copy at import.
+    // Byte planes group the high bytes of adjacent offsets for better compression
+    // while preserving constant-time access without a second copy.
     private fun uint24(start: Int, stride: Int): Int =
         (data.get(start).toInt() and 0xff) or
             ((data.get(start + stride).toInt() and 0xff) shl 8) or
@@ -237,31 +252,18 @@ internal class LpdDictionary private constructor(private val data: ByteBuffer, v
         private const val MAX_STRING_LENGTH = 4096
         private const val MAX_CANDIDATES = 512
 
-        fun open(file: File, verify: Boolean): LpdDictionary {
-            val mapping = FileInputStream(file).channel.use { channel ->
-                require(channel.size() in HEADER_SIZE.toLong()..Int.MAX_VALUE.toLong())
-                channel.map(FileChannel.MapMode.READ_ONLY, 0, channel.size())
+        fun bundled(name: String): LpdDictionary {
+            val path = "/lyrico/phonetics/$name.lpd.xz"
+            val stream = checkNotNull(LpdDictionary::class.java.getResourceAsStream(path)) { "Missing $path" }
+            val bytes = stream.use { source ->
+                DataInputStream(SingleXZInputStream(source.buffered())).use { input ->
+                    val buffer = ByteArray(input.readInt())
+                    input.readFully(buffer)
+                    check(input.read() == -1) { "Unexpected data after $path" }
+                    buffer
+                }
             }
-            return LpdDictionary(mapping.order(ByteOrder.LITTLE_ENDIAN), verify)
+            return LpdDictionary(bytes, packed = true)
         }
     }
-}
-
-/** Keys are byte-sorted, while lyric offsets and public token ranges are UTF-16. */
-internal class EncodedText(val text: String) {
-    val bytes = text.encodeToByteArray()
-    val offsets = IntArray(text.length + 1)
-
-    init {
-        var cursor = 0
-        for (index in bytes.indices) {
-            if ((bytes[index].toInt() and 0xc0) != 0x80) {
-                offsets[cursor] = index
-                cursor = advance(cursor)
-            }
-        }
-        offsets[text.length] = bytes.size
-    }
-
-    fun advance(cursor: Int): Int = cursor + Character.charCount(text.codePointAt(cursor))
 }

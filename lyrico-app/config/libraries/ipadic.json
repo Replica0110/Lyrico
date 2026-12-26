@@ -1,0 +1,10 @@
+{
+  "uniqueId": "lyrico-phonetics:ipadic",
+  "name": "IPADIC",
+  "artifactVersion": "2.7.0-20070801",
+  "description": "Japanese readings and segmentation costs",
+  "website": "https://github.com/taku910/mecab/tree/61b90ba6e669dc2d7d533d4a80d206f3b31d52b1/mecab-ipadic",
+  "licenses": [
+    "ipadic"
+  ]
+}

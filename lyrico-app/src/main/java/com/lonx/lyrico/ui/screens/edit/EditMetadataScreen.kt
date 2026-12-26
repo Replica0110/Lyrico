@@ -82,7 +82,6 @@ import com.lonx.lyrico.ui.components.poster.ArtistPosterMenu
 import com.lonx.lyrico.ui.components.poster.rememberArtistPosterMenuState
 import com.lonx.lyrico.ui.components.sheet.ExportDestinationBottomSheet
 import com.lonx.lyrico.ui.lyrics.rememberAnnotationDraft
-import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
@@ -1311,10 +1310,6 @@ fun EditMetadataScreen(
             raw = editingTagData?.lyrics.orEmpty(),
             songLanguage = editingTagData?.language,
         ),
-        onOpenAnnotationSettings = {
-            showLyricsProcessingSheet = false
-            navigator.navigate(Setting.ImportDictionary.direction())
-        },
         onDismiss = { showLyricsProcessingSheet = false },
         onConfirm = { options ->
             viewModel.processLyrics(options)

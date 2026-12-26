@@ -7,10 +7,10 @@ import com.lonx.lyrico.data.lyrics.document.LyricsDocumentLine
 import com.lonx.lyrico.data.lyrics.document.LyricsDocumentWord
 import com.lonx.lyrico.phonetics.PhoneticLanguage
 import com.lonx.lyrico.phonetics.ReadingToken
-import com.lonx.lyrico.phonetics.toHiragana
-import com.lonx.lyrico.phonetics.toKatakana
-import com.lonx.lyrico.phonetics.toRomaji
-import com.lonx.lyrico.phonetics.withoutTones
+import com.lonx.lyrico.phonetics.cantonese.withoutTones
+import com.lonx.lyrico.phonetics.japanese.toHiragana
+import com.lonx.lyrico.phonetics.japanese.toKatakana
+import com.lonx.lyrico.phonetics.japanese.toRomaji
 
 // The generated text already includes its separators. This hint stays in memory only.
 internal const val EXPLICIT_READING_SPACING = "explicitReadingSpacing"

@@ -294,10 +294,10 @@ class TopMessageTest {
             assertNull(state.visible.firstOrNull())
             settle()
 
-            // Dictionary imports replace a single progress line with a title and a version.
-            val importing = root.resources.getString(R.string.annotation_importing)
-            val installedTitle = root.resources.getString(R.string.annotation_installed)
-            val version = "SudachiDict Core 20261015"
+            // A single progress line becomes a title with a second line of detail.
+            val importing = "Importing plugin"
+            val installedTitle = "Plugin installed"
+            val version = "Example plugin 1.2.3"
             val task = state.show(importing, MessageKind.Progress)
             settle()
             val progressBounds = singleCard().boundsInRoot
@@ -330,7 +330,7 @@ class TopMessageTest {
             val result = TopMessage(
                 text = "Installed",
                 kind = MessageKind.Success,
-                detail = "Dictionary",
+                detail = "Plugin",
                 icon = LucideIcons.FileDown,
                 durationMillis = null,
                 showCloseButton = false,
@@ -339,7 +339,7 @@ class TopMessageTest {
             }
             assertTrue(handle.update(result))
             settle()
-            assertTrue(texts().containsAll(listOf("Installed", "Dictionary", "Done")))
+            assertTrue(texts().containsAll(listOf("Installed", "Plugin", "Done")))
             val installed = singleCard()
             checkContrast(root, installed.boundsInRoot, theme)
             assertTrue("Installing" !in texts())

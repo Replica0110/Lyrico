@@ -1,5 +1,6 @@
-package com.lonx.lyrico.phonetics
+package com.lonx.lyrico.phonetics.japanese
 
+import com.lonx.lyrico.phonetics.ReadingToken
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -37,6 +38,20 @@ class JapaneseAlignmentTest {
         assertEquals(listOf("と", "ぎ"), align("途切れ", "とぎれ")?.map { it.kana })
         assertEquals(listOf("せ", "お"), align("背負った", "セオッタ")?.map { it.kana })
         assertNull(align("取り戻し", "とるもどし"))
+    }
+
+    @Test
+    fun compoundVerbsRequireMatchingStemsAndWrittenKana() {
+        for ((text, reading, labels) in listOf(
+            Triple("着替え", "キガエ", listOf("き", "が")),
+            Triple("見過ごし", "ミスゴシ", listOf("み", "す")),
+            Triple("出会い", "デアイ", listOf("で", "あ")),
+            Triple("見届ける", "ミトドケル", listOf("み", "とど"))
+        )) {
+            assertEquals(text, labels, align(text, reading)?.map { it.kana })
+        }
+        assertNull(align("見過ごし", "ミスガシ"))
+        assertNull(align("着替え", "キマエ"))
     }
 
     @Test

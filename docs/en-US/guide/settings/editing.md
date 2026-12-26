@@ -38,11 +38,9 @@ Changing the lyrics format, translation, romanization, or line order updates the
 
 ### Automatic readings
 
-Open **Dictionaries** and import an LPD2 dictionary (`.lpd`) for your language or a ZIP containing only that file. You can also download either format from a trusted HTTPS link. A successful installation replaces the previous dictionary for that language.
+Japanese and Cantonese readings work offline with the built-in dictionaries. Settings backups include global pronunciation overrides.
 
-Tap an installed dictionary to check its version, language, entry count, file format and size. From **Dictionary info**, you can read the license or delete the dictionary. Deleting a dictionary keeps your custom readings. Settings backups include global overrides. Install the dictionaries separately after restoring a backup.
-
-- Install the dictionary and turn on **Generate readings on match** for search and batch matching. Generation is off by default.
+- Turn on **Generate readings on match** for search and batch matching. Generation is off by default.
 - **Only if absent** checks reading lines and Ruby separately and skips each kind already present. **Fill gaps** keeps existing readings and adds missing lines or Ruby. Choose **Replace** to change the reading style. If the dictionary has no reading for a kanji, the existing Ruby on its timed span and the full reading line are preserved.
 - For saved lyrics, select **Clean Up Lyrics → Automatic readings**. In the single-song editor, select the Japanese reading style, add any temporary readings and review the result before saving. Batch processing writes to the selected songs.
 - Auto checks language tags and text. It skips ambiguous lyrics. Select Cantonese manually when needed, since traditional characters alone cannot identify the language.

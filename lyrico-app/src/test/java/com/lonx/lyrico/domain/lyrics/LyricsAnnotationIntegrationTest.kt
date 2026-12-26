@@ -1,7 +1,9 @@
 package com.lonx.lyrico.domain.lyrics
 
+import com.lonx.lyrico.data.lyrics.AnnotationLanguage
 import com.lonx.lyrico.data.lyrics.AnnotationOptions
 import com.lonx.lyrico.data.lyrics.AnnotationPolicy
+import com.lonx.lyrico.data.lyrics.BuiltInReadings
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsLine
 import com.lonx.lyrico.data.lyrics.LyricsProcessingOptions
@@ -29,6 +31,26 @@ class LyricsAnnotationIntegrationTest {
         listOf(ReadingToken(0, 2, "今日", "キョウ"), ReadingToken(2, 3, "は", "ハ", "ワ"))
     }
     private val raw = "[offset:80]\r\n[00:01.00]今日は\r\n[00:01.00]今天\r\n"
+
+    @Test
+    fun bundledReadingsWorkInSearchAndManualProcessingWithoutSetup() {
+        for ((language, text, expected) in listOf(
+            Triple(AnnotationLanguage.JAPANESE, "今日", "kyō"),
+            Triple(AnnotationLanguage.CANTONESE, "銀行", "ngan4 hong4"),
+        )) {
+            val source = "[00:01.00]$text"
+            val generated = "$source\n[00:01.000]$expected"
+            val annotation = options.copy(language = language)
+            val manual = LyricsProcessingOptions(annotation = annotation)
+            assertEquals(generated, LyricsRenderer.renderText(
+                source, config.copy(annotation = annotation), readings = BuiltInReadings
+            ))
+            assertEquals(
+                LyricsProcessingResult.Changed(generated),
+                LyricsProcessor.process(source, manual, readings = BuiltInReadings)
+            )
+        }
+    }
 
     @Test
     fun rawSearchAndLocalEditShareTheSameLosslessOutput() {

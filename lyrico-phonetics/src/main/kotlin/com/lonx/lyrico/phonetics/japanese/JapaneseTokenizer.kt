@@ -1,23 +1,14 @@
-package com.lonx.lyrico.phonetics
+package com.lonx.lyrico.phonetics.japanese
 
-internal enum class CharacterKind {
-    DEFAULT, KANJI, HIRAGANA, KATAKANA, ALPHA, NUMERIC, SYMBOL, SPACE
-}
+import com.lonx.lyrico.phonetics.ReadingToken
+import com.lonx.lyrico.phonetics.dictionary.LpdDictionary
+import com.lonx.lyrico.phonetics.text.CharacterKind
+import com.lonx.lyrico.phonetics.text.EncodedText
+import com.lonx.lyrico.phonetics.text.ReadingOverride
+import com.lonx.lyrico.phonetics.text.Tokenizer
+import com.lonx.lyrico.phonetics.text.characterKind
 
-internal fun characterKind(codePoint: Int): CharacterKind = when {
-    Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint) -> CharacterKind.SPACE
-    Character.isDigit(codePoint) -> CharacterKind.NUMERIC
-    codePoint == 'ー'.code || codePoint in 0xff66..0xff9f -> CharacterKind.KATAKANA
-    else -> when (Character.UnicodeScript.of(codePoint)) {
-        Character.UnicodeScript.HAN -> CharacterKind.KANJI
-        Character.UnicodeScript.HIRAGANA -> CharacterKind.HIRAGANA
-        Character.UnicodeScript.KATAKANA -> CharacterKind.KATAKANA
-        Character.UnicodeScript.LATIN -> CharacterKind.ALPHA
-        else -> if (Character.isLetter(codePoint)) CharacterKind.DEFAULT else CharacterKind.SYMBOL
-    }
-}
-
-internal class JapaneseTokenizer(private val dictionary: LpdDictionary) {
+internal class JapaneseTokenizer(private val dictionary: LpdDictionary) : Tokenizer {
     private val unknownKeys = CharacterKind.entries.associateWith { kind ->
         val input = EncodedText("\u0001$kind")
         var exact: Int? = null
@@ -40,7 +31,7 @@ internal class JapaneseTokenizer(private val dictionary: LpdDictionary) {
      * Viterbi over the whole line. Paths sharing an endpoint and right ID have identical future
      * costs. Keep only the cheapest one, and decode strings only along the final path.
      */
-    fun tokenize(input: EncodedText, overrides: List<ReadingOverride>): List<ReadingToken> {
+    override fun tokenize(input: EncodedText, overrides: List<ReadingOverride>): List<ReadingToken> {
         val text = input.text
         val paths = arrayOfNulls<MutableMap<Int, Path>>(text.length + 1)
         paths[0] = mutableMapOf(0 to Path(null, 0, 0, 0, -1, null))
@@ -55,7 +46,7 @@ internal class JapaneseTokenizer(private val dictionary: LpdDictionary) {
             val forced = next?.takeIf { it.start == start }
             val limit = forced?.end ?: next?.start ?: text.length
 
-            fun offer(end: Int, record: Int) {
+            fun offer(end: Int, record: Int, reading: String? = forced?.reading) {
                 val left = if (record < 0) 0 else dictionary.leftId(record)
                 val right = if (record < 0) 0 else dictionary.rightId(record)
                 val localCost = if (record < 0) 0 else dictionary.cost(record)
@@ -63,7 +54,7 @@ internal class JapaneseTokenizer(private val dictionary: LpdDictionary) {
                 val cost = best.cost + dictionary.connection(best.right, left) + localCost
                 val candidates = paths[end] ?: mutableMapOf<Int, Path>().also { paths[end] = it }
                 if (cost < (candidates[right]?.cost ?: Long.MAX_VALUE)) {
-                    candidates[right] = Path(best, end, right, cost, record, forced?.reading)
+                    candidates[right] = Path(best, end, right, cost, record, reading)
                 }
             }
 
@@ -104,6 +95,13 @@ internal class JapaneseTokenizer(private val dictionary: LpdDictionary) {
                     kind == CharacterKind.ALPHA || kind == CharacterKind.SPACE
             val unknown = unknownKeys[kind] ?: unknownKeys[CharacterKind.DEFAULT]
             if (matched && (forced != null || !group || unknown == null)) continue
+            if (kind == CharacterKind.KANJI && forced == null && !matched) {
+                val fallback = unknownNegativeVerb(text, start, input.advance(start), limit)
+                if (fallback != null) {
+                    offer(fallback.end, -1, fallback.reading)
+                    continue
+                }
+            }
             if (runEnd <= start) {
                 runEnd = input.advance(start)
                 if (group) {
@@ -141,11 +139,11 @@ internal class JapaneseTokenizer(private val dictionary: LpdDictionary) {
             }
             val current = ReadingToken(previous.end, path.end, surface, kana?.let(::toKatakana), pronunciation)
             val next = tokens.lastOrNull()
-            // Some dictionaries tokenize 1人 as two ordinary entries. Apply the
-            // counter reading only to the entire number and never across an override.
-            val counter = if (next?.surface == "人" && next.reading == "ニン" &&
-                path.override == null && !nextOverridden && surface.length == 1 && surface[0].isDigit() &&
-                text.getOrNull(previous.end - 1)?.isDigit() != true &&
+            // IPADIC can split both 1人 and 一人. Never reinterpret the tail of
+            // a larger number (11人, 十一人) or cross an explicit reading.
+            val counter = if (next?.surface == "人" && (next.reading == "ニン" || next.reading == "ヒト") &&
+                path.override == null && !nextOverridden && surface.length == 1 &&
+                text.getOrNull(previous.end - 1)?.let { it.isDigit() || it in "〇零一二三四五六七八九十百千万億兆" } != true &&
                 text.getOrNull(next.endExclusive) != '前' && text.getOrNull(next.endExclusive) != '称'
             ) peopleReading(surface + next.surface) else null
             if (counter != null && next != null) {

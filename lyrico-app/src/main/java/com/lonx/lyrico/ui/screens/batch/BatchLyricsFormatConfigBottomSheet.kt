@@ -26,7 +26,6 @@ import com.lonx.lyrico.ui.lyrics.AnnotationDraft
 internal fun BatchLyricsFormatConfigBottomSheet(
     state: BatchLyricsFormatUiState,
     annotation: AnnotationDraft?,
-    onOpenAnnotationSettings: () -> Unit,
     onDismiss: () -> Unit,
     onFormat: (LyricsFormat) -> Unit,
     onConcurrency: (Int) -> Unit,
@@ -57,7 +56,7 @@ internal fun BatchLyricsFormatConfigBottomSheet(
                     LyricsOperation.SORT -> LyricsColumnOrderSettings(
                         state.twoColumnMapping, state.threeColumnMapping, onTwoColumnMapping, onThreeColumnMapping,
                     )
-                    LyricsOperation.ANNOTATE -> AnnotationOperationContent(displayed, onOpenAnnotationSettings)
+                    LyricsOperation.ANNOTATE -> AnnotationOperationContent(displayed)
                     else -> LyricsOperationContent(state.operation, state.targetFormat ?: LyricsFormat.PLAIN_LRC, onFormat)
                 }
                 LyricsConcurrency(state.concurrency, onConcurrency)

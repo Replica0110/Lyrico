@@ -1,32 +1,9 @@
-package com.lonx.lyrico.phonetics
+package com.lonx.lyrico.phonetics.japanese
+
+import com.lonx.lyrico.phonetics.ReadingToken
 
 /** A kanji's original UTF-16 range in the line, with its part of the word's reading in hiragana. */
 data class KanjiReading(val start: Int, val endExclusive: Int, val kana: String)
-
-// The native counter suffix り is restricted to one or two people.
-internal fun peopleReading(surface: String, native: Boolean = true): String? = when (surface) {
-    "1人", "１人", "一人" -> if (native) "ヒトリ" else "イチニン"
-    "2人", "２人", "二人" -> if (native) "フタリ" else "ニニン"
-    else -> null
-}
-
-/** A supplied reading for 人 fixes the reading of the preceding number as well. */
-fun ReadingToken.withCounterReading(suffix: String): ReadingToken? {
-    val native = when (toHiragana(suffix).lowercase()) {
-        "り", "ri" -> true
-        "にん", "nin" -> false
-        else -> return null
-    }
-    return copy(reading = peopleReading(surface, native) ?: return null, pronunciation = null)
-}
-
-// Loaded only for split Japanese words. Keep one compact row per character, not a cache of lyrics.
-private val kanjiReadings by lazy {
-    val resource = PhoneticEngine::class.java.getResourceAsStream("/lyrico/phonetics/kanji-readings.tsv")
-    resource?.bufferedReader()?.useLines { rows ->
-        rows.associate { it.codePointAt(0) to it.substringAfter('\t') }
-    }.orEmpty()
-}
 
 private class Alignment(
     val previous: Alignment?,
@@ -41,7 +18,9 @@ private class Alignment(
  * reading evidence, and equally good splits are left unresolved. An isolated kanji between
  * kana anchors can also take a stem absent from the table (e.g. 取 in 受け取ろう).
  */
-fun ReadingToken.alignKanji(): List<KanjiReading>? {
+fun ReadingToken.alignKanji(): List<KanjiReading>? = alignKanji(emptySet())
+
+internal fun ReadingToken.alignKanji(timedBoundaries: Set<Int>): List<KanjiReading>? {
     val value = reading ?: return null
     // Overrides may span an entire song. Bound the two dimensions of the alignment search.
     if (surface.length !in 2..64 || value.length !in 1..128) return null
@@ -54,6 +33,27 @@ fun ReadingToken.alignKanji(): List<KanjiReading>? {
     if (counter != null && toKatakana(value) == counter) {
         val suffix = if (native) "り" else "にん"
         return listOf(KanjiReading(start, start + 1, kana.removeSuffix(suffix)), KanjiReading(start + 1, endExclusive, suffix))
+    }
+
+    // IPADIC stores calendar months as one word. The number and 月 may be timed separately.
+    if (surface.endsWith('月') && surface.dropLast(1).all { it.isDigit() } &&
+        kana.length > 2 && kana.endsWith("がつ")
+    ) {
+        val month = KanjiReading(endExclusive - 1, endExclusive, "がつ")
+        // Only 11 and 12 have a separate units reading after じゅう. Keep 10 intact.
+        val units = when (surface) {
+            "11月", "１１月" -> "いち"
+            "12月", "１２月" -> "に"
+            else -> null
+        }
+        if (units != null && start + 1 in timedBoundaries && kana == "じゅう${units}がつ") {
+            return listOf(
+                KanjiReading(start, start + 1, "じゅう"),
+                KanjiReading(start + 1, month.start, units),
+                month
+            )
+        }
+        return listOf(KanjiReading(start, month.start, kana.dropLast(2)), month)
     }
 
     var paths = mapOf(0 to Alignment(null, 0, 0, null))
@@ -112,8 +112,14 @@ fun ReadingToken.alignKanji(): List<KanjiReading>? {
                 val candidate = toHiragana(raw)
                 matchForms(candidate, 0)
                 if (candidate.length > 1) {
-                    // 受け / 負った: the dictionary's final inflection is written as okurigana.
-                    if (followingKana && raw.last() in "うくぐすつぬぶむるい") matchForms(candidate.dropLast(1), 1)
+                    if (followingKana && raw.last() in "うくぐすつぬぶむるい") {
+                        val stem = candidate.dropLast(1)
+                        matchForms(stem, 1)
+                        // Written kana may also cover part of the stem (すごす → 過ごし).
+                        for (cut in 1 until stem.length) {
+                            if (written.startsWith(stem.substring(cut), next)) matchForms(stem.take(cut), 1)
+                        }
+                    }
                     // An ichidan stem can precede a second verb, e.g. 出る + 会う → 出会う.
                     if (!followingKana && next < written.length && raw.last() == 'る' &&
                         raw[raw.lastIndex - 1] in "いきぎしじちぢにひびぴみりえけげせぜてでねへべぺめれ"

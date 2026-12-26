@@ -14,7 +14,6 @@ import com.lonx.lyrico.data.lyrics.AnnotationOutput
 import com.lonx.lyrico.data.lyrics.AnnotationPolicy
 import com.lonx.lyrico.data.lyrics.JapaneseReading
 import com.lonx.lyrico.data.lyrics.LyricsFormat
-import com.lonx.lyrico.data.lyrics.PhoneticDictionaries
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.domain.lyrics.LyricsParser
 import com.lonx.lyrico.domain.lyrics.document.LyricsDocumentPipeline
@@ -29,7 +28,6 @@ import org.koin.compose.koinInject
 /** Manual changes apply to this operation only. Batch language detection runs per song. */
 internal class AnnotationDraft(
     defaults: AnnotationOptions,
-    val installed: Set<PhoneticLanguage>,
     val singleSong: Boolean,
     private val detected: PhoneticLanguage? = null,
     @param:StringRes val error: Int? = null,
@@ -48,7 +46,7 @@ internal class AnnotationDraft(
         }
 
     val canConfirm: Boolean
-        get() = error == null && (language?.let { it in installed } ?: (!singleSong && installed.isNotEmpty()))
+        get() = error == null && (!singleSong || language != null)
 
     fun selectLanguage(selection: AnnotationLanguage) {
         val previous = language
@@ -80,7 +78,6 @@ internal fun rememberAnnotationDraft(
     songLanguage: String? = null,
 ): AnnotationDraft? {
     if (!active) return null
-    val dictionaries: PhoneticDictionaries = koinInject()
     val settings: SettingsRepository = koinInject()
     val draft by produceState<AnnotationDraft?>(null, raw, songLanguage) {
         value = null
@@ -98,7 +95,6 @@ internal fun rememberAnnotationDraft(
                 }
                 AnnotationDraft(
                     defaults = defaults,
-                    installed = dictionaries.installed().mapTo(mutableSetOf()) { it.language },
                     singleSong = raw != null,
                     sourceFormat = document?.sourceFormat,
                     detected = document?.annotationLanguage(AnnotationLanguage.AUTO, songLanguage),
@@ -108,7 +104,7 @@ internal fun rememberAnnotationDraft(
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            AnnotationDraft(AnnotationOptions(), emptySet(), raw != null, error = R.string.annotation_read_failed)
+            AnnotationDraft(AnnotationOptions(), singleSong = raw != null, error = R.string.annotation_read_failed)
         }
     }
     return draft

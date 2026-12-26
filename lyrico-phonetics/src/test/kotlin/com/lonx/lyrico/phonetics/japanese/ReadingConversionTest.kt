@@ -1,5 +1,6 @@
-package com.lonx.lyrico.phonetics
+package com.lonx.lyrico.phonetics.japanese
 
+import com.lonx.lyrico.phonetics.ReadingToken
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -25,11 +26,5 @@ class ReadingConversionTest {
         assertEquals("a'！", toRomaji("あっ！"))
         assertEquals("reiwa", ReadingToken(0, 2, "令和", "レイワ", "レーワ").toRomaji())
         assertEquals("wa", ReadingToken(0, 1, "は", "ハ", "ワ").toRomaji())
-    }
-
-    @Test
-    fun jyutpingTonesAreRemovedAtSyllableEnds() {
-        assertEquals("ngan hong, ngo! 26", withoutTones("ngan4 hong4, ngo5! 26"))
-        assertEquals("nganhong", withoutTones("ngan4hong4"))
     }
 }

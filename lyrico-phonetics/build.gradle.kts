@@ -7,5 +7,6 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.xz)
     testImplementation(libs.junit)
 }

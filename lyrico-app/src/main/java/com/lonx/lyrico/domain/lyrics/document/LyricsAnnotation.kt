@@ -12,8 +12,8 @@ import com.lonx.lyrico.data.lyrics.document.LyricsTrack
 import com.lonx.lyrico.data.lyrics.document.LyricsTrackType
 import com.lonx.lyrico.phonetics.PhoneticLanguage
 import com.lonx.lyrico.phonetics.ReadingToken
-import com.lonx.lyrico.phonetics.toHiragana
-import com.lonx.lyrico.phonetics.withoutTones
+import com.lonx.lyrico.phonetics.cantonese.withoutTones
+import com.lonx.lyrico.phonetics.japanese.toHiragana
 import java.util.Locale
 
 internal fun LyricsDocument.annotateLyrics(

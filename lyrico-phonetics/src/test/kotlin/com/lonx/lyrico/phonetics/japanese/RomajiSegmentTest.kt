@@ -1,5 +1,6 @@
-package com.lonx.lyrico.phonetics
+package com.lonx.lyrico.phonetics.japanese
 
+import com.lonx.lyrico.phonetics.ReadingToken
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -59,6 +60,28 @@ class RomajiSegmentTest {
             .romajiSegments(setOf(4)).map { it.text })
         assertEquals(listOf("kyo", "u"), token("きょう", "キョウ")
             .romajiSegments(setOf(4, 5)).map { it.text })
+    }
+
+    @Test
+    fun calendarDigitsSplitOnlyAtTimedBoundariesWithTheExpectedReading() {
+        val cuts = setOf(4, 5)
+        for ((word, units, latin) in listOf(
+            Triple("11月", "いち", "ichi"), Triple("１１月", "いち", "ichi"),
+            Triple("12月", "に", "ni"), Triple("１２月", "に", "ni")
+        )) {
+            val month = token(word, "じゅう${units}がつ")
+            assertEquals(listOf("じゅう$units", "がつ"), month.alignKanji()?.map { it.kana })
+            assertEquals(listOf("jū$latin", "gatsu"), month.romajiSegments(setOf(5)).map { it.text })
+            assertEquals(listOf("じゅう", units, "がつ"), month.furiganaSegments(cuts).map { it.kana })
+            assertEquals(
+                listOf(RomajiSegment(3, 4, "jū"), RomajiSegment(4, 5, latin), RomajiSegment(5, 6, "gatsu")),
+                month.romajiSegments(cuts)
+            )
+        }
+        for (month in listOf(token("10月", "ジュウガツ"), token("１２月", "ジュウイチガツ"))) {
+            assertEquals(month.furiganaSegments(), month.furiganaSegments(cuts))
+            assertEquals(month.romajiSegments(), month.romajiSegments(cuts))
+        }
     }
 
     @Test

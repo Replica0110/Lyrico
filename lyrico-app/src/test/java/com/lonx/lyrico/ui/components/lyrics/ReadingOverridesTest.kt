@@ -34,7 +34,7 @@ class ReadingOverridesTest {
     @Test
     fun explicitSongOperationUsesDefaultsEvenIfAutomaticMatchingIsOff() {
         val defaults = AnnotationOptions(japaneseOverrides = mapOf("宇宙" to "うちゅう"))
-        val draft = AnnotationDraft(defaults, setOf(JAPANESE), singleSong = true, detected = JAPANESE)
+        val draft = AnnotationDraft(defaults, singleSong = true, detected = JAPANESE)
         assertTrue(draft.canConfirm)
         draft.setReadings(mapOf("宇宙" to "そら"))
         draft.selectLanguage(AnnotationLanguage.JAPANESE)
@@ -46,31 +46,38 @@ class ReadingOverridesTest {
         assertTrue(Json.decodeFromString<AnnotationOptions>(Json.encodeToString(draft.options)).songOverrides.isEmpty())
         draft.selectLanguage(AnnotationLanguage.CANTONESE)
         assertTrue(draft.options.songOverrides.isEmpty())
-        assertFalse(draft.canConfirm)
+        assertTrue(draft.canConfirm)
     }
 
     @Test
     fun ttmlOutputChoiceAppliesOnlyToTtmlOrMixedBatches() {
         for (format in LyricsFormat.entries) {
-            val draft = AnnotationDraft(AnnotationOptions(), setOf(JAPANESE), singleSong = true, sourceFormat = format)
+            val draft = AnnotationDraft(AnnotationOptions(), singleSong = true, sourceFormat = format)
             assertEquals(format == LyricsFormat.TTML, draft.showOutputChoice)
         }
-        assertTrue(AnnotationDraft(AnnotationOptions(), setOf(JAPANESE), singleSong = false).showOutputChoice)
+        assertTrue(AnnotationDraft(AnnotationOptions(), singleSong = false).showOutputChoice)
     }
 
     @Test
-    fun ambiguousSongNeedsLanguageAndBatchNeedsAtLeastOneInstalledDictionary() {
-        val options = AnnotationOptions()
-        val song = AnnotationDraft(options, setOf(CANTONESE), singleSong = true)
+    fun ambiguousSongNeedsLanguageUntilManuallySelected() {
+        val song = AnnotationDraft(AnnotationOptions(), singleSong = true)
         assertFalse(song.canConfirm)
         song.selectLanguage(AnnotationLanguage.CANTONESE)
         assertTrue(song.canConfirm)
-        assertFalse(AnnotationDraft(options, emptySet(), singleSong = false).canConfirm)
-        val batch = AnnotationDraft(options, setOf(CANTONESE), singleSong = false)
+        song.selectLanguage(AnnotationLanguage.AUTO)
+        assertFalse(song.canConfirm)
+        song.selectLanguage(AnnotationLanguage.JAPANESE)
+        assertTrue(song.canConfirm)
+    }
+
+    @Test
+    fun batchAcceptsAutoDetectionAndBothLanguages() {
+        val batch = AnnotationDraft(AnnotationOptions(), singleSong = false)
         assertTrue(batch.canConfirm)
         batch.selectLanguage(AnnotationLanguage.JAPANESE)
-        assertFalse(batch.canConfirm)
+        assertTrue(batch.canConfirm)
         batch.selectLanguage(AnnotationLanguage.CANTONESE)
+        assertTrue(batch.canConfirm)
         batch.selectPolicy(AnnotationPolicy.FILL)
         batch.selectOutput(AnnotationOutput.BOTH)
         val config = LyricsFormatConfig(

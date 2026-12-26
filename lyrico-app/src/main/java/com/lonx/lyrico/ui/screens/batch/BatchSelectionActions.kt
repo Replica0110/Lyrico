@@ -28,7 +28,6 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.lyrics.LyricsOrganizationMenu
 import com.lonx.lyrico.ui.components.sheet.ExportDestinationBottomSheet
 import com.lonx.lyrico.ui.lyrics.rememberAnnotationDraft
-import com.lonx.lyrico.ui.screens.settings.Setting
 import com.ramcosta.composedestinations.generated.destinations.BatchEditDestination
 import com.ramcosta.composedestinations.generated.destinations.BatchRenameDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
@@ -180,10 +179,6 @@ fun BoxScope.SongBatchSelectionActions(
             active = batchLyricsFormatUiState.showConfigDialog &&
                 batchLyricsFormatUiState.operation == LyricsOperation.ANNOTATE,
         ),
-        onOpenAnnotationSettings = {
-            batchLyricsFormatViewModel.closeConfig()
-            navigator.navigate(Setting.ImportDictionary.direction())
-        },
         onDismiss = batchLyricsFormatViewModel::closeConfig,
         onFormat = batchLyricsFormatViewModel::setTargetFormat,
         onConcurrency = batchLyricsFormatViewModel::setConcurrency,

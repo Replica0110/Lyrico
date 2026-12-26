@@ -323,7 +323,7 @@ class SaltSheetTest {
                 bitmap.recycle()
             },
         ) { settle ->
-            val handle = messages.show(TopMessage("Installed", detail = "Dictionary", durationMillis = null))
+            val handle = messages.show(TopMessage("Installed", detail = "Plugin", durationMillis = null))
             settle()
             val shown = frames.last()
             assertEquals(255, shown.alpha)

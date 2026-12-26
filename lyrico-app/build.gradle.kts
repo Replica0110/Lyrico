@@ -78,6 +78,7 @@ android {
     }
 
     androidResources {
+        noCompress += "lpd.xz"
         localeFilters += listOf("en", "zh-rCN", "zh-rTW", "zh-rHK")
     }
 

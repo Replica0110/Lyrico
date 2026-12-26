@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.lyrics.InstalledDictionary
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.phonetics.PhoneticLanguage
 import com.lonx.lyrico.ui.components.dialog.DialogTestHost
@@ -43,48 +42,6 @@ class AnnotationDialogTest {
 
     @Test
     fun saltValueDialog() = checkValue(UiEngine.SALT)
-
-    @Test
-    @Config(sdk = [28, 35])
-    fun miuixDictionaryDelete() = checkDictionaryDelete(UiEngine.MIUIX)
-
-    @Test
-    fun saltDictionaryDelete() = checkDictionaryDelete(UiEngine.SALT)
-
-    private fun checkDictionaryDelete(engine: UiEngine) {
-        val language = PhoneticLanguage.JAPANESE
-        var dictionary by mutableStateOf<InstalledDictionary?>(null)
-        val deleted = mutableListOf<PhoneticLanguage>()
-        withDialogs(engine, content = {
-            DictionaryInfoSheet(dictionary, onDismiss = { dictionary = null }, onDelete = deleted::add)
-        }) {
-            val remove = activity.getString(R.string.annotation_remove)
-            val warning = activity.getString(R.string.annotation_delete_summary)
-            dictionary = InstalledDictionary(language, "2026", "License", 512L, "LPD2", 36)
-            frames()
-            click(remove)
-            frames()
-            assertTrue(warning in texts())
-            click(activity.getString(R.string.cancel))
-            frames()
-            assertTrue(remove in texts())
-            assertFalse(warning in texts())
-            assertTrue(deleted.isEmpty())
-
-            click(remove)
-            frames()
-            click(activity.getString(R.string.common_delete))
-            assertEquals(listOf(language), deleted)
-            if (engine == UiEngine.MIUIX) {
-                frames(3)
-                assertTrue(warning in texts())
-                assertTrue(remove in texts())
-            }
-            frames(60)
-            assertFalse(warning in texts())
-            assertFalse(remove in texts())
-        }
-    }
 
     private fun checkReadings(engine: UiEngine) {
         var readings by mutableStateOf(emptyMap<String, String>())
@@ -142,7 +99,7 @@ class AnnotationDialogTest {
         var initial by mutableStateOf("")
         var dismissed = 0
         val saved = mutableListOf<String>()
-        val title = "Download dictionary"
+        val title = "Server URL"
         withDialogs(engine, content = {
             SettingsValueDialog(
                 show = show,

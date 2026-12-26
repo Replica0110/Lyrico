@@ -35,12 +35,15 @@ internal fun LyricsDocument.annotateLyrics(
     val romanizations = tracks.filter { it.type == LyricsTrackType.Romanization && it.matchesLanguage(language) }
     val sidecars = romanizations.flatMap { it.lines }
     val occupied = sidecars.filterNot { it.isBlankOrPlaceholder() }
-        .mapNotNull { it.linkedOriginalIndex(original.lines) }.toSet()
+        .groupBy { it.linkedOriginalIndex(original.lines) } - null
     val allowLine = !missingOnly || occupied.isEmpty()
     val wantLine = options.output != AnnotationOutput.RUBY || format != LyricsFormat.TTML
     val wantRuby = format == LyricsFormat.TTML && options.output != AnnotationOutput.LINE &&
             (!missingOnly || original.lines.none { line -> line.words.any { it.ruby.isNotEmpty() } })
     if (!wantRuby && !(allowLine && wantLine)) return this
+    // Even unknown kana can be romanized directly or have their previous romaji removed.
+    val directKana = language == PhoneticLanguage.JAPANESE &&
+            (options.japanese == JapaneseReading.ROMAJI || (replace && wantRuby))
 
     // LRC has no track labels. The parser assumes a reading comes before any translations,
     // but the user can also put it last or omit translations altogether.
@@ -53,7 +56,7 @@ internal fun LyricsDocument.annotateLyrics(
 
     val generated = mutableMapOf<Int, LyricsDocumentLine>()
     val recognized = mutableMapOf<Int, LyricsDocumentLine>()
-    val replacedByRuby = mutableSetOf<Int>()
+    val removedReadings = mutableSetOf<LyricsDocumentLine>()
     val cache = mutableMapOf<String, List<ReadingToken>>()
     val previousReadings = mutableMapOf<Pair<String, Boolean>, List<ReadingToken>>()
 
@@ -84,24 +87,38 @@ internal fun LyricsDocument.annotateLyrics(
         val tokens = cache.getOrPut(text) { annotate(language, text, overrides) }
         if (tokens.isEmpty()) return@mapIndexed line
         val readings = if (replace) tokens else line.preferRuby(tokens, language, options.songOverrides)
-        val directKana = language == PhoneticLanguage.JAPANESE && options.japanese == JapaneseReading.ROMAJI
         if (readings.none { !it.reading.isNullOrBlank() || (directKana && it.surface.any(::isKana)) }) {
             return@mapIndexed line
         }
         val hasRuby = line.words.any { it.ruby.isNotEmpty() }
-        // A dictionary miss must not replace a complete reading with the original Han
-        // character, or overwrite a shared Ruby base with only its known suffix.
-        val preserve = replace && (index in occupied || hasRuby) &&
-                readings.any { it.reading.isNullOrBlank() && it.surface.hasIdeograph() }
+        // Keep a complete reading line on a dictionary miss. Ruby can still be
+        // replaced independently on bases that do not overlap the unknown text.
+        val missingReadings = if (replace && (index in occupied || hasRuby)) {
+            readings.filter { it.reading.isNullOrBlank() && it.surface.hasIdeograph() }
+        } else emptyList()
         val ruby = if (wantRuby) {
-            val rubyOptions = if (preserve) options.copy(policy = AnnotationPolicy.FILL) else options
-            line.withRuby(readings, language, rubyOptions, hasReadingLine = index in occupied)
+            line.withRuby(readings, language, options, missingReadings, hasReadingLine = index in occupied)
         } else null
         val outputLine = ruby?.line ?: line
-        if (preserve) return@mapIndexed outputLine
-        val needsLine = wantLine || ruby?.needsReadingLine == true
-        if (replace && wantRuby && !needsLine) replacedByRuby.add(index)
-        if (allowHere && needsLine) {
+        if (missingReadings.isNotEmpty()) return@mapIndexed outputLine
+        val needsLine = wantLine || ruby?.coverage == RubyCoverage.NEEDS_LINE ||
+                (ruby?.coverage == RubyCoverage.NO_BASE && overrides.changesKanaIn(readings))
+        if (!needsLine) {
+            if (replace && index in occupied) {
+                val existing = occupied.getValue(index)
+                if (ruby?.coverage == RubyCoverage.ANNOTATED) {
+                    removedReadings.addAll(existing)
+                } else {
+                    // A previous reading line can use either the written kana or the dictionary spelling.
+                    val expected = line.annotationLine(readings, language, options, timed = false)
+                    existing.filterTo(removedReadings) {
+                        it.matchesReading(expected, language, readings, options, originalKana = text)
+                    }
+                }
+            }
+            return@mapIndexed outputLine
+        }
+        if (allowHere) {
             val timed = options.followWords && format != LyricsFormat.PLAIN_LRC
             val generatedLine = line.annotationLine(readings, language, options, timed)
             if (generatedLine.text.isBlank()) return@mapIndexed outputLine
@@ -129,7 +146,7 @@ internal fun LyricsDocument.annotateLyrics(
     }
 
     if (missingOnly && recognized.isNotEmpty()) generated.clear()
-    if (generated.isEmpty() && originals == original.lines && replacedByRuby.none { it in occupied }) return this
+    if (generated.isEmpty() && originals == original.lines && removedReadings.isEmpty()) return this
     val tag = when {
         language == PhoneticLanguage.CANTONESE -> "yue-Latn"
         options.japanese == JapaneseReading.HIRAGANA -> "ja-Hira"
@@ -144,7 +161,7 @@ internal fun LyricsDocument.annotateLyrics(
             track in romanizations -> {
                 val kept = track.lines.filterNot { line ->
                     val index = line.linkedOriginalIndex(original.lines)
-                    index in generated || index in replacedByRuby
+                    index in generated || line in removedReadings
                 }
                 if (track === target && generated.isNotEmpty()) {
                     val combined = (kept + generated.values).sortedBy { it.linkedOriginalIndex(original.lines) }
@@ -226,11 +243,22 @@ internal fun LyricsDocument.annotationLanguage(
 
 internal fun isKana(char: Char) = char in 'ぁ'..'ゖ' || char in 'ァ'..'ヺ' || char in 'ｦ'..'ﾝ'
 
+private fun Map<String, String>.changesKanaIn(readings: List<ReadingToken>): Boolean =
+    isNotEmpty() && readings.any { token ->
+        // Check the selected reading first. A longer override may shadow a shorter one,
+        // and a token joined across a small っ can contain more than one word.
+        val reading = token.reading ?: return@any false
+        toHiragana(token.surface) != toHiragana(reading) && any { (word, value) ->
+            word.isNotBlank() && value.isNotBlank() && word in token.surface && toHiragana(word) != toHiragana(value)
+        }
+    }
+
 private fun LyricsDocumentLine.matchesReading(
     generated: LyricsDocumentLine,
     language: PhoneticLanguage,
     readings: List<ReadingToken>,
-    options: AnnotationOptions
+    options: AnnotationOptions,
+    originalKana: String? = null
 ): Boolean {
     fun key(text: String): String {
         val normalized = when (language) {
@@ -240,7 +268,7 @@ private fun LyricsDocumentLine.matchesReading(
         return normalized.filterNot { it.isWhitespace() }.lowercase()
     }
     val candidate = key(visibleText())
-    if (candidate == key(generated.text)) return true
+    if (candidate == key(generated.text) || (originalKana != null && candidate == key(originalKana))) return true
     if (language != PhoneticLanguage.JAPANESE) return false
     val alternate = if (options.japanese == JapaneseReading.ROMAJI) JapaneseReading.HIRAGANA else JapaneseReading.ROMAJI
     return candidate == key(annotationLine(readings, language, options.copy(japanese = alternate), timed = false).text)

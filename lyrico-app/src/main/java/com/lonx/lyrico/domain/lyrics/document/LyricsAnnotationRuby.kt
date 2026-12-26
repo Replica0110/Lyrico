@@ -85,7 +85,9 @@ private fun LyricsDocumentWord.withoutRuby() = if (ruby.isEmpty()) this else cop
     })
 )
 
-internal data class RubyAnnotation(val line: LyricsDocumentLine, val needsReadingLine: Boolean)
+internal enum class RubyCoverage { ANNOTATED, NO_BASE, NEEDS_LINE }
+
+internal data class RubyAnnotation(val line: LyricsDocumentLine, val coverage: RubyCoverage)
 
 private data class RubyRange(val start: Int, val end: Int, val reading: String)
 
@@ -93,6 +95,7 @@ internal fun LyricsDocumentLine.withRuby(
     tokens: List<ReadingToken>,
     language: PhoneticLanguage,
     options: AnnotationOptions,
+    missingReadings: List<ReadingToken>,
     hasReadingLine: Boolean
 ): RubyAnnotation {
     val japanese = language == PhoneticLanguage.JAPANESE
@@ -109,21 +112,31 @@ internal fun LyricsDocumentLine.withRuby(
             else -> token.furiganaSegments(boundaries).map { RubyRange(it.start, it.endExclusive, it.kana) }
         }
     }
+    // Kana spelling can vary between dictionaries even when there is no character
+    // to annotate. Only a failed alignment needs a reading line in that case.
+    val emptyCoverage = if (kana && ranges.isEmpty()) RubyCoverage.NO_BASE else RubyCoverage.NEEDS_LINE
     if (words.isEmpty()) {
-        val line = if (ranges.isEmpty()) this else splitUntimedLine(ranges, kana, options.japanese)
-        return RubyAnnotation(line, needsReadingLine = ranges.isEmpty())
+        if (ranges.isEmpty()) return RubyAnnotation(this, emptyCoverage)
+        return RubyAnnotation(splitUntimedLine(ranges, kana, options.japanese), RubyCoverage.ANNOTATED)
     }
 
     val source = visibleText()
     var offset = 0
     var index = 0
+    var missingIndex = 0
     var unresolved = false
     val annotated = bases.map { original ->
         val start = offset
         offset += original.text.length
         val first = index
         while (index < ranges.size && ranges[index].start < offset) index++
-        if (original.ruby.isNotEmpty() && options.policy != AnnotationPolicy.REPLACE) return@map original
+        if (original.ruby.isNotEmpty()) {
+            if (options.policy != AnnotationPolicy.REPLACE) return@map original
+            while (missingIndex < missingReadings.size && missingReadings[missingIndex].endExclusive <= start) {
+                missingIndex++
+            }
+            if (missingIndex < missingReadings.size && missingReadings[missingIndex].start < offset) return@map original
+        }
 
         val labels = mutableListOf<String>()
         var cursor = start
@@ -131,14 +144,14 @@ internal fun LyricsDocumentLine.withRuby(
             val range = ranges[i]
             // A single sound like ちゃ can span two timed kana. Place it once, at its
             // onset, without changing either base's timing or inventing a second vowel.
-            if (range.end > offset && !(romaji && source.substring(range.start, range.end).isKanaText())) {
+            if (range.end > offset && !(romaji && source.substring(range.start, range.end).all(::isKanaPart))) {
                 unresolved = true
                 continue
             }
             if (kana) {
                 // Include okurigana only when the same timed base also contains its kanji.
-                val gap = source.substring(cursor, range.start)
-                labels.add((gap.takeIf { it.all(::isKana) }.orEmpty() + range.reading).rubyText(options.japanese))
+                val gap = source.substring(cursor, range.start).kanaText()
+                labels.add((gap + range.reading).rubyText(options.japanese))
             } else {
                 labels.add(range.reading)
             }
@@ -148,7 +161,7 @@ internal fun LyricsDocumentLine.withRuby(
             // Replacing romaji with furigana removes the old readings on kana. A small
             // kana already covered by a digraph must not keep a second, stale reading.
             val continuation = romaji && first > 0 && ranges[first - 1].end > start
-            if ((kana || continuation) && original.text.isKanaText()) return@map original.withoutRuby()
+            if ((kana || continuation) && original.text.kanaText().isNotEmpty()) return@map original.withoutRuby()
             // The source can already have a timed reading for an indivisible compound.
             if (japanese && original.ruby.any { it.text.any(::isKana) }) {
                 return@map original.copy(ruby = original.ruby.map { it.copy(text = it.text.rubyText(options.japanese)) })
@@ -156,8 +169,8 @@ internal fun LyricsDocumentLine.withRuby(
             return@map original
         }
         if (kana && cursor < offset) {
-            val tail = source.substring(cursor, offset)
-            if (tail.all(::isKana)) labels[labels.lastIndex] += tail.rubyText(options.japanese)
+            val tail = source.substring(cursor, offset).kanaText()
+            if (tail.isNotEmpty()) labels[labels.lastIndex] += tail.rubyText(options.japanese)
         }
         // AMLL trims each ruby text separately. A shared timestamp needs one text with
         // internal spaces, not whitespace on adjacent text nodes or in the original lyric.
@@ -168,13 +181,26 @@ internal fun LyricsDocumentLine.withRuby(
     }
     // Avoid replacing the only useful reading of a compound with just its kana suffix.
     if (unresolved && annotated.none { it.ruby.isNotEmpty() && it.text.hasIdeograph() }) {
-        return RubyAnnotation(this, needsReadingLine = true)
+        // Switching to furigana still retires old romaji on independent kana bases.
+        val line = if (kana && options.policy == AnnotationPolicy.REPLACE) copy(words = annotated) else this
+        return RubyAnnotation(line, RubyCoverage.NEEDS_LINE)
     }
-    val needsLine = annotated.none { it.ruby.isNotEmpty() } || (unresolved && hasReadingLine)
-    return RubyAnnotation(copy(words = annotated), needsReadingLine = needsLine)
+    val coverage = when {
+        unresolved && hasReadingLine -> RubyCoverage.NEEDS_LINE
+        annotated.none { it.ruby.isNotEmpty() } -> emptyCoverage
+        else -> RubyCoverage.ANNOTATED
+    }
+    return RubyAnnotation(copy(words = annotated), coverage)
 }
 
-private fun String.isKanaText() = all { isKana(it) || it in "ーﾞﾟ\u3099\u309a" }
+private fun isKanaPart(char: Char) = isKana(char) || char in "ーﾞﾟ\u3099\u309a"
+
+// A timed base can include punctuation and spacing. Keep those in the lyric only.
+private fun String.kanaText(): String {
+    if (all(::isKanaPart)) return this
+    if (indices.any { !isKanaPart(this[it]) && Character.isLetterOrDigit(codePointAt(it)) }) return ""
+    return filter(::isKanaPart)
+}
 
 private fun List<LyricsDocumentWord>.timedBoundaries(): Set<Int> = buildSet {
     var offset = 0

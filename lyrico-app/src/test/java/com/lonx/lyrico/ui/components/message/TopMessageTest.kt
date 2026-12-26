@@ -88,7 +88,7 @@ class TopMessageTest {
         val ready = TopMessage("Ready")
         assertTrue(third.update(ready))
         second.dismiss()
-        assertSame(first, state.visible.firstOrNull())
+        assertEquals(listOf(third, first), state.visible)
         assertSame(sameMessage, first.message)
         first.dismiss()
         assertSame(third, state.visible.firstOrNull())
@@ -105,7 +105,22 @@ class TopMessageTest {
         assertEquals(1, state.visible.size)
         val one = state.show("Installing", MessageKind.Progress)
         val two = state.show("Installing", MessageKind.Progress)
-        assertEquals(listOf(one, two), state.visible.drop(1))
+        assertEquals(listOf(two, one), state.visible.take(2))
+    }
+
+    @Test
+    fun timedMessagesWaitInArrivalOrderAndAppearAtTheTop() {
+        val state = TopMessageState(maxVisible = 2)
+        val first = state.show("First")
+        val second = state.show("Second")
+        val third = state.show("Third")
+        val fourth = state.show("Fourth")
+        first.update(TopMessage("Updated"))
+        assertEquals(listOf(second, first), state.visible)
+        second.dismiss()
+        assertEquals(listOf(third, first), state.visible)
+        first.dismiss()
+        assertEquals(listOf(fourth, third), state.visible)
     }
 
     @Test
@@ -117,24 +132,24 @@ class TopMessageTest {
         val c = state.show(TopMessage("C", durationMillis = null))
         val d = state.show("D")
         assertEquals(listOf(task), state.folded)
-        assertEquals(listOf(b, c, d), state.visible)
+        assertEquals(listOf(d, c, b), state.visible)
         task.update(TopMessage("Importing 80%", MessageKind.Progress))
         assertEquals("Importing 80%", state.folded.single().message.text)
         val e = state.show("E")
         val f = state.show("F")
-        assertEquals(listOf(task, b, c), state.folded)
+        assertEquals(listOf(c, b, task), state.folded)
         task.update(TopMessage("Imported", MessageKind.Success))
-        assertEquals(listOf(b, c), state.folded)
-        assertEquals(listOf(d, e, f), state.visible)
+        assertEquals(listOf(c, b), state.folded)
+        assertEquals(listOf(f, e, d), state.visible)
         d.dismiss()
-        assertEquals(listOf(e, f, task), state.visible)
+        assertEquals(listOf(task, f, e), state.visible)
         assertEquals(0, dismissed)
         task.dismiss()
         task.dismiss()
         assertEquals(1, dismissed)
-        assertEquals(listOf(c, e, f), state.visible)
+        assertEquals(listOf(f, e, c), state.visible)
         f.dismiss()
-        assertEquals(listOf(b, c, e), state.visible)
+        assertEquals(listOf(e, c, b), state.visible)
         assertTrue(state.folded.isEmpty())
     }
 
@@ -142,7 +157,7 @@ class TopMessageTest {
     fun aSingleSlotCannotBeBlockedByRepeatedPersistentMessages() {
         val state = TopMessageState(maxVisible = 1)
         val items = List(12) { state.show(TopMessage("Item $it", durationMillis = null)) }
-        assertEquals(items.dropLast(1), state.folded)
+        assertEquals(items.dropLast(1).reversed(), state.folded)
         assertEquals(items.last(), state.visible.single())
         items[2].dismiss()
         assertTrue(items[2] !in state.folded)
@@ -157,11 +172,13 @@ class TopMessageTest {
     private fun checkContrast(root: ComposeView, bounds: Rect, theme: ThemeMode) {
         val bitmap = Bitmap.createBitmap(root.width, bounds.bottom.toInt() + 1, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bitmap))
+        val corner = Color(bitmap.getPixel(bounds.left.toInt() + 3, bounds.top.toInt() + 3))
+        assertTrue("The card corners should show only the shadow", corner.alpha < 0.5f)
         val surface = Color(bitmap.getPixel(bounds.left.toInt() + 6, bounds.center.y.toInt()))
-        assertEquals("A software canvas must have an opaque surface", 1f, surface.alpha, 0.01f)
+        assertEquals("The message must fully cover the page behind it", 1f, surface.alpha, 0f)
         if (theme == ThemeMode.LIGHT) assertTrue(surface.luminance() > 0.8f)
         else assertTrue(surface.luminance() < 0.2f)
-        // Sample the middle of the plain text message, away from the rounded corners and shadow.
+        // Sample inside the message, away from the rounded corners and shadow.
         var low = 1f
         var high = 0f
         for (y in bounds.top.toInt() + 6 until bounds.bottom.toInt() - 6) {
@@ -184,7 +201,7 @@ class TopMessageTest {
         var pageTaps = 0
         var barHeight by mutableStateOf(82.dp)
         var nanos = 0L
-        fun settle() {
+        fun settle(afterFrame: () -> Unit = {}) {
             repeat(24) {
                 Snapshot.sendApplyNotifications()
                 shadowOf(Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS)
@@ -197,11 +214,13 @@ class TopMessageTest {
                 )
                 root.layout(0, 0, 360, 800)
                 (root.getChildAt(0) as ViewRootForTest).measureAndLayoutForTest()
+                afterFrame()
             }
         }
         fun nodes() = (root.getChildAt(0) as ViewRootForTest).semanticsOwner
             .getAllSemanticsNodes(mergingEnabled = false)
-        fun texts() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+        fun texts() = nodes().sortedBy { it.boundsInRoot.top }
+            .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
         fun buttons() = nodes().filter { it.config.getOrNull(SemanticsActions.OnClick) != null }
             .sortedBy { it.boundsInRoot.center.x }
         fun tapButton(index: Int) {
@@ -250,9 +269,18 @@ class TopMessageTest {
             assertTrue(compact.boundsInRoot.width < 140f)
             assertTrue(compact.boundsInRoot.height < 50f)
             assertTrue(nodes().none { it.config.getOrNull(SemanticsProperties.ContentDescription) != null })
+            val tops = mutableListOf<Float>()
             barHeight = 137.dp
-            settle()
-            assertEquals(145f, compact.boundsInRoot.top, 1f)
+            settle { tops += compact.boundsInRoot.top }
+            assertTrue(tops.any { it in 91f..144f })
+            assertTrue(tops.zipWithNext().all { (a, b) -> a <= b })
+            assertEquals(145f, tops.last(), 1f)
+            tops.clear()
+            barHeight = 82.dp
+            settle { tops += compact.boundsInRoot.top }
+            assertTrue(tops.any { it in 91f..144f })
+            assertTrue(tops.zipWithNext().all { (a, b) -> a >= b })
+            assertEquals(90f, tops.last(), 1f)
             barHeight = 0.dp
             tapButton(0)
             assertNull(state.visible.firstOrNull())
@@ -280,6 +308,8 @@ class TopMessageTest {
             assertTrue(handle.update(result))
             settle()
             assertTrue(texts().containsAll(listOf("Installed", "Dictionary", "Done")))
+            val installed = nodes().single { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
+            checkContrast(root, installed.boundsInRoot, theme)
             assertTrue("Installing" !in texts())
             assertSame(result, state.visible.firstOrNull()?.message)
             assertEquals(1, buttons().size)
@@ -312,9 +342,10 @@ class TopMessageTest {
             assertTrue(nodes().any { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(copied) == true })
             assertSame(error, state.visible.firstOrNull())
             val next = state.show(TopMessage("Next", durationMillis = 1800L, showCloseButton = true))
+            assertEquals(listOf(next, error), state.visible)
             touchButton(1)
             settle()
-            assertSame(next, state.visible.firstOrNull())
+            assertSame(next, state.visible.single())
             assertEquals(1, buttons().size)
 
             // Pass the original deadline, then reach the replacement's own deadline.
@@ -340,7 +371,7 @@ class TopMessageTest {
             fun rows() = nodes().filter { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
                 .map { it.boundsInRoot }.sortedBy { it.top }
             settle()
-            assertEquals(listOf("First", "Middle", "Last"), texts())
+            assertEquals(listOf("Last", "Middle", "First"), texts())
             val positions = rows()
             assertEquals(3, positions.size)
             assertTrue(positions.zipWithNext().all { (a, b) -> a.bottom < b.top })
@@ -348,14 +379,32 @@ class TopMessageTest {
             shadowOf(Looper.getMainLooper()).idleFor(1600, TimeUnit.MILLISECONDS)
             middle.dismiss()
             settle()
-            assertEquals(listOf(first, last, waiting), state.visible)
-            assertEquals(listOf("First", "Last", "Waiting"), texts())
+            assertEquals(listOf(waiting, last, first), state.visible)
+            assertEquals(listOf("Waiting", "Last", "First"), texts())
             assertEquals(positions[1].top, rows()[1].top, 1f)
             shadowOf(Looper.getMainLooper()).idleFor(1500, TimeUnit.MILLISECONDS)
             settle()
-            assertEquals(listOf(first, last), state.visible)
+            assertEquals(listOf(last, first), state.visible)
             first.dismiss()
             last.dismiss()
+            settle()
+
+            val longText = "Long message\n".repeat(60)
+            val long = state.show(TopMessage(longText, durationMillis = null))
+            settle()
+            fun scrollNode() = nodes().single { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
+            fun scrollOffset() = scrollNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+            assertTrue(scrollNode().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 180f))
+            settle()
+            assertTrue(scrollOffset() > 100f)
+            long.update(TopMessage(longText, detail = "Updated", durationMillis = null))
+            settle()
+            assertTrue("An update must preserve the current scroll position", scrollOffset() > 100f)
+            val notice = state.show("New notice")
+            settle()
+            assertEquals("A new timed message must be visible above older messages", 0f, scrollOffset(), 1f)
+            notice.dismiss()
+            long.dismiss()
             settle()
 
             val detail = "Full error details"
@@ -370,11 +419,11 @@ class TopMessageTest {
             settle()
             val pending = root.resources.getQuantityString(R.plurals.message_pending_count, 1, 1)
             val collapse = root.resources.getString(R.string.message_collapse)
-            assertEquals(listOf(pending, "B", "C", "D"), texts())
+            assertEquals(listOf("D", "C", "B", pending), texts())
             assertEquals(0, closed)
             touchText(pending)
             settle()
-            assertEquals(listOf(collapse, "A", "B", "C", "D"), texts())
+            assertEquals(listOf("D", "C", "B", collapse, "A"), texts())
             val copy = root.resources.getString(android.R.string.copy)
             touch(nodes().single {
                 it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(copy) == true
@@ -383,26 +432,32 @@ class TopMessageTest {
             assertEquals(detail, clipboard.primaryClip?.getItemAt(0)?.text?.toString())
             touchText(collapse)
             settle()
-            assertEquals(listOf(pending, "B", "C", "D"), texts())
+            assertEquals(listOf("D", "C", "B", pending), texts())
             assertEquals(0, closed)
             shadowOf(Looper.getMainLooper()).idleFor(3700, TimeUnit.MILLISECONDS)
             settle()
             assertTrue(d !in state.visible)
-            assertEquals(listOf(a, b, c), state.visible)
-            assertEquals(listOf("A", "B", "C"), texts())
+            assertEquals(listOf(c, b, a), state.visible)
+            assertEquals(listOf("C", "B", "A"), texts())
             assertTrue(rows().zipWithNext().all { (upper, lower) -> upper.bottom < lower.top })
             val more = state.show(TopMessage("E", durationMillis = null))
             settle()
             touchText(pending)
             settle()
+            val newest = state.show(TopMessage("F", durationMillis = null))
+            settle()
+            assertEquals(listOf("F", "E", "C", collapse, "B", "A"), texts())
+            newest.dismiss()
+            settle()
+            assertEquals(listOf("E", "C", "B", collapse, "A"), texts())
             val close = root.resources.getString(R.string.action_close)
             touch(nodes().filter {
                 it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(close) == true
-            }.minBy { it.boundsInRoot.top }.boundsInRoot.center)
+            }.maxBy { it.boundsInRoot.top }.boundsInRoot.center)
             settle()
             assertEquals(1, closed)
-            assertEquals(listOf(b, c, more), state.visible)
-            assertEquals(listOf("B", "C", "E"), texts())
+            assertEquals(listOf(more, c, b), state.visible)
+            assertEquals(listOf("E", "C", "B"), texts())
             assertTrue(state.folded.isEmpty())
         } finally {
             root.disposeComposition()

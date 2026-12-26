@@ -507,19 +507,14 @@ fun EditMetadataScreen(
     var saveFailure by remember(songFileUri) { mutableStateOf<TopMessageHandle?>(null) }
     LaunchedEffect(uiState.saveSuccess) {
         uiState.saveSuccess?.let { success ->
-            val message = if (success) {
-                context.getString(R.string.msg_save_success)
-            } else {
-                context.getString(
-                    R.string.msg_save_failed_with_reason,
-                    uiState.saveFailureMessage?.asString(context) ?: context.getString(R.string.unknown_error_simple)
-                )
-            }
             if (success) {
                 saveFailure?.dismiss()
                 saveFailure = null
-                messages.show(message, MessageKind.Success)
             } else {
+                val message = context.getString(
+                    R.string.msg_save_failed_with_reason,
+                    uiState.saveFailureMessage?.asString(context) ?: context.getString(R.string.unknown_error_simple)
+                )
                 val failure = TopMessage(
                     text = message,
                     kind = MessageKind.Error,

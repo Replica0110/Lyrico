@@ -1,11 +1,11 @@
-@file:OptIn(com.moriafly.salt.ui.UnstableSaltUiApi::class)
-
 package com.lonx.lyrico.ui.components.message
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -20,10 +20,12 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -41,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -48,6 +51,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -76,10 +80,12 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.material.GlassSource
-import com.moriafly.salt.ui.material.glassSource
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+internal class MessageRow(val handle: TopMessageHandle, val transition: Transition<Boolean>)
+
+internal val LocalMessageRows = compositionLocalOf<List<MessageRow>> { emptyList() }
 
 /** Navigation can finish before the message timeout, so the host belongs to the activity. */
 @Composable
@@ -91,26 +97,14 @@ internal fun TopMessageHost(
     val bars = remember { mutableStateMapOf<Any, Dp>() }
     CompositionLocalProvider(
         LocalTopMessages provides messages,
+        LocalMessageRows provides rememberMessageRows(messages),
         LocalMessageWindows provides windows,
         LocalMessageTopBars provides bars,
     ) {
         Box(Modifier.fillMaxSize()) {
-            val visible = messages.visible
-            val saltSource = rememberMessageGlassSource(windows.isEmpty() && visible.isNotEmpty())
-            val page = if (saltSource != null) Modifier.glassSource(saltSource) else Modifier
-            Box(Modifier.fillMaxSize().then(page)) {
-                content()
-            }
-            visible.forEach { handle -> key(handle) { MessageTimeout(handle) } }
-            if (windows.isEmpty()) {
-                TopMessageOverlay(
-                    messages = messages,
-                    modifier = Modifier.align(Alignment.TopCenter)
-                        .padding(top = messageTopInset())
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
-                    saltSource = saltSource,
-                )
-            }
+            content()
+            messages.visible.forEach { handle -> key(handle) { MessageTimeout(handle) } }
+            if (windows.isEmpty()) TopMessageOverlay()
         }
     }
 }
@@ -133,24 +127,58 @@ private fun MessageTimeout(handle: TopMessageHandle) {
 }
 
 @Composable
-internal fun TopMessageOverlay(messages: TopMessageState, modifier: Modifier, saltSource: GlassSource? = null) {
+private fun rememberMessageRows(messages: TopMessageState): List<MessageRow> {
+    val visible = messages.visible
+    val folded = messages.folded
+    val rows = remember(messages) { visible.toMutableStateList() }
+    LaunchedEffect(visible, folded) {
+        // Dismissed rows stay until their exit finishes. Folded rows move to the disclosure.
+        val next = visible.toMutableList()
+        val incoming = visible.takeWhile { it !in rows }.size
+        rows.forEachIndexed { index, handle ->
+            if (handle !in visible && handle !in folded) next.add(minOf(incoming + index, next.size), handle)
+        }
+        if (rows != next) {
+            rows.clear()
+            rows.addAll(next)
+        }
+    }
+    // The activity owns the transitions so handing a message to a dialog does not restart it.
+    return rows.filterNot { it in folded }.map { handle ->
+        key(handle) {
+            val shown = remember { MutableTransitionState(false) }
+            shown.targetState = handle in visible
+            val transition = rememberTransition(shown, label = "MessageVisibility")
+            if (!shown.targetState && shown.isIdle && !shown.currentState) {
+                LaunchedEffect(handle) { rows.remove(handle) }
+            }
+            remember(transition) { MessageRow(handle, transition) }
+        }
+    }
+}
+
+@Composable
+internal fun TopMessageOverlay() {
+    val rows = LocalMessageRows.current
+    if (rows.isEmpty()) return
+    val messages = LocalTopMessages.current
     val salt = LocalUiEngine.current == UiEngine.SALT
     val foreground = if (salt) SaltTheme.colors.text else MiuixTheme.colorScheme.onSurfaceContainer
     val style = if (salt) SaltTheme.textStyles.main else MiuixTheme.textStyles.body2
-    val surface = Modifier.widthIn(max = 440.dp).then(messageSurfaceModifier(saltSource))
+    val surface = Modifier.widthIn(max = 440.dp).then(messageSurfaceModifier())
     CompositionLocalProvider(LocalContentColor provides foreground) {
         ProvideTextStyle(
             style.copy(color = foreground, fontSize = 15.sp, lineHeight = 20.sp, lineBreak = LineBreak.Heading)
         ) {
             Column(
-                modifier = modifier
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                modifier = Modifier.fillMaxWidth().padding(top = messageTopInset())
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                     .clipToBounds(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val folded = messages.folded
+                VisibleMessages(rows, messages, surface)
                 if (folded.isNotEmpty()) FoldedMessages(folded, surface)
-                VisibleMessages(messages.visible, folded, surface)
             }
         }
     }
@@ -163,7 +191,7 @@ private fun FoldedMessages(folded: List<TopMessageHandle>, surface: Modifier) {
     else pluralStringResource(R.plurals.message_pending_count, folded.size, folded.size)
     val color = LocalContentColor.current
     Row(
-        modifier = Modifier.padding(top = 10.dp).then(surface)
+        modifier = Modifier.padding(bottom = if (expanded) 0.dp else 14.dp).then(surface)
             .clickable(role = Role.Button) { expanded = !expanded }
             .padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -189,43 +217,30 @@ private fun FoldedMessages(folded: List<TopMessageHandle>, surface: Modifier) {
 }
 
 @Composable
-private fun VisibleMessages(
-    visible: List<TopMessageHandle>,
-    folded: List<TopMessageHandle>,
+private fun ColumnScope.VisibleMessages(
+    rows: List<MessageRow>,
+    messages: TopMessageState,
     surface: Modifier,
 ) {
-    // Keep dismissed rows for the exit animation. A folded row moves to the disclosure immediately.
-    val rows = remember { mutableStateListOf<TopMessageHandle>() }
-    LaunchedEffect(visible, folded) {
-        val next = visible.toMutableList()
-        rows.forEachIndexed { index, handle ->
-            if (handle !in visible && handle !in folded) next.add(minOf(index, next.size), handle)
-        }
-        if (rows != next) {
-            rows.clear()
-            rows.addAll(next)
-        }
-    }
-    // An empty scroll container would still consume taps in its shadow padding.
-    if (rows.isEmpty()) return
+    val scroll = rememberScrollState()
     Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+        Modifier.weight(1f, fill = false).verticalScroll(scroll)
+            .padding(start = 16.dp, end = 16.dp, bottom = if (messages.folded.isEmpty()) 14.dp else 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        for (handle in rows.filterNot { it in folded }) key(handle) {
-            val shown = remember { MutableTransitionState(false) }
-            shown.targetState = handle in visible
-            if (!shown.targetState && shown.isIdle && !shown.currentState) {
-                LaunchedEffect(handle) { rows.remove(handle) }
+        for (row in rows) key(row.handle) {
+            // Run only on entry. Updating a long message must not interrupt reading it.
+            LaunchedEffect(row.handle) {
+                if (row.handle === messages.visible.firstOrNull()) scroll.scrollTo(0)
             }
-            AnimatedVisibility(
-                visibleState = shown,
+            row.transition.AnimatedVisibility(
+                visible = { it },
                 enter = expandVertically(tween(200), expandFrom = Alignment.Top, clip = false) +
                     slideInVertically(tween(200)) { -it / 2 } + fadeIn(tween(150)),
                 exit = shrinkVertically(tween(160), shrinkTowards = Alignment.Top, clip = false) +
                     slideOutVertically(tween(160)) { -it / 2 } + fadeOut(tween(110)),
             ) {
-                Box(Modifier.padding(top = 8.dp)) { MessageSurface(handle, surface) }
+                Box(Modifier.padding(top = 8.dp)) { MessageSurface(row.handle, surface) }
             }
         }
     }

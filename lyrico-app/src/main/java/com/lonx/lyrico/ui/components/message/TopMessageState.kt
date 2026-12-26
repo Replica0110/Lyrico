@@ -80,7 +80,8 @@ internal class TopMessageState(private val maxVisible: Int = 3) {
             }
             visible.add(handle)
         }
-        Stack(visible, folded)
+        // Display newest first in both groups without changing who gets the next slot.
+        Stack(visible.asReversed(), folded.asReversed())
     }
 
     val visible: List<TopMessageHandle> get() = stack.visible

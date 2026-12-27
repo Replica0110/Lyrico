@@ -6,12 +6,14 @@ import android.content.IntentSender
 import android.net.Uri
 import android.util.Log
 import androidx.annotation.StringRes
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lonx.audiotag.model.AudioPicture
 import com.lonx.audiotag.model.AudioPictureType
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.ArtistPosterFileWriter
+import com.lonx.lyrico.data.artwork.CoverCandidate
 import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.entity.AlbumEntity
 import com.lonx.lyrico.data.db.entity.ArtistEntity
@@ -31,11 +33,17 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** 曲目与候选图片使用同一份索引快照，保留数据库的海报查找顺序。 */
+internal class ArtistTracks(val songs: List<SongListRow>) {
+    val candidates = songs.map { CoverCandidate(uri = it.uri.toUri(), lastUpdate = it.fileLastModified) }
+}
 
 /**
  * 一张已读入的待设置海报。字节只读一次：后续可能写入多首歌，也可能等待写入授权。
@@ -90,20 +98,25 @@ class ArtistDetailViewModel(
             null
         )
 
-    val songs: StateFlow<List<SongListRow>> = libraryIndexRepository
+    internal val tracks: StateFlow<ArtistTracks?> = libraryIndexRepository
         .observeSongsByArtistId(artistId)
+        .map { ArtistTracks(it) }
+        .flowOn(Dispatchers.Default)
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),
-            emptyList()
+            null
         )
 
-    val albums: StateFlow<List<AlbumEntity>> = libraryIndexRepository
+    val albumGridColumns = settingsRepository.albumGridColumns
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 2)
+
+    val albums: StateFlow<List<AlbumEntity>?> = libraryIndexRepository
         .observeAlbumsByArtistId(artistId)
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),
-            emptyList()
+            null
         )
 
     /** 已配置的艺术家海报文件夹；界面用它决定「存进文件夹」是否已有去处。 */

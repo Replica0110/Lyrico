@@ -41,6 +41,8 @@ import com.lonx.lyrico.ui.components.library.libraryItemPalette
 import com.lonx.lyrico.ui.theme.LyricoColors
 import com.lonx.lyrico.ui.components.library.LibraryItemText as Text
 
+enum class SongListContext { Library, Artist, Album }
+
 @SuppressLint("DefaultLocale")
 @Composable
 fun SongListItemContent(
@@ -50,7 +52,7 @@ fun SongListItemContent(
     previewLabel: String? = null,
     previewText: String? = null,
     previewMatchQuery: String? = null,
-    showTrackNumbers: Boolean = false,
+    context: SongListContext = SongListContext.Library,
 ) {
     val palette = libraryItemPalette()
     Row(
@@ -60,23 +62,6 @@ fun SongListItemContent(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (showTrackNumbers) {
-            val trackNumber = song.trackerNumber
-                ?.substringBefore('/')
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-                ?: "—"
-            Text(
-                text = song.discNumber?.let { "$trackNumber ($it)" } ?: trackNumber,
-                modifier = Modifier.widthIn(min = 36.dp, max = 72.dp),
-                color = palette.secondary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
         Box(
             modifier = Modifier
                 .size(48.dp)
@@ -97,6 +82,24 @@ fun SongListItemContent(
                     tint = LyricoColors.coverPlaceholderIcon
                 )
             )
+
+            if (context == SongListContext.Album) {
+                val number = song.trackerNumber?.substringBefore('/')?.trim()?.takeIf(String::isNotEmpty)
+                Text(
+                    text = number ?: "—",
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .background(Color.Black.copy(alpha = 0.62f), RoundedCornerShape(bottomEnd = 6.dp))
+                        .widthIn(min = 20.dp, max = 48.dp)
+                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
 
             Box(
                 modifier = Modifier
@@ -137,8 +140,11 @@ fun SongListItemContent(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = song.artist.takeIf { !it.isNullOrBlank() }
-                        ?: stringResource(R.string.unknown_artist),
+                    text = if (context == SongListContext.Artist) {
+                        song.album?.takeIf(String::isNotBlank) ?: stringResource(R.string.unknown_album)
+                    } else {
+                        song.artist?.takeIf(String::isNotBlank) ?: stringResource(R.string.unknown_artist)
+                    },
                     color = palette.secondary,
                     fontSize = 13.sp,
                     maxLines = 1,
@@ -147,7 +153,7 @@ fun SongListItemContent(
                     modifier = Modifier.weight(1f, fill = false)
                 )
 
-                if (!song.album.isNullOrBlank()) {
+                if (context == SongListContext.Library && !song.album.isNullOrBlank()) {
                     Text(
                         text = " - ${song.album}",
                         color = palette.secondary,

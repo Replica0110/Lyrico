@@ -40,7 +40,8 @@ fun ArtistPosterAddHost(
     val context = LocalContext.current
     val messages = LocalTopMessages.current
     val artist by viewModel.artist.collectAsStateWithLifecycle()
-    val songs by viewModel.songs.collectAsStateWithLifecycle()
+    val tracks by viewModel.tracks.collectAsStateWithLifecycle()
+    val songs = tracks?.songs.orEmpty()
     val artistName = artist?.name.orEmpty()
     val posterFolder by viewModel.artistPosterFolder.collectAsStateWithLifecycle()
     val artistPosterState by viewModel.artistPosterEmbedState.collectAsStateWithLifecycle()

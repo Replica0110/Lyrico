@@ -169,6 +169,19 @@ interface LibraryIndexDao {
     """)
     suspend fun getAlbums(): List<AlbumEntity>
 
+    @Query("""
+        SELECT DISTINCT a.*
+        FROM artists AS a
+        INNER JOIN artist_song AS ars ON a.id = ars.artistId
+        INNER JOIN album_song AS als ON ars.songId = als.songId
+        INNER JOIN songs AS s ON s.id = als.songId
+        INNER JOIN folders AS f ON f.id = s.folderId
+        WHERE als.albumId = :albumId
+          AND f.isIgnored = 0
+        ORDER BY a.sortKey ASC, a.name ASC
+    """)
+    suspend fun getArtistsByAlbumId(albumId: Long): List<ArtistEntity>
+
     @Query("SELECT * FROM albums WHERE id = :albumId LIMIT 1")
     fun observeAlbumById(albumId: Long): Flow<AlbumEntity?>
 

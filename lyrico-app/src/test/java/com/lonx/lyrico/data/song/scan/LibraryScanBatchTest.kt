@@ -172,6 +172,30 @@ class LibraryScanBatchTest {
     }
 
     @Test
+    fun albumArtistsFollowVisibleTracksAndSplitIndexRatherThanAlbumArtistText() = runBlocking {
+        withLibrary(3) { database, indexes ->
+            scanner(database, indexes) { fileName ->
+                when (fileName) {
+                    "0.mp3" -> AudioTagData(artist = "主唱 / 客席", album = "同名", albumArtist = "甲")
+                    "1.mp3" -> AudioTagData(artist = "主唱", album = "同名", albumArtist = "甲")
+                    else -> AudioTagData(artist = "其他", album = "同名", albumArtist = "乙")
+                }
+            }.synchronize(request)
+            val library = database.libraryIndexDao()
+            val album = library.getAlbums().single { it.albumArtist == "甲" }
+            suspend fun names() = library.getArtistsByAlbumId(album.id).map { it.name }.sorted()
+            assertEquals(listOf("主唱", "客席").sorted(), names())
+            val uri = library.getSongsByAlbumId(album.id).single { it.artist == "主唱 / 客席" }.uri
+            val song = requireNotNull(database.songDao().getSongByUri(uri))
+            database.songDao().update(song.copy(artist = "主唱"))
+            indexes.reindexSongsInTransaction(listOf(uri))
+            assertEquals(listOf("主唱"), names())
+            database.openHelper.writableDatabase.execSQL("UPDATE folders SET isIgnored = 1")
+            assertTrue(names().isEmpty())
+        }
+    }
+
+    @Test
     fun versionFourIndexesAreRebuiltOnceFromStoredTags() = runBlocking {
         withLibrary(2) { database, indexes ->
             val repository = scanner(database, indexes) { fileName ->

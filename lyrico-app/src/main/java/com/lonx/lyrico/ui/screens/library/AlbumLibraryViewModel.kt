@@ -8,6 +8,7 @@ import com.lonx.lyrico.data.song.library.AlbumSortBy
 import com.lonx.lyrico.data.song.library.AlbumSortInfo
 import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import com.lonx.lyrico.data.song.library.SortOrder
+import com.lonx.lyrico.data.song.library.sortableAlbumYear
 import com.lonx.lyrico.data.song.scan.LibraryScanManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -84,13 +85,5 @@ class AlbumLibraryViewModel(
             libraryIndexRepository.rebuildAlbumIndex()
         }
     }
-}
-
-// 专辑年份来自歌曲日期标签，既可能只有年份，也可能包含月日。
-internal fun String?.sortableAlbumYear(): Int? {
-    val date = this?.trim() ?: return null
-    if (date.length < 4 || date.take(4).any { it !in '0'..'9' }) return null
-    if (date.length > 4 && date[4] !in "-/.") return null
-    return date.take(4).toIntOrNull()?.takeIf { it > 0 }
 }
 

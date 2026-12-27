@@ -42,7 +42,8 @@ fun CoverImage(
     contentScale: ContentScale = ContentScale.Crop,
     previewEnabled: Boolean = false,
     onClick: (() -> Unit)? = null,
-    onClickLabel: String? = null
+    onClickLabel: String? = null,
+    placeholder: (@Composable () -> Unit)? = null,
 ) {
     val posterSource = rememberArtistPosterSource(enabled = artistName != null)
     val hasSource = (!uri.isNullOrBlank() && uri != "0") || artistName != null
@@ -82,13 +83,17 @@ fun CoverImage(
         contentAlignment = Alignment.Center
     ) {
         if (!hasSource || loadFailed) {
-            Icon(
-                imageVector = LucideIcons.Image,
-                contentDescription = contentDescription,
-                tint = if (salt) LyricoColors.coverPlaceholderIcon
-                else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.size(26.dp)
-            )
+            if (placeholder != null) {
+                placeholder()
+            } else {
+                Icon(
+                    imageVector = LucideIcons.Image,
+                    contentDescription = contentDescription,
+                    tint = if (salt) LyricoColors.coverPlaceholderIcon
+                    else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
         }
         if (hasSource) {
             PreviewableImage(

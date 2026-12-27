@@ -785,6 +785,9 @@
     <string name="empty_songs_title">尚無歌曲</string>
     <string name="empty_library_index_summary">音樂庫中尚無可顯示的歌曲</string>
     <string name="artist_tab_songs">歌曲</string>
+    <string name="album_participating_artists">參與演出者</string>
+    <string name="album_disc_title">第 %1$d 碟</string>
+    <string name="album_disc_unspecified">未標示碟號</string>
     <string name="artist_tab_albums">專輯</string>
     <string name="song_count">%1$d 首</string>
     <string name="album_count">%1$d 張專輯</string>

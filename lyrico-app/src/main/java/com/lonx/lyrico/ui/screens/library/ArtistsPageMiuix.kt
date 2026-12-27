@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.entity.ArtistEntity
 import com.lonx.lyrico.data.song.library.ArtistSortBy
 import com.lonx.lyrico.data.song.library.ArtistSortInfo
 import com.lonx.lyrico.data.song.library.SortOrder
@@ -42,7 +41,6 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 internal fun ArtistsPageMiuix(
     title: String,
     subtitle: String,
-    artists: List<ArtistEntity>,
     sortInfo: ArtistSortInfo,
     isSelectionMode: Boolean,
     selectedCount: Int,

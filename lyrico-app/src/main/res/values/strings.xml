@@ -782,6 +782,9 @@
     <string name="empty_songs_title">No songs yet</string>
     <string name="empty_library_index_summary">No songs to show in the library</string>
     <string name="artist_tab_songs">Songs</string>
+    <string name="album_participating_artists">Participating artists</string>
+    <string name="album_disc_title">Disc %1$d</string>
+    <string name="album_disc_unspecified">No disc number</string>
     <string name="artist_tab_albums">Albums</string>
     <string name="song_count">%1$d songs</string>
     <string name="album_count">%1$d albums</string>

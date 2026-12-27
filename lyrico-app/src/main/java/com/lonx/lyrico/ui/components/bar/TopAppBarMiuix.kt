@@ -65,6 +65,8 @@ internal fun MiuixTopAppBar(
     navigationIconPadding: Dp = GlassTopAppBarDefaults.HorizontalPadding,
     actionIconPadding: Dp = GlassTopAppBarDefaults.HorizontalPadding,
     centerObstructionStart: Dp = Dp.Unspecified,
+    titleAlpha: () -> Float = { 1f },
+    retainHeight: Boolean = true,
     bottomContent: @Composable () -> Unit = {},
 ) {
     val nativeScrollBehavior = scrollBehavior?.nativeBehavior
@@ -73,7 +75,7 @@ internal fun MiuixTopAppBar(
     val applyInsets = LocalTopBarInsets.current
     val height = LocalTopBarHeight.current
     val density = LocalDensity.current
-    val barModifier = if (height == null) modifier else modifier
+    val barModifier = if (!retainHeight || height == null) modifier else modifier
         .heightIn(min = height.minimum)
         .onSizeChanged { height.include(with(density) { it.height.toDp() }) }
     CompositionLocalProvider(LocalTopBarButtonSize provides GlassTopAppBarDefaults.ButtonSize) {
@@ -81,6 +83,7 @@ internal fun MiuixTopAppBar(
             CompositionLocalProvider(LocalGlassTopBar provides true) {
                 GlassTopAppBar(
                     title = title,
+                    titleAlpha = titleAlpha,
                     isContentScrolled = scrollBehavior?.isContentScrolled?.invoke() ?: false,
                     subtitle = subtitle,
                     modifier = barModifier,
@@ -111,7 +114,7 @@ internal fun MiuixTopAppBar(
                     else Modifier,
                 ),
                 color = if (applyInsets) MiuixTheme.colorScheme.surface else color,
-                titleColor = titleColor,
+                titleColor = titleColor.copy(alpha = titleColor.alpha * titleAlpha()),
                 subtitle = subtitle,
                 subtitleColor = subtitleColor,
                 navigationIcon = navigationIcon,

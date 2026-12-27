@@ -1,252 +1,130 @@
 package com.lonx.lyrico.ui.screens.album
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
-import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
+import com.lonx.lyrico.data.song.library.sortableAlbumYear
+import com.lonx.lyrico.ui.components.artist.ArtistListItemContent
+import com.lonx.lyrico.ui.components.cover.CoverImage
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
+import com.lonx.lyrico.ui.components.library.AlbumPlaceholder
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
-import com.lonx.lyrico.ui.components.library.SelectableLibraryItem
-import com.lonx.lyrico.ui.components.library.illustration.SongsIllustration
-import com.lonx.lyrico.ui.components.scaffold.pageScroll
-import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
-import com.lonx.lyrico.ui.components.song.SongActionSheets
-import com.lonx.lyrico.ui.components.song.SongListItemActions
-import com.lonx.lyrico.ui.components.song.SongListItemContent
+import com.lonx.lyrico.ui.components.library.LibraryDetailGrid
+import com.lonx.lyrico.ui.components.library.illustration.ArtistsIllustration
+import com.lonx.lyrico.ui.components.song.SongListContext
 import com.lonx.lyrico.ui.navigation.AppNavigator
-import com.lonx.lyrico.ui.navigation.EditMetadataDestination
-import com.lonx.lyrico.ui.screens.batch.SongBatchSelectionActions
-import com.lonx.lyrico.ui.screens.library.SongSelectionViewModel
+import com.lonx.lyrico.ui.navigation.ArtistDetailDestination
+import com.lonx.lyrico.ui.screens.library.AlbumDetailHeader
+import com.lonx.lyrico.ui.screens.library.LibraryDetailScreen
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-
 @Composable
-internal fun AlbumDetailScreen(
-    navigator: AppNavigator,
-    albumId: Long
-) {
-    val viewModel: AlbumDetailViewModel = koinViewModel(
-        parameters = { parametersOf(albumId) }
-    )
-    val selectionViewModel: SongSelectionViewModel = koinViewModel()
+internal fun AlbumDetailScreen(navigator: AppNavigator, albumId: Long) {
+    val viewModel: AlbumDetailViewModel = koinViewModel(parameters = { parametersOf(albumId) })
     val albumActionsViewModel: AlbumActionsViewModel = koinViewModel()
     val album by viewModel.album.collectAsStateWithLifecycle()
-    val songs by viewModel.songs.collectAsStateWithLifecycle()
+    val loadedSongs by viewModel.songs.collectAsStateWithLifecycle()
+    val songs = loadedSongs.orEmpty()
     val albumActionsUiState by albumActionsViewModel.uiState.collectAsStateWithLifecycle()
-    val albumName = album?.name.orEmpty()
-    val albumArtist = album?.albumArtist?.takeIf { it.isNotBlank() }
-        ?: songs.firstNotNullOfOrNull { song ->
-            song.albumArtist?.trim()?.takeIf { it.isNotBlank() }
-        }
-    val isSelectionMode by selectionViewModel.isSelectionMode.collectAsStateWithLifecycle()
-    val selectedSongUris by selectionViewModel.selectedSongUris.collectAsStateWithLifecycle()
-    val swipeAnchorUri by selectionViewModel.swipeAnchorUri.collectAsStateWithLifecycle()
-    val swipeSelectionLabel = stringResource(
-        if (!isSelectionMode) {
-            R.string.swipe_selection_enter_selection
-        } else if (swipeAnchorUri == null) {
-            R.string.swipe_selection_range_start
-        } else {
-            R.string.swipe_selection_range_end
-        }
-    )
-    val swipeSelectionSecondaryLabel = if (!isSelectionMode) {
-        stringResource(R.string.swipe_selection_range_start)
-    } else {
-        null
-    }
-    val listState = rememberLazyListState()
-    val topAppBarScrollBehavior = rememberPageScrollBehavior { listState.canScrollBackward }
+    val title = stringResource(R.string.album_detail_title)
+    val albumName = album?.name?.takeIf(String::isNotBlank) ?: title
+    val albumArtist = album?.albumArtist?.takeIf(String::isNotBlank)
+        ?: songs.firstNotNullOfOrNull { it.albumArtist?.trim()?.takeIf(String::isNotBlank) }
+        ?: stringResource(R.string.unknown_album_artist)
     val context = LocalContext.current
-    var isFabMenuExpanded by remember { mutableStateOf(false) }
-
-    var selectedSong by remember { mutableStateOf<SongListRow?>(null) }
-    var showMenuSheet by remember { mutableStateOf(false) }
-    var showDetailSheet by remember { mutableStateOf(false) }
-    var showDeleteDialog by remember { mutableStateOf(false) }
-    var showRenameDialog by remember { mutableStateOf(false) }
     var showDeleteAlbumDialog by remember { mutableStateOf(false) }
-
+    var closingDeleteDialog by remember { mutableStateOf(false) }
     AlbumActionMessages(albumActionsViewModel)
-
-    BackHandler(enabled = isSelectionMode) {
-        if (isFabMenuExpanded) {
-            isFabMenuExpanded = false
-        } else {
-            selectionViewModel.exitSelectionMode()
+    LaunchedEffect(albumActionsUiState.deleteState, closingDeleteDialog) {
+        if (albumActionsUiState.deleteState == AlbumDeleteState.Deleted && !closingDeleteDialog) {
+            navigator.back()
         }
     }
 
-    val allSelected = songs.isNotEmpty() && songs.all { it.uri in selectedSongUris }
-    val selectionState = if (isSelectionMode) {
-        SelectionTopBarState(
-            title = stringResource(R.string.selection_mode_selected_count, selectedSongUris.size),
-            allSelected = allSelected,
-            onClose = selectionViewModel::exitSelectionMode,
-            onToggleAll = {
-                if (allSelected) selectionViewModel.deselectAll()
-                else selectionViewModel.selectAll(songs)
-            }
-        )
-    } else {
-        null
-    }
-    val presentationState = AlbumDetailPresentationState(
-        title = albumName.ifBlank { stringResource(R.string.album_detail_title) },
-        albumName = albumName,
-        albumArtist = albumArtist,
-        songs = songs,
-        isSelectionMode = isSelectionMode,
-        selectedSongUris = selectedSongUris,
-        swipeSelectionLabel = swipeSelectionLabel,
-        swipeSelectionSecondaryLabel = swipeSelectionSecondaryLabel,
-        selection = selectionState,
-        isCalculatingReplayGain = albumActionsUiState.isCalculatingAlbumReplayGain,
-    )
-    val actions = AlbumDetailActions(
-        onBack = { navigator.back() },
-        onShare = { albumActionsViewModel.shareAlbum(context, songs) },
-        onDelete = { showDeleteAlbumDialog = true },
-        onCalculateReplayGain = { albumActionsViewModel.calculateAlbumReplayGain(songs) },
-        onOpenSong = { song -> navigator.navigate(EditMetadataDestination(songFileUri = song.uri)) },
-        onToggleSelection = { song -> selectionViewModel.toggleSelection(song.uri) },
-        onSwipeSelection = { song -> selectionViewModel.swipeSelect(song, songs) },
-        onShowMenu = { song ->
-            selectedSong = song
-            showMenuSheet = true
-        },
-        onSelectAll = selectionViewModel::selectAll,
-        onDeselectAll = selectionViewModel::deselectAll,
-        onExitSelection = selectionViewModel::exitSelectionMode,
-    )
-    val pageContent: @Composable (PaddingValues, @Composable () -> Unit) -> Unit = { paddingValues, header ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(scaffoldTopHorizontalPadding(paddingValues))
-        ) {
-            header()
-
-            LazyColumn(
-                modifier = Modifier
-                    .pageScroll(topAppBarScrollBehavior)
-                    .weight(1f),
-                state = listState,
-                contentPadding = PaddingValues(bottom = paddingValues.calculateBottomPadding() + 12.dp),
-                overscrollEffect = if (LocalUiEngine.current == UiEngine.SALT) {
-                    androidx.compose.foundation.rememberOverscrollEffect()
-                } else {
-                    null
+    Box(Modifier.fillMaxSize()) {
+        LibraryDetailScreen(
+            navigator = navigator,
+            loadedSongs = loadedSongs,
+            songContext = SongListContext.Album,
+            name = albumName,
+            relatedTab = stringResource(R.string.album_participating_artists),
+            header = {
+                AlbumDetailHeader(
+                    name = albumName,
+                    subtitle = albumArtist,
+                    songs = songs,
+                    year = album?.year.sortableAlbumYear(),
+                ) { modifier ->
+                    val shape = RoundedCornerShape(14.dp)
+                    CoverImage(
+                        uri = album?.coverSongUri ?: songs.firstOrNull()?.uri,
+                        lastModified = album?.coverSongLastModified ?: songs.firstOrNull()?.fileLastModified ?: 0L,
+                        previewEnabled = true,
+                        contentDescription = albumName,
+                        modifier = modifier.shadow(6.dp, shape),
+                        shape = shape,
+                        placeholder = { AlbumPlaceholder() },
+                    )
                 }
-            ) {
-                if (songs.isEmpty()) {
+            },
+            actions = {
+                if (albumActionsUiState.deleteState == AlbumDeleteState.Idle && songs.isNotEmpty()) {
+                    val onShare = { albumActionsViewModel.shareAlbum(context, songs) }
+                    val onDelete = { showDeleteAlbumDialog = true }
+                    val onCalculate = { albumActionsViewModel.calculateAlbumReplayGain(songs) }
+                    when (LocalUiEngine.current) {
+                        UiEngine.SALT -> AlbumActionsMenuSalt(
+                            albumActionsUiState.isCalculatingAlbumReplayGain, onShare, onDelete, onCalculate,
+                        )
+                        UiEngine.MIUIX -> AlbumActionsMenuMiuix(
+                            albumActionsUiState.isCalculatingAlbumReplayGain, onShare, onDelete, onCalculate,
+                        )
+                    }
+                }
+            },
+        ) {
+            val artists = viewModel.artists.collectAsStateWithLifecycle().value
+            LibraryDetailGrid {
+                if (artists != null && artists.isEmpty()) {
                     item("empty") {
                         IllustratedEmptyState(
-                            illustration = { SongsIllustration(it) },
-                            title = stringResource(R.string.empty_songs_title),
+                            illustration = { ArtistsIllustration(it) },
+                            title = stringResource(R.string.empty_artists_title),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
-                items(
-                    items = songs,
-                    key = { song ->
-                        song.uri.takeIf { it.isNotBlank() && it != "0" } ?: "song-${song.id}"
-                    }
-                ) { song ->
-                    SelectableLibraryItem(
-                        itemKey = song.uri,
-                        isSelectionMode = isSelectionMode,
-                        isSelected = selectedSongUris.contains(song.uri),
-                        swipeSelectionLabel = swipeSelectionLabel,
-                        swipeSelectionSecondaryLabel = swipeSelectionSecondaryLabel,
-                        onClick = { actions.onOpenSong(song) },
-                        onToggleSelection = { actions.onToggleSelection(song) },
-                        onSwipeSelection = { actions.onSwipeSelection(song) }
-                    ) {
-                        SongListItemContent(
-                            song = song,
-                            showTrackNumbers = true,
-                            trailingContent = {
-                                Box(modifier = Modifier.padding(end = 8.dp)) {
-                                    SongListItemActions(
-                                        isSelectionMode = isSelectionMode,
-                                        isSelected = selectedSongUris.contains(song.uri),
-                                        onToggleSelection = { actions.onToggleSelection(song) },
-                                        onShowMenu = { actions.onShowMenu(song) }
-                                    )
-                                }
-                            }
-                        )
-                    }
+                items(artists.orEmpty(), key = { it.artist.id }) { (artist, candidates) ->
+                    ArtistListItemContent(
+                        artist = artist,
+                        coverCandidates = candidates,
+                        modifier = Modifier.fillMaxWidth()
+                            .clickable { navigator.navigate(ArtistDetailDestination(artistId = artist.id)) }
+                            .padding(vertical = 8.dp),
+                    )
                 }
             }
         }
-    }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        when (LocalUiEngine.current) {
-            UiEngine.SALT -> AlbumDetailSalt(
-                state = presentationState,
-                actions = actions,
-                content = pageContent,
-            )
-
-            UiEngine.MIUIX -> AlbumDetailMiuix(
-                state = presentationState,
-                actions = actions,
-                scrollBehavior = topAppBarScrollBehavior,
-                content = pageContent,
-            )
-        }
-
-        SongActionSheets(
-            selectedSong = selectedSong,
-            showMenuSheet = showMenuSheet,
-            showDetailSheet = showDetailSheet,
-            showDeleteDialog = showDeleteDialog,
-            showRenameDialog = showRenameDialog,
-            onDismissMenu = { showMenuSheet = false },
-            onDismissMenuFinished = {
-                if (!showMenuSheet && !showDetailSheet && !showDeleteDialog && !showRenameDialog) {
-                    selectedSong = null
-                }
-            },
-            onDismissDetail = { showDetailSheet = false },
-            onDismissDelete = { showDeleteDialog = false },
-            onDismissRename = { showRenameDialog = false },
-            onShowDetail = { showDetailSheet = true },
-            onShowDelete = { showDeleteDialog = true },
-            onShowRename = { showRenameDialog = true },
-            onPlay = selectionViewModel::play,
-            onDelete = { song -> selectionViewModel.delete(song) },
-            onRename = { song, newFileName ->
-                selectionViewModel.renameSong(song, newFileName)
-            }
-        )
 
         YesNoDialog(
             title = stringResource(R.string.dialog_delete_album_title),
@@ -254,14 +132,14 @@ internal fun AlbumDetailScreen(
             summary = stringResource(
                 R.string.dialog_delete_album_content,
                 songs.size,
-                albumName.ifBlank { stringResource(R.string.album_detail_title) }
+                albumName
             ),
             onConfirm = {
-                showDeleteAlbumDialog = false
+                closingDeleteDialog = true
                 albumActionsViewModel.deleteAlbum(songs)
-                navigator.back()
             },
-            onDismissRequest = { showDeleteAlbumDialog = false }
+            onDismissRequest = { showDeleteAlbumDialog = false },
+            onDismissFinished = { closingDeleteDialog = false },
         )
 
         AlbumReplayGainProgressBottomSheet(
@@ -270,44 +148,5 @@ internal fun AlbumDetailScreen(
             onDismissFinished = albumActionsViewModel::clearAlbumReplayGainProgressDialog,
             onAbort = albumActionsViewModel::cancelAlbumReplayGain
         )
-
-        SongBatchSelectionActions(
-            navigator = navigator,
-            songs = songs,
-            show = isSelectionMode,
-            expanded = isFabMenuExpanded,
-            selectedSongUris = selectedSongUris,
-            onExpandedChange = { isFabMenuExpanded = it },
-            onSetSelectionUris = selectionViewModel::setSelectionUris,
-            onBatchDelete = selectionViewModel::batchDelete,
-            onBatchShare = selectionViewModel::batchShare
-        )
     }
 }
-
-internal data class AlbumDetailPresentationState(
-    val title: String,
-    val albumName: String,
-    val albumArtist: String?,
-    val songs: List<SongListRow>,
-    val isSelectionMode: Boolean,
-    val selectedSongUris: Set<String>,
-    val swipeSelectionLabel: String,
-    val swipeSelectionSecondaryLabel: String?,
-    val selection: SelectionTopBarState?,
-    val isCalculatingReplayGain: Boolean,
-)
-
-internal data class AlbumDetailActions(
-    val onBack: () -> Unit,
-    val onShare: () -> Unit,
-    val onDelete: () -> Unit,
-    val onCalculateReplayGain: () -> Unit,
-    val onOpenSong: (SongListRow) -> Unit,
-    val onToggleSelection: (SongListRow) -> Unit,
-    val onSwipeSelection: (SongListRow) -> Unit,
-    val onShowMenu: (SongListRow) -> Unit,
-    val onSelectAll: (List<SongListRow>) -> Unit,
-    val onDeselectAll: () -> Unit,
-    val onExitSelection: () -> Unit,
-)

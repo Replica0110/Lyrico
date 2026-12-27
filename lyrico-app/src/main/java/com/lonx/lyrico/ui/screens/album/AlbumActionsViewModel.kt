@@ -17,8 +17,11 @@ import com.lonx.lyrico.platform.audio.AlbumReplayGainCalculateState
 import com.lonx.lyrico.platform.audio.ReplayGainScanner
 import com.lonx.lyrico.ui.UiMessage
 import com.lonx.lyrico.ui.audio.toUiMessage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -29,7 +32,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 
+enum class AlbumDeleteState { Idle, Deleting, Deleted }
+
 data class AlbumActionsUiState(
+    val deleteState: AlbumDeleteState = AlbumDeleteState.Idle,
     val albumName: String? = null,
     val isCalculatingAlbumReplayGain: Boolean = false,
     val showAlbumReplayGainProgressDialog: Boolean = false,
@@ -44,7 +50,8 @@ class AlbumActionsViewModel(
     private val deleteSongsUseCase: DeleteSongsUseCase,
     private val saveAudioTagsUseCase: SaveAudioTagsUseCase,
     private val replayGainScanner: ReplayGainScanner,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val appScope: CoroutineScope,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AlbumActionsUiState())
@@ -81,21 +88,32 @@ class AlbumActionsViewModel(
     }
 
     fun deleteAlbum(albumId: Long) {
-        viewModelScope.launch {
-            deleteAlbum(libraryIndexRepository.getSongsByAlbumId(albumId))
-        }
+        deleteAlbum { libraryIndexRepository.getSongsByAlbumId(albumId) }
     }
 
     fun deleteAlbum(songs: List<SongListRow>) {
+        if (_uiState.value.deleteState == AlbumDeleteState.Deleting) return
+        deleteAlbum { songs }
+    }
+
+    private fun deleteAlbum(loadSongs: suspend () -> List<SongListRow>) {
+        _uiState.update { it.copy(deleteState = AlbumDeleteState.Deleting) }
         viewModelScope.launch {
-            val result = deleteSongsUseCase(songs)
-            _events.emit(
-                UiMessage.StringResource(
-                    R.string.album_delete_success,
-                    result.deleted,
-                    result.total
-                )
-            )
+            // 用户确认后，即使手动返回，也要将文件删除和曲库索引更新一起完成。
+            val result = try {
+                appScope.async { deleteSongsUseCase(loadSongs()) }.await()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update { it.copy(deleteState = AlbumDeleteState.Idle) }
+                _events.emit(UiMessage.StringResource(R.string.unknown_error, error.message ?: error.javaClass.simpleName))
+                return@launch
+            }
+            _events.emit(UiMessage.StringResource(R.string.album_delete_success, result.deleted, result.total))
+            val deleted = result.total > 0 && result.deleted == result.total
+            _uiState.update {
+                it.copy(deleteState = if (deleted) AlbumDeleteState.Deleted else AlbumDeleteState.Idle)
+            }
         }
     }
 

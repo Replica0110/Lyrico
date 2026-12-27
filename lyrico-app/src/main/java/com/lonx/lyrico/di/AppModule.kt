@@ -326,7 +326,7 @@ val appModule = module {
     )) }
     // ViewModels
     viewModel { AboutViewModel(get(), get()) }
-    viewModel { AlbumActionsViewModel(get(), get(), get(), get(), get()) }
+    viewModel { AlbumActionsViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { SongListViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { SongSelectionViewModel(get(), get(), get(), get()) }
     viewModel { LocalSearchViewModel(get(), get(), get(), get()) }

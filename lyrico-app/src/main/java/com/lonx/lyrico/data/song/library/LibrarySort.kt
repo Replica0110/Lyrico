@@ -56,3 +56,11 @@ data class AlbumSortInfo(
     val sortBy: AlbumSortBy = AlbumSortBy.NAME,
     val order: SortOrder = SortOrder.ASC
 )
+
+// 排序和网格显示共用同一年份，日期标签可能带有月日。
+internal fun String?.sortableAlbumYear(): Int? {
+    val date = this?.trim() ?: return null
+    if (date.length < 4 || date.take(4).any { it !in '0'..'9' }) return null
+    if (date.length > 4 && date[4] !in "-/.") return null
+    return date.take(4).toIntOrNull()?.takeIf { it > 0 }
+}

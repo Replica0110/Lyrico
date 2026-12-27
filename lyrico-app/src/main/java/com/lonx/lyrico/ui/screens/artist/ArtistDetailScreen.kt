@@ -1,44 +1,58 @@
 package com.lonx.lyrico.ui.screens.artist
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.net.toUri
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lonx.audiotag.model.AudioPictureType
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.artwork.CoverCandidate
-import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.entity.AlbumEntity
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
+import com.lonx.lyrico.ui.components.artist.ArtistInitial
+import com.lonx.lyrico.ui.components.cover.CoverImage
+import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.image.ImageViewer
 import com.lonx.lyrico.ui.components.library.AlbumActionBottomSheet
+import com.lonx.lyrico.ui.components.library.AlbumGridItem
+import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.LibraryDetailGrid
+import com.lonx.lyrico.ui.components.library.illustration.AlbumsIllustration
 import com.lonx.lyrico.ui.components.poster.ArtistPosterActionsSheet
 import com.lonx.lyrico.ui.components.poster.viewerItem
-import com.lonx.lyrico.ui.components.song.SongActionSheets
+import com.lonx.lyrico.ui.components.song.SongListContext
 import com.lonx.lyrico.ui.navigation.AlbumDetailDestination
 import com.lonx.lyrico.ui.navigation.AppNavigator
-import com.lonx.lyrico.ui.navigation.EditMetadataDestination
 import com.lonx.lyrico.ui.screens.album.AlbumActionMessages
 import com.lonx.lyrico.ui.screens.album.AlbumActionsViewModel
-import com.lonx.lyrico.ui.screens.batch.SongBatchSelectionActions
-import com.lonx.lyrico.ui.screens.library.SongSelectionViewModel
+import com.lonx.lyrico.ui.screens.album.AlbumReplayGainProgressBottomSheet
+import com.lonx.lyrico.ui.screens.library.ArtistDetailHeader
+import com.lonx.lyrico.ui.screens.library.LibraryDetailScreen
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import kotlinx.coroutines.launch
+import com.moriafly.salt.ui.Icon as SaltIcon
+import com.moriafly.salt.ui.SaltTheme
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
-
+import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun ArtistDetailScreen(
@@ -48,10 +62,8 @@ internal fun ArtistDetailScreen(
     val viewModel: ArtistDetailViewModel = koinViewModel(
         parameters = { parametersOf(artistId) }
     )
-    val selectionViewModel: SongSelectionViewModel = koinViewModel()
     val artist by viewModel.artist.collectAsStateWithLifecycle()
-    val songs by viewModel.songs.collectAsStateWithLifecycle()
-    val albums by viewModel.albums.collectAsStateWithLifecycle()
+    val tracks by viewModel.tracks.collectAsStateWithLifecycle()
 
     var selectedAlbum by remember { mutableStateOf<AlbumEntity?>(null) }
     val albumActionsViewModel: AlbumActionsViewModel = koinViewModel()
@@ -59,34 +71,12 @@ internal fun ArtistDetailScreen(
     val albumActionsUiState by albumActionsViewModel.uiState.collectAsStateWithLifecycle()
 
     val artistName = artist?.name.orEmpty()
-    val isSelectionMode by selectionViewModel.isSelectionMode.collectAsStateWithLifecycle()
-    val selectedSongUris by selectionViewModel.selectedSongUris.collectAsStateWithLifecycle()
-    val swipeAnchorUri by selectionViewModel.swipeAnchorUri.collectAsStateWithLifecycle()
-
-    val swipeSelectionLabel = stringResource(
-        if (!isSelectionMode) {
-            R.string.swipe_selection_enter_selection
-        } else if (swipeAnchorUri == null) {
-            R.string.swipe_selection_range_start
-        } else {
-            R.string.swipe_selection_range_end
-        }
-    )
-    val swipeSelectionSecondaryLabel = if (!isSelectionMode) {
-        stringResource(R.string.swipe_selection_range_start)
-    } else {
-        null
-    }
+    val title = stringResource(R.string.artist_detail_title)
+    val name = artistName.ifBlank { title }
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val pagerState = rememberPagerState(pageCount = { 2 })
-    var isFabMenuExpanded by remember { mutableStateOf(false) }
-
-    var selectedSong by remember { mutableStateOf<SongListRow?>(null) }
-    var showMenuSheet by remember { mutableStateOf(false) }
-    var showDetailSheet by remember { mutableStateOf(false) }
-    var showDeleteDialog by remember { mutableStateOf(false) }
-    var showRenameDialog by remember { mutableStateOf(false) }
+    // 候选曲目未加载时只展示占位，避免先用第一首歌的封面发起临时请求。
+    val posterArtist = artist?.takeIf { tracks != null }
+    val candidates = tracks?.candidates.orEmpty()
 
     // Resolve the same artist artwork used by the list and cover renderer.
     val artistPosterState by viewModel.artistPosterEmbedState.collectAsStateWithLifecycle()
@@ -96,93 +86,67 @@ internal fun ArtistDetailScreen(
     val removalState by removalViewModel.state.collectAsStateWithLifecycle()
     val posterMenu by removalViewModel.menu.collectAsStateWithLifecycle()
     var previewPoster by remember { mutableStateOf<com.lonx.lyrico.domain.poster.ResolvedArtistPoster?>(null) }
-    LaunchedEffect(showArtistPosterSheet, artistId, songs) {
-        if (showArtistPosterSheet) removalViewModel.loadPoster(artistId,
-            songs.map { CoverCandidate(uri = it.uri.toUri(), lastUpdate = it.fileLastModified) })
+    LaunchedEffect(showArtistPosterSheet, artistId, tracks) {
+        if (showArtistPosterSheet) removalViewModel.loadPoster(artistId, candidates)
     }
     var pendingPosterRemoval by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var pendingPosterExport by remember { mutableStateOf<Set<Long>>(emptySet()) }
-    BackHandler(enabled = isSelectionMode) {
-        if (isFabMenuExpanded) {
-            isFabMenuExpanded = false
-        } else {
-            selectionViewModel.exitSelectionMode()
-        }
-    }
-
-    val allSelected = songs.isNotEmpty() && selectedSongUris.containsAll(songs.map { it.uri })
-    val selection = if (isSelectionMode) SelectionTopBarState(
-        title = stringResource(R.string.selection_mode_selected_count, selectedSongUris.size),
-        allSelected = allSelected,
-        onClose = selectionViewModel::exitSelectionMode,
-        onToggleAll = {
-            if (allSelected) selectionViewModel.deselectAll() else selectionViewModel.selectAll(songs)
-        }
-    ) else null
-
-    val layoutState = ArtistDetailLayoutState(
-        artist = artist,
-        artistName = artistName,
-        songs = songs,
-        albums = albums,
-        isSelectionMode = isSelectionMode,
-        selectedSongUris = selectedSongUris,
-        swipeSelectionLabel = swipeSelectionLabel,
-        swipeSelectionSecondaryLabel = swipeSelectionSecondaryLabel,
-        selection = selection,
-        pagerState = pagerState,
-    )
-    val actions = ArtistDetailActions(
-        onBack = { navigator.back() },
-        onTabSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
-        onAvatarClick = { showArtistPosterSheet = true },
-        onSongClick = { song ->
-            selectionViewModel.exitSelectionMode()
-            navigator.navigate(EditMetadataDestination(songFileUri = song.uri))
-        },
-        onToggleSelection = { song -> selectionViewModel.toggleSelection(song.uri) },
-        onSwipeSelection = { song -> selectionViewModel.swipeSelect(song, songs) },
-        onShowSongMenu = { song -> selectedSong = song; showMenuSheet = true },
-        onAlbumClick = { album ->
-            selectionViewModel.exitSelectionMode()
-            navigator.navigate(AlbumDetailDestination(albumId = album.id))
-        },
-        onAlbumActionClick = { album -> selectedAlbum = album },
-        onSelectAll = { selectionViewModel.selectAll(songs) },
-        onDeselectAll = { selectionViewModel.deselectAll() },
-        onCloseSelection = { selectionViewModel.exitSelectionMode() },
-    )
-    val songActions: @Composable () -> Unit = {
-                SongActionSheets(
-                    selectedSong = selectedSong,
-                    showMenuSheet = showMenuSheet,
-                    showDetailSheet = showDetailSheet,
-                    showDeleteDialog = showDeleteDialog,
-                    showRenameDialog = showRenameDialog,
-                    onDismissMenu = { showMenuSheet = false },
-                    onDismissMenuFinished = {
-                        if (!showMenuSheet && !showDetailSheet && !showDeleteDialog && !showRenameDialog) {
-                            selectedSong = null
-                        }
-                    },
-                    onDismissDetail = { showDetailSheet = false },
-                    onDismissDelete = { showDeleteDialog = false },
-                    onDismissRename = { showRenameDialog = false },
-                    onShowDetail = { showDetailSheet = true },
-                    onShowDelete = { showDeleteDialog = true },
-                    onShowRename = { showRenameDialog = true },
-                    onPlay = selectionViewModel::play,
-                    onDelete = { song -> selectionViewModel.delete(song) },
-                    onRename = { song, newFileName ->
-                        selectionViewModel.renameSong(song, newFileName)
+    Box(Modifier.fillMaxSize()) {
+        LibraryDetailScreen(
+            navigator = navigator,
+            loadedSongs = tracks?.songs,
+            songContext = SongListContext.Artist,
+            name = name,
+            relatedTab = stringResource(R.string.artist_tab_albums),
+            header = {
+                ArtistDetailHeader(
+                    name = name,
+                    songCount = artist?.songCount ?: 0,
+                    albumCount = artist?.albumCount ?: 0,
+                ) { modifier ->
+                    Box(modifier, contentAlignment = Alignment.BottomEnd) {
+                        CoverImage(
+                            uri = posterArtist?.coverSongUri,
+                            lastModified = posterArtist?.coverSongLastModified ?: 0L,
+                            modifier = Modifier.fillMaxSize(),
+                            shape = CircleShape,
+                            previewEnabled = true,
+                            onClick = { showArtistPosterSheet = true },
+                            onClickLabel = stringResource(R.string.label_set_artist_poster),
+                            contentDescription = name,
+                            pictureType = AudioPictureType.Artist,
+                            fallbackPictureTypes = listOf(AudioPictureType.LeadArtist, AudioPictureType.Band),
+                            fallbackToAny = true,
+                            candidates = candidates,
+                            artistName = posterArtist?.name,
+                            placeholder = { ArtistInitial(name) },
+                        )
+                        ArtistPosterBadge()
                     }
-                )
-    }
-    Box(modifier = Modifier.fillMaxSize()) {
-        if (LocalUiEngine.current == UiEngine.SALT) {
-            ArtistDetailPageSalt(layoutState, actions, songActions)
-        } else {
-            ArtistDetailPageMiuix(layoutState, actions, songActions)
+                }
+            },
+        ) {
+            val columns = viewModel.albumGridColumns.collectAsStateWithLifecycle().value
+            val albums = viewModel.albums.collectAsStateWithLifecycle().value
+            LibraryDetailGrid(columns) {
+                if (albums != null && albums.isEmpty()) {
+                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                        IllustratedEmptyState(
+                            illustration = { AlbumsIllustration(it) },
+                            title = stringResource(R.string.empty_albums_title),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                items(albums.orEmpty(), key = { it.id }) { album ->
+                    AlbumGridItem(
+                        album = album,
+                        columns = columns,
+                        onClick = { navigator.navigate(AlbumDetailDestination(albumId = album.id)) },
+                        onLongClick = { selectedAlbum = album },
+                    )
+                }
+            }
         }
         AlbumActionBottomSheet(
             album = selectedAlbum,
@@ -192,16 +156,11 @@ internal fun ArtistDetailScreen(
             onDelete = albumActionsViewModel::deleteAlbum,
             onCalculateReplayGain = albumActionsViewModel::calculateAlbumReplayGain,
         )
-        SongBatchSelectionActions(
-            navigator = navigator,
-            songs = songs,
-            show = isSelectionMode,
-            expanded = isFabMenuExpanded,
-            selectedSongUris = selectedSongUris,
-            onExpandedChange = { isFabMenuExpanded = it },
-            onSetSelectionUris = selectionViewModel::setSelectionUris,
-            onBatchDelete = selectionViewModel::batchDelete,
-            onBatchShare = selectionViewModel::batchShare
+        AlbumReplayGainProgressBottomSheet(
+            uiState = albumActionsUiState,
+            onDismissRequest = albumActionsViewModel::closeAlbumReplayGainProgressDialog,
+            onDismissFinished = albumActionsViewModel::clearAlbumReplayGainProgressDialog,
+            onAbort = albumActionsViewModel::cancelAlbumReplayGain,
         )
 
         // Both local image destinations share the picker and write workflow.
@@ -246,6 +205,25 @@ internal fun ArtistDetailScreen(
         )
         com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterExportHost(
             removalViewModel, pendingPosterExport, { pendingPosterExport = emptySet() }
+        )
+    }
+}
+
+@Composable
+private fun ArtistPosterBadge() {
+    val modifier = Modifier.size(28.dp).clip(CircleShape)
+    when (LocalUiEngine.current) {
+        UiEngine.MIUIX -> MiuixIcon(
+            imageVector = LucideIcons.Image,
+            contentDescription = null,
+            tint = MiuixTheme.colorScheme.primary,
+            modifier = modifier.background(MiuixTheme.colorScheme.secondaryContainer).padding(5.dp),
+        )
+        UiEngine.SALT -> SaltIcon(
+            painter = rememberVectorPainter(LucideIcons.Image),
+            contentDescription = null,
+            tint = SaltTheme.colors.highlight,
+            modifier = modifier.background(SaltTheme.colors.subBackground).padding(5.dp),
         )
     }
 }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +35,6 @@ import com.lonx.lyrico.ui.components.library.LibraryScanStatus
 import com.lonx.lyrico.ui.components.library.LocalLibraryBottomContentPadding
 import com.lonx.lyrico.ui.components.library.illustration.AlbumsIllustration
 import com.lonx.lyrico.ui.components.library.libraryOverlayInsets
-import com.lonx.lyrico.ui.components.library.rememberAlbumGridTextStyle
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
 import com.lonx.lyrico.ui.navigation.AlbumDetailDestination
@@ -62,8 +60,7 @@ internal fun AlbumsPage(
     val albums = page.items
     val sortInfo = page.sortInfo
     val albumGridColumns by viewModel.gridColumns.collectAsStateWithLifecycle()
-    val albumTextStyle = rememberAlbumGridTextStyle(albumGridColumns)
-    val gridState = rememberLazyGridState()
+    val gridState = rememberLibraryGridState(sortInfo, albums.size)
     val alphabetScrollController = rememberAlphabetSideBarScrollController(gridState)
     val context = LocalContext.current
     var selectedAlbum by remember { mutableStateOf<AlbumEntity?>(null) }
@@ -72,20 +69,6 @@ internal fun AlbumsPage(
 
     val sections = remember(sortInfo.order) {
         if (sortInfo.order == SortOrder.ASC) SECTIONS_ASC else SECTIONS_DESC
-    }
-    val sectionIndexMap = remember(albums, sortInfo, albumGridColumns) {
-        val map = mutableMapOf<String, Int>()
-        val columns = albumGridColumns.coerceAtLeast(1)
-
-        if (sortInfo.sortBy.supportsIndex) {
-            albums.forEachIndexed { index, album ->
-                if (!map.containsKey(album.groupKey)) {
-                    val rowStartIndex = index - index % columns
-                    map[album.groupKey] = rowStartIndex
-                }
-            }
-        }
-        map
     }
     val enableIndex = albums.isNotEmpty() && sortInfo.sortBy.supportsIndex
     val pageContent: @Composable (PaddingValues, LibraryPageContent) -> Unit = { paddingValues, appearance ->
@@ -129,10 +112,10 @@ internal fun AlbumsPage(
                             paddingValues = paddingValues,
                             topExtra = 12.dp,
                             bottomExtra = 12.dp + LocalLibraryBottomContentPadding.current,
-                            horizontalExtra = 12.dp,
+                            horizontalExtra = 20.dp,
                         ),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                         overscrollEffect = appearance.overscrollEffect()
                     ) {
                         items(
@@ -140,19 +123,8 @@ internal fun AlbumsPage(
                             key = { it.id }
                         ) { album ->
                             AlbumGridItem(
-                                albumName = album.name,
-                                summary = buildAlbumSummary(
-                                    songCountText = stringResource(
-                                        R.string.song_count,
-                                        album.songCount
-                                    ),
-                                    year = album.year
-                                ),
-                                coverUri = album.coverSongUri,
-                                coverLastModified = album.coverSongLastModified,
-                                titleStyle = albumTextStyle.title,
-                                summaryStyle = albumTextStyle.summary,
-                                titleMaxLines = albumTextStyle.titleMaxLines,
+                                album = album,
+                                columns = albumGridColumns,
                                 onClick = {
                                     navigator.navigate(AlbumDetailDestination(albumId = album.id))
                                 },
@@ -177,7 +149,9 @@ internal fun AlbumsPage(
                 if (enableIndex) {
                     AlphabetSideBar(
                         sections = sections,
-                        sectionIndexMap = sectionIndexMap,
+                        sectionIndexMap = remember(albums, albumGridColumns) {
+                            gridSectionStarts(albums, albumGridColumns) { it.groupKey }
+                        },
                         order = sortInfo.order,
                         scrollController = alphabetScrollController,
                         modifier = Modifier
@@ -236,14 +210,4 @@ internal fun AlbumsPage(
         onDismissFinished = albumActionsViewModel::clearAlbumReplayGainProgressDialog,
         onAbort = albumActionsViewModel::cancelAlbumReplayGain
     )
-}
-
-private fun buildAlbumSummary(
-    songCountText: String,
-    year: String?
-): String {
-    return listOfNotNull(
-        songCountText,
-        year?.takeIf { it.isNotBlank() }
-    ).joinToString(" ")
 }

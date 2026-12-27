@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.PagerDotsIndicator
-import com.lonx.lyrico.ui.components.image.ImageViewerItem
 import com.lonx.lyrico.ui.components.image.PreviewableImage
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
@@ -50,7 +49,6 @@ internal fun CoverSectionSalt(
     pagerState: PagerState,
     pagerScope: CoroutineScope,
     currentPage: Int,
-    viewerItems: List<ImageViewerItem>,
     currentImageSource: Any?,
     imageSize: Pair<Int, Int>?,
 ) {
@@ -86,10 +84,10 @@ internal fun CoverSectionSalt(
                         val item = picturePages[page]
                         Box(Modifier.fillMaxSize().clickable { item.onClick() }) {
                             PreviewableImage(
-                                model = item.source,
+                                model = if (page == currentPage) currentImageSource else item.source,
                                 onClick = item.onClick,
-                                viewerItems = viewerItems,
-                                viewerInitialPage = viewerItems.indexOfFirst { it.key == "page:$page" }.coerceAtLeast(0),
+                                viewerItems = { picturePages.viewerCandidates() },
+                                viewerInitialPage = page,
                                 contentDescription = item.editLabel,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.matchParentSize(),

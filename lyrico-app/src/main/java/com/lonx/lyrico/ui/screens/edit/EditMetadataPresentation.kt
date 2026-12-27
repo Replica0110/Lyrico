@@ -29,6 +29,7 @@ internal class EditMetadataFieldsState(
     val trackNumberState: TextFieldState,
     val discNumberState: TextFieldState,
     val picturePages: List<PicturePagerItem>,
+    val externalPosterBytes: ByteArray?,
     val coverPagerState: PagerState,
     val fieldUndo: EditMetadataUndoState,
 )
@@ -99,6 +100,7 @@ private fun EditMetadataFieldBlock(
                 ?: uiState.songInfo?.tagData?.fileName?.substringBeforeLast(".") ?: "",
             artist = editingTagData?.artist ?: "",
             pages = state.picturePages,
+            externalPosterBytes = state.externalPosterBytes,
             pagerState = state.coverPagerState,
         )
         definition.code == "rating" -> RatingField(

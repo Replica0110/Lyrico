@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -61,10 +62,9 @@ class ArtistPosterFoldersViewModel(
     init {
         viewModelScope.launch {
             combine(
-                settings.artistPosterFolder,
-                settings.artistPosterRevision,
+                settings.artistPosterSettings.filterNotNull(),
                 libraryIndexRepository.observeArtists()
-            ) { folder, revision, artists -> Triple(folder, revision, artists) }
+            ) { source, artists -> Triple(source.folder, source.revision, artists) }
                 .collectLatest { (folder, revision, artists) ->
                     _uiState.update { it.copy(isLoading = true) }
                     val artistNames = artists.map { it.name }

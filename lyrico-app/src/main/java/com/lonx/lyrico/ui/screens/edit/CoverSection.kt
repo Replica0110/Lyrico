@@ -24,9 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -44,7 +42,6 @@ import androidx.core.net.toUri
 import com.lonx.audiotag.model.AudioPicture
 import com.lonx.audiotag.model.type
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.artwork.ArtistPosterReader
 import com.lonx.lyrico.data.artwork.ArtworkDimensionsReader
 import com.lonx.lyrico.data.artwork.CoverRequest
 import com.lonx.lyrico.data.artwork.CoverSourceType
@@ -52,7 +49,6 @@ import com.lonx.lyrico.data.artwork.getCoverSourceType
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.domain.poster.ResolvedArtistPoster
 import com.lonx.lyrico.ui.components.image.ImageViewerItem
-import com.lonx.lyrico.ui.components.image.resolveForPreview
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.lonx.lyrico.ui.theme.LyricoColors
 import kotlinx.coroutines.Dispatchers
@@ -91,68 +87,63 @@ internal data class PicturePagerItem(
     val onCancelUndoClick: (() -> Unit)? = null,
 )
 
+// Keep empty slots until the tapped page has been matched to its actual image.
+internal fun List<PicturePagerItem>.viewerCandidates(): List<ImageViewerItem?> =
+    mapIndexed { index, page ->
+        ImageViewerItem.from(page.source, page.label)?.copy(key = "page:$index")
+    }
+
 @Composable
 internal fun CoverSection(
     coverUri: Any?,
     title: String,
     artist: String,
     pages: List<PicturePagerItem>,
+    externalPosterBytes: ByteArray?,
     pagerState: PagerState,
 ) {
     val context = LocalContext.current
-    val posterReader: ArtistPosterReader = koinInject()
     val dimensionsReader: ArtworkDimensionsReader = koinInject()
     val picturePages = pages
     val pagerScope = rememberCoroutineScope()
     val currentPage = pagerState.currentPage.coerceIn(0, picturePages.lastIndex)
-    val viewerCandidates = picturePages.mapIndexedNotNull { index, picture ->
-        ImageViewerItem.from(picture.source, picture.label)?.copy(key = "page:$index")
+    // 当前页的外置海报已为编辑菜单读取，缩略图、背景和尺寸直接复用这份字节。
+    val currentImageSource = when (val source = picturePages[currentPage].source) {
+        is CoverRequest -> externalPosterBytes
+        else -> source
     }
-    val viewerItems by key(viewerCandidates) {
-        produceState(emptyList<ImageViewerItem>(), viewerCandidates) {
-            value = viewerCandidates.mapNotNull { it.resolveForPreview(context, posterReader) }
-        }
-    }
-    val currentImageSource = picturePages[currentPage].source
     var imageSize by remember(currentImageSource) { mutableStateOf<Pair<Int, Int>?>(null) }
     LaunchedEffect(currentImageSource) {
         if (currentImageSource != null) {
             imageSize = withContext(Dispatchers.IO) {
                 try {
                     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    if (currentImageSource is CoverRequest) {
-                        val bytes = posterReader.resolve(currentImageSource)?.bytes
-                        if (bytes != null && bytes.isNotEmpty()) {
+                    when (getCoverSourceType(currentImageSource)) {
+                        CoverSourceType.BYTE_ARRAY -> {
+                            val bytes = currentImageSource as ByteArray
                             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
                         }
-                    } else {
-                        when (getCoverSourceType(currentImageSource)) {
-                            CoverSourceType.BYTE_ARRAY -> {
-                                val bytes = currentImageSource as ByteArray
-                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-                            }
-                            CoverSourceType.BITMAP -> {
-                                val bitmap = currentImageSource as Bitmap
-                                return@withContext bitmap.width to bitmap.height
-                            }
-                            CoverSourceType.NETWORK_URL -> {
-                                return@withContext dimensionsReader.read(currentImageSource.toString().trim())
-                            }
-                            CoverSourceType.CONTENT_OR_FILE_URI, CoverSourceType.URI -> {
-                                val uri = when (currentImageSource) {
-                                    is Uri -> currentImageSource
-                                    is String -> currentImageSource.trim().toUri()
-                                    else -> null
-                                }
-                                uri?.let {
-                                    context.contentResolver.openInputStream(it)?.use { stream ->
-                                        BitmapFactory.decodeStream(stream, null, options)
-                                    }
-                                }
-                            }
-                            CoverSourceType.FILE_PATH -> BitmapFactory.decodeFile(currentImageSource.toString().trim(), options)
-                            CoverSourceType.UNSUPPORTED -> {}
+                        CoverSourceType.BITMAP -> {
+                            val bitmap = currentImageSource as Bitmap
+                            return@withContext bitmap.width to bitmap.height
                         }
+                        CoverSourceType.NETWORK_URL -> {
+                            return@withContext dimensionsReader.read(currentImageSource.toString().trim())
+                        }
+                        CoverSourceType.CONTENT_OR_FILE_URI, CoverSourceType.URI -> {
+                            val uri = when (currentImageSource) {
+                                is Uri -> currentImageSource
+                                is String -> currentImageSource.trim().toUri()
+                                else -> null
+                            }
+                            uri?.let {
+                                context.contentResolver.openInputStream(it)?.use { stream ->
+                                    BitmapFactory.decodeStream(stream, null, options)
+                                }
+                            }
+                        }
+                        CoverSourceType.FILE_PATH -> BitmapFactory.decodeFile(currentImageSource.toString().trim(), options)
+                        CoverSourceType.UNSUPPORTED -> {}
                     }
                     if (options.outWidth > 0 && options.outHeight > 0) options.outWidth to options.outHeight else null
                 } catch (e: Exception) {
@@ -165,12 +156,12 @@ internal fun CoverSection(
     if (LocalUiEngine.current == UiEngine.SALT) {
         CoverSectionSalt(
             coverUri, title, artist, picturePages, pagerState, pagerScope,
-            currentPage, viewerItems, currentImageSource, imageSize,
+            currentPage, currentImageSource, imageSize,
         )
     } else {
         CoverSectionMiuix(
             coverUri, title, artist, picturePages, pagerState, pagerScope,
-            currentPage, viewerItems, currentImageSource, imageSize,
+            currentPage, currentImageSource, imageSize,
         )
     }
 }

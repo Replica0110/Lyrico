@@ -137,18 +137,21 @@ class SettingsRepositoryImpl(
 
     private val artistPosterFoldersKey = stringPreferencesKey("artist_poster_folders")
     private val artistPosterRevisionKey = longPreferencesKey("artist_poster_revision")
-    override val artistPosterRevision: Flow<Long> = context.settingsDataStore.data.map {
-        it[artistPosterRevisionKey] ?: 0L
-    }
+    // 同一份偏好快照决定海报请求的目录和缓存版本。首个快照到达前不使用临时请求。
+    override val artistPosterSettings: StateFlow<ArtistPosterSettings?> = context.settingsDataStore.data
+        .distinctUntilChangedBy { it[artistPosterFoldersKey] to it[artistPosterRevisionKey] }
+        .map { ArtistPosterSettings(decodeArtistPosterFolder(it[artistPosterFoldersKey]), it[artistPosterRevisionKey] ?: 0L) }
+        .stateIn(appScope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), null)
 
     override suspend fun refreshArtistPosters() {
         context.settingsDataStore.edit {
             it[artistPosterRevisionKey] = (it[artistPosterRevisionKey] ?: 0L) + 1L
         }
     }
-    override val artistPosterFolder: Flow<String?> = context.settingsDataStore.data.map {
-        decodeArtistPosterFolder(it[artistPosterFoldersKey])
-    }
+    // 写入、导出前的 first() 需要直接读取最新目录。
+    override val artistPosterFolder: Flow<String?> = context.settingsDataStore.data
+        .distinctUntilChangedBy { it[artistPosterFoldersKey] }
+        .map { decodeArtistPosterFolder(it[artistPosterFoldersKey]) }
 
     override suspend fun setArtistPosterFolder(uri: String) {
         context.settingsDataStore.edit {

@@ -19,6 +19,8 @@ import com.lonx.lyrico.data.text.ConversionMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
+data class ArtistPosterSettings(val folder: String?, val revision: Long)
+
 interface SettingsRepository {
     /** Null only until DataStore emits its first persisted value. */
     val networkSettings: StateFlow<NetworkSettings?>
@@ -29,7 +31,7 @@ interface SettingsRepository {
     suspend fun activatePro()
     suspend fun deactivatePro()
     val artistPosterFolder: Flow<String?>
-    val artistPosterRevision: Flow<Long>
+    val artistPosterSettings: StateFlow<ArtistPosterSettings?>
     suspend fun refreshArtistPosters()
     suspend fun setArtistPosterFolder(uri: String)
     suspend fun clearArtistPosterFolder()

@@ -46,7 +46,7 @@ fun CoverImage(
     placeholder: (@Composable () -> Unit)? = null,
 ) {
     val posterSource = rememberArtistPosterSource(enabled = artistName != null)
-    val hasSource = (!uri.isNullOrBlank() && uri != "0") || artistName != null
+    val hasSource = if (artistName != null) posterSource != null else !uri.isNullOrBlank() && uri != "0"
     val request = remember(
         uri,
         lastModified,
@@ -65,8 +65,8 @@ fun CoverImage(
             fallbackToAny = fallbackToAny,
             candidates = candidates,
             artistName = artistName,
-            artistPosterFolders = listOfNotNull(posterSource.folder),
-            artistPosterRevision = posterSource.revision
+            artistPosterFolders = listOfNotNull(posterSource?.folder),
+            artistPosterRevision = posterSource?.revision ?: 0L
         )
     }
     // An artist without embedded artwork and without a matching poster has nothing to show,

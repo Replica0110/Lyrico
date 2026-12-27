@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.PagerDotsIndicator
-import com.lonx.lyrico.ui.components.image.ImageViewerItem
 import com.lonx.lyrico.ui.components.image.PreviewableImage
 import com.lonx.lyrico.ui.components.image.rememberTintedPainter
 import com.lonx.lyrico.ui.theme.LyricoColors
@@ -52,7 +51,6 @@ internal fun CoverSectionMiuix(
     pagerState: PagerState,
     pagerScope: CoroutineScope,
     currentPage: Int,
-    viewerItems: List<ImageViewerItem>,
     currentImageSource: Any?,
     imageSize: Pair<Int, Int>?,
 ) {
@@ -92,10 +90,10 @@ internal fun CoverSectionMiuix(
                             val item = picturePages[page]
                             Box(modifier = Modifier.fillMaxSize().clickable { item.onClick() }) {
                                 PreviewableImage(
-                                    model = item.source,
+                                    model = if (page == currentPage) currentImageSource else item.source,
                                     onClick = item.onClick,
-                                    viewerItems = viewerItems,
-                                    viewerInitialPage = viewerItems.indexOfFirst { it.key == "page:$page" }.coerceAtLeast(0),
+                                    viewerItems = { picturePages.viewerCandidates() },
+                                    viewerInitialPage = page,
                                     contentDescription = item.editLabel,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.matchParentSize(),

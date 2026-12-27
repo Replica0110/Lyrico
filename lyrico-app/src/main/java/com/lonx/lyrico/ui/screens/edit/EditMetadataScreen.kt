@@ -134,18 +134,22 @@ internal fun EditMetadataScreen(
      * 若这里再让取图链路按自己的规则找一次内嵌图，两边对「描述为空」的旧图会给出不同答案，
      * 多艺术家时就会出现几位艺术家显示同一张图、各自的海报文件永远查不到。
      */
-    fun artistPosterFileRequest(artistName: String) = CoverRequest(
-        uri = songFileUri.toUri(),
-        lastUpdate = 0L,
-        pictureType = AudioPictureType.Artist,
-        fallbackPictureTypes = listOf(AudioPictureType.LeadArtist, AudioPictureType.Band),
-        // 外置海报只是内嵌艺术家海报缺失时的兜底，不要退化成普通封面
-        fallbackToAny = false,
-        skipEmbeddedPictures = true,
-        artistName = artistName.takeIf { it.isNotBlank() },
-        artistPosterFolders = listOfNotNull(artistPosterSource.folder),
-        artistPosterRevision = artistPosterSource.revision
-    )
+    fun artistPosterFileRequest(artistName: String): CoverRequest? {
+        if (artistName.isBlank()) return null
+        val folder = artistPosterSource?.folder ?: return null
+        return CoverRequest(
+            uri = songFileUri.toUri(),
+            lastUpdate = 0L,
+            pictureType = AudioPictureType.Artist,
+            fallbackPictureTypes = listOf(AudioPictureType.LeadArtist, AudioPictureType.Band),
+            // 外置海报只是内嵌艺术家海报缺失时的兜底，不要退化成普通封面
+            fallbackToAny = false,
+            skipEmbeddedPictures = true,
+            artistName = artistName,
+            artistPosterFolders = listOf(folder),
+            artistPosterRevision = artistPosterSource.revision
+        )
+    }
     val messages = LocalTopMessages.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -166,18 +170,17 @@ internal fun EditMetadataScreen(
         ArtistNameSplitter.splitArtists(editingTagData?.artist, artistSplitConfig)
     }
     // 标签里的所有艺术家图片，以及每张图片归属的艺术家
-    val artistPictureEntries = ArtistPosterGrouping.entries(
-        pictures = editingTagData?.pictures.orEmpty(),
-        artistNames = artistNames
-    )
-    val originalArtistPictures = originalTagData?.pictures.orEmpty()
-        .filter { it.type in artistPictureTypes }
-    // 一位艺术家一个海报位：内嵌海报优先，没有的交给外置海报文件夹
-    val artistPages = ArtistPosterPages.build(
-        pictures = editingTagData?.pictures.orEmpty(),
-        original = originalTagData?.pictures.orEmpty(),
-        artistNames = artistNames
-    )
+    val pictures = editingTagData?.pictures.orEmpty()
+    val originalPictures = originalTagData?.pictures.orEmpty()
+    val artistPictureEntries = remember(pictures, artistNames) {
+        ArtistPosterGrouping.entries(pictures, artistNames)
+    }
+    val originalArtistPictures = remember(originalPictures) {
+        originalPictures.filter { it.type in artistPictureTypes }
+    }
+    val artistPages = remember(pictures, originalPictures, artistNames) {
+        ArtistPosterPages.build(pictures, originalPictures, artistNames)
+    }
     // BottomSheet 状态
     var showOffsetSheet by remember { mutableStateOf(false) }
     var showCoverOptionsSheet by remember { mutableStateOf(false) }
@@ -359,7 +362,7 @@ internal fun EditMetadataScreen(
     com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterPickerHost(
         show = addPosterArtistName != null,
         artistName = addPosterArtistName.orEmpty(),
-        posterFolder = artistPosterSource.folder,
+        posterFolder = artistPosterSource?.folder,
         onDismissRequest = { addPosterArtistName = null },
         embedSummary = stringResource(R.string.artist_poster_embed_current_song_summary),
         enabled = !uiState.isSaving && !uiState.isSavingArtistPoster,
@@ -838,6 +841,7 @@ internal fun EditMetadataScreen(
         trackNumberState = trackNumberState,
         discNumberState = discNumberState,
         picturePages = picturePages,
+        externalPosterBytes = externalPoster?.bytes,
         coverPagerState = coverPagerState,
         fieldUndo = fieldUndo,
     )

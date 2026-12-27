@@ -14,16 +14,10 @@ class NetworkSettingsTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
-    fun absentSettingsUseDefaults() {
+    fun absentOrMalformedSettingsUseDefaults() {
         assertEquals(NetworkSettings(), json.readNetworkSettings(mutablePreferencesOf()))
-    }
-
-    @Test
-    fun malformedSettingsUseDefaults() {
-        val prefs = mutablePreferencesOf(
-            SettingsPreferenceKeys.NETWORK_SETTINGS to "invalid",
-        )
-        assertEquals(NetworkSettings(), json.readNetworkSettings(prefs))
+        val malformed = mutablePreferencesOf(SettingsPreferenceKeys.NETWORK_SETTINGS to "invalid")
+        assertEquals(NetworkSettings(), json.readNetworkSettings(malformed))
     }
 
     @Test

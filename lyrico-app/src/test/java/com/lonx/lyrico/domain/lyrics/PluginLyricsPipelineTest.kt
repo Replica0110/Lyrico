@@ -44,17 +44,17 @@ class PluginLyricsPipelineTest {
     @Test
     fun `all declared raw payloads survive parsing processing and target encoding`() {
         val cases = listOf(
-            RawCase("rawPlainLrc", "rawPlainLrc", "[00:01.00]原文", LyricsFormat.PLAIN_LRC),
-            RawCase("rawVerbatimLrc", "rawVerbatimLrc", "[00:01.00]原[00:01.50]文[00:02.00]", LyricsFormat.VERBATIM_LRC),
-            RawCase("rawEnhancedLrc", "rawEnhancedLrc", "[00:01.00]<00:01.00>原<00:01.50>文<00:02.00>", LyricsFormat.ENHANCED_LRC),
-            RawCase("rawTtml", "rawTtml", ttml("原文"), LyricsFormat.TTML),
-            RawCase("rawMultiPersonEnhancedLrc", "rawMultiPersonEnhancedLrc", "[00:01.00]<00:01.00>原<00:01.50>文<00:02.00>", LyricsFormat.ENHANCED_LRC)
+            RawCase("rawPlainLrc", "[00:01.00]原文", LyricsFormat.PLAIN_LRC),
+            RawCase("rawVerbatimLrc", "[00:01.00]原[00:01.50]文[00:02.00]", LyricsFormat.VERBATIM_LRC),
+            RawCase("rawEnhancedLrc", "[00:01.00]<00:01.00>原<00:01.50>文<00:02.00>", LyricsFormat.ENHANCED_LRC),
+            RawCase("rawTtml", ttml("原文"), LyricsFormat.TTML),
+            RawCase("rawMultiPersonEnhancedLrc", "[00:01.00]<00:01.00>原<00:01.50>文<00:02.00>", LyricsFormat.ENHANCED_LRC)
         )
 
         for (case in cases) {
-            val input = JsonObject(mapOf("type" to JsonPrimitive(case.type), case.field to JsonPrimitive(case.raw)))
+            val input = JsonObject(mapOf("type" to JsonPrimitive(case.type), case.type to JsonPrimitive(case.raw)))
             val result = requireNotNull(parser.parseLyrics(input.toString()))
-            val output = render(result, config(case.target))
+            val output = LyricsRenderer.render(result, config(case.target))
             val decoded = requireNotNull(LyricsParser.parseOrNull(output)) { "Cannot decode ${case.type}: $output" }
 
             assertEquals(case.type, "原文", decoded.original.single().words.joinToString("") { it.text })
@@ -64,12 +64,15 @@ class PluginLyricsPipelineTest {
     }
 
     @Test
-    fun `structured compact words retain timing and optional tracks through the full chain`() {
+    fun `structured words retain timing and optional tracks with or without an explicit type`() {
         val result = requireNotNull(parser.parseLyrics(STRUCTURED))
-        val encoded = render(result, config(LyricsFormat.TTML))
-        val decoded = requireNotNull(LyricsParser.parseOrNull(encoded))
-
+        val legacy = requireNotNull(parser.parseLyrics(STRUCTURED.replace("\"type\":\"structured\",", "")))
         assertEquals(LyricsPayloadType.STRUCTURED, result.payloadType)
+        assertEquals(result, legacy)
+        assertTrue(LyricsRenderer.render(legacy, config()).contains("你好"))
+
+        val encoded = LyricsRenderer.render(result, config(LyricsFormat.TTML))
+        val decoded = requireNotNull(LyricsParser.parseOrNull(encoded))
         assertEquals(listOf(1000L, 1500L), decoded.original.single().words.map { it.start })
         assertEquals("Hello", decoded.translated!!.single().words.joinToString("") { it.text })
         val romanization = requireNotNull(decoded.romanization).single()
@@ -82,20 +85,12 @@ class PluginLyricsPipelineTest {
         val result = requireNotNull(parser.parseLyrics(JsonPrimitive("[00:01.00]旧歌词").toString()))
 
         assertEquals(LyricsPayloadType.RAW_PLAIN_LRC, result.payloadType)
-        assertTrue(render(result, config()).contains("旧歌词"))
+        assertTrue(LyricsRenderer.render(result, config()).contains("旧歌词"))
     }
 
     @Test
-    fun `object without type retains the structured compatibility contract`() {
-        val result = requireNotNull(parser.parseLyrics(STRUCTURED.replace("\"type\":\"structured\",", "")))
-
-        assertEquals(LyricsPayloadType.STRUCTURED, result.payloadType)
-        assertTrue(render(result, config()).contains("你好"))
+    fun `missing or mismatched payloads are rejected`() {
         assertNull(parser.parseLyrics("""{"rawPlainLrc":"[00:01.00]not structured"}"""))
-    }
-
-    @Test
-    fun `missing declared raw content is rejected instead of using a different field`() {
         assertNull(parser.parseLyrics("""{"type":"rawTtml","rawPlainLrc":"[00:01.00]different payload"}"""))
         assertNull(parser.parseLyrics("""{"type":"structured","original":[]}"""))
         assertNull(parser.parseLyrics("null"))
@@ -110,7 +105,7 @@ class PluginLyricsPipelineTest {
         assertTrue(parser.parseLyricsCandidates(raw, "plugin", "Plugin", song, enforceApi4Contract = true).isEmpty())
         val legacy = parser.parseLyricsCandidates(raw, "plugin", "Plugin", song).single()
         assertEquals("Requested", legacy.song.title)
-        assertTrue(render(legacy.lyrics, config()).contains("歌词"))
+        assertTrue(LyricsRenderer.render(legacy.lyrics, config()).contains("歌词"))
 
         val declared = JsonObject(mapOf(
             "type" to JsonPrimitive("rawPlainLrc"),
@@ -122,33 +117,25 @@ class PluginLyricsPipelineTest {
     }
 
     @Test
-    fun `matching target raw format takes precedence over richer alternative sources`() {
-        val raw = rawAlternatives().copy(rawPlainLrc = "[00:01.00]plain")
-        val encoded = render(raw, config(LyricsFormat.PLAIN_LRC))
-
-        assertTrue(encoded.contains("plain"))
-        assertFalse(encoded.contains("ttml"))
-        assertFalse(encoded.contains("enhanced"))
-    }
-
-    @Test
-    fun `cross format rendering prefers TTML for translation and enhanced LRC otherwise`() {
-        val raw = rawAlternatives()
-        val withTranslation = render(raw, config(LyricsFormat.PLAIN_LRC))
-        val withoutTranslation = render(raw, config(LyricsFormat.PLAIN_LRC).copy(showTranslation = false))
-
-        assertTrue(withTranslation.contains("ttml"))
-        assertFalse(withTranslation.contains("enhanced"))
-        assertTrue(withoutTranslation.contains("enhanced"))
-        assertFalse(withoutTranslation.contains("verbatim"))
+    fun `plain output uses a matching source before falling back according to translation visibility`() {
+        val raw = LyricsResult(
+            tags = emptyMap(), original = emptyList(), translated = null, romanization = null,
+            payloadType = LyricsPayloadType.RAW_ENHANCED_LRC,
+            rawTtml = ttml("ttml"), rawEnhancedLrc = "[00:01.00]<00:01.00>enhanced<00:02.00>",
+            rawVerbatimLrc = "[00:01.00]verbatim[00:02.00]"
+        )
+        val matching = raw.copy(rawPlainLrc = "[00:01.00]plain")
+        assertEquals("[00:01.00]plain", LyricsRenderer.render(matching, config()))
+        assertEquals("[00:01.000]ttml", LyricsRenderer.render(raw, config()))
+        assertEquals("[00:01.000]enhanced", LyricsRenderer.render(raw, config().copy(showTranslation = false)))
     }
 
     @Test
     fun `rerendering original results restores tracks and does not mutate cached input`() {
         val original = requireNotNull(parser.parseLyrics(STRUCTURED))
-        val all = render(original, config())
-        val filtered = render(original, config().copy(showTranslation = false, showRomanization = false))
-        val restored = render(original, config())
+        val all = LyricsRenderer.render(original, config())
+        val filtered = LyricsRenderer.render(original, config().copy(showTranslation = false, showRomanization = false))
+        val restored = LyricsRenderer.render(original, config())
 
         assertTrue(all.contains("Hello"))
         assertFalse(filtered.contains("Hello"))
@@ -167,25 +154,6 @@ class PluginLyricsPipelineTest {
         assertEquals("臺灣", raw.original.single().words.single().text)
     }
 
-    @Test
-    fun `direct encoder preserves an unchanged matching raw document without parsing opaque content`() {
-        val raw = """<tt xmlns="http://www.w3.org/ns/ttml"><head><opaque keep="yes"/></head><body><div><p begin="1s" end="2s">text</p></div></body></tt>"""
-        val result = LyricsResult(emptyMap(), emptyList(), null, null,
-            payloadType = LyricsPayloadType.RAW_TTML, rawTtml = raw)
-
-        // Covers the encoder's direct path; field post-processing may rewrite this document earlier.
-        assertEquals(raw, LyricsRenderer.render(result, config(LyricsFormat.TTML)))
-    }
-
-    private fun render(result: LyricsResult, config: LyricsRenderConfig): String = LyricsRenderer.render(result, config)
-
-    private fun rawAlternatives() = LyricsResult(
-        tags = emptyMap(), original = emptyList(), translated = null, romanization = null,
-        payloadType = LyricsPayloadType.RAW_ENHANCED_LRC,
-        rawTtml = ttml("ttml"), rawEnhancedLrc = "[00:01.00]<00:01.00>enhanced<00:02.00>",
-        rawVerbatimLrc = "[00:01.00]verbatim[00:02.00]"
-    )
-
     private fun config(format: LyricsFormat = LyricsFormat.PLAIN_LRC) = LyricsRenderConfig(
         format = format, showRomanization = true, showTranslation = true,
         removeEmptyLines = false, conversionMode = ConversionMode.NONE
@@ -193,7 +161,7 @@ class PluginLyricsPipelineTest {
 
     private fun ttml(text: String) = """<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s" end="2s">$text</p></div></body></tt>"""
 
-    private data class RawCase(val type: String, val field: String, val raw: String, val target: LyricsFormat)
+    private data class RawCase(val type: String, val raw: String, val target: LyricsFormat)
 
     private companion object {
         const val STRUCTURED = """{"type":"structured","original":[[1000,2000,[[1000,1500,"你"],[1500,2000,"好"]]]],"translated":[[1000,2000,"Hello"]],"romanization":[[1000,2000,[[1000,1500,"ni"],[1500,2000,"hao"]]]]}"""

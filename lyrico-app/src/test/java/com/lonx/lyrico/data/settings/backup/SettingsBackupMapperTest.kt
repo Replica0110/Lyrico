@@ -1,5 +1,7 @@
 package com.lonx.lyrico.data.settings.backup
 
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.lonx.lyrico.data.batch.BatchMatchConfigDefaults
@@ -51,15 +53,8 @@ class SettingsBackupMapperTest {
             cantoneseOverrides = mapOf("銀行" to "ngan4 hong4"),
         )
         val key = SettingsPreferenceKeys.ANNOTATION_OPTIONS
-        val backup = mapper.fromPreferences(
-            mutablePreferencesOf(key to json.encodeToString(options)),
-            CharacterMappingConfig(rules = CharacterMappingDefaults.ALL_BUILTIN_RULES),
-            BatchMatchConfigDefaults.DEFAULT_CONFIG,
-            ArtistSplitConfig(),
-            emptyList(),
-        )
-        val restored = mutablePreferencesOf()
-        mapper.restore(json.decodeFromString<SettingsBackup>(json.encodeToString(backup)), restored)
+        val source = mutablePreferencesOf(key to json.encodeToString(options))
+        val restored = restoreThroughJson(export(source))
         assertEquals(options, json.decodeAnnotationOptions(restored[key]))
         mapper.restore(json.decodeFromString<SettingsBackup>("{}"), restored)
         assertEquals(options, json.decodeAnnotationOptions(restored[key]))
@@ -88,17 +83,8 @@ class SettingsBackupMapperTest {
     @Test
     fun networkSettingsSurviveBackupExportAndRestore() {
         val settings = NetworkSettings(17, 41, NetworkProxyMode.CUSTOM, NetworkProxyType.SOCKS, "localhost:1080")
-        val prefs = mutablePreferencesOf()
-        mapper.restore(json.decodeFromString<SettingsBackup>(json.encodeToString(SettingsBackup(networkSettings = settings))), prefs)
-        val backup = mapper.fromPreferences(
-            prefs,
-            CharacterMappingConfig(rules = CharacterMappingDefaults.ALL_BUILTIN_RULES),
-            BatchMatchConfigDefaults.DEFAULT_CONFIG,
-            ArtistSplitConfig(),
-            emptyList(),
-        )
-        val restored = mutablePreferencesOf()
-        mapper.restore(json.decodeFromString<SettingsBackup>(json.encodeToString(backup)), restored)
+        val prefs = restoreThroughJson(SettingsBackup(networkSettings = settings))
+        val restored = restoreThroughJson(export(prefs))
         assertEquals(settings, json.readNetworkSettings(restored))
         mapper.restore(json.decodeFromString<SettingsBackup>("{}"), restored)
         assertEquals(settings, json.readNetworkSettings(restored))
@@ -129,15 +115,7 @@ class SettingsBackupMapperTest {
             ).toConfig(),
         )
         source[SettingsPreferenceKeys.UNCHECKED_SEARCH_RESULT_FIELDS] = setOf("LYRICS", "COVER")
-        val backup = mapper.fromPreferences(
-            source,
-            CharacterMappingConfig(rules = CharacterMappingDefaults.ALL_BUILTIN_RULES),
-            BatchMatchConfigDefaults.DEFAULT_CONFIG,
-            ArtistSplitConfig(),
-            emptyList(),
-        )
-        val restoredPreferences = mutablePreferencesOf()
-        mapper.restore(json.decodeFromString<SettingsBackup>(json.encodeToString(backup)), restoredPreferences)
+        val restoredPreferences = restoreThroughJson(export(source))
 
         val restored = EditFieldConfigRepository.readConfig(restoredPreferences)
         assertEquals(setOf("lyrics", "tag:CATALOG_ID"), restored.collapsedFields)
@@ -148,7 +126,9 @@ class SettingsBackupMapperTest {
 
     @Test
     fun missingFieldsPreservePreferencesExceptEnabledSourcesFallback() {
+        val appearance = UiAppearanceSettings(saltFloatingBar = SaltFloatingBarEffect.BLUR)
         val prefs = mutablePreferencesOf(
+            SettingsPreferenceKeys.UI_APPEARANCE to json.encodeToString(appearance),
             SettingsPreferenceKeys.UNCHECKED_SEARCH_RESULT_FIELDS to setOf("LYRICS"),
             SettingsPreferenceKeys.SEARCH_PAGE_SIZE to 37,
             SettingsPreferenceKeys.KEY_THEME_COLOR to 0xFF3482FF.toInt(),
@@ -157,6 +137,7 @@ class SettingsBackupMapperTest {
 
         mapper.restore(json.decodeFromString<SettingsBackup>("{}"), prefs)
 
+        assertEquals(appearance, json.decodeUiAppearance(prefs[SettingsPreferenceKeys.UI_APPEARANCE]))
         assertEquals(setOf("LYRICS"), prefs[SettingsPreferenceKeys.UNCHECKED_SEARCH_RESULT_FIELDS])
         assertEquals(37, prefs[SettingsPreferenceKeys.SEARCH_PAGE_SIZE])
         assertEquals(0xFF3482FF.toInt(), prefs[SettingsPreferenceKeys.KEY_THEME_COLOR])
@@ -241,13 +222,7 @@ class SettingsBackupMapperTest {
             SettingsPreferenceKeys.KEY_THEME_COLOR to 0xFF123456.toInt(),
         )
 
-        val backup = mapper.fromPreferences(
-            prefs,
-            CharacterMappingConfig(rules = CharacterMappingDefaults.ALL_BUILTIN_RULES),
-            BatchMatchConfigDefaults.DEFAULT_CONFIG,
-            ArtistSplitConfig(),
-            emptyList(),
-        )
+        val backup = export(prefs)
 
         assertEquals(0xFF123456.toInt(), backup.keyThemeColor)
         assertEquals(UiAppearanceSettings(), backup.uiAppearance)
@@ -264,15 +239,7 @@ class SettingsBackupMapperTest {
             ),
         )
         val prefs = mutablePreferencesOf(SettingsPreferenceKeys.UI_APPEARANCE to json.encodeToString(appearance))
-        val backup = mapper.fromPreferences(
-            prefs,
-            CharacterMappingConfig(rules = CharacterMappingDefaults.ALL_BUILTIN_RULES),
-            BatchMatchConfigDefaults.DEFAULT_CONFIG,
-            ArtistSplitConfig(),
-            emptyList(),
-        )
-        val restored = mutablePreferencesOf()
-        mapper.restore(json.decodeFromString<SettingsBackup>(json.encodeToString(backup)), restored)
+        val restored = restoreThroughJson(export(prefs))
         assertEquals(appearance, json.decodeUiAppearance(restored[SettingsPreferenceKeys.UI_APPEARANCE]))
     }
 
@@ -292,11 +259,17 @@ class SettingsBackupMapperTest {
         }
     }
 
-    @Test
-    fun backupWithoutAppearancePreservesCurrentChoices() {
-        val appearance = UiAppearanceSettings(saltFloatingBar = SaltFloatingBarEffect.BLUR)
-        val prefs = mutablePreferencesOf(SettingsPreferenceKeys.UI_APPEARANCE to json.encodeToString(appearance))
-        mapper.restore(json.decodeFromString<SettingsBackup>("{}"), prefs)
-        assertEquals(appearance, json.decodeUiAppearance(prefs[SettingsPreferenceKeys.UI_APPEARANCE]))
+    private fun export(prefs: Preferences) = mapper.fromPreferences(
+        prefs,
+        CharacterMappingConfig(rules = CharacterMappingDefaults.ALL_BUILTIN_RULES),
+        BatchMatchConfigDefaults.DEFAULT_CONFIG,
+        ArtistSplitConfig(),
+        emptyList(),
+    )
+
+    private fun restoreThroughJson(backup: SettingsBackup): MutablePreferences {
+        val prefs = mutablePreferencesOf()
+        mapper.restore(json.decodeFromString<SettingsBackup>(json.encodeToString(backup)), prefs)
+        return prefs
     }
 }

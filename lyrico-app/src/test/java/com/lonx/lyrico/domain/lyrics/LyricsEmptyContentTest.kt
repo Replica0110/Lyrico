@@ -40,23 +40,18 @@ class LyricsEmptyContentTest {
     }
 
     @Test
-    fun `head text and isolated sidecars cannot make an empty body into lyrics`() {
-        val raw = ttml("", """<metadata><note>head text</note><iTunesMetadata xmlns="$ITUNES"><translations><translation><text for="missing">orphan translation</text></translation></translations></iTunesMetadata></metadata>""")
-
-        assertEquals("", TtmlWriter.write(TtmlParser.parse(raw)))
-        assertEquals(LyricsProcessingResult.Empty, LyricsFormatConverter.convert(raw, LyricsFormat.TTML))
-        assertEquals("", LyricsRenderer.render(rawResult(raw), config()))
-    }
-
-    @Test
-    fun `valid empty TTML is empty through processing conversion field rules and rendering`() {
-        val cases = listOf(ttml(""), ttml("<p begin=\"1s\" end=\"2s\">   </p>"),
-            ttml("<p end=\"2s\">no start time</p>"))
-
+    fun `empty TTML stays empty through writing processing conversion and rendering even with orphan metadata`() {
+        val orphan = """<metadata><note>head text</note><iTunesMetadata xmlns="$ITUNES"><translations><translation><text for="missing">orphan translation</text></translation></translations></iTunesMetadata></metadata>"""
+        val cases = listOf(
+            ttml(""), ttml("", orphan),
+            ttml("""<p begin="1s" end="2s">   </p>"""),
+            ttml("""<p end="2s">no start time</p>"""),
+        )
         for (raw in cases) {
-            assertNull(LyricsDocumentPipeline.process(raw, LyricsFormat.TTML, LyricsFormat.TTML))
-            assertEquals(LyricsProcessingResult.Empty, LyricsFormatConverter.convert(raw, LyricsFormat.TTML))
-            assertEquals("", LyricsRenderer.render(rawResult(raw), config()))
+            assertEquals(raw, "", TtmlWriter.write(TtmlParser.parse(raw)))
+            assertNull(raw, LyricsDocumentPipeline.process(raw, LyricsFormat.TTML, LyricsFormat.TTML))
+            assertEquals(raw, LyricsProcessingResult.Empty, LyricsFormatConverter.convert(raw, LyricsFormat.TTML))
+            assertEquals(raw, "", LyricsRenderer.render(rawResult(raw), config()))
         }
     }
 
@@ -92,28 +87,26 @@ class LyricsEmptyContentTest {
     }
 
     @Test
-    fun `structured romanization with a timed blank original anchor is rendered as lyrics`() {
-        val result = LyricsResult(emptyMap(), listOf(LyricsLine(1000, 2000, emptyList())), null,
-            listOf(LyricsLine(1000, 2000, listOf(LyricsWord(1000, 2000, "roman words")))))
+    fun `blank structured anchors render only their visible linked tracks`() {
+        val anchor = LyricsResult(emptyMap(), listOf(LyricsLine(1000, 2000, emptyList())), null, null)
+        fun track(text: String) = listOf(LyricsLine(1000, 2000, listOf(LyricsWord(1000, 2000, text))))
 
-        assertTrue(LyricsRenderer.render(result, config()).contains("roman words"))
-        assertEquals("", LyricsRenderer.render(result, config().copy(showRomanization = false)))
-    }
+        val roman = anchor.copy(romanization = track("roman words"))
+        assertTrue(LyricsRenderer.render(roman, config()).contains("roman words"))
+        assertEquals("", LyricsRenderer.render(roman, config().copy(showRomanization = false)))
 
-    @Test
-    fun `only translation mode can render a blank timed anchor using its linked translation`() {
-        val result = LyricsResult(emptyMap(), listOf(LyricsLine(1000, 2000, emptyList())),
-            listOf(LyricsLine(1000, 2000, listOf(LyricsWord(1000, 2000, "translation only")))), null)
-
-        assertTrue(LyricsRenderer.render(result, config().copy(onlyTranslationIfAvailable = true))
+        val translated = anchor.copy(translated = track("translation only"))
+        assertTrue(LyricsRenderer.render(translated, config().copy(onlyTranslationIfAvailable = true))
             .contains("translation only"))
     }
 
     @Test
     fun `nonempty raw TTML preserves unknown body and head extensions without operations`() {
-        val raw = """<tt xmlns="$TTML" xmlns:custom="urn:test"><head><metadata><custom:note>metadata</custom:note></metadata></head><body><div><p begin="1s" end="2s"><custom:span custom:keep="yes">real lyrics</custom:span></p></div></body></tt>"""
-
-        assertEquals(raw, LyricsRenderer.render(rawResult(raw), config()))
+        val namespaced = """<tt xmlns="$TTML" xmlns:custom="urn:test"><head><metadata><custom:note>metadata</custom:note></metadata></head><body><div><p begin="1s" end="2s"><custom:span custom:keep="yes">real lyrics</custom:span></p></div></body></tt>"""
+        val opaque = """<tt xmlns="$TTML"><head><opaque keep="yes"/></head><body><div><p begin="1s" end="2s">text</p></div></body></tt>"""
+        for (raw in listOf(namespaced, opaque)) {
+            assertEquals(raw, LyricsRenderer.render(rawResult(raw), config()))
+        }
     }
 
     @Test

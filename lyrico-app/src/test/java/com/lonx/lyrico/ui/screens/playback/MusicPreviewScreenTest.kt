@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.ViewGroup
-import android.view.inspector.WindowInspector
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,11 +13,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontFamily
@@ -40,7 +37,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, qualifiers = "w360dp-h800dp-mdpi")
@@ -112,10 +108,7 @@ class MusicPreviewScreenTest {
     private fun checkPreview(engine: UiEngine) = withPreview(engine) {
         assertTrue(texts().toString(), texts().containsAll(listOf(song.title, "Reading", "Translation text")))
         val root = activity.requireViewById<ViewGroup>(android.R.id.content)
-        fun bounds(label: String) = previewNodes().first {
-            it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == label } ||
-                label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-        }.boundsInRoot
+        fun bounds(label: String) = findLabel(label).boundsInRoot
         val title = bounds(song.title)
         val artist = bounds(song.artist)
         val art = bounds(activity.getString(R.string.cd_cover))
@@ -125,7 +118,7 @@ class MusicPreviewScreenTest {
         assertTrue(title.right <= bounds(activity.getString(R.string.cd_more_actions)).left)
         assertFalse(activity.getString(R.string.action_copy_lyrics) in labels())
         assertEquals(1, labels().count { it == activity.getString(R.string.menu_play_music) })
-        checkPlaybackProgress(root, previewNodes())
+        checkPlaybackProgress(root, nodes())
         playback.seekTo(6_000L)
         frames()
         openMore()
@@ -140,7 +133,7 @@ class MusicPreviewScreenTest {
         assertTrue(activity.getString(R.string.lyrics_empty) in texts())
         assertFalse(activity.getString(R.string.playback_lyrics_settings) in labels())
         openMore()
-        val options = previewNodes(includeMenu = true).flatMap {
+        val options = nodes(includeMenu = true).flatMap {
             it.config.getOrNull(SemanticsProperties.Text).orEmpty()
         }.map { it.text }
         assertFalse(activity.getString(R.string.playback_lyrics_settings) in options)
@@ -167,7 +160,7 @@ class MusicPreviewScreenTest {
         assertFalse(activity.getString(R.string.action_reset) in labels())
 
         val lyrics = listOf("Second line", "Reading", "Translation text")
-        fun textStyles() = previewNodes().flatMap { node ->
+        fun textStyles() = nodes().flatMap { node ->
             val results = mutableListOf<TextLayoutResult>()
             node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
             results
@@ -218,7 +211,7 @@ class MusicPreviewScreenTest {
         assertTrue(style.bold)
         checkWeight(FontWeight.Bold)
 
-        val size = previewNodes().single {
+        val size = nodes().single {
             val range = it.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)
             range?.range == 16f..36f && SemanticsActions.SetProgress in it.config
         }
@@ -236,20 +229,7 @@ class MusicPreviewScreenTest {
         assertTrue("Reading" in texts())
     }
 
-    private fun DialogTestHost.previewNodes(includeMenu: Boolean = false): List<SemanticsNode> {
-        // Salt 的菜单单独挂在 Popup 窗口，Miuix 使用页面内的浮层。
-        val windows = if (includeMenu && engine == UiEngine.SALT) {
-            WindowInspector.getGlobalWindowViews().filterIsInstance<ViewGroup>()
-        } else {
-            val root = activity.requireViewById<ViewGroup>(android.R.id.content)
-            listOf(root) + ShadowDialog.getShownDialogs().filter { it.isShowing }
-                .mapNotNull { it.window?.decorView as? ViewGroup }
-        }
-        return windows.flatMap { it.descendants.filterIsInstance<ViewRootForTest>().toList() }
-            .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false) }
-    }
-
-    private fun DialogTestHost.labels() = previewNodes().flatMap {
+    private fun DialogTestHost.labels() = nodes().flatMap {
         it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
     }
 
@@ -260,12 +240,10 @@ class MusicPreviewScreenTest {
 
     private fun DialogTestHost.choose(id: Int) {
         val label = activity.getString(id)
-        val items = previewNodes(includeMenu = true)
-        val node = items.lastOrNull {
+        val item = nodes(includeMenu = true).lastOrNull {
             it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == label }
-        } ?: error("No menu item $label in ${items.mapNotNull { it.config.getOrNull(SemanticsProperties.Text) }}")
-        val button = generateSequence(node) { it.parent }.first { SemanticsActions.OnClick in it.config }
-        assertTrue(button.config[SemanticsActions.OnClick].action!!.invoke())
+        } ?: error("Missing menu item $label")
+        click(item)
         frames()
     }
 

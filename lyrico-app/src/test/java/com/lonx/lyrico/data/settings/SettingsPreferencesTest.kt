@@ -8,12 +8,8 @@ class SettingsPreferencesTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
-    fun absentAppearanceUsesDefaults() {
+    fun absentOrMalformedAppearanceUsesDefaults() {
         assertEquals(UiAppearanceSettings(), json.decodeUiAppearance(null))
-    }
-
-    @Test
-    fun malformedAppearanceUsesDefaults() {
         assertEquals(UiAppearanceSettings(), json.decodeUiAppearance("invalid"))
     }
 

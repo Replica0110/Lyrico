@@ -7,20 +7,15 @@ import android.graphics.Canvas
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
-import android.view.View
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ripple
-import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -28,10 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
@@ -41,17 +34,13 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.lonx.lyrico.ui.theme.LyricoMiuixTheme
 import com.lonx.lyrico.ui.theme.LyricoSaltTheme
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
+import com.lonx.lyrico.ui.withComposeHost
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -197,62 +186,42 @@ class TopMessageTest {
         assertTrue("Text must contrast with the message surface", (high + 0.05f) / (low + 0.05f) >= 4.5f)
     }
 
-    private fun checkHost(engine: UiEngine, theme: ThemeMode) {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val root = ComposeView(controller.get())
-        val clock = BroadcastFrameClock()
-        val scope = CoroutineScope(Dispatchers.Main.immediate + clock)
-        val recomposer = Recomposer(scope.coroutineContext)
-        lateinit var state: TopMessageState
-        var pageTaps = 0
-        var barHeight by mutableStateOf(82.dp)
-        var nanos = 0L
-        fun settle(afterFrame: () -> Unit = {}) {
-            repeat(24) {
-                Snapshot.sendApplyNotifications()
-                shadowOf(Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS)
-                clock.sendFrame(nanos)
-                nanos += 50_000_000L
-                shadowOf(Looper.getMainLooper()).idle()
-                root.measure(
-                    View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY),
-                )
-                root.layout(0, 0, 360, 800)
-                (root.getChildAt(0) as ViewRootForTest).measureAndLayoutForTest()
-                afterFrame()
-            }
-        }
-        fun nodes() = (root.getChildAt(0) as ViewRootForTest).semanticsOwner
-            .getAllSemanticsNodes(mergingEnabled = false)
-        fun texts() = nodes().sortedBy { it.boundsInRoot.top }
-            .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
-        fun singleCard() = nodes().single { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
-        fun buttons() = nodes().filter { it.config.getOrNull(SemanticsActions.OnClick) != null }
-            .sortedBy { it.boundsInRoot.center.x }
-        fun tapButton(index: Int) {
-            assertTrue(buttons()[index].config[SemanticsActions.OnClick].action!!.invoke())
-        }
-        fun touch(point: Offset) {
-            val now = SystemClock.uptimeMillis()
-            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                val event = MotionEvent.obtain(now, now, action, point.x, point.y, 0)
-                try {
-                    root.dispatchTouchEvent(event)
-                } finally {
-                    event.recycle()
+    private fun checkHost(engine: UiEngine, theme: ThemeMode) =
+        withComposeHost(width = 360, height = 800, frameMillis = 50) {
+            lateinit var state: TopMessageState
+            var pageTaps = 0
+            var barHeight by mutableStateOf(82.dp)
+            fun settle(afterFrame: () -> Unit = {}) {
+                repeat(24) {
+                    frame()
+                    afterFrame()
                 }
             }
-        }
-        fun touchButton(index: Int) = touch(buttons()[index].boundsInRoot.center)
-        fun textBounds(label: String) = nodes().single { node ->
-            node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true
-        }.boundsInRoot
-        fun touchText(label: String) = touch(textBounds(label).center)
-        try {
-            scope.launch { recomposer.runRecomposeAndApplyChanges() }
-            root.setParentCompositionContext(recomposer)
-            root.setContent {
+            fun texts() = nodes().sortedBy { it.boundsInRoot.top }
+                .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+            fun singleCard() = nodes().single { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
+            fun buttons() = nodes().filter { it.config.getOrNull(SemanticsActions.OnClick) != null }
+                .sortedBy { it.boundsInRoot.center.x }
+            fun tapButton(index: Int) {
+                assertTrue(buttons()[index].config[SemanticsActions.OnClick].action!!.invoke())
+            }
+            fun touch(point: Offset) {
+                val now = SystemClock.uptimeMillis()
+                for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                    val event = MotionEvent.obtain(now, now, action, point.x, point.y, 0)
+                    try {
+                        root.dispatchTouchEvent(event)
+                    } finally {
+                        event.recycle()
+                    }
+                }
+            }
+            fun touchButton(index: Int) = touch(buttons()[index].boundsInRoot.center)
+            fun textBounds(label: String) = nodes().single { node ->
+                node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true
+            }.boundsInRoot
+            fun touchText(label: String) = touch(textBounds(label).center)
+            setContent {
                 CompositionLocalProvider(LocalUiEngine provides engine) {
                     LyricoMiuixTheme(theme, null, false) {
                         LyricoSaltTheme(theme, Color.Blue, false, ripple()) {
@@ -265,7 +234,6 @@ class TopMessageTest {
                     }
                 }
             }
-            controller.get().setContentView(root)
             settle()
             state.show("Copied")
             settle()
@@ -361,9 +329,9 @@ class TopMessageTest {
             assertEquals(2, buttons().size)
             touchButton(0)
             settle()
-            val clipboard = controller.get().getSystemService(ClipboardManager::class.java)
+            val clipboard = activity.getSystemService(ClipboardManager::class.java)
             assertEquals(reason, clipboard.primaryClip?.getItemAt(0)?.text?.toString())
-            val copied = controller.get().getString(R.string.msg_copied_to_clipboard)
+            val copied = activity.getString(R.string.msg_copied_to_clipboard)
             assertTrue(nodes().any { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(copied) == true })
             assertSame(error, state.visible.firstOrNull())
             val next = state.show(TopMessage("Next", durationMillis = 1800L, showCloseButton = true))
@@ -484,11 +452,5 @@ class TopMessageTest {
             assertEquals(listOf(more, c, b), state.visible)
             assertEquals(listOf("E", "C", "B"), texts())
             assertTrue(state.folded.isEmpty())
-        } finally {
-            root.disposeComposition()
-            recomposer.cancel()
-            scope.cancel()
-            controller.pause().stop().destroy()
         }
-    }
 }

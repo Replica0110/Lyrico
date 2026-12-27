@@ -14,12 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
-import androidx.core.view.descendants
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.withDialogs
 import org.junit.Assert.assertEquals
@@ -55,9 +52,7 @@ class PlaybackButtonTest {
             }
         }) {
             val root = activity.requireViewById<ViewGroup>(android.R.id.content)
-            val button = root.descendants.filterIsInstance<ViewRootForTest>().single()
-                .semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)
-                .single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
+            val button = nodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
             val bounds = button.boundsInRoot
             val size = if (compact) 48 else 72
             assertEquals(size, bounds.width.toInt())

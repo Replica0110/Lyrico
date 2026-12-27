@@ -9,19 +9,33 @@ import org.junit.Test
 
 class LyricsFormatConverterTest {
     @Test
-    fun `filtering every line returns Empty without decoding the original again`() {
-        assertEquals(LyricsProcessingResult.Empty, LyricsFormatConverter.convert(
-            raw = "[00:01.00]作词：某人",
-            targetFormat = LyricsFormat.PLAIN_LRC,
-            removeTagLineKeywords = listOf("作词：")
-        ))
+    fun `filtering every line returns Empty for conversion and single song processing`() {
+        val lrc = "[00:01.00]作词：某人"
+        val ttml = """<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s" end="2s">作词：某人</p></div></body></tt>"""
+        val keywords = listOf("作词：")
+        val cases = listOf(lrc to LyricsFormat.PLAIN_LRC, ttml to LyricsFormat.PLAIN_LRC, ttml to LyricsFormat.TTML)
+        for ((raw, target) in cases) {
+            val options = LyricsProcessingOptions(targetFormat = target, removeTagLines = true, tagLineKeywords = keywords)
+            val case = "$raw -> $target"
+            assertEquals(case, LyricsProcessingResult.Empty,
+                LyricsFormatConverter.convert(raw, target, removeTagLineKeywords = keywords))
+            assertEquals(case, LyricsProcessingResult.Empty, LyricsProcessor.process(raw, options))
+        }
     }
 
     @Test
-    fun `word level targets reject line only timing when the caller requires words`() {
+    fun `single and repeated line timestamps fail only when word timing is required`() {
+        val unsupported = LyricsProcessingResult.Unsupported(LyricsProcessingResult.Reason.WORD_TIMING_REQUIRED)
+        val cases = listOf(
+            "[00:01.00]整行" to "[00:01.000]整行",
+            "[00:12.00][01:15.00]副歌" to "[00:12.000]副歌\n[01:15.000]副歌",
+        )
         for (target in listOf(LyricsFormat.ENHANCED_LRC, LyricsFormat.VERBATIM_LRC)) {
-            assertEquals(LyricsProcessingResult.Unsupported(LyricsProcessingResult.Reason.WORD_TIMING_REQUIRED),
-                LyricsFormatConverter.convert("[00:01.00]只有整行时间", target, requireWordLevelTiming = true))
+            for ((raw, expected) in cases) {
+                val case = "$raw -> $target"
+                assertEquals(case, unsupported, LyricsFormatConverter.convert(raw, target, requireWordLevelTiming = true))
+                assertEquals(case, LyricsProcessingResult.Changed(expected), LyricsFormatConverter.convert(raw, target))
+            }
         }
     }
 
@@ -30,18 +44,15 @@ class LyricsFormatConverterTest {
         for (target in listOf(LyricsFormat.ENHANCED_LRC, LyricsFormat.VERBATIM_LRC)) {
             val result = LyricsFormatConverter.convert(
                 "[00:01.00]你[00:01.50]好[00:02.00]", target, requireWordLevelTiming = true)
-            assertTrue(result is LyricsProcessingResult.Changed)
+            assertTrue(target.name, result is LyricsProcessingResult.Changed)
             val decoded = requireNotNull(LyricsParser.parseOrNull((result as LyricsProcessingResult.Changed).text))
-            assertEquals(listOf(1000L, 1500L), decoded.original.single().words.map { it.start })
+            assertEquals(target.name, listOf(1000L, 1500L), decoded.original.single().words.map { it.start })
         }
-    }
 
-    @Test
-    fun `callers may still convert line timed lyrics without requiring word timing`() {
-        val result = LyricsFormatConverter.convert("[00:01.00]整行", LyricsFormat.ENHANCED_LRC)
-
-        assertTrue(result is LyricsProcessingResult.Changed)
-        assertTrue((result as LyricsProcessingResult.Changed).text.contains("整行"))
+        val verbatim = "[00:01.000][00:01.200]你[00:01.500]好[00:02.000]"
+        assertEquals(LyricsFormat.VERBATIM_LRC, LyricsParser.detectFormat(verbatim))
+        assertEquals(listOf(1200L, 1500L),
+            requireNotNull(LyricsParser.parseOrNull(verbatim)).original.single().words.map { it.start })
     }
 
     @Test
@@ -79,17 +90,6 @@ class LyricsFormatConverterTest {
     }
 
     @Test
-    fun `repeated line is not word timing`() {
-        assertEquals(LyricsProcessingResult.Unsupported(LyricsProcessingResult.Reason.WORD_TIMING_REQUIRED),
-            LyricsFormatConverter.convert("[00:12.00][01:15.00]副歌", LyricsFormat.VERBATIM_LRC,
-                requireWordLevelTiming = true))
-        val verbatim = "[00:01.000][00:01.200]你[00:01.500]好[00:02.000]"
-        assertEquals(LyricsFormat.VERBATIM_LRC, LyricsParser.detectFormat(verbatim))
-        assertEquals(listOf(1200L, 1500L),
-            requireNotNull(LyricsParser.parseOrNull(verbatim)).original.single().words.map { it.start })
-    }
-
-    @Test
     fun `identical output is Unchanged and blank input is Empty`() {
         assertEquals(LyricsProcessingResult.Unchanged,
             LyricsFormatConverter.convert("[00:01.000]歌词", LyricsFormat.PLAIN_LRC))
@@ -109,36 +109,5 @@ class LyricsFormatConverterTest {
         }.exceptionOrNull()
 
         assertNotNull("Malformed recognized input must not become a successful or unsupported result", failure)
-    }
-
-    @Test
-    fun `single song processing leaves the draft unchanged when conversion filters everything`() {
-        val raw = "[00:01.00]作词：某人"
-        val keywords = listOf("作词：")
-        val options = LyricsProcessingOptions(targetFormat = LyricsFormat.PLAIN_LRC,
-            removeTagLines = true, tagLineKeywords = keywords)
-
-        assertEquals(LyricsProcessingResult.Empty, LyricsProcessor.process(raw, options))
-        // EditMetadataViewModel only replaces its draft for a Changed processing result.
-    }
-
-    @Test
-    fun `TTML structural cleanup also keeps the draft when its target output is empty`() {
-        val raw = """<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s" end="2s">作词：某人</p></div></body></tt>"""
-        val keywords = listOf("作词：")
-        val options = LyricsProcessingOptions(targetFormat = LyricsFormat.PLAIN_LRC,
-            removeTagLines = true, tagLineKeywords = keywords)
-
-        assertEquals(LyricsProcessingResult.Empty, LyricsProcessor.process(raw, options))
-    }
-
-    @Test
-    fun `same format TTML filtering all content is Empty and leaves the single song draft unchanged`() {
-        val raw = """<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s" end="2s">作词：某人</p></div></body></tt>"""
-        val keywords = listOf("作词：")
-        assertEquals(LyricsProcessingResult.Empty, LyricsFormatConverter.convert(
-            raw, LyricsFormat.TTML, removeTagLineKeywords = keywords))
-        assertEquals(LyricsProcessingResult.Empty, LyricsProcessor.process(raw, LyricsProcessingOptions(targetFormat = LyricsFormat.TTML,
-            removeTagLines = true, tagLineKeywords = keywords)))
     }
 }

@@ -118,9 +118,9 @@ class LyricsTrackTimingTest {
             """{"type":"structured","original":[$line],"translated":[$line],"romanization":[$line]}"""))
         for (format in wordFormats + LyricsFormat.TTML) {
             val decoded = requireNotNull(LyricsParser.parseOrNull(LyricsRenderer.render(parsed, config(format))))
-            for (track in listOf(decoded.original, decoded.translated!!, decoded.romanization!!)) {
-                assertEquals(listOf("Hello", " ", "world"), track.single().words.map { it.text })
-                assertEquals(listOf(1000L, 1400L, 1500L), track.single().words.map { it.start })
+            for ((index, track) in decoded.trackLines(format.name).withIndex()) {
+                assertEquals("$format track $index", listOf("Hello", " ", "world"), track.words.map { it.text })
+                assertEquals("$format track $index", listOf(1000L, 1400L, 1500L), track.words.map { it.start })
             }
         }
     }
@@ -147,28 +147,26 @@ class LyricsTrackTimingTest {
         for (original in cases) for (translation in cases) for (romanization in cases) {
             val plugin = """{"type":"structured","original":[$original],"translated":[$translation],"romanization":[$romanization]}"""
             val parsed = requireNotNull(PluginJsonParser(Json).parseLyrics(plugin))
-            val inputs = listOf(parsed.original.single(), parsed.translated!!.single(), parsed.romanization!!.single())
+            val inputs = parsed.trackLines(plugin)
             val expected = listOf(original, translation, romanization).map { it != line }
-            assertEquals(expected, inputs.map { it.isWordByWord })
+            assertEquals(plugin, expected, inputs.map { it.isWordByWord })
             for (format in wordFormats + LyricsFormat.TTML) {
                 val output = LyricsRenderer.render(parsed, config(format))
-                val decoded = requireNotNull(LyricsParser.parseOrNull(output))
-                val tracks = listOf(decoded.original.single(), decoded.translated!!.single(), decoded.romanization!!.single())
-                assertEquals("$format: $plugin\n$output", expected, tracks.map { it.isWordByWord })
+                val case = "$format: $plugin\n$output"
+                val decoded = requireNotNull(LyricsParser.parseOrNull(output)) { case }
+                val tracks = decoded.trackLines(case)
+                assertEquals(case, expected, tracks.map { it.isWordByWord })
                 tracks.zip(inputs).forEach { (actual, input) ->
-                    assertEquals(input.words.map { it.text.trim() }, actual.words.map { it.text.trim() })
+                    assertEquals(case, input.words.map { it.text.trim() }, actual.words.map { it.text.trim() })
                     if (input.isWordByWord) {
-                        assertEquals(input.words.map { it.start }, actual.words.map { it.start })
-                        assertEquals(input.words.map { it.end }, actual.words.map { it.end })
+                        assertEquals(case, input.words.map { it.start to it.end }, actual.words.map { it.start to it.end })
                     }
                 }
                 if (format == LyricsFormat.TTML) {
-                    assertEquals(inputs.map { it.start }, tracks.map { it.start })
-                    assertEquals(inputs.map { it.end }, tracks.map { it.end })
+                    assertEquals(case, inputs.map { it.start to it.end }, tracks.map { it.start to it.end })
                     val rewritten = LyricsRenderer.render(decoded, config(format))
-                    val reread = requireNotNull(LyricsParser.parseOrNull(rewritten))
-                    assertEquals(expected, listOf(reread.original.single(), reread.translated!!.single(),
-                        reread.romanization!!.single()).map { it.isWordByWord })
+                    val reread = requireNotNull(LyricsParser.parseOrNull(rewritten)) { case }
+                    assertEquals(case, expected, reread.trackLines(case).map { it.isWordByWord })
                 }
             }
         }
@@ -193,54 +191,43 @@ class LyricsTrackTimingTest {
     }
 
     @Test
-    fun `plugin word timing survives LRC rendering reading and conversion back to TTML`() {
-        val input = requireNotNull(PluginJsonParser(Json).parseLyrics("""
+    fun `single and multiple romanized words retain timing from LRC through TTML conversion`() {
+        val parsed = requireNotNull(PluginJsonParser(Json).parseLyrics("""
             {"type":"structured",
              "original":[[1000,2400,[[1000,1400,"君"],[1600,2400,"へ"]]]],
              "romanization":[[1000,2400,[[1100,1500,"kimi"],[1700,2300,"e"]]]],
              "translated":[[1000,2400,"致你"]]}
         """.trimIndent()))
 
-        for (format in wordFormats) {
-            val output = LyricsRenderer.render(input, config(format))
-            val decoded = requireNotNull(LyricsParser.parseOrNull(output))
-            assertTiming(decoded)
-            val translation = output.lines().last()
-            assertEquals("[00:01.000]致你", translation)
-            val converted = LyricsFormatConverter.convert(output, LyricsFormat.TTML)
-                as LyricsProcessingResult.Changed
-            assertTiming(requireNotNull(LyricsParser.parseOrNull(converted.text)))
+        val single = input().copy(romanization = listOf(LyricsLine(1000, 2400, listOf(LyricsWord(1100, 2300, "kimi")))))
+        for ((source, expected) in listOf(parsed to input(), single to single)) {
+            for (format in wordFormats) {
+                val output = LyricsRenderer.render(source, config(format))
+                assertEquals(output, "[00:01.000]致你", output.lines().last())
+                val converted = LyricsFormatConverter.convert(output, LyricsFormat.TTML) as LyricsProcessingResult.Changed
+                for (raw in listOf(output, converted.text)) {
+                    val (original, translation, roman) = requireNotNull(LyricsParser.parseOrNull(raw)) { raw }.trackLines(raw)
+                    assertEquals(raw, expected.original.single().words, original.words)
+                    assertEquals(raw, "致你", translation.words.single().text)
+                    assertEquals(raw, expected.romanization!!.single().words, roman.words.map { it.copy(text = it.text.trim()) })
+                }
+            }
         }
     }
 
     @Test
     fun `two LRC tracks retain timing without guessing roles from word timestamps`() {
-        for (format in wordFormats) {
-            val output = LyricsRenderer.render(input().copy(translated = null), config(format))
-            val decoded = requireNotNull(LyricsParser.parseOrNull(output))
-            assertEquals(1, decoded.original.size)
-            assertEquals(listOf("kimi", "e"), decoded.translated!!.single().words.map { it.text.trim() })
-            assertEquals(listOf(1100L, 1700L), decoded.translated.single().words.map { it.start })
-            assertNull(decoded.romanization)
+        val lineTimed = "[00:01.000]君へ\n[00:01.000]<00:01.100>kimi <00:01.700>e<00:02.300>"
+        val wordTimed = wordFormats.map { format ->
+            LyricsRenderer.render(input().copy(translated = null), config(format)) to listOf("君", "へ")
         }
-    }
-
-    @Test
-    fun `line timed original does not get replaced by word timed romanization`() {
-        val raw = "[00:01.000]君へ\n[00:01.000]<00:01.100>kimi <00:01.700>e<00:02.300>"
-        val decoded = requireNotNull(LyricsParser.parseOrNull(raw))
-        assertEquals("君へ", decoded.original.single().words.single().text)
-        assertEquals(listOf(1100L, 1700L), decoded.translated!!.single().words.map { it.start })
-    }
-
-    @Test
-    fun `single timed word retains its end in both LRC formats`() {
-        for (format in wordFormats) {
-            val output = LyricsRenderer.render(input().copy(romanization = listOf(
-                LyricsLine(1000, 2400, listOf(LyricsWord(1100, 2300, "kimi")))
-            )), config(format))
-            val decoded = requireNotNull(LyricsParser.parseOrNull(output))
-            assertEquals(2300L, decoded.romanization!!.single().words.single().end)
+        for ((raw, original) in wordTimed + (lineTimed to listOf("君へ"))) {
+            val decoded = requireNotNull(LyricsParser.parseOrNull(raw)) { raw }
+            assertEquals(raw, original, decoded.original.single().words.map { it.text })
+            val words = decoded.translated!!.single().words
+            assertEquals(raw, listOf("kimi", "e"), words.map { it.text.trim() })
+            assertEquals(raw, listOf(1100L, 1700L), words.map { it.start })
+            assertNull(raw, decoded.romanization)
         }
     }
 
@@ -271,15 +258,11 @@ class LyricsTrackTimingTest {
         }
     }
 
-    private fun assertTiming(result: LyricsResult) {
-        assertEquals(listOf(1000L, 1600L), result.original.single().words.map { it.start })
-        assertEquals(listOf(1400L, 2400L), result.original.single().words.map { it.end })
-        val romanization = result.romanization!!.single()
-        assertEquals(listOf("kimi", "e"), romanization.words.map { it.text.trim() })
-        assertEquals(listOf(1100L, 1700L), romanization.words.map { it.start })
-        assertEquals(listOf(1500L, 2300L), romanization.words.map { it.end })
-        assertEquals("致你", result.translated!!.single().words.single().text)
-    }
+    private fun LyricsResult.trackLines(case: String) = listOf(
+        requireNotNull(original.singleOrNull()) { "Expected one original line in $case" },
+        requireNotNull(translated?.singleOrNull()) { "Expected one translated line in $case" },
+        requireNotNull(romanization?.singleOrNull()) { "Expected one romanized line in $case" },
+    )
 
     private fun input() = LyricsResult(emptyMap(),
         listOf(LyricsLine(1000, 2400, listOf(LyricsWord(1000, 1400, "君"), LyricsWord(1600, 2400, "へ")))),

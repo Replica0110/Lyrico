@@ -39,6 +39,8 @@ import java.lang.reflect.Proxy
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
 class ImageViewerSessionTest {
+    private val poster = ResolvedArtistPoster.File("Artist", "folder", "content://posters/2", "Artist.jpg", byteArrayOf(1))
+
     private fun page(name: String, source: Any?) = PicturePagerItem(
         label = name,
         editLabel = name,
@@ -49,39 +51,30 @@ class ImageViewerSessionTest {
     )
 
     @Test
-    fun gallerySkipsEmptyAndInvalidPagesWithoutLosingTheSelectedImage() = runBlocking {
-        val repeated = byteArrayOf(1, 2, 3)
+    fun galleryOpensSelectedPosterFirstAndKeepsItsPageAmongDuplicates() = runBlocking {
         val candidates = listOf(
-            page("Cover", repeated),
+            page("Cover", byteArrayOf(2)),
+            page("Duplicate", poster),
             page("Empty", null),
             page("Invalid", byteArrayOf(0)),
-            page("Selected", repeated),
+            page("Selected", poster),
             page("Last", "https://example.org/poster.jpg"),
         ).viewerCandidates()
         val reads = mutableListOf<String>()
-        val session = requireNotNull(resolveImageViewerSession(candidates, initialPage = 3) {
+        var first: ImageViewerItem? = null
+        val session = requireNotNull(resolveImageViewerSession(candidates, initialPage = 4, onSelected = {
+            assertEquals(listOf("Selected"), reads)
+            first = it.items.single()
+        }) {
             reads += it.name
             it.takeUnless { image -> image.name == "Invalid" }
         })
 
-        assertEquals(listOf("Selected", "Cover", "Invalid", "Last"), reads)
-        assertEquals(listOf("page:0", "page:3", "page:4"), session.items.map { it.key })
-        assertEquals(1, session.initialPage)
+        assertEquals(listOf("Selected", "Cover", "Duplicate", "Invalid", "Last"), reads)
+        assertEquals(listOf("page:0", "page:1", "page:4", "page:5"), session.items.map { it.key })
+        assertEquals(2, session.initialPage)
+        assertEquals(session.items[1].source, session.items[session.initialPage].source)
         assertEquals("Selected", session.items[session.initialPage].name)
-    }
-
-    @Test
-    fun selectedPosterOpensBeforeOtherReadsAndRetainsItsSource() = runBlocking {
-        val poster = ResolvedArtistPoster.File("Artist", "folder", "content://posters/2", "Artist.jpg", byteArrayOf(1))
-        val candidates = listOf(page("Cover", byteArrayOf(2)), page("Artist", poster))
-            .viewerCandidates()
-        var first: ImageViewerItem? = null
-        val session = requireNotNull(resolveImageViewerSession(candidates, 1, onSelected = {
-            first = it.items.single()
-        }) { image ->
-            if (image.name == "Cover") assertTrue(first != null)
-            image
-        })
         assertSame(first, session.items[session.initialPage])
         val source = requireNotNull(first).source as ImageViewerSource.Bytes
         assertSame(poster.bytes, source.data)
@@ -92,7 +85,6 @@ class ImageViewerSessionTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun swipingToAnExternalPosterReusesTheTargetPageRead() {
         val request = CoverRequest(Uri.parse("content://songs/42"), 1L, artistName = "Artist")
-        val poster = ResolvedArtistPoster.File("Artist", "folder", "content://posters/2", "Artist.jpg", byteArrayOf(1))
         val slots = listOf(page("Cover", byteArrayOf(2)), page("Artist", request))
         var active by mutableStateOf(setOf(0))
         var reads = 0

@@ -72,8 +72,7 @@ class LyricsPreviewPlaybackTest {
 
     @Test
     fun onlyContinuousPlaybackProjectsFramesAndSeeksImmediatelyReanchor() {
-        playback.playFrom(2_000L)
-        val audio = players.single()
+        val audio = playFrom(2_000L)
         audio.dispatch(Player.STATE_READY)
         playback.updateFrame(0L)
         playback.updateFrame(64_000_000L)
@@ -112,17 +111,14 @@ class LyricsPreviewPlaybackTest {
 
     @Test
     fun fallbackAndRetryNeverStartFromAnExtrapolatedPosition() {
-        playback.playFrom(3_000L)
-        val audio = players.single()
+        val audio = playFrom(3_000L)
         audio.dispatch(Player.STATE_READY)
         playback.updateFrame(0L)
         playback.updateFrame(100_000_000L)
         assertEquals(3_100L, playback.positionMs)
         audio.position = 3_080L
-        audio.failure = PlaybackException("Decoder failed", null, PlaybackException.ERROR_CODE_DECODING_FAILED)
-        audio.dispatch(Player.STATE_IDLE)
-        assertTrue(audio.ffmpeg)
-        assertEquals(3_080L, audio.position)
+        audio.fail(PlaybackException.ERROR_CODE_DECODING_FAILED)
+        assertFfmpegFallback(3_080L)
         audio.dispatch(Player.STATE_READY)
         playback.updateFrame(200_000_000L)
         playback.updateFrame(300_000_000L)
@@ -134,12 +130,10 @@ class LyricsPreviewPlaybackTest {
 
     @Test
     fun readErrorStopsTheClockAndRetryOpensTheSameUriAtTheSavedPosition() {
-        playback.playFrom(2_000)
-        val first = players.single()
+        val first = playFrom(2_000L)
         first.dispatch(Player.STATE_READY)
         first.position = 2_750L
-        first.failure = PlaybackException("Read failed", null, PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
-        first.dispatch(Player.STATE_IDLE)
+        first.fail(PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
         assertTrue(first.released)
         assertEquals(1, players.size)
         assertTrue(playback.hasError)
@@ -154,8 +148,7 @@ class LyricsPreviewPlaybackTest {
 
     @Test
     fun explicitCloseReleasesAndEndReplaysFromZero() {
-        playback.playFrom(3_500)
-        val first = players.single()
+        val first = playFrom(3_500L)
         assertEquals(3_500L, first.position)
         first.position = 4_000L
         playback.onStop()
@@ -244,19 +237,12 @@ class LyricsPreviewPlaybackTest {
 
     @Test
     fun unsupportedContainerOpensFfmpegAtTheRequestedLyricAndKeepsItForReplay() {
-        playback.playFrom(12_345)
-        val first = players.single()
-        first.failure = PlaybackException("Unknown container", null, PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED)
-        first.dispatch(Player.STATE_IDLE)
-        assertFalse(first.released)
-        assertFalse(playback.hasError)
-        val second = players.single()
-        assertTrue(second.ffmpeg)
-        assertEquals(2, second.loadCount)
-        assertEquals(12_345L, second.position)
-        second.dispatch(Player.STATE_READY)
+        val audio = playFrom(12_345L)
+        audio.fail(PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED)
+        assertFfmpegFallback(12_345L)
+        audio.dispatch(Player.STATE_READY)
         assertTrue(playback.isAdvancing)
-        second.dispatch(Player.STATE_ENDED)
+        audio.dispatch(Player.STATE_ENDED)
         playback.togglePlayback()
         assertTrue(players.last().ffmpeg)
         assertEquals(0L, players.last().position)
@@ -265,33 +251,27 @@ class LyricsPreviewPlaybackTest {
     @Test
     fun decoderFailureDuringPauseKeepsClockPausedAtLastPosition() {
         playback.togglePlayback()
-        val first = players.single()
-        first.dispatch(Player.STATE_READY)
-        first.position = 5_100
+        val audio = players.single()
+        audio.dispatch(Player.STATE_READY)
+        audio.position = 5_100L
         playback.togglePlayback()
-        first.failure = PlaybackException("Unsupported codec", null, PlaybackException.ERROR_CODE_DECODING_FAILED)
-        first.dispatch(Player.STATE_IDLE)
-        val second = players.last()
-        assertTrue(second.ffmpeg)
-        assertFalse(second.playWhenReady)
-        assertEquals(5_100L, second.position)
-        second.dispatch(Player.STATE_READY)
+        audio.fail(PlaybackException.ERROR_CODE_DECODING_FAILED)
+        assertFfmpegFallback(5_100L)
+        assertFalse(audio.playWhenReady)
+        audio.dispatch(Player.STATE_READY)
         assertFalse(playback.isAdvancing)
     }
 
     @Test
     fun unseekableAacRestoresTheRequestedPositionEvenWhenThePlatformResetsIt() {
-        playback.playFrom(9_000)
-        val first = players.single()
-        first.seekable = false
-        first.position = 0L
-        first.dispatch(Player.STATE_READY)
-        val second = players.last()
-        assertTrue(second.ffmpeg)
-        assertEquals(9_000L, second.position)
-        second.dispatch(Player.STATE_READY)
+        val audio = playFrom(9_000L)
+        audio.seekable = false
+        audio.position = 0L
+        audio.dispatch(Player.STATE_READY)
+        assertFfmpegFallback(9_000L)
+        audio.dispatch(Player.STATE_READY)
         playback.seekTo(13_000L)
-        assertEquals(13_000L, second.position)
+        assertEquals(13_000L, audio.position)
     }
 
     @Test
@@ -300,14 +280,11 @@ class LyricsPreviewPlaybackTest {
         val first = players.single()
         first.tracks = Tracks.EMPTY
         first.dispatch(Player.STATE_READY)
-        assertFalse(first.released)
-        assertFalse(playback.hasError)
-        val fallback = players.single()
-        assertTrue(fallback.ffmpeg)
-        fallback.tracks = Tracks.EMPTY
-        fallback.dispatch(Player.STATE_READY)
+        assertFfmpegFallback(0L)
+        first.tracks = Tracks.EMPTY
+        first.dispatch(Player.STATE_READY)
         assertTrue(playback.hasError)
-        assertTrue(fallback.released)
+        assertTrue(first.released)
         assertEquals(2, first.loadCount)
         playback.togglePlayback()
         assertFalse(playback.hasError)
@@ -319,6 +296,20 @@ class LyricsPreviewPlaybackTest {
         playback.playFrom(7_000)
         playback.seekTo(9_000)
         assertEquals(0L, second.position)
+    }
+
+    private fun playFrom(positionMs: Long): TestPlayer {
+        playback.playFrom(positionMs)
+        return players.single()
+    }
+
+    private fun assertFfmpegFallback(positionMs: Long) {
+        val audio = players.single()
+        assertFalse(audio.released)
+        assertFalse(playback.hasError)
+        assertTrue(audio.ffmpeg)
+        assertEquals(2, audio.loadCount)
+        assertEquals(positionMs, audio.position)
     }
 
     private class TestPlayer(private val defer: Boolean = false) : PreviewSession {
@@ -353,7 +344,7 @@ class LyricsPreviewPlaybackTest {
         var playWhenReady = false
         var released = false
         var seekable = true
-        var failure: PlaybackException? = null
+        private var failure: PlaybackException? = null
         var tracks = Tracks(
             listOf(
                 Tracks.Group(
@@ -393,6 +384,11 @@ class LyricsPreviewPlaybackTest {
             }
             null
         } as Player
+
+        fun fail(code: Int) {
+            failure = PlaybackException("Playback failed ($code)", null, code)
+            dispatch(Player.STATE_IDLE)
+        }
 
         fun dispatch(newState: Int, discontinuity: Boolean = false) {
             state = newState

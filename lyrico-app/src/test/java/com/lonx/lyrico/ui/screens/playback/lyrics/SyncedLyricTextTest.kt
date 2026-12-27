@@ -14,9 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -27,7 +25,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.core.view.descendants
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.domain.lyrics.LyricsPreviewLine
 import com.lonx.lyrico.domain.lyrics.LyricsPreviewRuby
@@ -161,28 +158,50 @@ class SyncedLyricTextTest {
     }
 
     @Test
-    fun toneNumberLengthsDoNotChangeIndividualHanAdvancesOrCrowdTheReading() {
-        val line = LyricsPreviewLine(
-            0, 0, "田田田田田田", emptyList(),
-            ruby = listOf("aa1", "soeng6", "go2", "gwong1", "jyut6", "a3").mapIndexed { i, text ->
-                LyricsPreviewRuby(i, i + 1, text, null, null)
-            },
-        )
+    fun variableLengthReadingsKeepHanSpacingAndFitEachWrappedRow() {
         withDialogs(UiEngine.SALT, content = {
             val measurer = rememberTextMeasurer()
-            val reading = LyricReadings(
-                line.ruby, line.words.isNotEmpty(), measurer, LocalDensity.current, style, style.fontSize,
-            )
-            val layout = measurer.measure(line.text, reading.bodyStyle)
-            val sweep = LyricSweep(layout, line.words, 32f)
-            val labels = reading.captions(sweep.glyphs, layout.size.width)
-            assertEquals(6, labels.size)
-            assertEquals(0.58f, labels.first().layout.layoutInput.style.fontSize.value / style.fontSize.value, 0.001f)
-            val advances = labels.zipWithNext { a, b -> b.bounds.center.x - a.bounds.center.x }
-            assertTrue(advances.toString(), advances.max() - advances.min() < 2f)
-            for ((a, b) in labels.zipWithNext()) {
-                assertTrue(b.origin.x - (a.origin.x + a.layout.size.width * a.scaleX) >= 3f)
+            val density = LocalDensity.current
+            fun captions(
+                text: String,
+                readings: List<String>,
+                timedBase: Boolean,
+                maxWidth: Int = Constraints.Infinity,
+                lines: Int = 1,
+            ): List<LyricCaption> {
+                val rubies = readings.mapIndexed { i, reading -> LyricsPreviewRuby(i, i + 1, reading, null, null) }
+                val reading = LyricReadings(rubies, timedBase, measurer, density, style, style.fontSize)
+                val layout = measurer.measure(text, reading.bodyStyle, constraints = Constraints(maxWidth = maxWidth))
+                val glyphs = LyricSweep(layout, emptyList(), 32f).glyphs
+                val labels = reading.captions(glyphs, layout.size.width)
+                assertEquals(text, readings.size, labels.size)
+                assertEquals(text, lines, layout.lineCount)
+                for (label in labels) {
+                    assertEquals(text, label.base.bounds.center.x, label.bounds.center.x, 0.01f)
+                    assertTrue(text, label.bounds.left >= -0.01f && label.bounds.right <= layout.size.width + 0.01f)
+                    assertTrue(text, label.scaleX > 0f && label.scaleX <= 1f)
+                }
+                for ((a, b) in labels.zipWithNext()) {
+                    if (a.bounds.top != b.bounds.top) continue
+                    assertTrue(text, a.bounds.right <= b.bounds.left + 0.01f)
+                    assertTrue(text, b.origin.x - (a.origin.x + a.layout.size.width * a.scaleX) >= 3f)
+                }
+                return labels
             }
+
+            val tones = captions(
+                "田田田田田田", listOf("aa1", "soeng6", "go2", "gwong1", "jyut6", "a3"), timedBase = false,
+            )
+            assertEquals(0.58f, tones.first().layout.layoutInput.style.fontSize.value / style.fontSize.value, 0.001f)
+            val advances = tones.zipWithNext { a, b -> b.bounds.center.x - a.bounds.center.x }
+            assertTrue(advances.toString(), advances.max() - advances.min() < 2f)
+
+            val wrapped = captions(
+                "い強い強強強", listOf("i", "tsuyo", "i", "tsuyo", "tsuyo", "tsuyo"),
+                timedBase = true, maxWidth = 100, lines = 2,
+            )
+            assertTrue(wrapped[1].scaleX > wrapped[4].scaleX)
+            assertTrue(wrapped[1].bounds.width > wrapped[1].base.bounds.width)
         }) {}
     }
 
@@ -205,10 +224,7 @@ class SyncedLyricTextTest {
             }
         }) {
             fun layout(): TextLayoutResult {
-                val root = activity.requireViewById<ViewGroup>(android.R.id.content)
-                val nodes = root.descendants.filterIsInstance<ViewRootForTest>().single()
-                    .semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)
-                val read = nodes.firstNotNullOf { it.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action }
+                val read = nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action }
                 val results = mutableListOf<TextLayoutResult>()
                 assertTrue(read(results))
                 return results.single()
@@ -227,33 +243,6 @@ class SyncedLyricTextTest {
                 assertEquals(plain.lineCount, current.lineCount)
             }
         }
-    }
-
-    @Test
-    fun longReadingsCanBorrowWhitespaceWithoutOverlappingOrEscapingTheRow() {
-        withDialogs(UiEngine.SALT, content = {
-            val measurer = rememberTextMeasurer()
-            val rubies = listOf("i", "tsuyo", "i", "tsuyo", "tsuyo", "tsuyo").mapIndexed { i, text ->
-                LyricsPreviewRuby(i, i + 1, text, null, null)
-            }
-            val reading = LyricReadings(rubies, true, measurer, LocalDensity.current, style, style.fontSize)
-            val result = measurer.measure("い強い強強強", reading.bodyStyle, constraints = Constraints(maxWidth = 100))
-            val labels = reading.captions(LyricSweep(result, emptyList(), 32f).glyphs, result.size.width)
-            assertEquals(6, labels.size)
-            assertEquals(2, result.lineCount)
-            assertTrue(labels[1].scaleX > labels[4].scaleX)
-            assertTrue(labels[1].bounds.width > labels[1].base.bounds.width)
-            for (label in labels) {
-                assertEquals(label.base.bounds.center.x, label.bounds.center.x, 0.01f)
-                assertTrue(label.bounds.left >= -0.01f && label.bounds.right <= result.size.width + 0.01f)
-                assertTrue(label.scaleX > 0f && label.scaleX <= 1f)
-            }
-            for ((a, b) in labels.zipWithNext()) {
-                if (a.bounds.top != b.bounds.top) continue
-                assertTrue(a.bounds.right <= b.bounds.left + 0.01f)
-                assertTrue(b.origin.x - (a.origin.x + a.layout.size.width * a.scaleX) >= 3f)
-            }
-        }) {}
     }
 
     @Test

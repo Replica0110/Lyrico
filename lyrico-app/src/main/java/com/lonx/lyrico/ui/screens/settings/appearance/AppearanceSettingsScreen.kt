@@ -26,8 +26,8 @@ import com.lonx.lyrico.ui.components.effect.miuixFloatingBarEffects
 import com.lonx.lyrico.ui.components.effect.miuixTopBarEffects
 import com.lonx.lyrico.ui.components.effect.saltFloatingBarEffects
 import com.lonx.lyrico.ui.components.effect.saltTopBarEffects
+import com.lonx.lyrico.ui.components.preference.PaletteOption
 import com.lonx.lyrico.ui.navigation.AppNavigator
-import com.lonx.lyrico.ui.screens.settings.PaletteOption
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
 import com.lonx.lyrico.ui.screens.settings.SettingsSection

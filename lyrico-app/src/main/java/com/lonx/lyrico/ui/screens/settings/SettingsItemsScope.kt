@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.preference.PaletteOption
+import com.lonx.lyrico.ui.components.preference.SettingsItemPresentation
 import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 

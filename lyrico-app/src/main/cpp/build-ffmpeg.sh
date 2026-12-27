@@ -44,13 +44,13 @@ if [[ $mode == configure ]]; then
         echo "FFmpeg requires a project/build path without spaces" >&2
         exit 1
     fi
-    # ALAC/APE library targets do not use host table generators.
-    # Reuse NDK Clang for configure's host C11 probe, without requiring GCC/MSVC.
+    # Build the AAC/MP3 lookup tables at runtime. NDK Clang can satisfy the host
+    # C11 probe but Android table-generator binaries cannot run on the build PC.
     "$source_dir/configure" \
         --target-os=android --arch="$arch" --enable-cross-compile \
         --cc="$cc" --ld="$cc" --ar="$ar" --ranlib="$ranlib" \
         --nm=llvm-nm --strip=llvm-strip --disable-debug \
-        --host-cc="$cc --target=$target" --enable-hardcoded-tables \
+        --host-cc="$cc --target=$target" --disable-hardcoded-tables \
         --extra-cflags="--target=$target -O2 -fPIC -ffunction-sections -fdata-sections" \
         --extra-ldflags="--target=$target" \
         --enable-static --disable-shared --disable-programs --disable-doc \
@@ -58,7 +58,11 @@ if [[ $mode == configure ]]; then
         --disable-avdevice --disable-avfilter --disable-swscale \
         --disable-symver --enable-small --enable-pic \
         --enable-avformat --enable-avcodec --enable-avutil --enable-swresample \
-        --enable-demuxer=mov,ape --enable-decoder=alac,ape
+        --enable-demuxer=mov,ape,aac,loas,mp3,flac,ogg,asf,wav \
+        --enable-parser=aac,aac_latm,mpegaudio,flac,opus,vorbis \
+        --enable-decoder=alac,ape,aac,aac_latm,mp3float,flac,vorbis,opus \
+        --enable-decoder=wmav1,wmav2,wmapro,wmalossless \
+        --enable-decoder=pcm_u8,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le,pcm_alaw,pcm_mulaw
     if command -v cygpath >/dev/null 2>&1; then
         # configure records POSIX absolute paths; native Windows make needs drive paths.
         posix_source=$(cygpath -u "$source_dir")

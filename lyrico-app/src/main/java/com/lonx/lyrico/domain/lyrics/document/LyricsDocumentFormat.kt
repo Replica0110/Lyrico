@@ -6,7 +6,8 @@ import com.lonx.lyrico.data.lyrics.document.LyricsDocument
 
 interface LyricsFormatParser {
     val format: LyricsFormat
-    fun parse(raw: String): LyricsDocument
+    /** 试听与 TTML 注音需要保留原始时间边界，格式转换沿用原有的缺省时间补全规则。 */
+    fun parse(raw: String, preserveTiming: Boolean = false): LyricsDocument
 }
 
 interface LyricsFormatWriter {

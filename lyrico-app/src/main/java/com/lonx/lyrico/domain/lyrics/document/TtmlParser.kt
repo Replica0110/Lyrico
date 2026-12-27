@@ -23,11 +23,11 @@ private const val ROLE_ROMAN = "x-roman"
 object TtmlParser : LyricsFormatParser {
     override val format: LyricsFormat = LyricsFormat.TTML
 
-    override fun parse(raw: String): LyricsDocument {
-        return parse(TtmlXml.parse(raw))
+    override fun parse(raw: String, preserveTiming: Boolean): LyricsDocument {
+        return parse(TtmlXml.parse(raw), preserveTiming)
     }
 
-    internal fun parse(dom: org.w3c.dom.Document): LyricsDocument {
+    internal fun parse(dom: org.w3c.dom.Document, preserveTiming: Boolean = false): LyricsDocument {
         val root = dom.documentElement
         val body = root.firstElementByLocalName("body")
         val (headMetadataElements, itunesMetadataElements) = parseHeadExtensionElements(root)
@@ -40,22 +40,27 @@ object TtmlParser : LyricsFormatParser {
         val backgroundLines = mutableListOf<LyricsDocumentLine>()
 
         root.elementsByLocalName("p").forEach { p ->
-            val start = p.attr("begin")?.let(::parseTtmlTimeMs)
+            val begin = p.attr("begin")?.let(::parseTtmlTimeMs)
             val end = p.attr("end")?.let(::parseTtmlTimeMs)
-            if (start == null && end == null) return@forEach
+            if (!preserveTiming && begin == null && end == null) return@forEach
 
             val role = p.attr("role", TtmlXmlNames.NS_TTM)
+            val parsed = parsePText(p, begin ?: 0L, end ?: begin ?: 0L, preserveTiming)
+            val start = begin ?: if (preserveTiming) parsed.words.firstNotNullOfOrNull { it.startMs } else null
+            // 内联副轨与原文同属一个 p。无行时间或多人同时开唱时，仍按段落一一绑定。
+            val hasInlineText = parsed.translation != null || parsed.romanization != null || parsed.backgroundLines.isNotEmpty()
             val linkKey = p.attr("key", TtmlXmlNames.NS_ITUNES_INTERNAL)
                 ?: p.attr("key", TtmlXmlNames.NS_ITUNES_LEGACY)
                 ?: p.attr("key")
-            val agentId = p.attr("agent", TtmlXmlNames.NS_TTM) ?: p.attr("agent")
+                ?: if (preserveTiming && hasInlineText) "#inline:${originalLines.size}" else null
+            val agentId = p.attr("agent", TtmlXmlNames.NS_TTM)
+                ?: if (preserveTiming) p.inheritedAgent() else null
             // 祖先 <div> 的 itunes:songPart（段落标注）存入行扩展，写回时按值分组重建 div（保真往返）
             val songPart = p.ancestorDivSongPart()
             // 段落时间窗：p 为所在 <div> 的首个 <p>（段首行）时携带 div 的 begin/end 存入行扩展，
             // 写回时用于重建 <div begin/end>（时间窗保真往返）；非段首行不携带
             val divTiming = p.firstPInAncestorDiv()
 
-            val parsed = parsePText(p, start ?: 0L, end ?: start ?: 0L)
             val line = LyricsDocumentLine(
                 startMs = start,
                 endMs = end,
@@ -74,32 +79,19 @@ object TtmlParser : LyricsFormatParser {
                 "x-bg" -> backgroundLines.add(line.copy(text = parsed.originalText))
                 else -> {
                     originalLines.add(line)
-                    if (parsed.translationText.isNotBlank()) {
-                        inlineTranslationLines.add(
-                            LyricsDocumentLine(
-                                startMs = start,
-                                endMs = end,
-                                text = parsed.translationText,
-                                words = parsed.translationWords,
-                                linkKey = linkKey
-                            )
-                        )
-                    }
-                    if (parsed.romanizationText.isNotBlank()) {
-                        romanizationLines.add(
-                            LyricsDocumentLine(
-                                startMs = start,
-                                endMs = end,
-                                text = parsed.romanizationText,
-                                words = parsed.romanizationWords,
-                                linkKey = linkKey
-                            )
-                        )
-                    }
+                    fun linkedToParagraph(detail: LyricsDocumentLine) = detail.copy(
+                        startMs = detail.startMs ?: start,
+                        endMs = if (preserveTiming) detail.endMs else end,
+                        agentId = agentId,
+                        linkKey = linkKey,
+                    )
+                    parsed.translation?.let { inlineTranslationLines.add(linkedToParagraph(it)) }
+                    parsed.romanization?.let { romanizationLines.add(linkedToParagraph(it)) }
                     backgroundLines.addAll(parsed.backgroundLines.map { background ->
                         background.copy(
                             startMs = background.startMs ?: start,
                             endMs = background.endMs ?: end,
+                            agentId = background.agentId ?: agentId.takeIf { preserveTiming },
                             linkKey = background.linkKey ?: linkKey
                         )
                     })
@@ -109,15 +101,8 @@ object TtmlParser : LyricsFormatParser {
 
         val tracks = buildList {
             add(LyricsTrack(type = LyricsTrackType.Original, lines = originalLines))
-            addAll(metadataTranslationTracks)
-            if (inlineTranslationLines.isNotEmpty() && metadataTranslationTracks.isEmpty()) {
-                add(LyricsTrack(type = LyricsTrackType.Translation, lines = inlineTranslationLines))
-            }
-            // head sidecar <transliteration> 携带词级 <span>（逐字注音），优先于正文内联整行音译
-            addAll(metadataTransliterationTracks)
-            if (romanizationLines.isNotEmpty() && metadataTransliterationTracks.isEmpty()) {
-                add(LyricsTrack(type = LyricsTrackType.Romanization, lines = romanizationLines))
-            }
+            addDetails(LyricsTrackType.Translation, inlineTranslationLines, metadataTranslationTracks, preserveTiming)
+            addDetails(LyricsTrackType.Romanization, romanizationLines, metadataTransliterationTracks, preserveTiming)
             if (backgroundLines.isNotEmpty()) {
                 add(LyricsTrack(type = LyricsTrackType.Background, lines = backgroundLines))
             }
@@ -139,6 +124,27 @@ object TtmlParser : LyricsFormatParser {
             itunesMetadataElements = itunesMetadataElements,
             sourceFormat = LyricsFormat.TTML
         )
+    }
+
+    private fun MutableList<LyricsTrack>.addDetails(
+        type: LyricsTrackType,
+        inline: List<LyricsDocumentLine>,
+        metadata: List<LyricsTrack>,
+        preserveTiming: Boolean,
+    ) {
+        // head 中的副轨优先于同一段落的内联写法。保留原始时间时只替换实际提供了内容的段落，
+        // 保留其他段落的内联内容，以及同一段落下各语言独立的词级时间。
+        val lines = when {
+            metadata.isEmpty() -> inline
+            !preserveTiming || inline.isEmpty() -> emptyList()
+            else -> {
+                val keys = metadata.flatMap { it.lines }.filterNot { it.isBlankOrPlaceholder() }
+                    .mapNotNullTo(mutableSetOf()) { it.linkKey }
+                inline.filterNot { it.linkKey in keys }
+            }
+        }
+        if (lines.isNotEmpty()) add(LyricsTrack(type = type, lines = lines))
+        addAll(metadata)
     }
 
     private fun parseHeadExtensionElements(root: Element): Pair<List<ExtensionElement>, List<ExtensionElement>> {
@@ -295,21 +301,22 @@ object TtmlParser : LyricsFormatParser {
 
     private data class ParsedPText(
         val originalText: String,
-        val translationText: String,
-        val romanizationText: String,
-        val translationWords: List<LyricsDocumentWord>,
-        val romanizationWords: List<LyricsDocumentWord>,
+        val translation: LyricsDocumentLine?,
+        val romanization: LyricsDocumentLine?,
         val backgroundLines: List<LyricsDocumentLine>,
         val words: List<LyricsDocumentWord>
     )
 
-    private fun parsePText(p: Element, fallbackStart: Long, fallbackEnd: Long): ParsedPText {
+    private fun parsePText(p: Element, fallbackStart: Long, fallbackEnd: Long, preserveTiming: Boolean): ParsedPText {
+        // 行级时间并不表示每个注音都从行首唱到行尾。保留原始时间时只采集实际词时间。
+        val wordStartFallback = fallbackStart.takeUnless { preserveTiming }
+        val wordEndFallback = fallbackEnd.takeUnless { preserveTiming }
         val words = mutableListOf<LyricsDocumentWord>()
         val original = StringBuilder()
         val translation = StringBuilder()
         val romanization = StringBuilder()
-        val translationWords = mutableListOf<LyricsDocumentWord>()
-        val romanizationWords = mutableListOf<LyricsDocumentWord>()
+        val translationSpans = mutableListOf<Element>()
+        val romanizationSpans = mutableListOf<Element>()
         val background = mutableListOf<LyricsDocumentLine>()
 
         fun appendVisibleText(node: Node, target: StringBuilder) {
@@ -338,7 +345,7 @@ object TtmlParser : LyricsFormatParser {
                 Node.TEXT_NODE, Node.CDATA_SECTION_NODE -> appendOriginalText(child.nodeValue ?: "")
                 Node.ELEMENT_NODE -> {
                     val element = child as Element
-                    val rubyWord = element.parseRubyWord(fallbackStart, fallbackEnd)
+                    val rubyWord = element.parseRubyWord(wordStartFallback, wordEndFallback)
                     if (rubyWord != null) {
                         words.add(rubyWord)
                         return@forEach
@@ -348,11 +355,27 @@ object TtmlParser : LyricsFormatParser {
                     when {
                         role == "x-translation" -> {
                             translation.append(normalizeTtmlText(text, trimEdges = true))
-                            translationWords.addAll(parseContentWords(element, fallbackStart, fallbackEnd))
+                            translationSpans.add(element)
                         }
                         role.isRomanizationRole() -> {
                             romanization.append(normalizeTtmlText(text, trimEdges = true))
-                            romanizationWords.addAll(parseContentWords(element, fallbackStart, fallbackEnd))
+                            romanizationSpans.add(element)
+                        }
+                        role == "x-bg" && preserveTiming -> {
+                            // 和声可以晚于主唱进入。优先采用自身时间，未指定时由外层 p 补齐。
+                            val content = parsePText(element, fallbackStart, fallbackEnd, preserveTiming = true)
+                            background.add(
+                                LyricsDocumentLine(
+                                    startMs = element.attr("begin")?.let(::parseTtmlTimeMs)
+                                        ?: content.words.firstNotNullOfOrNull { it.startMs },
+                                    endMs = element.attr("end")?.let(::parseTtmlTimeMs)
+                                        ?: content.words.lastOrNull { it.startMs != null }?.endMs,
+                                    text = content.originalText,
+                                    words = content.words,
+                                    agentId = element.attr("agent", TtmlXmlNames.NS_TTM),
+                                    extensions = element.attributesAsExtensions()
+                                )
+                            )
                         }
                         role == "x-bg" -> background.add(
                             LyricsDocumentLine(
@@ -367,6 +390,13 @@ object TtmlParser : LyricsFormatParser {
                             val start = element.attr("begin")?.let(::parseTtmlTimeMs)
                             if (start != null) {
                                 val end = element.attr("end")?.let(::parseTtmlTimeMs)
+                                // 有些文档把词的起止时间标在包裹注音容器的外层 span。
+                                if (preserveTiming && element.childElementsByLocalName("span").any {
+                                    it.attr("ruby", TtmlXmlNames.NS_TTS) == "container"
+                                }) {
+                                    words.addAll(parseContentWords(element, start, end))
+                                    return@forEach
+                                }
                                 val normalized = normalizeTtmlText(text, trimEdges = false)
                                 val isFormattingWhitespace =
                                     normalized.isBlank() && (text.contains('\n') || text.contains('\r'))
@@ -374,15 +404,15 @@ object TtmlParser : LyricsFormatParser {
                                     words.add(
                                         LyricsDocumentWord(
                                             startMs = start,
-                                            endMs = end ?: fallbackEnd,
+                                            endMs = end ?: wordEndFallback,
                                             text = normalized,
                                             extensions = element.attributesAsExtensions()
                                         )
                                     )
                                 }
                             } else {
-                                val parsedWords = parseContentWords(element, fallbackStart, fallbackEnd)
-                                if (parsedWords.any { it.startMs != null }) words.addAll(parsedWords)
+                                val parsedWords = parseContentWords(element, wordStartFallback, wordEndFallback)
+                                if (parsedWords.any { it.startMs != null || it.ruby.isNotEmpty() }) words.addAll(parsedWords)
                                 else appendOriginalText(text)
                             }
                         }
@@ -400,12 +430,43 @@ object TtmlParser : LyricsFormatParser {
             normalizeTtmlText(original.toString(), trimEdges = true)
         }
 
+        fun roleWords(spans: List<Element>): List<LyricsDocumentWord> {
+            if (spans.isEmpty()) return emptyList()
+            // 一种写法是副轨内嵌定时 span，另一种是逐词重复标记角色。
+            // 后者须有多个不同起点，避免把单个整行的角色时间当成词时间。
+            val timedSiblings = preserveTiming && spans.size > 1 &&
+                spans.mapNotNull { it.attr("begin")?.let(::parseTtmlTimeMs) }.distinct().size > 1
+            val content = spans.flatMap { span ->
+                val nested = parseContentWords(span, wordStartFallback, wordEndFallback)
+                val start = if (timedSiblings) span.attr("begin")?.let(::parseTtmlTimeMs) else null
+                if (start != null && nested.isNotEmpty() && nested.none { it.startMs != null || it.ruby.isNotEmpty() }) {
+                    listOf(LyricsDocumentWord(
+                        startMs = start,
+                        endMs = span.attr("end")?.let(::parseTtmlTimeMs),
+                        text = nested.joinToString("") { it.text },
+                    ))
+                } else nested
+            }
+            return content.takeIf { it.any { word -> word.startMs != null } }.orEmpty()
+        }
+
+        fun roleLine(text: StringBuilder, spans: List<Element>): LyricsDocumentLine? {
+            val value = normalizeTtmlText(text.toString(), trimEdges = true)
+            if (value.isBlank()) return null
+            // 单个角色 span 的时间属于整行，不能据此生成逐字时标。
+            val role = if (preserveTiming) spans.singleOrNull() else null
+            return LyricsDocumentLine(
+                startMs = role?.attr("begin")?.let(::parseTtmlTimeMs),
+                endMs = role?.attr("end")?.let(::parseTtmlTimeMs),
+                text = value,
+                words = roleWords(spans),
+            )
+        }
+
         return ParsedPText(
             originalText = finalOriginal,
-            translationText = normalizeTtmlText(translation.toString(), trimEdges = true),
-            romanizationText = normalizeTtmlText(romanization.toString(), trimEdges = true),
-            translationWords = translationWords.takeIf { it.any { word -> word.startMs != null } }.orEmpty(),
-            romanizationWords = romanizationWords.takeIf { it.any { word -> word.startMs != null } }.orEmpty(),
+            translation = roleLine(translation, translationSpans),
+            romanization = roleLine(romanization, romanizationSpans),
             backgroundLines = background,
             words = words
         )
@@ -413,8 +474,8 @@ object TtmlParser : LyricsFormatParser {
 
     private fun parseContentWords(
         element: Element,
-        fallbackStart: Long,
-        fallbackEnd: Long
+        fallbackStart: Long?,
+        fallbackEnd: Long?
     ): List<LyricsDocumentWord> {
         val words = mutableListOf<LyricsDocumentWord>()
 
@@ -464,8 +525,8 @@ object TtmlParser : LyricsFormatParser {
     }
 
     private fun Element.parseRubyWord(
-        fallbackStart: Long,
-        fallbackEnd: Long
+        fallbackStart: Long?,
+        fallbackEnd: Long?
     ): LyricsDocumentWord? {
         if (attr("ruby", TtmlXmlNames.NS_TTS) != "container") return null
 
@@ -511,6 +572,15 @@ object TtmlParser : LyricsFormatParser {
             extensions = attributesAsExtensions()
         )
     }
+}
+
+private fun Element.inheritedAgent(): String? {
+    var ancestor = parentNode
+    while (ancestor is Element) {
+        ancestor.attr("agent", TtmlXmlNames.NS_TTM)?.let { return it }
+        ancestor = ancestor.parentNode
+    }
+    return null
 }
 
 

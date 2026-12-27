@@ -219,7 +219,7 @@ private fun List<LyricsDocumentWord>.timedBoundaries(): Set<Int> = buildSet {
  * Some TTML stores several independently timed characters under a single base.
  * Reuse those exact times only if there is an unambiguous one-to-one mapping.
  */
-private fun LyricsDocumentWord.timedRubyBases(): List<LyricsDocumentWord> {
+internal fun LyricsDocumentWord.timedRubyBases(): List<LyricsDocumentWord> {
     if (ruby.size < 2 || ruby.size != text.codePointCount(0, text.length) ||
         extensions.attributes.keys.any { attribute ->
             when (attribute.localName) {

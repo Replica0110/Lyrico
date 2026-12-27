@@ -10,6 +10,13 @@ import com.lonx.lyrico.data.lyrics.document.LyricsDocument
 import com.lonx.lyrico.data.plugin.ResolvedFieldProcessRule
 import com.lonx.lyrico.data.text.ConversionMode
 
+// LRC 的正偏移让歌词提前，用户在编辑器输入的正值则让歌词延后。
+internal val LyricsDocument.sourceTimestampOffsetMs: Long
+    get() {
+        val offset = metadata.offsetMs ?: return 0L
+        return if (offset == Long.MIN_VALUE) Long.MAX_VALUE else -offset
+    }
+
 object LyricsDocumentPipeline {
     private val parsers: Map<LyricsFormat, LyricsFormatParser> = listOf(
         PlainLrcParser,
@@ -25,9 +32,9 @@ object LyricsDocumentPipeline {
         TtmlWriter
     ).associateBy { it.format }
 
-    fun parse(raw: String, sourceFormat: LyricsFormat): LyricsDocument? {
+    fun parse(raw: String, sourceFormat: LyricsFormat, preserveTiming: Boolean = false): LyricsDocument? {
         return try {
-            parsers[sourceFormat]?.parse(raw)
+            parsers[sourceFormat]?.parse(raw, preserveTiming)
         } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
             AppLog.record(AppLogType.METADATA, "LyricsParser", "Lyrics parsing failed",
@@ -135,9 +142,7 @@ object LyricsDocumentPipeline {
         offset: Long = 0L,
         removeTagLineKeywords: List<String> = emptyList()
     ): LyricsDocument {
-        val sourceOffset = document.metadata.offsetMs ?: 0L
-        // LRC's positive source offset advances lyrics; the user's adjustment below delays them.
-        val timestampOffset = if (sourceOffset == Long.MIN_VALUE) Long.MAX_VALUE else -sourceOffset
+        val timestampOffset = document.sourceTimestampOffsetMs
         val normalized = if (timestampOffset != 0L) OffsetPostProcessor(timestampOffset).process(document) else document
         var processed = LyricsTextPostProcessor(rule).process(
             normalized.copy(metadata = normalized.metadata.copy(offsetMs = null))

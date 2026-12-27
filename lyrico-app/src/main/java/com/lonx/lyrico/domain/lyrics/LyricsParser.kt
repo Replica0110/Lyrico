@@ -90,10 +90,10 @@ object LyricsParser {
         return safely { parseDocumentOrNull(lyricsText)?.toLyricsResult() }
     }
 
-    internal fun parseDocumentOrNull(lyricsText: String): LyricsDocument? {
+    internal fun parseDocumentOrNull(lyricsText: String, preserveTiming: Boolean = false): LyricsDocument? {
         val format = detectFormat(lyricsText) ?: return null
         return safely {
-            LyricsDocumentPipeline.parse(lyricsText, format)
+            LyricsDocumentPipeline.parse(lyricsText, format, preserveTiming)
         }
     }
 

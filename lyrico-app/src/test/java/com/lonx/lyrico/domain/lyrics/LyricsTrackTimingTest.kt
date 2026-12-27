@@ -15,6 +15,25 @@ import org.junit.Test
 
 class LyricsTrackTimingTest {
     @Test
+    fun `matching and LRC conversion keep every word timed row for preview`() {
+        val raw = """
+            [00:01.00]清[00:01.50]溪[00:03.00]
+            [00:01.00]qing [00:01.60]xi[00:03.00]
+            [00:01.00]A clear [00:02.00]stream[00:03.00]
+            [00:01.00]Un ruisseau [00:02.30]clair[00:03.00]
+        """.trimIndent()
+        val expected = LyricsPreviewTimeline.parse(raw).lines.single()
+        assertEquals(listOf("qing xi", "A clear stream", "Un ruisseau clair"), expected.details.map { it.text })
+        val matched = requireNotNull(LyricsParser.parseOrNull(raw))
+        for (format in wordFormats) {
+            val rendered = LyricsRenderer.render(matched, config(format))
+            assertEquals(rendered, expected, LyricsPreviewTimeline.parse(rendered).lines.single())
+        }
+        val converted = LyricsFormatConverter.convert(raw, LyricsFormat.ENHANCED_LRC) as LyricsProcessingResult.Changed
+        assertEquals(converted.text, expected, LyricsPreviewTimeline.parse(converted.text).lines.single())
+    }
+
+    @Test
     fun `enhanced LRC retains simultaneous duet voices with their own linked tracks`() {
         val raw = """
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" xmlns:itunes="http://music.apple.com/lyric-ttml-internal">

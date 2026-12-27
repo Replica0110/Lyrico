@@ -14,24 +14,42 @@ import com.lonx.lyrico.domain.lyrics.LyricsTimestamp
 
 
 private val VOCAL_AGENT = Regex("v\\d+")
-private val VOCAL_PREFIX = Regex("^(\\[\\d{2,}:\\d{2}\\.\\d{2,3}])\\s*(v\\d+):")
+private val VOCAL_PREFIX = Regex("""[\s\uFEFF]*(v\d+)\s*[:：]\s*""")
+
+/** 演唱标记仅可出现在开头的时间戳之间或之后，正文开始后遇到的 v1: 保持原样。 */
+private fun String.vocalPrefix(): MatchResult? {
+    if ('v' !in this) return null
+    var offset = 0
+    while (true) {
+        val prefix = VOCAL_PREFIX.matchAt(this, offset)
+        if (prefix != null) {
+            // v1:[时间] 也可识别，普通未定时的 v1: 文本不在这里消费。
+            return prefix.takeIf {
+                offset > 0 || LyricsTimestamp.lrcTimePattern.matchAt(this, it.range.last + 1) != null
+            }
+        }
+        while (offset < length && (this[offset].isWhitespace() || this[offset] == '\uFEFF')) offset++
+        val timestamp = LyricsTimestamp.lrcTimePattern.matchAt(this, offset) ?: return null
+        offset = timestamp.range.last + 1
+    }
+}
 
 object PlainLrcParser : LyricsFormatParser {
     override val format: LyricsFormat = LyricsFormat.PLAIN_LRC
 
-    override fun parse(raw: String): LyricsDocument = parseLrc(raw, format)
+    override fun parse(raw: String, preserveTiming: Boolean): LyricsDocument = parseLrc(raw, format, preserveTiming)
 }
 
 object VerbatimLrcParser : LyricsFormatParser {
     override val format: LyricsFormat = LyricsFormat.VERBATIM_LRC
 
-    override fun parse(raw: String): LyricsDocument = parseLrc(raw, format)
+    override fun parse(raw: String, preserveTiming: Boolean): LyricsDocument = parseLrc(raw, format, preserveTiming)
 }
 
 object EnhancedLrcParser : LyricsFormatParser {
     override val format: LyricsFormat = LyricsFormat.ENHANCED_LRC
 
-    override fun parse(raw: String): LyricsDocument = parseLrc(raw, format)
+    override fun parse(raw: String, preserveTiming: Boolean): LyricsDocument = parseLrc(raw, format, preserveTiming)
 }
 
 object PlainLrcWriter : LyricsFormatWriter {
@@ -73,15 +91,7 @@ private fun writeLrc(
     }
     document.forEachOrderedLine(lineOrder, removeEmptyLines) { track, line, fallback ->
         val timedLine = if (line.startMs == null) line.copy(startMs = fallback) else line
-        val outputLine = if (track == LyricsLineTrack.ROMANIZATION) timedLine.copy(
-            words = timedLine.words.mapIndexed { index, word ->
-                val next = timedLine.words.getOrNull(index + 1)
-                if (next != null && word.startMs != null && next.startMs != null &&
-                    timedLine.needsRomanizationSeparator(word.text, next.text)) {
-                    word.copy(text = word.text + " ")
-                } else word
-            }
-        ) else timedLine
+        val outputLine = if (track == LyricsLineTrack.ROMANIZATION) timedLine.withRomanizationSpacing() else timedLine
         when {
             format == LyricsFormat.PLAIN_LRC -> appendLine(builder, outputLine)
             else -> appendTimedLine(builder, outputLine, format,
@@ -94,23 +104,28 @@ private fun writeLrc(
 internal fun LyricsDocument.writePlainText(lineOrder: List<LyricsLineTrack>, removeEmptyLines: Boolean): String {
     val builder = StringBuilder()
     forEachOrderedLine(lineOrder, removeEmptyLines) { track, line, _ ->
-        val text = if (track == LyricsLineTrack.ROMANIZATION && line.words.isNotEmpty()) {
-            buildString {
-                line.words.forEachIndexed { index, word ->
-                    if (index > 0 && word.startMs != null && line.words[index - 1].startMs != null &&
-                        line.needsRomanizationSeparator(line.words[index - 1].text, word.text)) append(" ")
-                    append(word.text)
-                }
-            }
-        } else line.visibleText()
+        val text = if (track == LyricsLineTrack.ROMANIZATION) line.withRomanizationSpacing().visibleText() else line.visibleText()
         if (text.isNotBlank()) builder.append(text).append("\n")
     }
     return builder.toString().trim()
 }
 
-private fun parseLrc(raw: String, sourceFormat: LyricsFormat): LyricsDocument {
+/** 补出的分隔符随前词一起输出，保证预览的字符区间与复制、写出一致。 */
+internal fun LyricsDocumentLine.withRomanizationSpacing(): LyricsDocumentLine {
+    if (words.size < 2) return this
+    return copy(words = words.mapIndexed { index, word ->
+        val next = words.getOrNull(index + 1)
+        if (word.startMs != null && next?.startMs != null && needsRomanizationSeparator(word.text, next.text)) {
+            word.copy(text = word.text + " ")
+        } else word
+    })
+}
+
+/** 保留原始时间边界时，空时间戳标记间奏，未指定的结束时间留给调用方推断。 */
+private fun parseLrc(raw: String, sourceFormat: LyricsFormat, preserveTiming: Boolean): LyricsDocument {
     val metadata = mutableMapOf<String, String>()
     val lines = mutableListOf<LyricsDocumentLine>()
+    val markers = mutableListOf<LyricsDocumentLine>()
     var hasRepeatedLines = false
 
     raw.lines().forEach { line ->
@@ -121,19 +136,23 @@ private fun parseLrc(raw: String, sourceFormat: LyricsFormat): LyricsDocument {
             return@forEach
         }
 
-        val vocalPrefix = VOCAL_PREFIX.find(line)
-        val agentId = vocalPrefix?.groupValues?.get(2)
-        val content = if (vocalPrefix != null) {
-            vocalPrefix.groupValues[1] + line.substring(vocalPrefix.range.last + 1)
-        } else line
+        val vocalPrefix = line.vocalPrefix()
+        val agentId = vocalPrefix?.groupValues?.get(1)
+        val content = if (vocalPrefix != null) line.removeRange(vocalPrefix.range) else line
         val matches = LyricsTimestamp.lrcTimePattern.findAll(content).toList()
         if (matches.isEmpty()) return@forEach
-        if (LyricsTimestamp.isRepeatedLine(content, matches)) {
+        val repeated = LyricsTimestamp.isRepeatedLine(content, matches)
+        if (preserveTiming && (matches.size == 1 || repeated) &&
+            content.substring(matches.last().range.last + 1).isBlank()) {
+            matches.forEach { markers.add(LyricsDocumentLine(startMs = parseLrcTimeMs(it))) }
+            return@forEach
+        }
+        if (repeated) {
             // One text with several timestamps stands for one line at each of these times.
             hasRepeatedLines = true
             val text = content.substring(matches.last().range.last + 1)
             if (text.isNotEmpty()) matches.map(::parseLrcTimeMs).distinct().forEach { repeatedStart ->
-                lines.add(LyricsDocumentLine(startMs = repeatedStart, endMs = repeatedStart + 500,
+                lines.add(LyricsDocumentLine(startMs = repeatedStart, endMs = if (preserveTiming) null else repeatedStart + 500,
                     text = text, agentId = agentId))
             }
             return@forEach
@@ -154,7 +173,8 @@ private fun parseLrc(raw: String, sourceFormat: LyricsFormat): LyricsDocument {
             if (text.isEmpty()) return@forEachIndexed
 
             val wordStart = parseLrcTimeMs(match)
-            val wordEnd = matches.getOrNull(index + 1)?.let(::parseLrcTimeMs) ?: (wordStart + 500)
+            val wordEnd = matches.getOrNull(index + 1)?.let(::parseLrcTimeMs)
+                ?: if (preserveTiming) null else wordStart + 500
             words.add(
                 LyricsDocumentWord(
                     startMs = wordStart,
@@ -179,7 +199,12 @@ private fun parseLrc(raw: String, sourceFormat: LyricsFormat): LyricsDocument {
 
     // The later repeats belong further down, so restore the time order.
     if (hasRepeatedLines) lines.sortBy { it.startMs }
-    val tracks = separateLrcTracks(lines)
+    // 空时间戳不参与同时间原文、音译与译文的角色判定。
+    val tracks = separateLrcTracks(lines).map { track ->
+        if (track.type == LyricsTrackType.Original && markers.isNotEmpty()) {
+            track.copy(lines = track.lines + markers)
+        } else track
+    }
     return LyricsDocument(
         metadata = metadata.toLyricsMetadata(),
         agents = lines.mapNotNull { it.agentId }.distinct().map { LyricsAgent(id = it) },
@@ -226,20 +251,28 @@ private fun LyricsDocument.forEachOrderedLine(
     render: (LyricsLineTrack, LyricsDocumentLine, Long?) -> Unit
 ) {
     val originals = tracks.firstOrNull { it.type == LyricsTrackType.Original }?.lines.orEmpty()
-    originals.groupBy { Triple(it.startMs, it.agentId, it.linkKey) }.values.forEach { group ->
-        val original = group.first()
-        val romanization = findLinkedLine(original, LyricsTrackType.Romanization)
-        val translation = findLinkedLine(original, LyricsTrackType.Translation)
-        lineOrder.normalizedLyricsLineOrder().forEach { track ->
-            when (track) {
-                LyricsLineTrack.ORIGINAL -> group.filter { !removeEmptyLines || !it.isBlankOrPlaceholder() }
-                    .forEach { render(track, it, it.startMs) }
-                LyricsLineTrack.ROMANIZATION -> romanization?.let {
-                    render(track, it.copy(agentId = it.agentId ?: original.agentId), original.startMs)
+    val romanizations = linkedLinesByOriginal(originals, LyricsTrackType.Romanization, removeEmptyLines)
+    val translations = linkedLinesByOriginal(originals, LyricsTrackType.Translation, removeEmptyLines)
+    val order = lineOrder.normalizedLyricsLineOrder()
+    val groups = originals.withIndex().groupBy { (_, line) -> Triple(line.startMs, line.agentId, line.linkKey) }
+    for (group in groups.values) {
+        val (index, original) = group.first()
+        for (track in order) {
+            val details = when (track) {
+                LyricsLineTrack.ORIGINAL -> {
+                    for ((_, line) in group) {
+                        if (!removeEmptyLines || !line.isBlankOrPlaceholder()) render(track, line, line.startMs)
+                    }
+                    continue
                 }
-                LyricsLineTrack.TRANSLATION -> translation?.let {
-                    render(track, it.copy(agentId = it.agentId ?: original.agentId), original.startMs)
-                }
+                LyricsLineTrack.ROMANIZATION -> romanizations[index]
+                LyricsLineTrack.TRANSLATION -> translations[index]
+            }
+            for (line in details.orEmpty()) {
+                val linked = if (line.agentId == null && original.agentId != null) {
+                    line.copy(agentId = original.agentId)
+                } else line
+                render(track, linked, original.startMs)
             }
         }
     }
@@ -287,7 +320,7 @@ private fun appendTimedLine(
             builder.append(open).append(LyricsTimestamp.formatLrc(word.endMs)).append(close)
         }
     }
-    val lineEnd = line.words.asReversed().firstOrNull { it.endMs != null }?.endMs ?: line.endMs
+    val lineEnd = line.words.lastOrNull { it.startMs != null }?.endMs ?: line.endMs
     if (lineEnd != null) {
         builder.append(open)
             .append(LyricsTimestamp.formatLrc(lineEnd))
@@ -303,14 +336,6 @@ private fun appendLine(builder: StringBuilder, line: LyricsDocumentLine) {
         .append("]")
         .append(line.visibleText())
         .append("\n")
-}
-
-private fun LyricsDocument.findLinkedLine(
-    originalLine: LyricsDocumentLine,
-    type: LyricsTrackType
-): LyricsDocumentLine? {
-    val originals = tracks.firstOrNull { it.type == LyricsTrackType.Original }?.lines.orEmpty()
-    return linkedLinesForOriginal(originals.indexOf(originalLine), type).lastOrNull()
 }
 
 internal fun LyricsDocumentLine.visibleText(): String {

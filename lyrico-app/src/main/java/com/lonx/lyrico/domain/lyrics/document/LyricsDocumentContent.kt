@@ -59,13 +59,35 @@ internal fun LyricsDocument.linkedLinesForOriginal(
     }
 }
 
+/** 同一原文可对应多个语言版本，按源文件顺序保留每一行及其词时间。 */
+internal fun LyricsDocument.linkedLinesByOriginal(
+    originals: List<LyricsDocumentLine>,
+    type: LyricsTrackType,
+    removeEmptyLines: Boolean,
+): Map<Int, List<LyricsDocumentLine>> = buildMap<Int, MutableList<LyricsDocumentLine>> {
+    for (track in tracks) {
+        if (track.type != type) continue
+        for (line in track.lines) {
+            if (removeEmptyLines && line.isBlankOrPlaceholder()) continue
+            val index = line.linkedOriginalIndex(originals) ?: continue
+            getOrPut(index) { mutableListOf() }.add(line)
+        }
+    }
+}
+
 internal fun LyricsDocumentLine.linkedOriginalIndex(originals: List<LyricsDocumentLine>): Int? {
     linkKey?.let { key ->
         return originals.indexOfFirst { it.linkKey == key }.takeIf { it >= 0 }
     }
     startMs?.let { start ->
-        originals.indexOfFirst { it.startMs == start && (agentId == null || it.agentId == agentId) }
-            .takeIf { it >= 0 }?.let { return it }
+        // 同戳既有指定声部又有未标声部时，未标记的副轨优先跟随未标记的原文。
+        var fallback: Int? = null
+        originals.forEachIndexed { index, original ->
+            if (original.startMs != start) return@forEachIndexed
+            if (original.agentId == agentId) return index
+            if (agentId == null && fallback == null) fallback = index
+        }
+        return fallback
     }
     return null
 }

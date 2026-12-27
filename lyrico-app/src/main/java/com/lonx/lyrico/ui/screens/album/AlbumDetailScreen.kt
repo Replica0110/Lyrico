@@ -34,21 +34,18 @@ import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
 import com.lonx.lyrico.ui.components.song.SongActionSheets
 import com.lonx.lyrico.ui.components.song.SongListItemActions
 import com.lonx.lyrico.ui.components.song.SongListItemContent
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.EditMetadataDestination
 import com.lonx.lyrico.ui.screens.batch.SongBatchSelectionActions
 import com.lonx.lyrico.ui.screens.library.SongSelectionViewModel
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.EditMetadataDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 
 @Composable
-@Destination<RootGraph>(route = "album_detail")
-fun AlbumDetailScreen(
-    navigator: DestinationsNavigator,
+internal fun AlbumDetailScreen(
+    navigator: AppNavigator,
     albumId: Long
 ) {
     val viewModel: AlbumDetailViewModel = koinViewModel(
@@ -130,7 +127,7 @@ fun AlbumDetailScreen(
         isCalculatingReplayGain = albumActionsUiState.isCalculatingAlbumReplayGain,
     )
     val actions = AlbumDetailActions(
-        onBack = { navigator.popBackStack() },
+        onBack = { navigator.back() },
         onShare = { albumActionsViewModel.shareAlbum(context, songs) },
         onDelete = { showDeleteAlbumDialog = true },
         onCalculateReplayGain = { albumActionsViewModel.calculateAlbumReplayGain(songs) },
@@ -262,7 +259,7 @@ fun AlbumDetailScreen(
             onConfirm = {
                 showDeleteAlbumDialog = false
                 albumActionsViewModel.deleteAlbum(songs)
-                navigator.popBackStack()
+                navigator.back()
             },
             onDismissRequest = { showDeleteAlbumDialog = false }
         )

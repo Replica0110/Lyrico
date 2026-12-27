@@ -36,11 +36,9 @@ import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.EditFieldSettingsDestination
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.EditFieldSettingsDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -104,8 +102,7 @@ internal class BatchEditSelectionOptions<T>(
 }
 
 @Composable
-@Destination<RootGraph>(route = "batch_edit")
-fun BatchEditScreen(navigator: DestinationsNavigator) {
+internal fun BatchEditScreen(navigator: AppNavigator) {
     val viewModel: BatchEditViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val visibleFields by viewModel.visibleFields.collectAsStateWithLifecycle()
@@ -174,13 +171,13 @@ fun BatchEditScreen(navigator: DestinationsNavigator) {
     }
 
     BackHandler(enabled = !uiState.isSaving) {
-        if (expandedFabMenu) expandedFabMenu = false else navigator.popBackStack()
+        if (expandedFabMenu) expandedFabMenu = false else navigator.back()
     }
     GlassFabBackdrop(
         background = {
             PageScaffold(
                 title = stringResource(R.string.batch_edit_title),
-                onBack = { if (!uiState.isSaving) navigator.popBackStack() },
+                onBack = { if (!uiState.isSaving) navigator.back() },
                 actions = {
                     if (salt) BatchEditSaltAction(!uiState.isSaving, viewModel::saveBatchEdit)
                     else BatchEditMiuixAction(!uiState.isSaving, viewModel::saveBatchEdit)
@@ -189,7 +186,7 @@ fun BatchEditScreen(navigator: DestinationsNavigator) {
                     BatchEditTopBar(
                         enabled = !uiState.isSaving,
                         scrollBehavior = topAppBarScrollBehavior,
-                        onBack = { if (!uiState.isSaving) navigator.popBackStack() },
+                        onBack = { if (!uiState.isSaving) navigator.back() },
                         onSave = viewModel::saveBatchEdit
                     )
                 }
@@ -327,7 +324,7 @@ fun BatchEditScreen(navigator: DestinationsNavigator) {
     BatchEditSaveProgressSheet(
         state = uiState,
         onDismiss = { if (!uiState.isSaving) viewModel.closeSaveBottomSheet() },
-        onDismissFinished = { if (uiState.saveSuccess == true) navigator.popBackStack() },
+        onDismissFinished = { if (uiState.saveSuccess == true) navigator.back() },
         onAbort = viewModel::abortSave,
         onClose = viewModel::closeSaveBottomSheet
     )

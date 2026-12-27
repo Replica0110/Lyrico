@@ -28,15 +28,15 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.lyrics.LyricsOrganizationMenu
 import com.lonx.lyrico.ui.components.sheet.ExportDestinationBottomSheet
 import com.lonx.lyrico.ui.lyrics.rememberAnnotationDraft
-import com.ramcosta.composedestinations.generated.destinations.BatchEditDestination
-import com.ramcosta.composedestinations.generated.destinations.BatchRenameDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.BatchEditDestination
+import com.lonx.lyrico.ui.navigation.BatchRenameDestination
 import org.koin.androidx.compose.koinViewModel
 
 
 @Composable
-fun BoxScope.SongBatchSelectionActions(
-    navigator: DestinationsNavigator,
+internal fun BoxScope.SongBatchSelectionActions(
+    navigator: AppNavigator,
     songs: List<SongListRow>,
     show: Boolean,
     expanded: Boolean,
@@ -304,7 +304,7 @@ ExpandableFabMenu(
         onClick = {
             onExpandedChange(false)
             if (onSetSelectionUris()) {
-                navigator.navigate(BatchEditDestination())
+                navigator.navigate(BatchEditDestination)
             }
         }
     )

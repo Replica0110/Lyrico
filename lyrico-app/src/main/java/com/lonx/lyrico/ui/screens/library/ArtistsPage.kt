@@ -59,13 +59,13 @@ import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
 import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
 import com.lonx.lyrico.ui.components.sheet.ItemMenuBottomSheet
 import com.lonx.lyrico.ui.components.song.SongListItemActions
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.ArtistDetailDestination
+import com.lonx.lyrico.ui.navigation.LocalSearchDestination
+import com.lonx.lyrico.ui.navigation.SettingsDestination
 import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterAddHost
 import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterRemovalHost
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.generated.destinations.ArtistDetailDestination
-import com.ramcosta.composedestinations.generated.destinations.LocalSearchDestination
-import com.ramcosta.composedestinations.generated.destinations.SettingsDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import my.nanihadesuka.compose.InternalLazyVerticalGridScrollbar
@@ -74,8 +74,8 @@ import my.nanihadesuka.compose.ScrollbarSettings
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun ArtistsPage(
-    navigator: DestinationsNavigator,
+internal fun ArtistsPage(
+    navigator: AppNavigator,
     modifier: Modifier = Modifier,
     selectionViewModel: com.lonx.lyrico.ui.screens.artist.ArtistSelectionViewModel = koinViewModel(),
     editor: com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterEditViewModel = koinViewModel()
@@ -272,7 +272,7 @@ fun ArtistsPage(
             isSelectionMode = selecting,
             selectedCount = selectedIds.size,
             allSelected = allSelected,
-            onSettings = { navigator.navigate(SettingsDestination()) },
+            onSettings = { navigator.navigate(SettingsDestination) },
             onSearch = { navigator.navigate(LocalSearchDestination) },
             onSortChange = viewModel::onSortChange,
             onToggleAll = { if (allSelected) selectionViewModel.deselectAll() else selectionViewModel.selectAll(artists) },
@@ -289,7 +289,7 @@ fun ArtistsPage(
             selectedCount = selectedIds.size,
             allSelected = allSelected,
             isContentScrolled = { gridState.canScrollBackward },
-            onSettings = { navigator.navigate(SettingsDestination()) },
+            onSettings = { navigator.navigate(SettingsDestination) },
             onSearch = { navigator.navigate(LocalSearchDestination) },
             onSortChange = viewModel::onSortChange,
             onToggleAll = { if (allSelected) selectionViewModel.deselectAll() else selectionViewModel.selectAll(artists) },

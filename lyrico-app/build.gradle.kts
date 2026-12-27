@@ -190,7 +190,9 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.compose.destinations.core)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
     implementation(libs.miuix.preference.android)
     implementation(libs.miuix.ui.android)
     implementation(libs.coil.compose)
@@ -218,7 +220,6 @@ dependencies {
     implementation(libs.opencc4j)
     implementation(libs.aboutlibraries.compose.core)
     // KSP
-    ksp(libs.compose.destinations.ksp)
     ksp(libs.androidx.room.compiler)
 
     debugImplementation(libs.androidx.compose.ui.tooling)

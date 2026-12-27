@@ -52,11 +52,8 @@ import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.tabs.SourcePillTab
 import com.lonx.lyrico.ui.components.tabs.SourcePillTabRow
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import com.ramcosta.composedestinations.result.ResultBackNavigator
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -64,11 +61,9 @@ import org.koin.androidx.compose.koinViewModel
 @SuppressLint("LocalContextGetResourceValueCall")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@Destination<RootGraph>(route = "search_cover")
-fun SearchCoverScreen(
+internal fun SearchCoverScreen(
     keyword: String?,
-    navigator: DestinationsNavigator,
-    resultNavigator: ResultBackNavigator<String>
+    navigator: AppNavigator,
 ) {
     val viewModel: CoverSearchViewModel = koinViewModel()
     val uiState by viewModel.coverUiState.collectAsState()
@@ -101,7 +96,7 @@ fun SearchCoverScreen(
         viewModel.performCoverSearch()
     }
 
-    val onCoverClick: (CoverSearchResult) -> Unit = { cover -> resultNavigator.navigateBack(cover.url) }
+    val onCoverClick: (CoverSearchResult) -> Unit = { cover -> navigator.returnCover(cover.url) }
     val topAppBarScrollBehavior = rememberPageScrollBehavior()
     val searchField: @Composable (Modifier) -> Unit = { fieldModifier ->
         SearchBar(
@@ -161,13 +156,13 @@ fun SearchCoverScreen(
     }
     if (salt) SearchCoverSaltShell(
         title = stringResource(R.string.action_search_cover),
-        onBack = { navigator.popBackStack() },
+        onBack = { navigator.back() },
         searchField = searchField,
         sourceTabs = sourceTabs,
         content = { padding -> content(padding, topAppBarScrollBehavior) },
     ) else SearchCoverMiuixShell(
         title = stringResource(R.string.action_search_cover),
-        onBack = { navigator.popBackStack() },
+        onBack = { navigator.back() },
         scrollBehavior = topAppBarScrollBehavior,
         searchField = searchField,
         sourceTabs = sourceTabs,

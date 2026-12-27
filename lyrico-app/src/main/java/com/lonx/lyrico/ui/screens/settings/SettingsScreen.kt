@@ -26,21 +26,18 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.bar.SearchBar
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.SearchIllustration
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.flow.drop
 
 @Composable
-@Destination<RootGraph>(route = "settings")
-fun SettingsScreen(navigator: DestinationsNavigator) {
+internal fun SettingsScreen(navigator: AppNavigator) {
     val uriHandler = LocalUriHandler.current
     val settingsViewModel = settingsViewModelWithEvents()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val input = rememberTextFieldState()
     val proActivated by settingsViewModel.proActivated.collectAsStateWithLifecycle(initialValue = false)
-    SettingsHome(input, proActivated, onBack = { navigator.popBackStack() }) { setting, target ->
+    SettingsHome(input, proActivated, onBack = { navigator.back() }) { setting, target ->
         when (setting) {
             Setting.Guide -> uriHandler.openUri("https://replica0110.github.io/Lyrico/guide/")
             Setting.Storage -> {

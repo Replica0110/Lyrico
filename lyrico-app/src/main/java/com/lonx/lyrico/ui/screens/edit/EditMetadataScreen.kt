@@ -50,7 +50,6 @@ import com.lonx.lyrico.data.export.ExportDestination
 import com.lonx.lyrico.data.lyrics.LyricsOperation
 import com.lonx.lyrico.data.plugin.PluginSourceType
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.data.song.search.LyricsSearchResult
 import com.lonx.lyrico.data.text.ConversionMode
 import com.lonx.lyrico.domain.artist.ArtistNameSplitter
 import com.lonx.lyrico.domain.poster.ArtistPosterGrouping
@@ -82,16 +81,13 @@ import com.lonx.lyrico.ui.components.poster.ArtistPosterMenu
 import com.lonx.lyrico.ui.components.poster.rememberArtistPosterMenuState
 import com.lonx.lyrico.ui.components.sheet.ExportDestinationBottomSheet
 import com.lonx.lyrico.ui.lyrics.rememberAnnotationDraft
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.EditFieldSettingsDestination
+import com.lonx.lyrico.ui.navigation.EditorResult
+import com.lonx.lyrico.ui.navigation.SearchCoverDestination
+import com.lonx.lyrico.ui.navigation.SearchLyricsDestination
+import com.lonx.lyrico.ui.navigation.SearchResultsDestination
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.EditFieldSettingsDestination
-import com.ramcosta.composedestinations.generated.destinations.SearchCoverDestination
-import com.ramcosta.composedestinations.generated.destinations.SearchLyricsDestination
-import com.ramcosta.composedestinations.generated.destinations.SearchResultsDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import com.ramcosta.composedestinations.result.ResultRecipient
-import com.ramcosta.composedestinations.result.onResult
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -101,13 +97,9 @@ import org.koin.compose.koinInject
     ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class
 )
 @Composable
-@Destination<RootGraph>(route = "edit_metadata")
-fun EditMetadataScreen(
-    navigator: DestinationsNavigator,
+internal fun EditMetadataScreen(
+    navigator: AppNavigator,
     songFileUri: String,
-    onCoverSearchResult: ResultRecipient<SearchCoverDestination, String>,
-    onLyricsResult: ResultRecipient<SearchResultsDestination, LyricsSearchResult>,
-    onLyricsSearchResult: ResultRecipient<SearchLyricsDestination, LyricsSearchResult>,
     externalEditRequestId: Long? = null,
 ) {
     val viewModel: EditMetadataViewModel = koinViewModel()
@@ -164,8 +156,8 @@ fun EditMetadataScreen(
                 requestId = externalEditRequestId,
                 saved = saved,
             )
-        } else if (!navigator.popBackStack()) {
-            activity.finish()
+        } else {
+            navigator.back()
         }
     }
     // 艺术家字段按「艺术家拆分规则」拆成一个个艺术家；艺术家海报用图片描述记录归属
@@ -486,13 +478,15 @@ fun EditMetadataScreen(
     )
 
     // 事件监听
-    onLyricsResult.onResult { result -> viewModel.updateMetadataFromSearchResult(result) }
-    onLyricsSearchResult.onResult { result -> viewModel.updateMetadataFromSearchResult(result) }
-
-    onCoverSearchResult.onResult { result ->
-        val ticket = pictureRequests.coverSearch
-        pictureRequests.coverSearch = null
-        if (ticket != null && pictureEditor.isCurrent(ticket)) pictureEditor.updateCover(result)
+    val searchResult = navigator.editorResult
+    LaunchedEffect(searchResult, uiState.songInfo?.uriString) {
+        if (uiState.songInfo?.uriString != songFileUri) return@LaunchedEffect
+        when (searchResult) {
+            null -> return@LaunchedEffect
+            is EditorResult.Metadata -> viewModel.updateMetadataFromSearchResult(searchResult.value)
+            is EditorResult.Cover -> pictureEditor.applyCoverSearchResult(searchResult.url)
+        }
+        navigator.consumeEditorResult()
     }
     LaunchedEffect(uiState.permissionIntentSender) {
         uiState.permissionIntentSender?.let { intentSender ->

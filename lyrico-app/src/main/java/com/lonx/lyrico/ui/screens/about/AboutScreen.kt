@@ -14,21 +14,18 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import com.lonx.lyrico.ui.components.message.MessageKind
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.OpenSourceLicenceDestination
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.OpensourceLicenceDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import java.io.IOException
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 
 @Composable
-@Destination<RootGraph>(route = "about")
-fun AboutScreen(
-    navigator: DestinationsNavigator,
+internal fun AboutScreen(
+    navigator: AppNavigator,
     target: String? = null,
 ) {
     val viewModel: AboutViewModel = koinViewModel()
@@ -68,7 +65,7 @@ fun AboutScreen(
             contributors = contributors,
             loading = loading,
             errorText = errorText,
-            onBack = { navigator.popBackStack() },
+            onBack = { navigator.back() },
             onPro = { navigator.navigate(Setting.Pro.direction()) },
             onVersionClick = onVersionClick,
             onProject = { viewModel.openBrowser(context, projectUrl) },
@@ -85,12 +82,12 @@ fun AboutScreen(
             contributors = contributors,
             loading = loading,
             errorText = errorText,
-            onBack = { navigator.popBackStack() },
+            onBack = { navigator.back() },
             onPro = { navigator.navigate(Setting.Pro.direction()) },
             onVersionClick = onVersionClick,
             onProject = { viewModel.openBrowser(context, projectUrl) },
             onTelegram = { viewModel.openBrowser(context, TELEGRAM_GROUP_LINK) },
-            onLicences = { navigator.navigate(OpensourceLicenceDestination()) },
+            onLicences = { navigator.navigate(OpenSourceLicenceDestination) },
             onContributor = { viewModel.openBrowser(context, it) },
             onRefreshContributors = viewModel::loadContributors,
         )

@@ -26,22 +26,19 @@ import com.lonx.lyrico.ui.components.library.SelectableLibraryItem
 import com.lonx.lyrico.ui.components.song.SongActionSheets
 import com.lonx.lyrico.ui.components.song.SongListItemActions
 import com.lonx.lyrico.ui.components.song.SongListItemContent
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.EditMetadataDestination
 import com.lonx.lyrico.ui.screens.batch.SongBatchSelectionActions
 import com.lonx.lyrico.ui.screens.library.SongSelectionViewModel
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.EditMetadataDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 
 @Composable
-@Destination<RootGraph>(route = "field_songs")
-fun FieldSongsScreen(
-    navigator: DestinationsNavigator,
+internal fun FieldSongsScreen(
+    navigator: AppNavigator,
     fieldCode: String,
     component: Boolean = false,
 ) {
@@ -115,7 +112,7 @@ fun FieldSongsScreen(
         selection = selectionState,
     )
     val actions = FieldSongsActions(
-        onBack = { navigator.popBackStack() },
+        onBack = { navigator.back() },
         onRefresh = viewModel::refresh,
         onOpenSong = { song -> navigator.navigate(EditMetadataDestination(songFileUri = song.uri)) },
         onToggleSelection = { song -> selectionViewModel.toggleSelection(song.uri) },

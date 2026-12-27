@@ -10,20 +10,17 @@ import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
 import com.lonx.lyrico.ui.screens.settings.SettingsSection
 import com.lonx.lyrico.ui.screens.settings.SettingsViewModel
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import org.koin.androidx.compose.koinViewModel
 
 
 @Composable
-@Destination<RootGraph>(route = "lyrics_cleanup_rules")
-fun LyricsCleanupRulesScreen(navigator: DestinationsNavigator, target: String? = null) {
+internal fun LyricsCleanupRulesScreen(navigator: AppNavigator, target: String? = null) {
     val viewModel: SettingsViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsState()
     var addingRule by remember { mutableStateOf(false) }

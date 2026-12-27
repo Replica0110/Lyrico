@@ -59,12 +59,10 @@ import com.lonx.lyrico.ui.components.plugin.PluginImportResult
 import com.lonx.lyrico.ui.components.plugin.PluginUpdateSheet
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.sheet.YesNoBottomSheet
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.PluginConfigDestination
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.PluginConfigDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import org.koin.androidx.compose.koinViewModel
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -79,9 +77,8 @@ private enum class PluginTypeTab(
 }
 
 @Composable
-@Destination<RootGraph>(route = "plugin_manager")
-fun PluginManagerScreen(
-    navigator: DestinationsNavigator,
+internal fun PluginManagerScreen(
+    navigator: AppNavigator,
     target: String? = null,
 ) {
     val viewModel: PluginViewModel = koinViewModel()
@@ -177,7 +174,7 @@ fun PluginManagerScreen(
 
     PageScaffold(
         title = stringResource(id = R.string.plugin_manager_title),
-        onBack = { navigator.navigateUp() },
+        onBack = { navigator.back() },
         actions = {
             PluginManagerCompactActionSalt(compactMode, toggleCompactMode)
             PluginImportMenu(
@@ -189,7 +186,7 @@ fun PluginManagerScreen(
         },
         miuixTopBar = {
             PluginManagerTopBarMiuix(compactMode, uiState.isBusy, toggleCompactMode,
-                { navigator.navigateUp() }, { importLauncher.launch(arrayOf("*/*")) }, { showOnline = true },
+                { navigator.back() }, { importLauncher.launch(arrayOf("*/*")) }, { showOnline = true },
                 viewModel::checkPluginUpdates, topAppBarScrollBehavior)
         }
     ) { paddingValues ->

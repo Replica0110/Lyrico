@@ -16,17 +16,15 @@ import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.BatchTaskDetailDestination
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import org.koin.androidx.compose.koinViewModel
 
 
-@Destination<RootGraph>(route = "batch_task_list")
 @Composable
-fun BatchTaskListScreen(
-    navigator: DestinationsNavigator
+internal fun BatchTaskListScreen(
+    navigator: AppNavigator
 ) {
     val viewModel: BatchTaskListViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsState()
@@ -91,7 +89,7 @@ fun BatchTaskListScreen(
 
     PageScaffold(
         title = stringResource(R.string.batch_task_list_title),
-        onBack = { navigator.popBackStack() },
+        onBack = { navigator.back() },
         actions = {
             BatchTaskListActions(
                 salt = salt,
@@ -103,7 +101,7 @@ fun BatchTaskListScreen(
             BatchTaskListTopBar(
                 enabled = canClearFinishedTasks,
                 scrollBehavior = topAppBarScrollBehavior,
-                onBack = { navigator.popBackStack() },
+                onBack = { navigator.back() },
                 onClear = { if (canClearFinishedTasks) showClearDialog = true }
             )
         }
@@ -130,7 +128,7 @@ fun BatchTaskListScreen(
                     if (index == 0) null else BatchTaskStatus.entries[index - 1]
                 )
             },
-            onTaskClick = { navigator.navigate(com.ramcosta.composedestinations.generated.destinations.BatchTaskDetailDestination(it.taskId)) },
+            onTaskClick = { navigator.navigate(BatchTaskDetailDestination(it.taskId)) },
             onDelete = {
                 selectedTaskId = it.taskId
                 pendingDeleteTaskIds = emptyList()

@@ -132,12 +132,16 @@ internal class EditPicturesController(
         }
     }
 
-    fun updateCover(picUrl: String) = updateCoverSource(picUrl)
+    fun applyCoverSearchResult(url: String) {
+        val ticket = pendingRequests.coverSearch
+        pendingRequests.coverSearch = null
+        if (session.acceptsCoverSearch(ticket)) updateCover(url)
+    }
 
-    private fun updateCoverSource(source: Any) {
+    fun updateCover(source: String) {
         val snapshot = capture("cover") ?: return
         apply(snapshot) { it.copy(coverUri = source, isEditing = true,
-            editingTagData = it.editingTagData?.copy(picUrl = source.toString())) }
+            editingTagData = it.editingTagData?.copy(picUrl = source)) }
     }
 
     fun updateCover(context: Context, uri: Uri) {

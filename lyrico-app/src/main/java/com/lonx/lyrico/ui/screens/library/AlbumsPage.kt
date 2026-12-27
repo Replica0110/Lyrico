@@ -39,22 +39,22 @@ import com.lonx.lyrico.ui.components.library.libraryScrollbarOverlay
 import com.lonx.lyrico.ui.components.library.rememberAlbumGridTextStyle
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
+import com.lonx.lyrico.ui.navigation.AlbumDetailDestination
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.LocalSearchDestination
+import com.lonx.lyrico.ui.navigation.SettingsDestination
 import com.lonx.lyrico.ui.screens.album.AlbumActionMessages
 import com.lonx.lyrico.ui.screens.album.AlbumActionsViewModel
 import com.lonx.lyrico.ui.screens.album.AlbumReplayGainProgressBottomSheet
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.generated.destinations.AlbumDetailDestination
-import com.ramcosta.composedestinations.generated.destinations.LocalSearchDestination
-import com.ramcosta.composedestinations.generated.destinations.SettingsDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import my.nanihadesuka.compose.InternalLazyVerticalGridScrollbar
 import my.nanihadesuka.compose.ScrollbarSelectionMode
 import my.nanihadesuka.compose.ScrollbarSettings
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun AlbumsPage(
-    navigator: DestinationsNavigator,
+internal fun AlbumsPage(
+    navigator: AppNavigator,
     modifier: Modifier = Modifier
 ) {
     val viewModel: AlbumLibraryViewModel = koinViewModel()
@@ -209,7 +209,7 @@ fun AlbumsPage(
             subtitle = stringResource(R.string.album_count, albums.size),
             albumGridColumns = albumGridColumns,
             sortInfo = sortInfo,
-            onSettings = { navigator.navigate(SettingsDestination()) },
+            onSettings = { navigator.navigate(SettingsDestination) },
             onSearch = { navigator.navigate(LocalSearchDestination) },
             onGridColumnsChange = viewModel::setGridColumns,
             onSortChange = viewModel::onSortChange,
@@ -222,7 +222,7 @@ fun AlbumsPage(
             albumGridColumns = albumGridColumns,
             sortInfo = sortInfo,
             isContentScrolled = { gridState.canScrollBackward },
-            onSettings = { navigator.navigate(SettingsDestination()) },
+            onSettings = { navigator.navigate(SettingsDestination) },
             onSearch = { navigator.navigate(LocalSearchDestination) },
             onGridColumnsChange = viewModel::setGridColumns,
             onSortChange = viewModel::onSortChange,

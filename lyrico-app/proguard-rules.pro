@@ -23,11 +23,6 @@
 }
 
 ############################################
-# Compose Destinations (generated navigation)
-############################################
--keep class com.ramcosta.composedestinations.generated.** { *; }
-
-############################################
 # Coil
 ############################################
 -keep class com.lonx.lyrico.data.artwork.coil.AudioCoverFetcher* { *; }

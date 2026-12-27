@@ -15,16 +15,13 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.plugin.i18n.PluginLocales
 import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import com.lonx.lyrico.ui.components.message.MessageKind
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import org.koin.androidx.compose.koinViewModel
 
 
 @Composable
-@Destination<RootGraph>(route = "plugin_config")
-fun PluginConfigScreen(pluginId: String, navigator: DestinationsNavigator) {
+internal fun PluginConfigScreen(pluginId: String, navigator: AppNavigator) {
     val viewModel: SearchSourceConfigViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -49,8 +46,8 @@ fun PluginConfigScreen(pluginId: String, navigator: DestinationsNavigator) {
                 uiState.configFields.any { it.dependency.isSatisfied(uiState.values) }
         }
     }
-    val onSave: () -> Unit = { viewModel.save(requiredMessage); Unit }
-    val onBack: () -> Unit = { navigator.navigateUp(); Unit }
+    val onSave: () -> Unit = { viewModel.save(requiredMessage) }
+    val onBack: () -> Unit = navigator::back
     if (LocalUiEngine.current == UiEngine.SALT) {
         PluginConfigSalt(
             title = title,

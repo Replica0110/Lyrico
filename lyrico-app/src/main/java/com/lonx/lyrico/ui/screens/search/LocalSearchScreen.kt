@@ -29,23 +29,20 @@ import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.song.SongActionSheets
 import com.lonx.lyrico.ui.components.tabs.SourcePillTab
 import com.lonx.lyrico.ui.components.tabs.SourcePillTabRow
+import com.lonx.lyrico.ui.navigation.AlbumDetailDestination
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.ArtistDetailDestination
+import com.lonx.lyrico.ui.navigation.EditMetadataDestination
 import com.lonx.lyrico.ui.screens.batch.SongBatchSelectionActions
 import com.lonx.lyrico.ui.screens.library.SongSelectionViewModel
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.AlbumDetailDestination
-import com.ramcosta.composedestinations.generated.destinations.ArtistDetailDestination
-import com.ramcosta.composedestinations.generated.destinations.EditMetadataDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-@Destination<RootGraph>(route = "local_search")
-fun LocalSearchScreen(navigator: DestinationsNavigator) {
+internal fun LocalSearchScreen(navigator: AppNavigator) {
     val viewModel: LocalSearchViewModel = koinViewModel()
     val selectionViewModel: SongSelectionViewModel = koinViewModel()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -134,7 +131,7 @@ fun LocalSearchScreen(navigator: DestinationsNavigator) {
             LocalSearchSaltShell(
                 title = stringResource(R.string.local_search_title),
                 selection = saltSelectionState,
-                onBack = { navigator.popBackStack() },
+                onBack = { navigator.back() },
                 isSelectionMode = isSelectionMode,
                 searchState = state,
                 onSearch = viewModel::onQueryChange,
@@ -152,7 +149,7 @@ fun LocalSearchScreen(navigator: DestinationsNavigator) {
                 selectedSongUris = selectedSongUris,
                 selectionViewModel = selectionViewModel,
                 topAppBarScrollBehavior = topAppBarScrollBehavior,
-                onBack = { navigator.popBackStack() },
+                onBack = { navigator.back() },
                 searchState = state,
                 onSearch = viewModel::onQueryChange,
                 searchTabs = searchTabs,

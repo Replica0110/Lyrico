@@ -18,18 +18,15 @@ import com.lonx.lyrico.phonetics.PhoneticLanguage
 import com.lonx.lyrico.ui.components.lyrics.ReadingOverrides
 import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import com.lonx.lyrico.ui.components.message.MessageKind
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
 import com.lonx.lyrico.ui.screens.settings.SettingsItemsScope
 import com.lonx.lyrico.ui.screens.settings.SettingsSection
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-@Destination<RootGraph>(route = "annotation_settings")
-fun AnnotationSettingsScreen(navigator: DestinationsNavigator, target: String? = null) {
+internal fun AnnotationSettingsScreen(navigator: AppNavigator, target: String? = null) {
     val viewModel: AnnotationSettingsViewModel = koinViewModel()
     val options by viewModel.options.collectAsStateWithLifecycle(initialValue = null)
     val lifecycle = LocalLifecycleOwner.current.lifecycle

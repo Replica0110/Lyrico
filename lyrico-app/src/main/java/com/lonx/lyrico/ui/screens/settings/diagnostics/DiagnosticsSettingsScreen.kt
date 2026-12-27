@@ -13,18 +13,15 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import com.lonx.lyrico.ui.components.message.MessageKind
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
 import com.lonx.lyrico.ui.screens.settings.SettingsSection
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import org.koin.androidx.compose.koinViewModel
 
 
 @Composable
-@Destination<RootGraph>(route = "settings_diagnostics")
-fun DiagnosticsSettingsScreen(navigator: DestinationsNavigator, target: String? = null) {
+internal fun DiagnosticsSettingsScreen(navigator: AppNavigator, target: String? = null) {
     val viewModel: DiagnosticsSettingsViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current

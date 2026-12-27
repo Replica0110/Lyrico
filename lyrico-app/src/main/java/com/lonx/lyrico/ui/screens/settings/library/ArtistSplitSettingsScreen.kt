@@ -15,20 +15,17 @@ import com.lonx.lyrico.domain.artist.visibleBuiltinSeparators
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import com.lonx.lyrico.ui.components.message.MessageKind
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.screens.settings.ArtistSplitSettingsViewModel
 import com.lonx.lyrico.ui.screens.settings.ArtistSplitValidationError
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
 import com.lonx.lyrico.ui.screens.settings.SettingsSection
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import org.koin.androidx.compose.koinViewModel
 
 
 @Composable
-@Destination<RootGraph>(route = "artist_split_settings")
-fun ArtistSplitSettingsScreen(navigator: DestinationsNavigator, target: String? = null) {
+internal fun ArtistSplitSettingsScreen(navigator: AppNavigator, target: String? = null) {
     val viewModel: ArtistSplitSettingsViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val messages = LocalTopMessages.current

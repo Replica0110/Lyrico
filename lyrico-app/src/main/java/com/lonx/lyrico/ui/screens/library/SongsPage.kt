@@ -46,11 +46,11 @@ import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
 import com.lonx.lyrico.ui.components.song.SongActionSheets
 import com.lonx.lyrico.ui.components.song.SongListItemActions
 import com.lonx.lyrico.ui.components.song.SongListItemContent
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.EditMetadataDestination
+import com.lonx.lyrico.ui.navigation.LocalSearchDestination
+import com.lonx.lyrico.ui.navigation.SettingsDestination
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.generated.destinations.EditMetadataDestination
-import com.ramcosta.composedestinations.generated.destinations.LocalSearchDestination
-import com.ramcosta.composedestinations.generated.destinations.SettingsDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import my.nanihadesuka.compose.InternalLazyColumnScrollbar
 import my.nanihadesuka.compose.ScrollbarSelectionMode
 import my.nanihadesuka.compose.ScrollbarSettings
@@ -58,8 +58,8 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.viewmodel.koinActivityViewModel
 
 @Composable
-fun SongsPage(
-    navigator: DestinationsNavigator,
+internal fun SongsPage(
+    navigator: AppNavigator,
     modifier: Modifier = Modifier
 ) {
     val viewModel: SongListViewModel = koinActivityViewModel()
@@ -286,7 +286,7 @@ fun SongsPage(
             isSelectionMode = isSelectionMode,
             selectedSongUris = selectedSongUris,
             allSongsSelected = allSongsSelected,
-            onSettings = { navigator.navigate(SettingsDestination()) },
+            onSettings = { navigator.navigate(SettingsDestination) },
             onSearch = { navigator.navigate(LocalSearchDestination) },
             onSortChange = viewModel::onSortChange,
             onSelectAll = { selectionViewModel.selectAll(songs) },
@@ -303,7 +303,7 @@ fun SongsPage(
             isSelectionMode = isSelectionMode,
             selectedSongUris = selectedSongUris,
             isContentScrolled = { listState.canScrollBackward },
-            onSettings = { navigator.navigate(SettingsDestination()) },
+            onSettings = { navigator.navigate(SettingsDestination) },
             onSearch = { navigator.navigate(LocalSearchDestination) },
             onSortChange = viewModel::onSortChange,
             onSelectAll = selectionViewModel::selectAll,

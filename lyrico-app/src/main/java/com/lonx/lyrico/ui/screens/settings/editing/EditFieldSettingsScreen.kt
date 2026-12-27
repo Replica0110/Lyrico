@@ -21,13 +21,11 @@ import com.lonx.lyrico.ui.components.ItemOrderState
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.FieldSongsDestination
 import com.lonx.lyrico.ui.screens.settings.EditFieldSettingsViewModel
 import com.lonx.lyrico.ui.screens.settings.ScrollToSetting
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.FieldSongsDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -35,8 +33,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /** 内置字段与自定义标签共用一份可排序列表。 */
 @Composable
-@Destination<RootGraph>(route = "edit_field_settings")
-fun EditFieldSettingsScreen(navigator: DestinationsNavigator, target: String? = null) {
+internal fun EditFieldSettingsScreen(navigator: AppNavigator, target: String? = null) {
     val viewModel: EditFieldSettingsViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -80,9 +77,9 @@ fun EditFieldSettingsScreen(navigator: DestinationsNavigator, target: String? = 
 
     PageScaffold(
         title = stringResource(R.string.edit_field_settings_title),
-        onBack = { navigator.popBackStack() },
+        onBack = { navigator.back() },
         actions = { EditFieldSettingsSaltActions(onReset, onAdd) },
-        miuixTopBar = { EditFieldSettingsMiuixTopBar(scrollBehavior, navigator::popBackStack, onReset, onAdd) },
+        miuixTopBar = { EditFieldSettingsMiuixTopBar(scrollBehavior, navigator::back, onReset, onAdd) },
     ) { paddingValues ->
         val listContent = EditFieldSettingsList(
             uiState, reorderableState, displayCodes, blocksByKey, itemsByCode,

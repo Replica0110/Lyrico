@@ -65,11 +65,8 @@ import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
 import com.lonx.lyrico.ui.components.sheet.SheetActionBar
 import com.lonx.lyrico.ui.components.tabs.SourcePillTab
 import com.lonx.lyrico.ui.components.tabs.SourcePillTabRow
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import com.ramcosta.composedestinations.result.ResultBackNavigator
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -77,15 +74,13 @@ import org.koin.androidx.compose.koinViewModel
 @SuppressLint("LocalContextGetResourceValueCall")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@Destination<RootGraph>(route = "search_lyrics")
-fun SearchLyricsScreen(
+internal fun SearchLyricsScreen(
     title: String,
     artist: String,
     album: String,
     date: String,
     songLanguage: String? = null,
-    navigator: DestinationsNavigator,
-    resultNavigator: ResultBackNavigator<LyricsSearchResult>
+    navigator: AppNavigator,
 ) {
     val viewModel: LyricsSearchViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsState()
@@ -197,14 +192,14 @@ fun SearchLyricsScreen(
     }
     if (salt) SearchLyricsSaltShell(
         title = stringResource(R.string.action_search_lyrics),
-        onBack = { navigator.popBackStack() },
+        onBack = { navigator.back() },
         onOpenLyricsSettings = { showLyricRenderConfig = true },
         searchField = searchField,
         sourceTabs = sourceTabs,
         content = { padding -> content(padding, topAppBarScrollBehavior) },
     ) else SearchLyricsMiuixShell(
         title = stringResource(R.string.action_search_lyrics),
-        onBack = { navigator.popBackStack() },
+        onBack = { navigator.back() },
         scrollBehavior = topAppBarScrollBehavior,
         onOpenLyricsSettings = { showLyricRenderConfig = true },
         searchField = searchField,
@@ -252,7 +247,7 @@ fun SearchLyricsScreen(
                             selectedCandidate?.let { candidate ->
                                 val song = candidate.song
                                 showLyricsSheet = false
-                                resultNavigator.navigateBack(
+                                navigator.returnMetadata(
                                     LyricsSearchResult(
                                         title = song.title, artist = song.artist, album = song.album,
                                         lyrics = candidate.formattedLyrics, date = song.date,

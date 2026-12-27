@@ -9,17 +9,14 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import org.koin.androidx.compose.koinViewModel
 
 
 @Composable
-@Destination<RootGraph>(route = "character_mapping")
-fun CharacterMappingScreen(
-    navigator: DestinationsNavigator
+internal fun CharacterMappingScreen(
+    navigator: AppNavigator
 ) {
     val viewModel: CharacterMappingViewModel = koinViewModel()
     val characterMappingConfig by viewModel.characterMappingConfig.collectAsState()
@@ -29,11 +26,11 @@ fun CharacterMappingScreen(
 
     PageScaffold(
         title = stringResource(R.string.configure_character_mapping),
-        onBack = { navigator.popBackStack() },
+        onBack = { navigator.back() },
         miuixTopBar = {
             CharacterMappingTopBar(
                 scrollBehavior = topAppBarScrollBehavior,
-                onBack = { navigator.popBackStack() }
+                onBack = { navigator.back() }
             )
         }
     ) { paddingValues ->

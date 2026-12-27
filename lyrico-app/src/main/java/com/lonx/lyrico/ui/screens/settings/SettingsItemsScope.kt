@@ -10,8 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
 internal class SettingsItemsScope(
     presentation: SettingsItemPresentation,
@@ -59,7 +59,7 @@ internal class SettingsItemsScope(
     }
 
     @Composable
-    fun Link(setting: Setting, navigator: DestinationsNavigator) {
+    fun Link(setting: Setting, navigator: AppNavigator) {
         Action(setting, onClick = { navigator.navigate(setting.direction()) })
     }
 

@@ -38,13 +38,11 @@ import com.lonx.lyrico.platform.storage.UriUtils
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.song.SongActionSheets
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.EditMetadataDestination
 import com.lonx.lyrico.ui.screens.batch.SongBatchSelectionActions
 import com.lonx.lyrico.ui.screens.library.SongSelectionViewModel
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.EditMetadataDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -53,9 +51,8 @@ import org.koin.androidx.compose.koinViewModel
 private const val ROOT_FOLDER_ID = -1L
 
 @Composable
-@Destination<RootGraph>(route = "folder_manager")
-fun FolderManagerScreen(
-    navigator: DestinationsNavigator,
+internal fun FolderManagerScreen(
+    navigator: AppNavigator,
 ) {
     val viewModel: FolderManagerViewModel = koinViewModel()
     val selectionViewModel: SongSelectionViewModel = koinViewModel()
@@ -186,7 +183,7 @@ fun FolderManagerScreen(
         if (currentFolder != null) {
             navigateToFolder(parentFolder?.id ?: ROOT_FOLDER_ID, forward = false)
         } else {
-            navigator.navigateUp()
+            navigator.back()
         }
     }
     val allCurrentSongsSelected =

@@ -17,15 +17,15 @@ import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
 
 @Composable
 internal fun SettingsCategoryPage(
     page: Setting,
     target: String?,
-    navigator: DestinationsNavigator,
+    navigator: AppNavigator,
     state: SettingsUiState? = null,
     initialized: Boolean = state?.isInitialized ?: true,
     content: SettingsItemsScope.() -> Unit,
@@ -39,7 +39,7 @@ internal fun SettingsCategoryPage(
     SettingsPage(
         engine = engine,
         initialized = initialized,
-        onBack = { navigator.popBackStack() },
+        onBack = { navigator.back() },
         title = stringResource(page.title),
         focus = focus,
         onFocused = { visited = true },

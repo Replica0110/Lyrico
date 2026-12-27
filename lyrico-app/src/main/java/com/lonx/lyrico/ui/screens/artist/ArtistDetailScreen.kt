@@ -27,25 +27,22 @@ import com.lonx.lyrico.ui.components.library.AlbumActionBottomSheet
 import com.lonx.lyrico.ui.components.poster.ArtistPosterActionsSheet
 import com.lonx.lyrico.ui.components.poster.viewerItem
 import com.lonx.lyrico.ui.components.song.SongActionSheets
+import com.lonx.lyrico.ui.navigation.AlbumDetailDestination
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.EditMetadataDestination
 import com.lonx.lyrico.ui.screens.album.AlbumActionMessages
 import com.lonx.lyrico.ui.screens.album.AlbumActionsViewModel
 import com.lonx.lyrico.ui.screens.batch.SongBatchSelectionActions
 import com.lonx.lyrico.ui.screens.library.SongSelectionViewModel
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.AlbumDetailDestination
-import com.ramcosta.composedestinations.generated.destinations.EditMetadataDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 
 @Composable
-@Destination<RootGraph>(route = "artist_detail")
-fun ArtistDetailScreen(
-    navigator: DestinationsNavigator,
+internal fun ArtistDetailScreen(
+    navigator: AppNavigator,
     artistId: Long
 ) {
     val viewModel: ArtistDetailViewModel = koinViewModel(
@@ -136,7 +133,7 @@ fun ArtistDetailScreen(
         pagerState = pagerState,
     )
     val actions = ArtistDetailActions(
-        onBack = { navigator.popBackStack() },
+        onBack = { navigator.back() },
         onTabSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
         onAvatarClick = { showArtistPosterSheet = true },
         onSongClick = { song ->

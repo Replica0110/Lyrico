@@ -6,11 +6,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalUriHandler
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
 
 internal data class OpenSourceLicenceItem(
@@ -21,9 +19,8 @@ internal data class OpenSourceLicenceItem(
 )
 
 @Composable
-@Destination<RootGraph>(route = "opensource_licence")
-fun OpenSourceLicenceScreen(
-    navigator: DestinationsNavigator
+internal fun OpenSourceLicenceScreen(
+    navigator: AppNavigator
 ) {
     val libsState = produceLibraries(R.raw.aboutlibraries)
     val libs = libsState.value
@@ -53,14 +50,14 @@ fun OpenSourceLicenceScreen(
             loading = libs == null,
             items = items,
             listState = listState,
-            onBack = { navigator.popBackStack() },
+            onBack = { navigator.back() },
             onOpenWebsite = uriHandler::openUri,
         )
 
         UiEngine.MIUIX -> OpenSourceLicencePageMiuix(
             items = items,
             listState = listState,
-            onBack = { navigator.popBackStack() },
+            onBack = { navigator.back() },
             onOpenWebsite = uriHandler::openUri,
         )
     }

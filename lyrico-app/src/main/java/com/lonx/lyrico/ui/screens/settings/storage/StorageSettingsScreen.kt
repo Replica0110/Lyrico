@@ -13,14 +13,11 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.cache.CacheCategory
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
 @Composable
-@Destination<RootGraph>(route = "settings_storage")
-fun StorageSettingsScreen(navigator: DestinationsNavigator) {
+internal fun StorageSettingsScreen(navigator: AppNavigator) {
     val viewModel = settingsViewModelWithEvents()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val busy by viewModel.cacheBusy.collectAsStateWithLifecycle()
@@ -45,7 +42,7 @@ fun StorageSettingsScreen(navigator: DestinationsNavigator) {
         sizes = sizes,
         selectedCategories = selectedCategories,
         busy = busy,
-        onBack = { navigator.popBackStack() },
+        onBack = { navigator.back() },
         onCategoryCheckedChange = { category, checked ->
             val current = (selection ?: selectedCategories.map { it.name }).toSet()
             selection = (if (checked) current + category.name else current - category.name).toList()

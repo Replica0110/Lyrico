@@ -6,19 +6,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
 import com.lonx.lyrico.ui.screens.settings.SettingsSection
 import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlin.math.roundToInt
 
 
 @Composable
-@Destination<RootGraph>(route = "settings_search")
-fun SearchSettingsScreen(navigator: DestinationsNavigator, target: String? = null) {
+internal fun SearchSettingsScreen(navigator: AppNavigator, target: String? = null) {
     val settingsViewModel = settingsViewModelWithEvents()
     val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val searchSourceTabStyle = settingsUiState.searchSourceTabStyle

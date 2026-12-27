@@ -29,12 +29,10 @@ import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.components.message.diagnosticMessage
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.options
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -42,9 +40,8 @@ import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-@Destination<RootGraph>(route = "app_logs")
-fun AppLogScreen(
-    navigator: DestinationsNavigator,
+internal fun AppLogScreen(
+    navigator: AppNavigator,
     target: String? = null,
 ) {
     val viewModel: AppLogViewModel = koinViewModel()
@@ -139,7 +136,7 @@ fun AppLogScreen(
             selectedLogRetentionIndex = selectedLogRetentionIndex,
             selectedLog = selectedLog,
             showDetailSheet = showDetailSheet,
-            onBack = { navigator.popBackStack() },
+            onBack = { navigator.back() },
             onExport = onExport,
             onDelete = prepareDelete,
             onLevelSelected = { index ->
@@ -181,7 +178,7 @@ fun AppLogScreen(
             selectedLogRetentionIndex = selectedLogRetentionIndex,
             selectedLog = selectedLog,
             showDetailSheet = showDetailSheet,
-            onBack = { navigator.popBackStack() },
+            onBack = { navigator.back() },
             onExport = onExport,
             onDelete = prepareDelete,
             onLevelSelected = { index ->

@@ -18,6 +18,7 @@ import com.lonx.lyrico.data.settings.ReplayGainPeakMode
 import com.lonx.lyrico.data.text.ConversionMode
 import com.lonx.lyrico.ui.components.lyrics.LyricsLineOrderBottomSheetContent
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
 import com.lonx.lyrico.ui.screens.settings.SettingsSection
@@ -26,13 +27,9 @@ import com.lonx.lyrico.ui.screens.settings.artistSeparators
 import com.lonx.lyrico.ui.screens.settings.formatLoudnessNumber
 import com.lonx.lyrico.ui.screens.settings.loudnessPresets
 import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
 @Composable
-@Destination<RootGraph>(route = "settings_editing")
-fun TagEditingSettingsScreen(navigator: DestinationsNavigator, target: String? = null) {
+internal fun TagEditingSettingsScreen(navigator: AppNavigator, target: String? = null) {
     val settingsViewModel = settingsViewModelWithEvents()
     val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current

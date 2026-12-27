@@ -31,15 +31,13 @@ import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.components.message.diagnosticMessage
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
 import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
 import com.lonx.lyrico.ui.screens.settings.SettingsSection
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
@@ -49,8 +47,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 private enum class RecordingConfirmation { RESTART, CLEAR }
 
 @Composable
-@Destination<RootGraph>(route = "problem_reproduction")
-fun ProblemReproductionScreen(navigator: DestinationsNavigator, target: String? = null) {
+internal fun ProblemReproductionScreen(navigator: AppNavigator, target: String? = null) {
     val viewModel: ProblemReproductionViewModel = koinViewModel()
     val recording by viewModel.recording.collectAsStateWithLifecycle()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()

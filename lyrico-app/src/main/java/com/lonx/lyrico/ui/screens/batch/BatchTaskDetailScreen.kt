@@ -9,11 +9,9 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.EditMetadataDestination
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.EditMetadataDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -24,11 +22,10 @@ enum class TaskDetailTab(val labelRes: Int) {
     SKIPPED(R.string.batch_task_status_skipped)
 }
 
-@Destination<RootGraph>(route = "batch_task_detail")
 @Composable
-fun BatchTaskDetailScreen(
+internal fun BatchTaskDetailScreen(
     taskId: String,
-    navigator: DestinationsNavigator
+    navigator: AppNavigator
 ) {
     val viewModel: BatchTaskDetailViewModel = koinViewModel { parametersOf(taskId) }
     val task by viewModel.task.collectAsState()
@@ -41,7 +38,7 @@ fun BatchTaskDetailScreen(
 
     PageScaffold(
         title = stringResource(R.string.batch_task_detail_title),
-        onBack = { navigator.popBackStack() },
+        onBack = { navigator.back() },
         actions = {
             BatchTaskDetailActions(salt, currentTask, viewModel::cancelTask)
         },
@@ -49,7 +46,7 @@ fun BatchTaskDetailScreen(
             BatchTaskDetailTopBar(
                 task = currentTask,
                 scrollBehavior = topAppBarScrollBehavior,
-                onBack = { navigator.popBackStack() },
+                onBack = { navigator.back() },
                 onCancel = viewModel::cancelTask
             )
         }

@@ -34,6 +34,11 @@ internal class PictureEditSession {
         return Ticket(epoch, key, revision, artistRevision)
     }
 
+    // After process recreation the route still identifies the editor, but the ticket lived in its old ViewModel.
+    @Synchronized
+    fun acceptsCoverSearch(ticket: Ticket?): Boolean =
+        if (ticket != null) isCurrent(ticket) else uri != null && "cover" !in revisions
+
     @Synchronized
     fun invalidateArtists() { artistRevision++ }
 

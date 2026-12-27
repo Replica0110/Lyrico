@@ -38,7 +38,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.data.song.search.LyricsSearchResult
 import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.domain.match.MusicMatchUtils
 import com.lonx.lyrico.ui.UiMessage
@@ -56,11 +55,8 @@ import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.tabs.SourcePillTab
 import com.lonx.lyrico.ui.components.tabs.SourcePillTabRow
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import com.ramcosta.composedestinations.result.ResultBackNavigator
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -68,12 +64,10 @@ import org.koin.androidx.compose.koinViewModel
 @SuppressLint("LocalContextGetResourceValueCall")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@Destination<RootGraph>(route = "search_results")
-fun SearchResultsScreen(
+internal fun SearchResultsScreen(
     keyword: String?,
     songLanguage: String? = null,
-    navigator: DestinationsNavigator,
-    resultNavigator: ResultBackNavigator<LyricsSearchResult>
+    navigator: AppNavigator,
 ) {
     val viewModel: SearchViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsState()
@@ -173,14 +167,14 @@ fun SearchResultsScreen(
 
     if (salt) SearchResultsSaltShell(
         title = stringResource(R.string.action_search),
-        onBack = { navigator.popBackStack() },
+        onBack = { navigator.back() },
         onOpenLyricsSettings = if (selectedSourceSupportsLyrics) { { showLyricRenderConfigBottomSheet.value = true } } else null,
         searchField = searchField,
         sourceTabs = sourceTabs,
         content = { padding -> content(padding, topAppBarScrollBehavior) },
     ) else SearchResultsMiuixShell(
         title = stringResource(R.string.action_search),
-        onBack = { navigator.popBackStack() },
+        onBack = { navigator.back() },
         scrollBehavior = topAppBarScrollBehavior,
         onOpenLyricsSettings = if (selectedSourceSupportsLyrics) { { showLyricRenderConfigBottomSheet.value = true } } else null,
         searchField = searchField,
@@ -210,7 +204,7 @@ fun SearchResultsScreen(
         },
         onApply = { result ->
             showApplyBottomSheet = false
-            resultNavigator.navigateBack(result)
+            navigator.returnMetadata(result)
         }
     )
 

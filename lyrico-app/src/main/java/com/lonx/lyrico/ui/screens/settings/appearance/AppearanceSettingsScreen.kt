@@ -26,6 +26,7 @@ import com.lonx.lyrico.ui.components.effect.miuixFloatingBarEffects
 import com.lonx.lyrico.ui.components.effect.miuixTopBarEffects
 import com.lonx.lyrico.ui.components.effect.saltFloatingBarEffects
 import com.lonx.lyrico.ui.components.effect.saltTopBarEffects
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.screens.settings.PaletteOption
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
@@ -35,16 +36,12 @@ import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.lonx.lyrico.ui.theme.color
 import com.lonx.lyrico.ui.theme.nameResId
 import com.lonx.lyrico.ui.theme.systemAccentColor
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 
 @Composable
-@Destination<RootGraph>(route = "settings_appearance")
-fun AppearanceSettingsScreen(navigator: DestinationsNavigator, target: String? = null) {
+internal fun AppearanceSettingsScreen(navigator: AppNavigator, target: String? = null) {
     val settingsViewModel = settingsViewModelWithEvents()
     val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val uiEngine = LocalUiEngine.current

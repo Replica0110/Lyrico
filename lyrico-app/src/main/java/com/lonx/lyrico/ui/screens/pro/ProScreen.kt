@@ -12,15 +12,12 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.pro.ProDeactivationDialog
 import com.lonx.lyrico.ui.components.pro.SponsorMethod
 import com.lonx.lyrico.ui.components.pro.SponsorQrCodeSheet
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import org.koin.compose.koinInject
 
 @Composable
-@Destination<RootGraph>(route = "pro")
-fun ProScreen(navigator: DestinationsNavigator, target: String? = null) {
+internal fun ProScreen(navigator: AppNavigator, target: String? = null) {
     val settings: SettingsRepository = koinInject()
     var showDisablePro by rememberSaveable { mutableStateOf(false) }
     val onDisable: () -> Unit = { showDisablePro = true }
@@ -36,7 +33,7 @@ fun ProScreen(navigator: DestinationsNavigator, target: String? = null) {
         UiEngine.SALT -> ProPageSalt(
             target = target,
             activated = activated,
-            onBack = { navigator.popBackStack() },
+            onBack = { navigator.back() },
             onDisable = onDisable,
             onMethodSelected = onMethodSelected,
         )
@@ -44,7 +41,7 @@ fun ProScreen(navigator: DestinationsNavigator, target: String? = null) {
         UiEngine.MIUIX -> ProPageMiuix(
             target = target,
             activated = activated,
-            onBack = { navigator.popBackStack() },
+            onBack = { navigator.back() },
             onDisable = onDisable,
             onMethodSelected = onMethodSelected,
         )
@@ -53,7 +50,7 @@ fun ProScreen(navigator: DestinationsNavigator, target: String? = null) {
     ProDeactivationDialog(
         show = showDisablePro,
         onDismissRequest = { showDisablePro = false },
-        onDisabled = { navigator.popBackStack() },
+        onDisabled = { navigator.back() },
     )
     SponsorQrCodeSheet(
         show = activated && showQrCode,

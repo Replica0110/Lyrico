@@ -24,23 +24,20 @@ import com.lonx.lyrico.data.settings.BottomBarStyle
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.effect.LocalUiAppearance
 import com.lonx.lyrico.ui.components.fab.GlassFabBackdrop
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.screens.artist.ArtistBatchSelectionActions
 import com.lonx.lyrico.ui.screens.batch.SongBatchSelectionActions
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.viewmodel.koinActivityViewModel
-import kotlin.math.absoluteValue
 
 
 @SuppressLint("LocalContextGetResourceValueCall")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@Destination<RootGraph>(start = true, route = "library_home")
-fun LibraryHomeScreen(navigator: DestinationsNavigator) {
+internal fun LibraryHomeScreen(navigator: AppNavigator) {
     val tabs = remember { LibraryTab.entries.toList() }
     val pagerState = rememberPagerState(pageCount = { tabs.size })
     val scope = rememberCoroutineScope()
@@ -147,7 +144,7 @@ fun LibraryHomeScreen(navigator: DestinationsNavigator) {
 private fun LibraryHomePager(
     tabs: List<LibraryTab>,
     pagerState: androidx.compose.foundation.pager.PagerState,
-    navigator: DestinationsNavigator,
+    navigator: AppNavigator,
     artistSelectionViewModel: com.lonx.lyrico.ui.screens.artist.ArtistSelectionViewModel,
     artistEditor: com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterEditViewModel,
     modifier: Modifier = Modifier,

@@ -15,6 +15,7 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.NetworkProxyMode
 import com.lonx.lyrico.data.settings.NetworkProxyType
 import com.lonx.lyrico.data.settings.parseNetworkProxyAddress
+import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.SettingsCategoryPage
 import com.lonx.lyrico.ui.screens.settings.SettingsSection
@@ -23,15 +24,11 @@ import com.lonx.lyrico.ui.screens.settings.options
 import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
 import com.lonx.lyrico.ui.screens.settings.timeoutPresets
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
 private enum class NetworkInput { CONNECT_TIMEOUT, READ_TIMEOUT, PROXY_ADDRESS }
 
 @Composable
-@Destination<RootGraph>(route = "settings_network")
-fun NetworkSettingsScreen(navigator: DestinationsNavigator, target: String? = null) {
+internal fun NetworkSettingsScreen(navigator: AppNavigator, target: String? = null) {
     val viewModel = settingsViewModelWithEvents()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val network = state.networkSettings

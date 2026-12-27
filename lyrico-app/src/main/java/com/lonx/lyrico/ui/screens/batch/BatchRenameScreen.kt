@@ -21,11 +21,9 @@ import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldBottomPadding
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.CharacterMappingDestination
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.CharacterMappingDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -36,9 +34,8 @@ private enum class BatchRenameTab(val labelRes: Int) {
 }
 
 @Composable
-@Destination<RootGraph>(route = "batch_rename")
-fun BatchRenameScreen(
-    navigator: DestinationsNavigator
+internal fun BatchRenameScreen(
+    navigator: AppNavigator
 ) {
     val viewModel: BatchRenameViewModel = koinViewModel()
     val renameFormat by viewModel.renameFormat.collectAsStateWithLifecycle()
@@ -60,7 +57,7 @@ fun BatchRenameScreen(
 
     PageScaffold(
         title = stringResource(R.string.batch_rename_title),
-        onBack = { if (!uiState.isRenamingInProgress) navigator.popBackStack() },
+        onBack = { if (!uiState.isRenamingInProgress) navigator.back() },
         actions = {
             if (salt) BatchRenameSaltActions(
                 enabled = !uiState.isRenamingInProgress,
@@ -74,7 +71,7 @@ fun BatchRenameScreen(
             BatchRenameTopBar(
                 enabled = !uiState.isRenamingInProgress,
                 scrollBehavior = topAppBarScrollBehavior,
-                onBack = { if (!uiState.isRenamingInProgress) navigator.popBackStack() },
+                onBack = { if (!uiState.isRenamingInProgress) navigator.back() },
                 onCharacterMapping = {
                     if (!uiState.isRenamingInProgress) navigator.navigate(CharacterMappingDestination)
                 }

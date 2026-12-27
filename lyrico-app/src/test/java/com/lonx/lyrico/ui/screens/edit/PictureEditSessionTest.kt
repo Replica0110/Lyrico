@@ -6,6 +6,19 @@ import org.junit.Test
 
 class PictureEditSessionTest {
     @Test
+    fun restoredCoverSearchRequiresALoadedSongAndNoNewerCover() {
+        val session = PictureEditSession()
+        assertFalse(session.acceptsCoverSearch(null))
+        session.changeSong("a")
+        assertTrue(session.acceptsCoverSearch(null))
+        val first = session.begin("cover")
+        assertTrue(session.acceptsCoverSearch(first))
+        session.begin("cover")
+        assertFalse(session.acceptsCoverSearch(null))
+        assertFalse(session.acceptsCoverSearch(first))
+    }
+
+    @Test
     fun `same song reload retains ticket but switching away and back expires it`() {
         val session = PictureEditSession()
         session.changeSong("a")

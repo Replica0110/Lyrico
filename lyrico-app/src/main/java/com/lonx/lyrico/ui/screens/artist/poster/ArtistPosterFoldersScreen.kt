@@ -26,17 +26,14 @@ import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
 import com.lonx.lyrico.ui.components.sheet.ItemMenuBottomSheet
+import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.ArtistDetailDestination
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.generated.destinations.ArtistDetailDestination
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-@Destination<RootGraph>(route = "artist_poster_folders")
-fun ArtistPosterFoldersScreen(navigator: DestinationsNavigator, target: String? = null) {
+internal fun ArtistPosterFoldersScreen(navigator: AppNavigator, target: String? = null) {
     val viewModel: ArtistPosterFoldersViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -71,7 +68,7 @@ fun ArtistPosterFoldersScreen(navigator: DestinationsNavigator, target: String? 
     }
 
     val actions = ArtistPosterFoldersActions(
-        onBack = { navigator.navigateUp() },
+        onBack = { navigator.back() },
         onChangeFolder = { picker.launch(null) },
         onRefresh = viewModel::refresh,
         onFileMenu = { previewUri = null; actionFile = it; showFileMenu = true },

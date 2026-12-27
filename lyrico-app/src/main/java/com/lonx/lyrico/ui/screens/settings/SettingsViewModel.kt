@@ -42,7 +42,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -53,8 +55,6 @@ data class SettingsUiState(
     val networkSettings: NetworkSettings = NetworkSettings(),
     val checkUpdateEnabled: Boolean = true,
     val isInitialized: Boolean = false,
-    val defaultPlayerComponent: String? = null,
-    val defaultPlayerLabel: String? = null,
     val artistPosterFolder: String? = null,
     val lyricFormat: LyricsFormat = LyricsFormat.VERBATIM_LRC,
     val separator: ArtistSeparator = ArtistSeparator.SLASH,
@@ -75,8 +75,6 @@ data class SettingsUiState(
     val keyColor: ThemeColor = ThemeColor.BLUE,
     val onlyTranslationIfAvailable: Boolean = false,
     val removeEmptyLines: Boolean = true,
-    val categorizedCacheSize: Map<CacheCategory, Long> = emptyMap(),
-    val totalCacheSize: Long = 0L,
     val conversionMode: ConversionMode = ConversionMode.NONE,
     val lyricsTagLineKeywords: List<String> = emptyList(),
     val metadataFieldWriteRules: List<PluginMetadataFieldWriteRule> = emptyList(),
@@ -94,7 +92,7 @@ class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val appLogRepository: AppLogRepository,
     private val applicationContext: Context,
-    private val cacheManager: CacheManager,
+    cacheManager: Lazy<CacheManager>,
     private val updatePromptCoordinator: UpdatePromptCoordinator,
 ) : ViewModel() {
     val proActivated = settingsRepository.proActivated
@@ -105,8 +103,8 @@ class SettingsViewModel(
 
     fun checkUpdate() = updatePromptCoordinator.checkForUpdate(networkSave)
 
-    private val _allFilesAccessGranted = MutableStateFlow(AllFilesAccess.isGranted())
-    val allFilesAccessGranted: StateFlow<Boolean> = _allFilesAccessGranted.asStateFlow()
+    private val _allFilesAccessGranted by lazy { MutableStateFlow(AllFilesAccess.isGranted()) }
+    val allFilesAccessGranted: StateFlow<Boolean> get() = _allFilesAccessGranted
 
     fun refreshAllFilesAccess() {
         _allFilesAccessGranted.value = AllFilesAccess.isGranted()
@@ -122,23 +120,21 @@ class SettingsViewModel(
         }
     }
 
-    private val categorizedCacheSize = cacheManager.categorizedCacheSize
+    private val cacheManager by cacheManager
+    val categorizedCacheSize get() = cacheManager.categorizedCacheSize
     private var cacheRefreshJob: kotlinx.coroutines.Job? = null
-    private var cachePageJob: kotlinx.coroutines.Job? = null
     private val _cacheBusy = MutableStateFlow(false)
     val cacheBusy = _cacheBusy.asStateFlow()
-    private val defaultPlayerRefresh = MutableStateFlow(0L)
-    private data class DefaultPlayerState(val component: String?, val label: String?)
-    private val defaultPlayerState = combine(
-        settingsRepository.defaultPlayerComponent, defaultPlayerRefresh
-    ) { component, _ -> component }.map { component ->
-        val label = component?.let { withContext(Dispatchers.IO) { AudioPlayerApps.label(applicationContext, it) } }
-        DefaultPlayerState(component, label)
-    }
 
-    fun refreshDefaultPlayerInfo() {
-        defaultPlayerRefresh.value++
-    }
+    internal data class DefaultPlayerState(val component: String?, val label: String?)
+
+    // 只有音乐库设置需要向系统查询播放器，其他分类无需等待包管理器。
+    internal val defaultPlayer = settingsRepository.defaultPlayerComponent
+        .distinctUntilChanged()
+        .map { component ->
+            val label = component?.let { withContext(Dispatchers.IO) { AudioPlayerApps.label(applicationContext, it) } }
+            DefaultPlayerState(component, label)
+        }
 
     fun setDefaultPlayerComponent(component: String?) {
         viewModelScope.launch {
@@ -205,15 +201,11 @@ class SettingsViewModel(
 
     private val baseUiState = combine(
         settingsBaseState,
-        categorizedCacheSize,
         settingsRepository.lyricIndexEnabled,
-        defaultPlayerState,
         settingsRepository.artistPosterFolder,
-    ) { base, cacheMap, lyricIndexEnabled, defaultPlayer, artistPosterFolder ->
+    ) { base, lyricIndexEnabled, artistPosterFolder ->
         SettingsUiState(
             isInitialized = true,
-            defaultPlayerComponent = defaultPlayer.component,
-            defaultPlayerLabel = defaultPlayer.label,
             artistPosterFolder = artistPosterFolder,
             lyricFormat = base.lyric.format,
             romaEnabled = base.lyric.showRomanization,
@@ -232,9 +224,7 @@ class SettingsViewModel(
             monetEnable = base.theme.monetEnable,
             uiAppearance = base.uiAppearance,
             keyColor = base.theme.keyColor,
-            categorizedCacheSize = cacheMap,
             onlyTranslationIfAvailable = base.lyric.onlyTranslationIfAvailable,
-            totalCacheSize = cacheMap.values.sum(),
             removeEmptyLines = base.lyric.removeEmptyLines,
             conversionMode = base.lyric.conversionMode,
             lyricsTagLineKeywords = base.lyricsTagLineKeywords,
@@ -250,13 +240,10 @@ class SettingsViewModel(
         settingsRepository.checkUpdateEnabled,
     ) { state, network, checkUpdates ->
         state.copy(networkSettings = network, checkUpdateEnabled = checkUpdates)
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = SettingsUiState(
-            categorizedCacheSize = categorizedCacheSize.value,
-            totalCacheSize = categorizedCacheSize.value.values.sum(),
-        )
+        initialValue = SettingsUiState()
     )
     private val _events = MutableSharedFlow<SettingsEvent>()
     val events = _events.asSharedFlow()
@@ -265,21 +252,6 @@ class SettingsViewModel(
             settingsRepository.saveLyricDisplayMode(mode)
         }
     }
-    fun prepareCache(onReady: () -> Unit) {
-        if (cachePageJob?.isActive == true) return
-        cachePageJob = viewModelScope.launch {
-            try {
-                if (categorizedCacheSize.value.isEmpty()) {
-                    cacheRefreshJob?.join()
-                    if (categorizedCacheSize.value.isEmpty()) cacheManager.getCategorizedCacheSize()
-                }
-                onReady()
-            } catch (error: Exception) {
-                reportCacheFailure(error)
-            }
-        }
-    }
-
     fun refreshCache() {
         if (_cacheBusy.value || cacheRefreshJob?.isActive == true) return
         cacheRefreshJob = viewModelScope.launch {

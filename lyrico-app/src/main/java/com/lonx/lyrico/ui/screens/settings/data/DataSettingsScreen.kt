@@ -3,10 +3,7 @@ package com.lonx.lyrico.ui.screens.settings.data
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.platform.storage.DownloadsFileWriter
 import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.screens.settings.Setting
@@ -18,12 +15,7 @@ import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
 @Composable
 internal fun DataSettingsScreen(navigator: AppNavigator, target: String? = null) {
     val settingsViewModel = settingsViewModelWithEvents()
-    val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    LifecycleResumeEffect(settingsViewModel) {
-        settingsViewModel.refreshCache()
-        onPauseOrDispose { }
-    }
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
@@ -36,7 +28,7 @@ internal fun DataSettingsScreen(navigator: AppNavigator, target: String? = null)
         uri?.let { settingsViewModel.importSettings(context, it) }
     }
 
-    SettingsCategoryPage(Setting.Data, target, navigator, settingsUiState) {
+    SettingsCategoryPage(Setting.Data, target, navigator) {
         section(SettingsSection.Backup) {
             Action(
                 Setting.Export,
@@ -57,12 +49,7 @@ internal fun DataSettingsScreen(navigator: AppNavigator, target: String? = null)
             )
         }
         section(SettingsSection.Storage) {
-            Action(
-                Setting.Storage,
-                onClick = {
-                    settingsViewModel.prepareCache { navigator.navigate(Setting.Storage.direction()) }
-                },
-            )
+            Link(Setting.Storage, navigator)
         }
     }
 }

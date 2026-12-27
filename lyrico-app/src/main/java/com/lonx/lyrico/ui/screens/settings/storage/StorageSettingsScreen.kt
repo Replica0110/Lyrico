@@ -1,7 +1,6 @@
 package com.lonx.lyrico.ui.screens.settings.storage
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,21 +18,15 @@ import com.lonx.lyrico.ui.screens.settings.settingsViewModelWithEvents
 @Composable
 internal fun StorageSettingsScreen(navigator: AppNavigator) {
     val viewModel = settingsViewModelWithEvents()
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val sizes by viewModel.categorizedCacheSize.collectAsStateWithLifecycle()
     val busy by viewModel.cacheBusy.collectAsStateWithLifecycle()
+    // 首帧可能是上次的统计。用户操作前按最新用量自动选择，空列表表示用户已手动取消全选。
     var selection by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var pendingClear by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var showConfirmation by rememberSaveable { mutableStateOf(false) }
-    val sizes = state.categorizedCacheSize
     val selectedCategories = CacheCategory.entries.filter { category ->
         selection?.contains(category.name) ?: ((sizes[category] ?: 0L) > 0L)
     }.toSet()
-    LaunchedEffect(sizes) {
-        // Initialize once, distinguishing a deliberate empty selection from an unloaded page.
-        if (selection == null && sizes.isNotEmpty()) {
-            selection = CacheCategory.entries.filter { (sizes[it] ?: 0L) > 0L }.map { it.name }
-        }
-    }
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshCache()
         onPauseOrDispose { }

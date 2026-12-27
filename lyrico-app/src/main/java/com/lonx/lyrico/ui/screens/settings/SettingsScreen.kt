@@ -19,8 +19,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.bar.SearchBar
@@ -34,20 +32,11 @@ import kotlinx.coroutines.flow.drop
 internal fun SettingsScreen(navigator: AppNavigator) {
     val uriHandler = LocalUriHandler.current
     val settingsViewModel = settingsViewModelWithEvents()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val input = rememberTextFieldState()
     val proActivated by settingsViewModel.proActivated.collectAsStateWithLifecycle(initialValue = false)
     SettingsHome(input, proActivated, onBack = { navigator.back() }) { setting, target ->
         when (setting) {
             Setting.Guide -> uriHandler.openUri("https://replica0110.github.io/Lyrico/guide/")
-            Setting.Storage -> {
-                val query = input.text.toString()
-                settingsViewModel.prepareCache {
-                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && input.text.toString() == query) {
-                        navigator.navigate(setting.direction())
-                    }
-                }
-            }
             else -> navigator.navigate(setting.direction(target))
         }
     }

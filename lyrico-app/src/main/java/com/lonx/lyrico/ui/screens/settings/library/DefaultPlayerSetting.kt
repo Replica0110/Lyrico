@@ -20,6 +20,7 @@ import com.lonx.lyrico.ui.components.message.diagnosticMessage
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.SettingsItemsScope
+import com.lonx.lyrico.ui.screens.settings.SettingsViewModel
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -29,8 +30,7 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun SettingsItemsScope.DefaultPlayerSetting(
-    selected: String?,
-    selectedLabel: String?,
+    player: SettingsViewModel.DefaultPlayerState?,
     onSelect: (String?) -> Unit,
 ) {
     val context = LocalContext.current
@@ -64,8 +64,14 @@ internal fun SettingsItemsScope.DefaultPlayerSetting(
         showPicker = false
     }
 
-    val summary = if (selected == null) stringResource(R.string.default_player_not_selected)
-        else selectedLabel ?: stringResource(R.string.default_player_unavailable, ComponentName.unflattenFromString(selected)?.packageName.orEmpty())
+    val selected = player?.component
+    val summary = when {
+        player == null -> null
+        selected == null -> stringResource(R.string.default_player_not_selected)
+        else -> player.label ?: stringResource(
+            R.string.default_player_unavailable, ComponentName.unflattenFromString(selected)?.packageName.orEmpty()
+        )
+    }
     Action(Setting.DefaultPlayer, summary = summary, onClick = ::openPicker)
 
     val maxListHeight = minOf(420.dp, LocalWindowInfo.current.containerDpSize.height * 0.6f)

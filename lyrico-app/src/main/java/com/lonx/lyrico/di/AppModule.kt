@@ -351,7 +351,7 @@ val appModule = module {
     viewModel { ArtistSplitSettingsViewModel(get(), get()) }
     viewModel { AlbumLibraryViewModel(get(), get(), get()) }
     viewModel { AnnotationSettingsViewModel(get()) }
-    viewModel { SettingsViewModel(get(), get(), androidContext(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), androidContext(), inject(), get()) }
     viewModel { DiagnosticsSettingsViewModel(get(), get(), get()) }
     viewModel { SearchViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { LyricsSearchViewModel(get(), get(), get(), get()) }

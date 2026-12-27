@@ -3,6 +3,8 @@ package com.lonx.lyrico.ui.screens.settings.library
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
 import com.lonx.lyrico.platform.storage.AllFilesAccess
@@ -18,9 +20,12 @@ internal fun LibrarySettingsScreen(navigator: AppNavigator, target: String? = nu
     val settingsViewModel = settingsViewModelWithEvents()
     val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val allFilesAccessGranted by settingsViewModel.allFilesAccessGranted.collectAsStateWithLifecycle()
+    val player by settingsViewModel.defaultPlayer.collectAsStateWithLifecycle(
+        initialValue = null,
+        minActiveState = Lifecycle.State.RESUMED,
+    )
     val ignoreShortAudio = settingsUiState.ignoreShortAudio
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-        settingsViewModel.refreshDefaultPlayerInfo()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         settingsViewModel.refreshAllFilesAccess()
     }
 
@@ -54,8 +59,7 @@ internal fun LibrarySettingsScreen(navigator: AppNavigator, target: String? = nu
         }
         section(SettingsSection.Playback) {
             DefaultPlayerSetting(
-                selected = settingsUiState.defaultPlayerComponent,
-                selectedLabel = settingsUiState.defaultPlayerLabel,
+                player = player,
                 onSelect = settingsViewModel::setDefaultPlayerComponent,
             )
         }

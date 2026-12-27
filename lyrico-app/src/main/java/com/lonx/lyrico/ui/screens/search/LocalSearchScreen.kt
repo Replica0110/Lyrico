@@ -189,7 +189,6 @@ internal fun LocalSearchScreen(navigator: AppNavigator) {
             onShowDetail = { showDetailSheet = true },
             onShowDelete = { showDeleteDialog = true },
             onShowRename = { showRenameDialog = true },
-            onPlay = selectionViewModel::play,
             onDelete = { song -> selectionViewModel.delete(song) },
             onRename = { song, newFileName -> selectionViewModel.renameSong(song, newFileName) }
         )

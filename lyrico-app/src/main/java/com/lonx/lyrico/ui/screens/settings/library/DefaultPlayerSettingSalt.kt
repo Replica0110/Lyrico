@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,18 +20,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.lonx.lyrico.R
-import com.lonx.lyrico.platform.player.AudioPlayerApp
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.moriafly.salt.ui.Icon
 import com.moriafly.salt.ui.ItemContainer
-import com.moriafly.salt.ui.ItemTip
 import com.moriafly.salt.ui.JustifiedRow
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.RoundedColumnType
@@ -44,10 +40,10 @@ import com.moriafly.salt.ui.icons.Uncheck
 
 
 @Composable
-internal fun DefaultPlayerPickerSalt(
-    players: List<AudioPlayerApp>,
+internal fun DefaultPlayerSettingSalt(
+    choices: List<PlayerChoice>,
     selected: String?,
-    maxListHeight: androidx.compose.ui.unit.Dp,
+    maxListHeight: Dp,
     onSelect: (String?) -> Unit,
 ) {
     LazyColumn(
@@ -55,34 +51,24 @@ internal fun DefaultPlayerPickerSalt(
         verticalArrangement = Arrangement.spacedBy(0.dp),
         overscrollEffect = null,
     ) {
-        item(key = "no-default-player") {
-            PlayerChoiceCardSalt { PlayerChoiceItemSalt(null, selected == null) { onSelect(null) } }
-        }
-        if (players.isEmpty()) item { PlayerChoiceCardSalt { ItemTip(stringResource(R.string.no_player_found)) } }
-        items(players, key = { it.component }) { player ->
-            PlayerChoiceCardSalt { PlayerChoiceItemSalt(player, selected == player.component) { onSelect(player.component) } }
+        items(choices, key = { it.component ?: "built-in" }) { choice ->
+            RoundedColumn(type = RoundedColumnType.InList) {
+                PlayerChoiceItemSalt(choice, selected = selected == choice.component) { onSelect(choice.component) }
+            }
         }
     }
 }
 
 @Composable
-private fun PlayerChoiceCardSalt(content: @Composable ColumnScope.() -> Unit) {
-    RoundedColumn(type = RoundedColumnType.InList, content = content)
-}
-
-@Composable
-private fun PlayerChoiceItemSalt(player: AudioPlayerApp?, selected: Boolean, onSelect: () -> Unit) {
-    val label = player?.label ?: stringResource(R.string.default_player_none)
-    val summary = if (player == null) stringResource(R.string.default_player_ask_each_time)
-        else android.content.ComponentName.unflattenFromString(player.component)?.packageName.orEmpty()
+private fun PlayerChoiceItemSalt(choice: PlayerChoice, selected: Boolean, onSelect: () -> Unit) {
     val appIcon: @Composable () -> Unit = {
         Box(
             Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(SaltTheme.colors.subBackground),
             contentAlignment = Alignment.Center,
         ) {
-            if (player?.icon != null) AsyncImage(model = player.icon, contentDescription = null, modifier = Modifier.fillMaxSize())
+            if (choice.icon != null) AsyncImage(model = choice.icon, contentDescription = null, modifier = Modifier.fillMaxSize())
             else Icon(
-                painter = rememberVectorPainter(if (player == null) LucideIcons.Ban else LucideIcons.Music),
+                painter = rememberVectorPainter(if (choice.component == null) LucideIcons.AudioLines else LucideIcons.Music),
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
                 tint = PreferenceIconTone.Tools.color(),
@@ -90,8 +76,8 @@ private fun PlayerChoiceItemSalt(player: AudioPlayerApp?, selected: Boolean, onS
         }
     }
     SaltPlayerItem(
-        text = label,
-        sub = summary,
+        text = choice.label,
+        sub = choice.summary,
         icon = appIcon,
         modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
         endContent = {

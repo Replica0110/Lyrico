@@ -2,10 +2,25 @@
 <resources>
     <string name="choose_player">选择播放器</string>
     <string name="default_player">默认播放器</string>
-    <string name="default_player_none">不选择</string>
-    <string name="default_player_ask_each_time">每次播放时选择应用</string>
-    <string name="default_player_not_selected">未选择，每次播放时询问</string>
     <string name="default_player_unavailable">不可用：%1$s</string>
     <string name="player_open_failed">无法打开该播放器，已改用系统选择器</string>
     <string name="no_player_found">未找到可用播放器</string>
+    <string name="player_builtin">内置试听</string>
+    <string name="player_builtin_description">播放歌曲，查看同步歌词</string>
+    <string name="default_player_none">每次询问</string>
+    <string name="default_player_ask_each_time">选择外部播放器</string>
+    <string name="playback_lyrics_settings">歌词设置</string>
+    <string name="playback_ruby">注音</string>
+    <string name="playback_bold">加粗</string>
+    <string name="playback_font">字体</string>
+    <string name="playback_font_default">默认</string>
+    <string name="playback_serif">衬线体</string>
+    <string name="playback_monospace">等宽字体</string>
+    <string name="playback_text_size">歌词字号</string>
+    <string name="playback_lyrics_failed">无法读取歌词</string>
+    <string name="playback_style_failed">无法保存歌词设置</string>
+    <string name="playback_follow_line">回到当前句</string>
+    <string name="playback_keep_awake">保持屏幕常亮</string>
+    <string name="playback_allow_sleep">取消屏幕常亮</string>
+    <string name="playback_end">结束试听</string>
 </resources>

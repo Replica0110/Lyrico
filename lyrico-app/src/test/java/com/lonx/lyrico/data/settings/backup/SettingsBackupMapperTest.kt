@@ -2,6 +2,7 @@ package com.lonx.lyrico.data.settings.backup
 
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.lonx.lyrico.data.batch.BatchMatchConfigDefaults
 import com.lonx.lyrico.data.editfield.EditFieldConfigJson
 import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
 import com.lonx.lyrico.data.lyrics.AnnotationLanguage
@@ -9,22 +10,23 @@ import com.lonx.lyrico.data.lyrics.AnnotationOptions
 import com.lonx.lyrico.data.lyrics.AnnotationOutput
 import com.lonx.lyrico.data.lyrics.AnnotationPolicy
 import com.lonx.lyrico.data.lyrics.JapaneseReading
-import com.lonx.lyrico.data.settings.decodeAnnotationOptions
-import com.lonx.lyrico.data.settings.UiAppearanceSettings
-import com.lonx.lyrico.data.settings.MiuixTopBarEffect
-import com.lonx.lyrico.data.settings.SaltFloatingBarEffect
-import com.lonx.lyrico.data.settings.decodeUiAppearance
-import com.lonx.lyrico.data.settings.ArtistSplitConfig
-import com.lonx.lyrico.data.batch.BatchMatchConfigDefaults
 import com.lonx.lyrico.data.rename.CharacterMappingConfig
 import com.lonx.lyrico.data.rename.CharacterMappingDefaults
-import com.lonx.lyrico.data.settings.SettingsDefaults
-import com.lonx.lyrico.data.settings.SettingsPreferenceKeys
+import com.lonx.lyrico.data.settings.ArtistSplitConfig
+import com.lonx.lyrico.data.settings.MiuixTopBarEffect
 import com.lonx.lyrico.data.settings.NetworkProxyMode
 import com.lonx.lyrico.data.settings.NetworkProxyType
 import com.lonx.lyrico.data.settings.NetworkSettings
-import com.lonx.lyrico.data.settings.readNetworkSettings
+import com.lonx.lyrico.data.settings.PlaybackLyricsFont
+import com.lonx.lyrico.data.settings.PlaybackLyricsStyle
+import com.lonx.lyrico.data.settings.SaltFloatingBarEffect
+import com.lonx.lyrico.data.settings.SettingsDefaults
+import com.lonx.lyrico.data.settings.SettingsPreferenceKeys
+import com.lonx.lyrico.data.settings.UiAppearanceSettings
 import com.lonx.lyrico.data.settings.csvToIds
+import com.lonx.lyrico.data.settings.decodeAnnotationOptions
+import com.lonx.lyrico.data.settings.decodeUiAppearance
+import com.lonx.lyrico.data.settings.readNetworkSettings
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -239,6 +241,9 @@ class SettingsBackupMapperTest {
         val appearance = UiAppearanceSettings(
             miuixTopBar = MiuixTopBarEffect.GLASS_BLUR,
             saltFloatingBar = SaltFloatingBarEffect.TRANSPARENT,
+            playbackLyrics = PlaybackLyricsStyle(
+                sizeSp = 28, bold = false, font = PlaybackLyricsFont.MONOSPACE, ruby = false, translation = false,
+            ),
         )
         val prefs = mutablePreferencesOf(SettingsPreferenceKeys.UI_APPEARANCE to json.encodeToString(appearance))
         val backup = mapper.fromPreferences(
@@ -251,6 +256,22 @@ class SettingsBackupMapperTest {
         val restored = mutablePreferencesOf()
         mapper.restore(json.decodeFromString<SettingsBackup>(json.encodeToString(backup)), restored)
         assertEquals(appearance, json.decodeUiAppearance(restored[SettingsPreferenceKeys.UI_APPEARANCE]))
+    }
+
+    @Test
+    fun serifSwitchRestoresAsAFontInPreferencesAndBackups() {
+        for ((serif, font) in listOf(true to PlaybackLyricsFont.SERIF, false to PlaybackLyricsFont.DEFAULT)) {
+            val raw = """{"playbackLyrics":{"serif":$serif,"sizeSp":24,"bold":false}}"""
+            val expected = PlaybackLyricsStyle(sizeSp = 24, font = font, bold = false)
+            assertEquals(expected, json.decodeUiAppearance(raw).playbackLyrics)
+
+            val oldBackup = json.decodeFromString<SettingsBackup>("""{"ui_appearance":$raw}""")
+            val preferences = mutablePreferencesOf()
+            mapper.restore(oldBackup, preferences)
+            val restored = requireNotNull(preferences[SettingsPreferenceKeys.UI_APPEARANCE])
+            assertEquals(expected, json.decodeUiAppearance(restored).playbackLyrics)
+            assertFalse(restored.contains("\"serif\""))
+        }
     }
 
     @Test

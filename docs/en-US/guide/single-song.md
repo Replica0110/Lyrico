@@ -50,7 +50,23 @@ Open **Lyrics Options**:
 | Lyrics Offset | Shift timestamps by 100 ms steps or enter `-10000` to `10000` ms (+ delays, - advances) |
 | Convert Format | Convert between line-by-line, verbatim, enhanced verbatim, or TTML (line-by-line LRC cannot generate word timings) |
 | Clean Up Lyrics | [Automatic readings](./settings/editing.md#automatic-readings), **Sort Lines** (reorder or remove lines at the same timestamp in LRC), **Remove Empty Lines**, or **Remove Non-Lyrics** (by keyword filter rules) |
-| View Lyrics Text | View plain text with toggles for translation and romanization |
+| View plain lyrics | Select and copy plain text, including the translation and romanization you choose |
+
+## Play Music
+
+Open **Play Music** from the floating menu to hear the track and read your lyrics before saving your edits. You can also start playback from the **⋮** menu on a song in your library. If you previously selected an external player, choose **Lyrico preview** under **Settings → Library → Default player** to use this screen.
+
+Tap a lyric line to hear it again. Tap the progress bar to jump to a specific time, or drag anywhere on it to move backward or forward from the current position. The elapsed time and lyrics update as you drag. Release to seek. After you browse other lines, the preview returns to the current line after about three seconds of inactivity during playback.
+
+Each line follows its own timing. Original lyrics, romanization, and translations light up word by word when word timings are available. Lines with a single timestamp light up as a whole. TTML `ttm:agent` attributes and enhanced LRC `v1:` and `v2:` prefixes place duet parts on opposite sides, with group vocals in the center. Overlapping parts light up independently.
+
+The cover, title, and artist appear at the top. After scrolling away, choose **⋮ → Go to current line** to return without seeking. Choose **Keep screen on** to prevent the screen from sleeping during this preview. Closing the preview restores the previous setting.
+
+Tap **⋮ → Lyrics settings** at the top right. Drag the slider to adjust the text size. **Bold** applies to the main lyrics, backing vocals, readings, romanization and translation. Under **Font**, tap **Default**, **Serif** or **Monospace** to preview the system typeface. Some devices use the same fallback glyphs for Chinese or Japanese in different fonts. Readings, romanization and translation have separate switches when present. TTML ruby readings appear above the words. You can scroll through untimed lyrics or play a song without lyrics.
+
+Playback continues when you lock the screen or switch apps. Control the track from Android media controls or a headset. Tap the media notification to return. Going back, choosing **⋮ → End preview**, or removing the app from recent tasks stops playback.
+
+The preview uses Media3 and tries the built-in FFmpeg decoder if Media3 cannot read or decode a track, or if seeking is unavailable on an AAC track. Supported formats include standalone AAC, M4A (AAC or ALAC), APE, MP3, FLAC, Ogg (Vorbis or Opus), WMA, and common WAV encodings.
 
 ## ReplayGain
 
@@ -60,7 +76,7 @@ Analyze audio loudness to normalize playback volume:
 2. Track gain, track peak, and reference loudness are filled automatically (overwriting existing values).
 3. Tap **✓** to write the tags to the file.
 
-Target loudness (default `-18 LUFS`) and peak type are configured under **Settings → Tag Editing → ReplayGain**. Decoding uses the Android platform decoder first and falls back to built-in FFmpeg (`ALAC` and `APE`) if needed.
+Target loudness (default `-18 LUFS`) and peak type are configured under **Settings → Tag Editing → ReplayGain**. If the Android platform decoder fails, analysis starts over using the same built-in FFmpeg decoder as the built-in preview.
 
 ## More Menu
 

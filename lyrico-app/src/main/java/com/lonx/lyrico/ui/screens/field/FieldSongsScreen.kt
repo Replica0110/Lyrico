@@ -160,7 +160,6 @@ internal fun FieldSongsScreen(
             onShowDetail = { showDetail = true },
             onShowDelete = { showDelete = true },
             onShowRename = { showRename = true },
-            onPlay = selectionViewModel::play,
             onDelete = { showDelete = false; selectionViewModel.delete(it) },
             onRename = { song, name -> showRename = false; selectionViewModel.renameSong(song, name) },
         )

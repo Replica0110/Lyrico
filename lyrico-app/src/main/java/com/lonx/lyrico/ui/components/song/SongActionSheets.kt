@@ -1,6 +1,5 @@
 package com.lonx.lyrico.ui.components.song
 
-import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
@@ -17,8 +16,8 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.DialogWithValue
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
-import com.lonx.lyrico.ui.components.message.LocalTopMessages
-import com.lonx.lyrico.ui.components.message.MessageKind
+import com.lonx.lyrico.ui.playback.LocalPlayMusic
+import com.lonx.lyrico.ui.playback.toPreviewSong
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 @Composable
@@ -36,12 +35,11 @@ fun SongActionSheets(
     onShowDetail: () -> Unit,
     onShowDelete: () -> Unit,
     onShowRename: () -> Unit,
-    onPlay: (Context, SongListRow, (String) -> Unit) -> Unit,
     onDelete: (SongListRow) -> Unit,
     onRename: (SongListRow, String) -> Unit,
 ) {
     val context = LocalContext.current
-    val messages = LocalTopMessages.current
+    val playMusic = LocalPlayMusic.current
     val shareTitle = stringResource(R.string.share_chooser_title)
     selectedSong?.let { song ->
         SongMenuBottomSheet(
@@ -51,7 +49,7 @@ fun SongActionSheets(
             onDismissFinished = onDismissMenuFinished,
             onPlay = {
                 onDismissMenu()
-                onPlay(context, song) { messages.show(it, MessageKind.Error) }
+                playMusic(song.toPreviewSong())
             },
             showInfo = onShowDetail,
             onDelete = onShowDelete,

@@ -15,13 +15,24 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
 
-/** 在用户选择的播放器中打开歌曲，未设置或启动失败时退回系统选择器。 */
+// 组件名必须含有斜线，保留一个非组件值表示用户明确选择每次询问。未设置时使用内置试听。
+internal const val ASK_FOR_PLAYER = "ask"
+
 class ExternalPlayerLauncher(
     private val settingsRepository: SettingsRepository,
 ) {
 
-    suspend fun launch(context: Context, uri: Uri, onFailure: (String) -> Unit) {
-        val component = readDefaultPlayerComponent()?.let(ComponentName::unflattenFromString)
+    suspend fun launch(context: Context, uri: Uri, onBuiltIn: suspend () -> Unit, onFailure: (String) -> Unit) {
+        val selected = readDefaultPlayerComponent()
+        if (selected == null) {
+            onBuiltIn()
+            return
+        }
+        launchExternal(context, uri, selected, onFailure)
+    }
+
+    private fun launchExternal(context: Context, uri: Uri, selected: String, onFailure: (String) -> Unit) {
+        val component = ComponentName.unflattenFromString(selected)
         if (component != null) {
             val intent = PlayerIntentFactory.buildPlayIntent(uri).setComponent(component)
             if (startSafely(context, intent) == null) return
@@ -49,7 +60,7 @@ class ExternalPlayerLauncher(
                 AppLogType.APP, "Playback", "Unable to read default player",
                 detail = error.message.orEmpty(), level = AppLogLevel.WARNING, error = error
             )
-            null
+            ASK_FOR_PLAYER
         }
     }
 

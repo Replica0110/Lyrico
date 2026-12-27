@@ -318,7 +318,6 @@ internal fun SongsPage(
         onShowDetail = { showDetailSheet = true },
         onShowDelete = { showDeleteDialog = true },
         onShowRename = { showRenameDialog = true },
-        onPlay = selectionViewModel::play,
         onDelete = { song ->
             selectionViewModel.delete(song)
         },

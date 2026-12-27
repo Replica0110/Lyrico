@@ -86,6 +86,8 @@ import com.lonx.lyrico.ui.navigation.EditorResult
 import com.lonx.lyrico.ui.navigation.SearchCoverDestination
 import com.lonx.lyrico.ui.navigation.SearchLyricsDestination
 import com.lonx.lyrico.ui.navigation.SearchResultsDestination
+import com.lonx.lyrico.ui.playback.LocalPlayMusic
+import com.lonx.lyrico.ui.playback.PreviewSong
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -106,6 +108,7 @@ internal fun EditMetadataScreen(
     val pictureRequests = pictureEditor.pendingRequests
     val uiState by viewModel.uiState.collectAsState()
     var pendingDeleteCustomTag by remember { mutableStateOf<String?>(null) }
+    val playMusic = LocalPlayMusic.current
     val originalTagData = uiState.originalTagData
     val editingTagData = uiState.editingTagData
     val fieldUndo = remember(songFileUri) { EditMetadataUndoState() }
@@ -856,7 +859,17 @@ internal fun EditMetadataScreen(
             iconTint = FabIconColors.amber,
             onClick = {
                 isFabMenuExpanded = false
-                viewModel.play(context) { messages.show(it, MessageKind.Error) }
+                playMusic(
+                    PreviewSong(
+                        uri = songFileUri,
+                        title = editingTagData?.title?.takeIf { it.isNotBlank() } ?: uiState.fileName.orEmpty(),
+                        artist = editingTagData?.artist.orEmpty(),
+                        album = editingTagData?.album.orEmpty(),
+                        durationMs = originalTagData?.durationMilliseconds?.toLong() ?: 0L,
+                        cover = uiState.coverUri,
+                        draftLyrics = editingTagData?.lyrics.orEmpty(),
+                    )
+                )
             }
         )
 

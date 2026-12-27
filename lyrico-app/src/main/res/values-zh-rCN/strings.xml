@@ -376,7 +376,6 @@
 
     <!-- 歌曲菜单 -->
     <string name="menu_action_play">播放音乐</string>
-    <string name="menu_action_play_sub">调用外部播放器播放音频</string>
     <string name="menu_action_info">歌曲信息</string>
     <string name="menu_action_share">分享歌曲</string>
     <string name="menu_action_delete">删除歌曲</string>
@@ -623,6 +622,9 @@
     <string name="non_lyrics_cleanup_delete_rule_message">删除“%1$s”？</string>
     <string name="label_plain_lyrics">纯文本歌词</string>
     <string name="action_view_plain_lyrics">查看纯文本歌词</string>
+    <string name="lyrics_preview_pause">暂停</string>
+    <string name="lyrics_preview_position">播放进度</string>
+    <string name="lyrics_preview_playback_error">无法播放这首歌</string>
     <string name="action_batch_convert_lyrics_format">格式化歌词</string>
     <string name="action_batch_export_lyrics">导出歌词</string>
     <string name="action_batch_export_cover">导出封面</string>

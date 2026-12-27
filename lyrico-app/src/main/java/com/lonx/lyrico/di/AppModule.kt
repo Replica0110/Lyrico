@@ -101,6 +101,7 @@ import com.lonx.lyrico.ui.screens.library.ArtistLibraryViewModel
 import com.lonx.lyrico.ui.screens.library.SongListViewModel
 import com.lonx.lyrico.ui.screens.library.SongSelectionViewModel
 import com.lonx.lyrico.ui.screens.log.AppLogViewModel
+import com.lonx.lyrico.ui.screens.playback.MusicPreviewViewModel
 import com.lonx.lyrico.ui.screens.plugin.PluginViewModel
 import com.lonx.lyrico.ui.screens.plugin.SearchSourceConfigViewModel
 import com.lonx.lyrico.ui.screens.search.CoverSearchViewModel
@@ -328,7 +329,8 @@ val appModule = module {
     viewModel { AboutViewModel(get(), get()) }
     viewModel { AlbumActionsViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { SongListViewModel(get(), get(), get(), get(), get(), get()) }
-    viewModel { SongSelectionViewModel(get(), get(), get(), get()) }
+    viewModel { MusicPreviewViewModel(get(), get(), get()) }
+    viewModel { SongSelectionViewModel(get(), get(), get()) }
     viewModel { LocalSearchViewModel(get(), get(), get(), get()) }
     viewModel { (albumId: Long) ->
         AlbumDetailViewModel(
@@ -357,7 +359,7 @@ val appModule = module {
     viewModel { LyricsSearchViewModel(get(), get(), get(), get()) }
     viewModel { CoverSearchViewModel(get(), get(), get(), get()) }
     viewModel { SearchSourceConfigViewModel(get(), get(), get()) }
-    viewModel { EditMetadataViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { EditMetadataViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { EditFieldSettingsViewModel(get(), get()) }
     viewModel { (fieldCode: String, component: Boolean) -> FieldSongsViewModel(fieldCode, component, get(), get(), get(), get(), get()) }
     viewModel { BatchMatchViewModel(get(), get(), get(), get(), get(), get()) }

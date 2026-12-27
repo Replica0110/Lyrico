@@ -16,7 +16,6 @@ import com.lonx.lyrico.data.song.tag.AudioTagWriteResult
 import com.lonx.lyrico.domain.song.usecase.ReadAudioTagsUseCase
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsUseCase
 import com.lonx.lyrico.platform.audio.ReplayGainScanner
-import com.lonx.lyrico.platform.player.ExternalPlayerLauncher
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.emptyFlow
@@ -148,7 +147,6 @@ class EditMetadataReadTest {
             readAudioTagsUseCase = ReadAudioTagsUseCase(tags),
             saveAudioTagsUseCase = SaveAudioTagsUseCase(library, tags, log),
             settingsRepository = settings,
-            externalPlayerLauncher = ExternalPlayerLauncher(settings),
             replayGainScanner = ReplayGainScanner(context),
             appLogRepository = log,
             editFieldConfigRepository = EditFieldConfigRepository(context),

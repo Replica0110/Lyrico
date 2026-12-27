@@ -31,6 +31,7 @@ class ExternalPlayerFeedbackTest {
             val repository = SettingsRepositoryImpl(app, scope)
             repository.saveDefaultPlayerComponent("missing.player/.Player")
             val launcher = ExternalPlayerLauncher(repository)
+            var previews = 0
             val errors = mutableListOf<String>()
             val context = object : ContextWrapper(app) {
                 var chooserAvailable = false
@@ -40,20 +41,24 @@ class ExternalPlayerFeedbackTest {
                 }
             }
             val uri = Uri.parse("content://media/audio/42")
-            launcher.launch(context, uri) { errors.add(it) }
+            launcher.launch(context, uri, { previews++ }) { errors.add(it) }
             assertEquals(listOf(app.getString(R.string.no_player_found)), errors)
             assertEquals(0, ShadowToast.shownToastCount())
 
             context.chooserAvailable = true
-            launcher.launch(context, uri) { errors.add(it) }
+            launcher.launch(context, uri, { previews++ }) { errors.add(it) }
             assertEquals(1, errors.size)
             assertEquals(1, ShadowToast.shownToastCount())
             assertEquals(app.getString(R.string.player_open_failed), ShadowToast.getTextOfLatestToast())
 
+            repository.saveDefaultPlayerComponent(ASK_FOR_PLAYER)
+            launcher.launch(context, uri, { previews++ }) { errors.add(it) }
+            assertEquals(0, previews)
             repository.saveDefaultPlayerComponent(null)
-            launcher.launch(context, uri) { errors.add(it) }
+            launcher.launch(context, uri, { previews++ }) { errors.add(it) }
             assertEquals(1, errors.size)
             assertEquals(1, ShadowToast.shownToastCount())
+            assertEquals(1, previews)
         } finally {
             scope.cancel()
         }

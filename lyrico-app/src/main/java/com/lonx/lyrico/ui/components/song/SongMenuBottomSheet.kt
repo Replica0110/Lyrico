@@ -32,7 +32,6 @@ fun SongMenuBottomSheet(
     ItemMenuAction(
         icon = LucideIcons.Play, tone = PreferenceIconTone.Appearance,
         title = stringResource(R.string.menu_action_play),
-        summary = stringResource(R.string.menu_action_play_sub),
         onClick = { onPlay() }
     )
     ItemMenuAction(

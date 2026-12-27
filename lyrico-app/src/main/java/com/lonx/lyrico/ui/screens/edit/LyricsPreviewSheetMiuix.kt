@@ -35,7 +35,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun LyricsCopyActionMiuix(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
-        Icon(imageVector = LucideIcons.Copy, contentDescription = null)
+        Icon(imageVector = LucideIcons.Copy, contentDescription = stringResource(R.string.action_copy_lyrics))
     }
 }
 

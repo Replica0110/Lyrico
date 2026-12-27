@@ -55,7 +55,6 @@ import com.lonx.lyrico.domain.song.usecase.ReadAudioTagsUseCase
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsResult
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsUseCase
 import com.lonx.lyrico.platform.audio.ReplayGainScanner
-import com.lonx.lyrico.platform.player.ExternalPlayerLauncher
 import com.lonx.lyrico.ui.UiMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -126,7 +125,6 @@ class EditMetadataViewModel(
     private val readAudioTagsUseCase: ReadAudioTagsUseCase,
     private val saveAudioTagsUseCase: SaveAudioTagsUseCase,
     private val settingsRepository: SettingsRepository,
-    private val externalPlayerLauncher: ExternalPlayerLauncher,
     private val replayGainScanner: ReplayGainScanner,
     private val appLogRepository: AppLogRepository,
     private val editFieldConfigRepository: EditFieldConfigRepository,
@@ -968,10 +966,5 @@ class EditMetadataViewModel(
 
     fun clearImportLyricsStatus() {
         _uiState.update { it.copy(importLyricsResult = null) }
-    }
-
-    fun play(context: Context, onFailure: (String) -> Unit) {
-        val uriStr = currentSong?.uri ?: currentSongUri ?: return
-        viewModelScope.launch { externalPlayerLauncher.launch(context, uriStr.toUri(), onFailure) }
     }
 }

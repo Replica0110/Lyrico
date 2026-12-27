@@ -2,10 +2,26 @@
 <resources>
     <string name="choose_player">Choose player</string>
     <string name="default_player">Default player</string>
-    <string name="default_player_none">None</string>
-    <string name="default_player_ask_each_time">Choose an app each time you play</string>
-    <string name="default_player_not_selected">Not selected; ask when playing</string>
     <string name="default_player_unavailable">Unavailable: %1$s</string>
     <string name="player_open_failed">Unable to open this player, using the system picker instead</string>
     <string name="no_player_found">No player available</string>
+    <string name="player_builtin">Lyrico preview</string>
+    <string name="player_builtin_description">Play a song and follow its lyrics</string>
+    <string name="default_player_none">Ask every time</string>
+    <string name="default_player_ask_each_time">Choose an external player</string>
+    <string name="playback_lyrics_settings">Lyrics settings</string>
+    <string name="playback_ruby">Reading</string>
+    <string name="playback_bold">Bold</string>
+    <string name="playback_font">Font</string>
+    <string name="playback_font_default">Default</string>
+    <string name="playback_serif">Serif</string>
+    <string name="playback_monospace">Monospace</string>
+    <string name="playback_font_sample" translatable="false">Aa</string>
+    <string name="playback_text_size">Lyrics size</string>
+    <string name="playback_lyrics_failed">Couldn’t load lyrics</string>
+    <string name="playback_style_failed">Couldn’t save lyrics settings</string>
+    <string name="playback_follow_line">Go to current line</string>
+    <string name="playback_keep_awake">Keep screen on</string>
+    <string name="playback_allow_sleep">Allow screen to sleep</string>
+    <string name="playback_end">End preview</string>
 </resources>

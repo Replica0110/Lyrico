@@ -1,6 +1,7 @@
 package com.lonx.lyrico.ui.screens.settings.library
 
 import android.content.ComponentName
+import android.graphics.drawable.Drawable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.platform.player.ASK_FOR_PLAYER
 import com.lonx.lyrico.platform.player.AudioPlayerApp
 import com.lonx.lyrico.platform.player.AudioPlayerApps
 import com.lonx.lyrico.ui.components.message.LocalTopMessages
@@ -67,12 +69,13 @@ internal fun SettingsItemsScope.DefaultPlayerSetting(
     val selected = player?.component
     val summary = when {
         player == null -> null
-        selected == null -> stringResource(R.string.default_player_not_selected)
+        selected == null -> stringResource(R.string.player_builtin)
+        selected == ASK_FOR_PLAYER -> stringResource(R.string.default_player_none)
         else -> player.label ?: stringResource(
             R.string.default_player_unavailable, ComponentName.unflattenFromString(selected)?.packageName.orEmpty()
         )
     }
-    Action(Setting.DefaultPlayer, summary = summary, onClick = ::openPicker)
+    Action(Setting.DefaultPlayer, summary = summary, enabled = player != null, onClick = ::openPicker)
 
     val maxListHeight = minOf(420.dp, LocalWindowInfo.current.containerDpSize.height * 0.6f)
     ActionBottomSheet(
@@ -82,8 +85,38 @@ internal fun SettingsItemsScope.DefaultPlayerSetting(
         groupContent = false,
         scrollContent = false,
         content = {
-            if (salt) DefaultPlayerPickerSalt(players, selected, maxListHeight, ::save)
-            else DefaultPlayerPickerMiuix(players, selected, maxListHeight, ::save)
+            val choices = playerChoices(players)
+            if (salt) DefaultPlayerSettingSalt(choices, selected, maxListHeight, ::save)
+            else DefaultPlayerSettingMiuix(choices, selected, maxListHeight, ::save)
         },
     )
+}
+
+internal data class PlayerChoice(
+    val component: String?,
+    val label: String,
+    val summary: String,
+    val icon: Drawable? = null,
+)
+
+@Composable
+private fun playerChoices(players: List<AudioPlayerApp>): List<PlayerChoice> = buildList {
+    add(PlayerChoice(
+        component = null,
+        label = stringResource(R.string.player_builtin),
+        summary = stringResource(R.string.player_builtin_description),
+    ))
+    add(PlayerChoice(
+        component = ASK_FOR_PLAYER,
+        label = stringResource(R.string.default_player_none),
+        summary = stringResource(R.string.default_player_ask_each_time),
+    ))
+    for (player in players) {
+        add(PlayerChoice(
+            component = player.component,
+            label = player.label,
+            summary = ComponentName.unflattenFromString(player.component)?.packageName.orEmpty(),
+            icon = player.icon,
+        ))
+    }
 }

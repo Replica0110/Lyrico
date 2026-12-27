@@ -4,7 +4,7 @@
 
 ### Why doesn't tapping a song play it?
 
-Lyrico is a tag editor, not a music player. Tapping a song opens the tag editor. To play, tap **⋮ → Play Music** on a song row or use the play button in the editor's floating menu.
+Tapping a song opens the tag editor. To play, tap **⋮ → Play Music** on a song row or use the play button in the editor's floating menu.
 
 ### Why does Lyrico request both Audio and Notification permissions on first launch?
 

@@ -9,7 +9,6 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.domain.song.usecase.DeleteSongsUseCase
 import com.lonx.lyrico.domain.song.usecase.RenameSongUseCase
-import com.lonx.lyrico.platform.player.ExternalPlayerLauncher
 import com.lonx.lyrico.ui.SharedSelectionManager
 import kotlinx.coroutines.launch
 
@@ -17,7 +16,6 @@ import kotlinx.coroutines.launch
 class SongSelectionViewModel(
     private val deleteSongsUseCase: DeleteSongsUseCase,
     private val renameSongUseCase: RenameSongUseCase,
-    private val externalPlayerLauncher: ExternalPlayerLauncher,
     private val selectionManager: SharedSelectionManager
 ) : ViewModel() {
 
@@ -54,10 +52,6 @@ class SongSelectionViewModel(
 
         selectionManager.setUris(selectedUris)
         return true
-    }
-
-    fun play(context: Context, song: SongListRow, onFailure: (String) -> Unit) {
-        viewModelScope.launch { externalPlayerLauncher.launch(context, song.uri.toUri(), onFailure) }
     }
 
     fun delete(song: SongListRow) {

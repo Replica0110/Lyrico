@@ -394,7 +394,6 @@
     <string name="cd_cover">Cover Art</string>
     <!-- Song Menu -->
     <string name="menu_action_play">Play Music</string>
-    <string name="menu_action_play_sub">Play with an external player</string>
     <string name="menu_action_info">Song Info</string>
     <string name="menu_action_share">Share Song</string>
     <string name="menu_action_delete">Delete Song</string>
@@ -635,6 +634,9 @@
     <string name="non_lyrics_cleanup_delete_rule_message">Delete \"%1$s\"?</string>
     <string name="label_plain_lyrics">Plain lyrics</string>
     <string name="action_view_plain_lyrics">View plain lyrics</string>
+    <string name="lyrics_preview_pause">Pause</string>
+    <string name="lyrics_preview_position">Playback position</string>
+    <string name="lyrics_preview_playback_error">Couldn’t play this audio</string>
 
     <!-- Batch Task Types -->
     <string name="batch_task_match_tags">Match Metadata</string>

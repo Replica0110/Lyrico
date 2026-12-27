@@ -25,7 +25,7 @@ Tap **⋮** on any song row for quick actions (replaced by checkboxes in multi-s
 
 | Action | Description |
 | --- | --- |
-| Play Music | Open the track in your chosen or system external player |
+| Play Music | [Play the track with synced lyrics](./single-song.md#play-music) or open your preferred external player |
 | Song Info | View duration, bitrate, sample rate, channels, file path, and size (copyable) |
 | Share Song | Send the audio file via the Android share sheet |
 | Rename File | Rename the file on disk while keeping its extension (does not edit the title tag) |

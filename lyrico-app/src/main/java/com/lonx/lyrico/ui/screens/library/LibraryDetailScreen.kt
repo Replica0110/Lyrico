@@ -166,7 +166,6 @@ internal fun LibraryDetailScreen(
             onShowDetail = { showDetail = true },
             onShowDelete = { showDelete = true },
             onShowRename = { showRename = true },
-            onPlay = viewModel::play,
             onDelete = viewModel::delete,
             onRename = viewModel::renameSong,
         )

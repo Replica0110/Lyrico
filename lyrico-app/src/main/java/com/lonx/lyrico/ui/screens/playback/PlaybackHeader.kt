@@ -1,0 +1,153 @@
+@file:OptIn(com.moriafly.salt.ui.UnstableSaltUiApi::class)
+
+package com.lonx.lyrico.ui.screens.playback
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.lonx.lyrico.R
+import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.button.SaltIconButton
+import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.input.MiuixMenuButton
+import com.lonx.lyrico.ui.playback.PreviewSong
+import com.lonx.lyrico.ui.theme.LocalUiEngine
+import com.lonx.lyrico.ui.theme.LyricoColors
+import com.moriafly.salt.ui.popup.PopupMenu
+import com.moriafly.salt.ui.popup.PopupMenuItem
+import com.moriafly.salt.ui.popup.rememberPopupState
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.Icon
+
+@Composable
+internal fun PlaybackHeader(
+    song: PreviewSong,
+    cover: ImageBitmap?,
+    body: TextStyle,
+    colors: PlaybackColors,
+    compact: Boolean,
+    onLyricsSettings: (() -> Unit)?,
+    onFollow: (() -> Unit)?,
+    onClose: () -> Unit,
+) {
+    val vertical = if (compact) 2.dp else 12.dp
+    Row(
+        Modifier.fillMaxWidth().padding(start = 26.dp, end = 14.dp, top = vertical, bottom = vertical),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(if (compact) 40.dp else 48.dp)
+                .clip(RoundedCornerShape(9.dp)).background(LyricoColors.coverPlaceholder),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (cover != null) {
+                Image(
+                    cover, stringResource(R.string.cd_cover), Modifier.matchParentSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Image(
+                    painterResource(R.drawable.ic_album_24dp), contentDescription = null,
+                    modifier = Modifier.size(26.dp), colorFilter = ColorFilter.tint(LyricoColors.coverPlaceholderIcon),
+                )
+            }
+        }
+        Column(
+            Modifier.weight(1f).padding(start = 12.dp, end = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            BasicText(
+                song.title, Modifier.fillMaxWidth(),
+                style = body.copy(color = colors.text, fontSize = 17.sp, lineHeight = 22.sp,
+                    fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Start),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            BasicText(
+                song.artist.ifBlank { stringResource(R.string.unknown_artist) }, Modifier.fillMaxWidth(),
+                style = body.copy(color = colors.secondary, fontSize = 14.sp, lineHeight = 19.sp,
+                    textAlign = TextAlign.Start),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        PlaybackMenu(song.uri, onLyricsSettings, onFollow, onClose)
+    }
+}
+
+private class PlaybackAction(val label: String, val onClick: () -> Unit)
+
+@Composable
+private fun PlaybackMenu(
+    uri: String,
+    onLyricsSettings: (() -> Unit)?,
+    onFollow: (() -> Unit)?,
+    onClose: () -> Unit,
+) {
+    var keepAwake by rememberSaveable(uri) { mutableStateOf(false) }
+    if (keepAwake) {
+        val view = LocalView.current
+        DisposableEffect(view) {
+            val previous = view.keepScreenOn
+            view.keepScreenOn = true
+            onDispose { view.keepScreenOn = previous }
+        }
+    }
+    val actions = buildList {
+        if (onLyricsSettings != null) add(PlaybackAction(stringResource(R.string.playback_lyrics_settings), onLyricsSettings))
+        if (onFollow != null) add(PlaybackAction(stringResource(R.string.playback_follow_line), onFollow))
+        val label = if (keepAwake) R.string.playback_allow_sleep else R.string.playback_keep_awake
+        add(PlaybackAction(stringResource(label)) { keepAwake = !keepAwake })
+        add(PlaybackAction(stringResource(R.string.playback_end), onClose))
+    }
+    val more = stringResource(R.string.cd_more_actions)
+    if (LocalUiEngine.current == UiEngine.SALT) {
+        val popup = rememberPopupState()
+        Box {
+            SaltIconButton(LucideIcons.EllipsisVertical, more, onClick = popup::expend, size = 48.dp)
+            PopupMenu(expanded = popup.expend, onDismissRequest = popup::dismiss) {
+                for (action in actions) {
+                    PopupMenuItem(text = action.label, onClick = {
+                        popup.dismiss()
+                        action.onClick()
+                    })
+                }
+            }
+        }
+    } else {
+        MiuixMenuButton(
+            entry = DropdownEntry(items = actions.map { DropdownItem(text = it.label, onClick = it.onClick) }),
+            minWidth = 48.dp, minHeight = 48.dp,
+        ) {
+            Icon(LucideIcons.EllipsisVertical, more, modifier = Modifier.size(24.dp))
+        }
+    }
+}

@@ -47,6 +47,7 @@ import com.lonx.lyrico.ui.components.message.TopMessageHost
 import com.lonx.lyrico.ui.components.message.TopMessageState
 import com.lonx.lyrico.ui.components.update.UpdateDialog
 import com.lonx.lyrico.ui.screens.library.SongListViewModel
+import com.lonx.lyrico.ui.screens.playback.MusicPreviewHost
 import com.lonx.lyrico.ui.theme.LyricoTheme
 import com.lonx.lyrico.ui.theme.color
 import com.lonx.lyrico.ui.update.UpdatePromptCoordinator
@@ -234,10 +235,12 @@ open class MainActivity : AppCompatActivity(), ExternalAudioEditHost {
                         contentWindowInsets = WindowInsets(0, 0, 0, 0)
                     ) {
                         MiuixBackdropContent {
-                            LyricoApp(
-                                externalUri = externalUri,
-                                externalEditRequestId = externalEditRequestId,
-                            )
+                            MusicPreviewHost(externalEditRequestId) {
+                                LyricoApp(
+                                    externalUri = externalUri,
+                                    externalEditRequestId = externalEditRequestId,
+                                )
+                            }
                         }
 
                         updateState.releaseInfo?.let { releaseInfo ->

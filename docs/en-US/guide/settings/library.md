@@ -19,4 +19,4 @@ Path: **Settings → Library Management**
 
 ## Playback
 
-- **Default Player**: Choose which installed audio player opens when you tap "Play Music".
+- **Default Player** lets you choose Lyrico preview, ask each time or use an installed player. Lyrico preview is the default.

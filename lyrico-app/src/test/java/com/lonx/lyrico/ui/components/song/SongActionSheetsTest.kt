@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.playback.LocalPlayMusic
+import com.lonx.lyrico.ui.playback.PreviewSong
 import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.withDialogs
@@ -42,28 +44,38 @@ class SongActionSheetsTest {
             fileLastModified = 0, fileAdded = 0, titleGroupKey = "#", artistGroupKey = "#", albumGroupKey = "#",
         )
         var selected by mutableStateOf<SongListRow?>(null)
+        var menu by mutableStateOf(false)
+        var played: PreviewSong? = null
         var renaming by mutableStateOf(true)
         val renamed = mutableListOf<Pair<SongListRow, String>>()
         val deleted = mutableListOf<SongListRow>()
         val messages = TopMessageState()
         withDialogs(engine, content = {
-            CompositionLocalProvider(LocalTopMessages provides messages) {
+            CompositionLocalProvider(LocalTopMessages provides messages, LocalPlayMusic provides { played = it }) {
                 SongActionSheets(
                     selectedSong = selected,
-                    showMenuSheet = false,
+                    showMenuSheet = menu,
                     showDetailSheet = false,
                     showDeleteDialog = !renaming && selected != null,
-                    showRenameDialog = renaming && selected != null,
-                    onDismissMenu = {}, onDismissMenuFinished = {}, onDismissDetail = {},
+                    showRenameDialog = !menu && renaming && selected != null,
+                    onDismissMenu = { menu = false }, onDismissMenuFinished = {}, onDismissDetail = {},
                     onDismissDelete = { selected = null },
                     onDismissRename = { selected = null },
                     onShowDetail = {}, onShowDelete = {}, onShowRename = {},
-                    onPlay = { _, _, _ -> },
                     onDelete = deleted::add,
                     onRename = { target, name -> renamed.add(target to name) },
                 )
             }
         }) {
+            menu = true
+            selected = song
+            frames()
+            click(activity.getString(R.string.menu_action_play))
+            assertEquals(song.uri, played?.uri)
+            assertEquals(song.title, played?.title)
+            assertNull(played?.draftLyrics)
+            selected = null
+            frames()
             val cancel = activity.getString(R.string.cancel)
             val confirm = activity.getString(R.string.confirm)
             val summary = activity.getString(R.string.dialog_delete_file_content, song.fileName)

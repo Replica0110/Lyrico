@@ -4,6 +4,17 @@ import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.document.LyricsDocument
 import com.lonx.lyrico.data.lyrics.document.LyricsDocumentLine
 import com.lonx.lyrico.data.lyrics.document.LyricsTrackType
+import com.lonx.lyrico.domain.lyrics.LyricsTimestamp
+
+internal fun LyricsDocumentLine.ttmlEndMs(): Long {
+    endMs?.let { return it }
+    val last = words.lastOrNull { it.startMs != null }
+    return last?.endMs ?: LyricsTimestamp.shift(last?.startMs ?: startMs ?: 0L, 2_000L)
+}
+
+internal fun LyricsDocument.hasUntimedOriginalText(): Boolean =
+    tracks.firstOrNull { it.type == LyricsTrackType.Original }?.lines.orEmpty()
+        .any { it.startMs == null && it.visibleText().isNotBlank() }
 
 internal fun LyricsDocument.hasRenderableLyrics(format: LyricsFormat): Boolean {
     if (format == LyricsFormat.TTML) return hasTtmlLyrics()
@@ -44,7 +55,7 @@ internal fun LyricsDocument.linkedLinesForOriginal(
         if (type == null || type == LyricsTrackType.Background) {
             val byKey = original.linkKey?.let { key -> background.filter { it.linkKey == key } }
                 ?.takeIf { it.isNotEmpty() }
-            addAll(byKey ?: background.filter { it.startMs == original.startMs })
+            addAll(byKey ?: background.filter { it.linkKey == null && it.startMs == original.startMs })
         }
         if (type == null || type == LyricsTrackType.Translation) {
             translations.forEach { track ->

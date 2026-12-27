@@ -129,17 +129,17 @@ internal fun LyricsDocumentLine.withRuby(
     var index = 0
     var missingIndex = 0
     var unresolved = false
-    val annotated = bases.map { original ->
+    val annotated = bases.mapIndexed { baseIndex, original ->
         val start = offset
         offset += original.text.length
         val first = index
         while (index < ranges.size && ranges[index].start < offset) index++
         if (original.ruby.isNotEmpty()) {
-            if (options.policy != AnnotationPolicy.REPLACE) return@map original
+            if (options.policy != AnnotationPolicy.REPLACE) return@mapIndexed original
             while (missingIndex < missingReadings.size && missingReadings[missingIndex].endExclusive <= start) {
                 missingIndex++
             }
-            if (missingIndex < missingReadings.size && missingReadings[missingIndex].start < offset) return@map original
+            if (missingIndex < missingReadings.size && missingReadings[missingIndex].start < offset) return@mapIndexed original
         }
 
         val labels = mutableListOf<String>()
@@ -165,12 +165,12 @@ internal fun LyricsDocumentLine.withRuby(
             // Replacing romaji with furigana removes the old readings on kana. A small
             // kana already covered by a digraph must not keep a second, stale reading.
             val continuation = romaji && first > 0 && ranges[first - 1].end > start
-            if ((kana || continuation) && original.text.kanaText().isNotEmpty()) return@map original.withoutRuby()
+            if ((kana || continuation) && original.text.kanaText().isNotEmpty()) return@mapIndexed original.withoutRuby()
             // The source can already have a timed reading for an indivisible compound.
             if (japanese && original.ruby.any { it.text.any(::isKana) }) {
-                return@map original.copy(ruby = original.ruby.map { it.copy(text = it.text.rubyText(options.japanese)) })
+                return@mapIndexed original.copy(ruby = original.ruby.map { it.copy(text = it.text.rubyText(options.japanese)) })
             }
-            return@map original
+            return@mapIndexed original
         }
         if (kana && cursor < offset) {
             val tail = source.substring(cursor, offset).kanaText()
@@ -179,9 +179,10 @@ internal fun LyricsDocumentLine.withRuby(
         // AMLL trims each ruby text separately. A shared timestamp needs one text with
         // internal spaces, not whitespace on adjacent text nodes or in the original lyric.
         val label = labels.joinToString(if (kana) "" else " ")
-        original.copy(ruby = listOf(LyricsDocumentRubySyllable(
-            original.startMs ?: estimateTime(start), original.endMs ?: estimateTime(offset), label
-        )))
+        val end = original.endMs ?: if (original.startMs == null) estimateTime(offset) else {
+            bases.subList(baseIndex + 1, bases.size).firstNotNullOfOrNull { it.startMs } ?: ttmlEndMs()
+        }
+        original.copy(ruby = listOf(LyricsDocumentRubySyllable(original.startMs ?: estimateTime(start), end, label)))
     }
     // Avoid replacing the only useful reading of a compound with just its kana suffix.
     if (unresolved && annotated.none { it.ruby.isNotEmpty() && it.text.hasIdeograph() }) {
@@ -292,7 +293,7 @@ private fun LyricsDocumentLine.splitUntimedLine(
 // TTML ruby syllables require begin/end even when the source is only line-timed.
 private fun LyricsDocumentLine.estimateTime(offset: Int): Long {
     val start = startMs ?: 0L
-    val end = endMs ?: (start + 2_000)
+    val end = ttmlEndMs()
     val length = if (words.isEmpty()) text.length else words.sumOf { it.text.length }
     return start + ((end - start).coerceAtLeast(0) * offset.toDouble() / length).toLong()
 }

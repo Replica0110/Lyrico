@@ -24,6 +24,8 @@ internal fun LyricsDocument.annotateLyrics(
 ): LyricsDocument {
     if (!options.enabled) return this
     val original = tracks.firstOrNull { it.type == LyricsTrackType.Original } ?: return this
+    // TTML 写入器只输出有起点的段落。局部注音不能因此丢掉未定时的正文。
+    if (format == LyricsFormat.TTML && hasUntimedOriginalText()) return this
     val language = annotationLanguage(options.language, songLanguage) ?: return this
     val global = when (language) {
         PhoneticLanguage.JAPANESE -> options.japaneseOverrides
@@ -102,7 +104,8 @@ internal fun LyricsDocument.annotateLyrics(
         val outputLine = ruby?.line ?: line
         if (missingReadings.isNotEmpty()) return@mapIndexed outputLine
         val needsLine = wantLine || ruby?.coverage == RubyCoverage.NEEDS_LINE ||
-                (ruby?.coverage == RubyCoverage.NO_BASE && overrides.changesKanaIn(readings))
+                (ruby != null && language == PhoneticLanguage.JAPANESE && options.japanese != JapaneseReading.ROMAJI &&
+                        overrides.changesKanaIn(readings))
         if (!needsLine) {
             if (replace && index in occupied) {
                 val existing = occupied.getValue(index)
@@ -127,7 +130,14 @@ internal fun LyricsDocument.annotateLyrics(
                     (replace && overrides.isNotEmpty() && matchesBeforeOverride(text, candidate))
 
             val verified = alternatives[index]?.let { candidates ->
-                if (assigned[index]?.let(::matches) == true) null else candidates.firstOrNull(::matches)
+                val assignedLine = assigned[index]
+                if (assignedLine?.let(::matches) == true) return@let null
+                val match = candidates.firstOrNull(::matches)
+                // 副轨顺序可互换。第二列含汉字且没有认出其他列的读音时，保留这一组。
+                if (replace && match == null && assignedLine?.visibleText()?.hasIdeograph() == true) {
+                    return@mapIndexed line
+                }
+                match
             }
             // Skip a redundant kana line unless it replaces an existing reading.
             if (generatedLine.text != text || (replace && (index in occupied || verified != null))) {
@@ -247,9 +257,11 @@ private fun Map<String, String>.changesKanaIn(readings: List<ReadingToken>): Boo
     isNotEmpty() && readings.any { token ->
         // Check the selected reading first. A longer override may shadow a shorter one,
         // and a token joined across a small っ can contain more than one word.
+        if (token.surface.hasIdeograph()) return@any false
         val reading = token.reading ?: return@any false
         toHiragana(token.surface) != toHiragana(reading) && any { (word, value) ->
-            word.isNotBlank() && value.isNotBlank() && word in token.surface && toHiragana(word) != toHiragana(value)
+            word.any(::isKana) && value.isNotBlank() &&
+                    word in token.surface && toHiragana(word) != toHiragana(value)
         }
     }
 

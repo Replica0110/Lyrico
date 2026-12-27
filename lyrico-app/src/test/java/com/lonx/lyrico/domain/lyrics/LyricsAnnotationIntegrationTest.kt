@@ -2,6 +2,7 @@ package com.lonx.lyrico.domain.lyrics
 
 import com.lonx.lyrico.data.lyrics.AnnotationLanguage
 import com.lonx.lyrico.data.lyrics.AnnotationOptions
+import com.lonx.lyrico.data.lyrics.AnnotationOutput
 import com.lonx.lyrico.data.lyrics.AnnotationPolicy
 import com.lonx.lyrico.data.lyrics.BuiltInReadings
 import com.lonx.lyrico.data.lyrics.LyricsFormat
@@ -11,6 +12,9 @@ import com.lonx.lyrico.data.lyrics.LyricsReadingProvider
 import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.lyrics.LyricsResult
 import com.lonx.lyrico.data.lyrics.LyricsWord
+import com.lonx.lyrico.data.lyrics.document.LyricsTrackType
+import com.lonx.lyrico.domain.lyrics.document.TtmlParser
+import com.lonx.lyrico.domain.lyrics.document.visibleText
 import com.lonx.lyrico.phonetics.PhoneticLanguage
 import com.lonx.lyrico.phonetics.ReadingToken
 import kotlinx.coroutines.CancellationException
@@ -60,6 +64,107 @@ class LyricsAnnotationIntegrationTest {
         val action = LyricsProcessingOptions(annotation = options)
         assertEquals(LyricsProcessingResult.Changed(expected), LyricsProcessor.process(raw, action, readings = provider))
         assertEquals(LyricsProcessingResult.Unchanged, LyricsProcessor.process(output, action, readings = provider))
+    }
+
+    @Test
+    fun localAnnotationKeepsMixedTtmlTranslationsAndParagraphsTimedOnlyByWords() {
+        val source = """
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" xml:lang="ja">
+              <head><metadata><iTunesMetadata xmlns="http://music.apple.com/lyric-ttml-internal">
+                <translations><translation><text for="a">First</text></translation></translations>
+              </iTunesMetadata></metadata></head>
+              <body><div>
+                <p key="a" begin="1s" end="2s">今日は</p>
+                <p key="b" begin="3s" end="4s">今日は<span ttm:role="x-translation">Second</span></p>
+                <p key="c"><span begin="5s" end="6s">今日は</span></p>
+              </div></body>
+            </tt>
+        """.trimIndent()
+        val action = LyricsProcessingOptions(annotation = options)
+        val result = LyricsProcessor.process(source, action, readings = provider) as LyricsProcessingResult.Changed
+        val rendered = LyricsRenderer.renderText(source, config.copy(format = LyricsFormat.TTML), readings = provider)
+        assertEquals(result.text, rendered)
+        val reread = TtmlParser.parse(result.text)
+        val originals = reread.tracks.single { it.type == LyricsTrackType.Original }.lines
+        assertEquals(listOf(1_000L, 3_000L, 5_000L), originals.map { it.startMs })
+        assertEquals(List(3) { "今日は" }, originals.map { it.visibleText() })
+        val translations = reread.tracks.filter { it.type == LyricsTrackType.Translation }.flatMap { it.lines }
+        assertEquals(mapOf("L1" to "First", "L2" to "Second"), translations.associate { it.linkKey to it.visibleText() })
+        assertEquals(3, reread.tracks.single { it.type == LyricsTrackType.Romanization }.lines.size)
+        assertEquals(LyricsProcessingResult.Unchanged, LyricsProcessor.process(result.text, action, readings = provider))
+    }
+
+    @Test
+    fun localAnnotationKeepsIndependentBackgroundsAndDoesNotInventZeroWordTimes() {
+        val source = """
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata"
+                xmlns:tts="http://www.w3.org/ns/ttml#styling" xml:lang="ja">
+              <body><div>
+                <p begin="1s" end="4s">今日は<span ttm:role="x-bg" begin="2s" end="3s" ttm:agent="v2">B</span></p>
+                <p begin="2s" end="3s">今日は</p>
+                <p><span begin="5s">今日は</span></p>
+                <p begin="8s" end="9s"><span tts:ruby="container"><span tts:ruby="base">今日</span><span tts:ruby="text">きょう</span></span>は</p>
+              </div></body>
+            </tt>
+        """.trimIndent()
+        val action = LyricsProcessingOptions(annotation = options)
+        val result = LyricsProcessor.process(source, action, readings = provider) as LyricsProcessingResult.Changed
+        val reread = TtmlParser.parse(result.text, preserveTiming = true)
+        val background = reread.tracks.single { it.type == LyricsTrackType.Background }.lines.single()
+        assertEquals("L1", background.linkKey)
+        assertEquals("v2", background.agentId)
+        assertEquals("B", background.visibleText())
+        assertEquals(2_000L to 3_000L, background.startMs to background.endMs)
+        val originals = reread.tracks.single { it.type == LyricsTrackType.Original }.lines
+        assertEquals(5_000L, originals[2].words.single().startMs)
+        assertTrue(requireNotNull(originals[2].endMs) > 5_000L)
+        val ruby = originals.last().words.first().ruby.single()
+        assertEquals(8_000L to 9_000L, ruby.startMs to ruby.endMs)
+    }
+
+    @Test
+    fun rubyUsesTheNextStartAndThenTheLastTimedWordForMissingEnds() {
+        val source = """
+            <tt xmlns="http://www.w3.org/ns/ttml" xml:lang="ja">
+              <body><div><p><span begin="1s">今日</span><span begin="5s">は</span></p></div></body>
+            </tt>
+        """.trimIndent()
+        val action = LyricsProcessingOptions(annotation = options.copy(output = AnnotationOutput.RUBY))
+        val result = LyricsProcessor.process(source, action, readings = provider) as LyricsProcessingResult.Changed
+        val line = TtmlParser.parse(result.text).tracks.first().lines.single()
+        assertEquals(7_000L, line.endMs)
+        assertEquals(listOf(1_000L to 5_000L, 5_000L to 7_000L), line.words.map { it.startMs to it.endMs })
+    }
+
+    @Test
+    fun localAnnotationSkipsTtmlWithUnwritableUntimedText() {
+        val source = """
+            <tt xmlns="http://www.w3.org/ns/ttml" xml:lang="ja">
+              <body><div><p begin="1s" end="2s">今日は</p><p>Untimed line</p></div></body>
+            </tt>
+        """.trimIndent()
+        val action = LyricsProcessingOptions(annotation = options)
+        assertEquals(LyricsProcessingResult.Unchanged, LyricsProcessor.process(source, action, readings = provider))
+        val withEmpty = source.replace("</div>", """<p begin="3s" end="4s"/></div>""")
+        val target = config.copy(format = LyricsFormat.TTML, removeEmptyLines = true)
+        assertEquals(withEmpty, LyricsRenderer.renderText(withEmpty, target, readings = provider))
+    }
+
+    @Test
+    fun lastWordInheritsParagraphEndWhenConvertingAnnotatedTtmlToTimedLrc() {
+        val source = """
+            <tt xmlns="http://www.w3.org/ns/ttml" xml:lang="ja">
+              <body><div><p begin="1s" end="4s"><span begin="1s" end="2s">今日</span><span begin="2s">は</span></p></div></body>
+            </tt>
+        """.trimIndent()
+        for (format in listOf(LyricsFormat.VERBATIM_LRC, LyricsFormat.ENHANCED_LRC)) {
+            val rendered = LyricsRenderer.renderText(source, config.copy(format = format), readings = provider)
+            val line = LyricsPreviewTimeline.parse(rendered).lines.single()
+            assertEquals(rendered, "今日は", line.text)
+            assertEquals(rendered, "kyō wa", line.details.single().text)
+            assertEquals(rendered, 4_000L, line.words.last().endMs)
+            assertEquals(rendered, 4_000L, line.details.single().words.last().endMs)
+        }
     }
 
     @Test

@@ -24,6 +24,7 @@ import com.lonx.lyrico.domain.lyrics.document.TtmlParser
 import com.lonx.lyrico.domain.lyrics.document.TtmlXml
 import com.lonx.lyrico.domain.lyrics.document.annotateLyrics
 import com.lonx.lyrico.domain.lyrics.document.hasRenderableLyrics
+import com.lonx.lyrico.domain.lyrics.document.hasUntimedOriginalText
 import com.lonx.lyrico.domain.lyrics.document.toLyricsDocument
 import com.lonx.lyrico.domain.lyrics.document.writeAnnotated
 import com.lonx.lyrico.domain.lyrics.document.writePlainText
@@ -112,16 +113,18 @@ object LyricsRenderer {
                     if (error is CancellationException || offset != 0L || rule.removeEmptyLines) throw error
                     return source.text
                 }
-                val parsed = TtmlParser.parse(dom)
+                val parsed = TtmlParser.parse(dom, preserveTiming = generate)
                 if (!parsed.hasRenderableLyrics(actualFormat)) return ""
                 document = annotate(parsed)
-                if (document === parsed && emptyFilterLeavesUnchanged(parsed, rule)) {
+                if (document === parsed && (parsed.hasUntimedOriginalText() || emptyFilterLeavesUnchanged(parsed, rule))) {
                     if (offset == 0L) return source.text
                     TtmlXml.shift(dom, offset)
                     return TtmlXml.write(dom)
                 }
             } else {
-                val parsed = LyricsDocumentPipeline.parse(source.text, actualFormat) ?: return ""
+                val parsed = LyricsDocumentPipeline.parse(
+                    source.text, actualFormat, preserveTiming = generate && actualFormat == LyricsFormat.TTML,
+                ) ?: return ""
                 document = annotate(parsed)
                 if (preserveSource && emptyFilterLeavesUnchanged(document, rule)) {
                     if (!document.hasRenderableLyrics(actualFormat)) return ""

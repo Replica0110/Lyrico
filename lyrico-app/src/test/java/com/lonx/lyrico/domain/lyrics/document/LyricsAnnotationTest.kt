@@ -359,6 +359,23 @@ class LyricsAnnotationTest {
     }
 
     @Test
+    fun replacementDoesNotOverwriteATranslationWhenALaterReadingHasUnknownSpelling() {
+        val raw = """
+            [00:01.00]今日は
+            [00:01.00]今天
+            [00:01.00]kyou wa
+            [00:03.00]今日は
+            [00:03.00]old
+            [00:03.00]今天
+        """.trimIndent()
+        val source = PlainLrcParser.parse(raw)
+        val result = source.annotateLyrics(enabled.copy(policy = AnnotationPolicy.REPLACE), LyricsFormat.PLAIN_LRC) {
+            _, _, _ -> today
+        }
+        assertEquals(raw.replace("[00:03.00]old", "[00:03.000]kyō wa"), result.writeAnnotated(raw, LyricsFormat.PLAIN_LRC, source))
+    }
+
+    @Test
     fun changingScriptReplacesOnlyVerifiedReadingsInTwoColumnLrc() {
         val raw = "[00:01.00]今日は\n[00:01.00]kyō wa\n[00:02.00]今日は\n[00:02.00]今年"
         val document = PlainLrcParser.parse(raw)
@@ -686,6 +703,24 @@ class LyricsAnnotationTest {
     }
 
     @Test
+    fun mixedRubyKeepsAnExplicitReadingForKanaWithoutItsOwnBase() {
+        val timed = VerbatimLrcParser.parse("[00:01.00]空[00:01.50]へ[00:02.00]")
+        val source = TtmlParser.parse(TtmlWriter.write(timed))
+        val options = enabled.copy(
+            output = AnnotationOutput.RUBY, japanese = JapaneseReading.HIRAGANA,
+            policy = AnnotationPolicy.REPLACE, songOverrides = mapOf("空" to "そら", "へ" to "え"),
+        )
+        fun annotate(config: AnnotationOptions) = source.annotateLyrics(config, LyricsFormat.TTML, "ja") { _, _, _ ->
+            listOf(ReadingToken(0, 1, "空", "ソラ"), ReadingToken(1, 2, "へ", "エ"))
+        }
+        val result = TtmlParser.parse(TtmlWriter.write(annotate(options)))
+        assertEquals("そらえ", result.readings().single().visibleText())
+        assertEquals("そら", result.tracks.first().lines.single().words.first().ruby.single().text)
+        val ordinary = annotate(options.copy(songOverrides = mapOf("空" to "そら")))
+        assertTrue(ordinary.tracks.none { it.type == LyricsTrackType.Romanization })
+    }
+
+    @Test
     fun dictionarySpellingChangesAloneDoNotRequireFurigana() {
         val source = VerbatimLrcParser.parse("[00:01.00]ま[00:01.20]ァ[00:02.00]")
         val options = enabled.copy(output = AnnotationOutput.RUBY, japanese = JapaneseReading.KATAKANA)
@@ -715,6 +750,19 @@ class LyricsAnnotationTest {
             }
             assertSame(input, result)
         }
+    }
+
+    @Test
+    fun aKanjiOverrideShadowsAShortKanaOverrideWithoutAddingAReadingLine() {
+        val source = TtmlParser.parse(TtmlWriter.write(PlainLrcParser.parse("[00:01.00]今日は")))
+        val options = enabled.copy(
+            output = AnnotationOutput.RUBY, japanese = JapaneseReading.HIRAGANA, policy = AnnotationPolicy.REPLACE,
+            japaneseOverrides = mapOf("は" to "わ"), songOverrides = mapOf("今日は" to "きょうは"),
+        )
+        val result = source.annotateLyrics(options, LyricsFormat.TTML, "ja") { _, text, overrides ->
+            listOf(ReadingToken(0, text.length, text, overrides.getValue(text)))
+        }
+        assertTrue(result.tracks.none { it.type == LyricsTrackType.Romanization })
     }
 
     @Test

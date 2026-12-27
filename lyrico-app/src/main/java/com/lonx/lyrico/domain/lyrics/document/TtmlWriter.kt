@@ -231,7 +231,7 @@ object TtmlWriter : LyricsFormatWriter {
         backgroundLines: List<LyricsDocumentLine> = emptyList()
     ) {
         val start = line.startMs ?: return
-        val end = line.endMs ?: line.words.lastOrNull()?.endMs ?: (start + 2000)
+        val end = line.ttmlEndMs()
         builder.append("      <p begin=\"")
             .append(LyricsTimestamp.formatTtml(start))
             .append("\" end=\"")
@@ -253,16 +253,28 @@ object TtmlWriter : LyricsFormatWriter {
 
         if (line.words.isNotEmpty()) {
             line.words.forEach { word ->
-                appendWord(builder, word)
+                appendWord(builder, word, start, end)
             }
         } else {
             builder.append(escapeXml(line.visibleText()))
         }
         backgroundLines.forEach { backgroundLine ->
             if (backgroundLine.visibleText().isNotBlank()) {
-                builder.append("<span ttm:role=\"x-bg\">")
+                builder.append("<span ttm:role=\"x-bg\"")
+                val backgroundStart = backgroundLine.startMs ?: start
+                val backgroundEnd = backgroundLine.endMs ?: end
+                if (backgroundStart != start) {
+                    builder.append(" begin=\"").append(LyricsTimestamp.formatTtml(backgroundStart)).append("\"")
+                }
+                if (backgroundEnd != end) {
+                    builder.append(" end=\"").append(LyricsTimestamp.formatTtml(backgroundEnd)).append("\"")
+                }
+                backgroundLine.agentId?.takeIf { it != line.agentId }?.let {
+                    builder.append(" ttm:agent=\"").append(escapeXml(it)).append("\"")
+                }
+                builder.append(">")
                 if (backgroundLine.words.isNotEmpty()) {
-                    backgroundLine.words.forEach { word -> appendWord(builder, word) }
+                    backgroundLine.words.forEach { word -> appendWord(builder, word, backgroundStart, backgroundEnd) }
                 } else {
                     builder.append(escapeXml(backgroundLine.visibleText()))
                 }
@@ -272,14 +284,14 @@ object TtmlWriter : LyricsFormatWriter {
         builder.append("</p>\n")
     }
 
-    private fun appendWord(builder: StringBuilder, word: LyricsDocumentWord) {
+    private fun appendWord(builder: StringBuilder, word: LyricsDocumentWord, lineStart: Long, lineEnd: Long) {
         if (word.ruby.isNotEmpty()) {
             builder.append("<span tts:ruby=\"container\"")
             appendUnmanagedAttributes(builder, word.extensions, setOf("ruby", "begin", "end"))
             builder.append(">")
                 .append("<span tts:ruby=\"base\">").append(escapeXml(word.text)).append("</span>")
                 .append("<span tts:ruby=\"textContainer\">")
-            resolveRubyTimings(word).forEach { syllable ->
+            resolveRubyTimings(word, lineStart, lineEnd).forEach { syllable ->
                 builder.append("<span tts:ruby=\"text\"")
                 builder.append(" begin=\"").append(LyricsTimestamp.formatTtml(syllable.startMs)).append("\"")
                 builder.append(" end=\"").append(LyricsTimestamp.formatTtml(syllable.endMs)).append("\"")
@@ -290,12 +302,9 @@ object TtmlWriter : LyricsFormatWriter {
         }
         val wordStart = word.startMs
         val wordEnd = word.endMs
-        if (wordStart != null && wordEnd != null) {
-            builder.append("<span begin=\"")
-                .append(LyricsTimestamp.formatTtml(wordStart))
-                .append("\" end=\"")
-                .append(LyricsTimestamp.formatTtml(wordEnd))
-                .append("\"")
+        if (wordStart != null) {
+            builder.append("<span begin=\"").append(LyricsTimestamp.formatTtml(wordStart)).append("\"")
+            if (wordEnd != null) builder.append(" end=\"").append(LyricsTimestamp.formatTtml(wordEnd)).append("\"")
             appendUnmanagedAttributes(builder, word.extensions, setOf("begin", "end"))
             builder.append(">")
                 .append(escapeXml(word.text))
@@ -317,19 +326,21 @@ object TtmlWriter : LyricsFormatWriter {
      * first; any remaining fully unknown chain is divided evenly across its available word range.
      * Explicit source timestamps are never rewritten by this normalization.
      */
-    private fun resolveRubyTimings(word: LyricsDocumentWord): List<ResolvedRubySyllable> {
+    private fun resolveRubyTimings(
+        word: LyricsDocumentWord,
+        lineStart: Long,
+        lineEnd: Long,
+    ): List<ResolvedRubySyllable> {
         if (word.ruby.isEmpty()) return emptyList()
 
         val starts = word.ruby.map { it.startMs }.toMutableList()
         val ends = word.ruby.map { it.endMs }.toMutableList()
         val fallbackStart = word.startMs
             ?: starts.firstNotNullOfOrNull { it }
-            ?: ends.firstNotNullOfOrNull { it }
-            ?: 0L
+            ?: lineStart
         val fallbackEnd = word.endMs
             ?: ends.asReversed().firstNotNullOfOrNull { it }
-            ?: starts.asReversed().firstNotNullOfOrNull { it }
-            ?: fallbackStart
+            ?: lineEnd.coerceAtLeast(fallbackStart)
 
         if (starts.first() == null) starts[0] = fallbackStart
         if (ends.last() == null) ends[ends.lastIndex] = fallbackEnd

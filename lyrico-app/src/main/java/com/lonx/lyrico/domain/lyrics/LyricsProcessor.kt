@@ -30,7 +30,8 @@ object LyricsProcessor {
             val format = LyricsParser.detectFormat(raw) ?: return LyricsProcessingResult.Unsupported(
                 LyricsProcessingResult.Reason.UNRECOGNIZED_FORMAT
             )
-            val document = LyricsDocumentPipeline.parse(raw, format) ?: return LyricsProcessingResult.Empty
+            val document = LyricsDocumentPipeline.parse(raw, format, preserveTiming = format == LyricsFormat.TTML)
+                ?: return LyricsProcessingResult.Empty
             val annotated = document.annotateLyrics(options.annotation, format, songLanguage, readings::annotate)
             if (annotated === document) return LyricsProcessingResult.Unchanged
             return LyricsProcessingResult.fromText(raw, annotated.writeAnnotated(raw, format, document))

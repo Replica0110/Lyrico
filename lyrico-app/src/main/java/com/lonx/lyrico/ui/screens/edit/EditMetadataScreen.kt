@@ -60,7 +60,6 @@ import com.lonx.lyrico.ui.UiMessage
 import com.lonx.lyrico.ui.components.cover.rememberArtistPosterSource
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.editor.CustomTagInputDialog
-import com.lonx.lyrico.ui.components.editor.rememberEditorTextFieldState
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenu
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenuPosition
 import com.lonx.lyrico.ui.components.fab.ExpandableFabMenuStyle
@@ -105,20 +104,7 @@ internal fun EditMetadataScreen(
     val viewModel: EditMetadataViewModel = koinViewModel()
     val pictureEditor = viewModel.pictures
     val pictureRequests = pictureEditor.pendingRequests
-    val searchSourceProvider: SearchSourceProvider = koinInject()
-    val mainSearchSources by remember(searchSourceProvider) {
-        searchSourceProvider.observeSources(PluginSourceType.METADATA)
-    }.collectAsState(initial = emptyList())
-    val lyricsSearchSources by remember(searchSourceProvider) {
-        searchSourceProvider.observeSources(PluginSourceType.LYRICS)
-    }.collectAsState(initial = emptyList())
-    val coverSearchSources by remember(searchSourceProvider) {
-        searchSourceProvider.observeSources(PluginSourceType.COVER)
-    }.collectAsState(initial = emptyList())
     val uiState by viewModel.uiState.collectAsState()
-    // 字段顺序与显隐来自「编辑字段」配置；字段块按该配置的顺序渲染。
-    val visibleFields by viewModel.visibleFields.collectAsState()
-    val collapsedFields by viewModel.collapsedFields.collectAsState()
     var pendingDeleteCustomTag by remember { mutableStateOf<String?>(null) }
     val originalTagData = uiState.originalTagData
     val editingTagData = uiState.editingTagData
@@ -634,193 +620,12 @@ internal fun EditMetadataScreen(
         return
     }
 
-    val titleState = rememberEditorTextFieldState(
-        value = editingTagData?.title.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(title = it) } }
-    )
-
-    val artistState = rememberEditorTextFieldState(
-        value = editingTagData?.artist.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(artist = it) } }
-    )
-
-    val albumArtistState = rememberEditorTextFieldState(
-        value = editingTagData?.albumArtist.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(albumArtist = it) } }
-    )
-
-    val albumState = rememberEditorTextFieldState(
-        value = editingTagData?.album.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(album = it) } }
-    )
-
-    val dateState = rememberEditorTextFieldState(
-        value = editingTagData?.date.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(date = it) } }
-    )
-
-    val languageState = rememberEditorTextFieldState(
-        value = editingTagData?.language.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(language = it) } }
-    )
-
-    val genreState = rememberEditorTextFieldState(
-        value = editingTagData?.genre.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(genre = it) } }
-    )
-
-    val trackNumberState = rememberEditorTextFieldState(
-        value = editingTagData?.trackNumber.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(trackNumber = it) } }
-    )
-
-    val discNumberState = rememberEditorTextFieldState(
-        value = editingTagData?.discNumber?.toString().orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(discNumber = it.toIntOrNull()) } }
-    )
-
-    val composerState = rememberEditorTextFieldState(
-        value = editingTagData?.composer.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(composer = it) } }
-    )
-
-    val lyricistState = rememberEditorTextFieldState(
-        value = editingTagData?.lyricist.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(lyricist = it) } }
-    )
-
-    val copyrightState = rememberEditorTextFieldState(
-        value = editingTagData?.copyright.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(copyright = it) } }
-    )
-
-    val commentState = rememberEditorTextFieldState(
-        value = editingTagData?.comment.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(comment = it) } }
-    )
-
-    val replayGainTrackGainState = rememberEditorTextFieldState(
-        value = editingTagData?.replayGainTrackGain.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(replayGainTrackGain = it) } }
-    )
-
-    val replayGainTrackPeakState = rememberEditorTextFieldState(
-        value = editingTagData?.replayGainTrackPeak.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(replayGainTrackPeak = it) } }
-    )
-
-    val replayGainAlbumGainState = rememberEditorTextFieldState(
-        value = editingTagData?.replayGainAlbumGain.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(replayGainAlbumGain = it) } }
-    )
-
-    val replayGainAlbumPeakState = rememberEditorTextFieldState(
-        value = editingTagData?.replayGainAlbumPeak.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(replayGainAlbumPeak = it) } }
-    )
-
-    val replayGainReferenceLoudnessState = rememberEditorTextFieldState(
-        value = editingTagData?.replayGainReferenceLoudness.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(replayGainReferenceLoudness = it) } }
-    )
-
-    val lyricsState = rememberEditorTextFieldState(
-        value = editingTagData?.lyrics.orEmpty(),
-        onValueChange = { viewModel.updateTag { copy(lyrics = it) } }
-    )
-
-    // 文本输入的状态与读写映射；显示顺序只由 visibleFields 决定。
-    val simpleTextFields = remember(
-        titleState, artistState, albumArtistState, albumState, dateState, languageState,
-        genreState, composerState, lyricistState, copyrightState, commentState,
-        replayGainTrackGainState, replayGainTrackPeakState, replayGainAlbumGainState,
-        replayGainAlbumPeakState, replayGainReferenceLoudnessState,
-    ) {
-        mapOf(
-            "title" to SimpleTextField(
-                state = titleState,
-                valueOf = { it.title },
-                write = { value -> copy(title = value) },
-            ),
-            "artist" to SimpleTextField(
-                state = artistState,
-                valueOf = { it.artist },
-                write = { value -> copy(artist = value) },
-            ),
-            "album_artist" to SimpleTextField(
-                state = albumArtistState,
-                valueOf = { it.albumArtist },
-                write = { value -> copy(albumArtist = value) },
-            ),
-            "album" to SimpleTextField(
-                state = albumState,
-                valueOf = { it.album },
-                write = { value -> copy(album = value) },
-            ),
-            "date" to SimpleTextField(
-                state = dateState,
-                valueOf = { it.date },
-                write = { value -> copy(date = value) },
-            ),
-            "language" to SimpleTextField(
-                state = languageState,
-                valueOf = { it.language },
-                write = { value -> copy(language = value) },
-            ),
-            "genre" to SimpleTextField(
-                state = genreState,
-                valueOf = { it.genre },
-                write = { value -> copy(genre = value) },
-            ),
-            "composer" to SimpleTextField(
-                state = composerState,
-                valueOf = { it.composer },
-                write = { value -> copy(composer = value) },
-            ),
-            "lyricist" to SimpleTextField(
-                state = lyricistState,
-                valueOf = { it.lyricist },
-                write = { value -> copy(lyricist = value) },
-            ),
-            "copyright" to SimpleTextField(
-                state = copyrightState,
-                valueOf = { it.copyright },
-                write = { value -> copy(copyright = value) },
-            ),
-            "comment" to SimpleTextField(
-                state = commentState,
-                valueOf = { it.comment },
-                write = { value -> copy(comment = value) },
-            ),
-            "track_gain" to SimpleTextField(
-                state = replayGainTrackGainState,
-                valueOf = { it.replayGainTrackGain },
-                write = { value -> copy(replayGainTrackGain = value) },
-            ),
-            "track_peak" to SimpleTextField(
-                state = replayGainTrackPeakState,
-                valueOf = { it.replayGainTrackPeak },
-                write = { value -> copy(replayGainTrackPeak = value) },
-            ),
-            "album_gain" to SimpleTextField(
-                state = replayGainAlbumGainState,
-                valueOf = { it.replayGainAlbumGain },
-                write = { value -> copy(replayGainAlbumGain = value) },
-            ),
-            "album_peak" to SimpleTextField(
-                state = replayGainAlbumPeakState,
-                valueOf = { it.replayGainAlbumPeak },
-                write = { value -> copy(replayGainAlbumPeak = value) },
-            ),
-            "reference_loudness" to SimpleTextField(
-                state = replayGainReferenceLoudnessState,
-                valueOf = { it.replayGainReferenceLoudness },
-                write = { value -> copy(replayGainReferenceLoudness = value) },
-            ),
-        )
-    }
-
-    val fieldBlocks = remember(visibleFields) { visibleFields.toEditFieldBlocks() }
+    val searchSourceProvider: SearchSourceProvider = koinInject()
+    val searchTypes by remember(searchSourceProvider) {
+        searchSourceProvider.observeAvailableTypes()
+    }.collectAsState(initial = emptySet())
+    val editorFields by viewModel.editorFields.collectAsState()
+    val fieldBlocks = remember(editorFields.visible) { editorFields.visible.toEditFieldBlocks() }
     YesNoDialog(
         show = pendingDeleteCustomTag != null,
         title = stringResource(R.string.custom_tag_delete_title),
@@ -831,21 +636,18 @@ internal fun EditMetadataScreen(
     )
 
     val fieldsState = EditMetadataFieldsState(
-        collapsedFields = collapsedFields,
+        collapsedFields = editorFields.collapsed,
         uiState = uiState,
         editingTagData = editingTagData,
         originalTagData = originalTagData,
         fieldBlocks = fieldBlocks,
-        simpleTextFields = simpleTextFields,
-        lyricsState = lyricsState,
-        trackNumberState = trackNumberState,
-        discNumberState = discNumberState,
         picturePages = picturePages,
         externalPosterBytes = externalPoster?.bytes,
         coverPagerState = coverPagerState,
         fieldUndo = fieldUndo,
     )
     val fieldsActions = EditMetadataFieldsActions(
+        onUpdateTag = viewModel::updateTag,
         onCustomValueChange = viewModel::updateCustomFieldValue,
         onFieldExpandedChange = viewModel::setFieldExpanded,
         onCustomRemove = { pendingDeleteCustomTag = it },
@@ -913,9 +715,7 @@ internal fun EditMetadataScreen(
     val fabStyle = ExpandableFabMenuStyle.default()
     val actionsFabBottomOffset = 48.dp
     val searchFabBottomOffset = actionsFabBottomOffset + fabStyle.mainFabSize + 12.dp
-    val searchMenuItemCount = remember(mainSearchSources, lyricsSearchSources, coverSearchSources) {
-        listOf(mainSearchSources, lyricsSearchSources, coverSearchSources).count { it.isNotEmpty() }
-    }
+    val searchMenuItemCount = searchTypes.size
     // Keep FAB clearance stable across IME changes so the list's scroll range does not jump.
     // System insets are added by each page scaffold.
     val highestFabOffset = if (searchMenuItemCount > 0) searchFabBottomOffset else actionsFabBottomOffset
@@ -935,7 +735,7 @@ internal fun EditMetadataScreen(
                 isSearchFabMenuExpanded = expanded
             }
         ) {
-            if (mainSearchSources.isNotEmpty()) {
+            if (PluginSourceType.METADATA in searchTypes) {
                 FabMenuItem(
                     label = stringResource(R.string.action_main_search),
                     icon = LucideIcons.Search,
@@ -952,7 +752,7 @@ internal fun EditMetadataScreen(
                     }
                 )
             }
-            if (lyricsSearchSources.isNotEmpty()) {
+            if (PluginSourceType.LYRICS in searchTypes) {
                 FabMenuItem(
                     label = stringResource(R.string.action_search_lyrics),
                     icon = LucideIcons.Captions,
@@ -971,7 +771,7 @@ internal fun EditMetadataScreen(
                     }
                 )
             }
-            if (coverSearchSources.isNotEmpty()) {
+            if (PluginSourceType.COVER in searchTypes) {
                 FabMenuItem(
                     label = stringResource(R.string.action_search_cover),
                     icon = LucideIcons.ImageSearch,
@@ -1087,7 +887,7 @@ internal fun EditMetadataScreen(
     LyricsActionSheet(
         show = showLyricsActionBottomSheet,
         onDismissRequest = { showLyricsActionBottomSheet = false },
-        hasLyricsSearchSources = lyricsSearchSources.isNotEmpty(),
+        hasLyricsSearchSources = PluginSourceType.LYRICS in searchTypes,
         onSearchLyrics = {
             showLyricsActionBottomSheet = false
             navigator.navigate(
@@ -1152,7 +952,7 @@ internal fun EditMetadataScreen(
     CoverOptionsSheet(
         show = showCoverOptionsSheet,
         onDismissRequest = { showCoverOptionsSheet = false },
-        hasCoverSearchSources = coverSearchSources.isNotEmpty(),
+        hasCoverSearchSources = PluginSourceType.COVER in searchTypes,
         onSearchCover = {
             val keyword = if (!editingTagData?.title.isNullOrEmpty()) {
                 if (editingTagData.artist.isNullOrEmpty()) editingTagData.title!!

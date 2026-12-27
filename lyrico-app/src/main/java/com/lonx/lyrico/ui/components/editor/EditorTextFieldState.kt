@@ -15,11 +15,15 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 internal fun rememberEditorTextFieldState(
     value: String,
     onValueChange: (String) -> Unit,
+    preferModelOnRestore: Boolean = false,
 ): TextFieldState {
     // Compose initializes selection at the end and owns selection/IME composition afterwards.
     val state = rememberTextFieldState(initialText = value)
     val onChange by rememberUpdatedState(onValueChange)
-    val sync = remember(state) { EditorTextSync(value) }
+    val sync = remember(state) {
+        // 离屏期间草稿可能已通过搜索或撤销更新，恢复的旧文本不能当作新输入写回。
+        EditorTextSync(if (preferModelOnRestore) state.text.toString() else value)
+    }
 
     LaunchedEffect(value, state) {
         if (value != sync.lastSent && state.text.toString() != value) {

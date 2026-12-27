@@ -3,8 +3,8 @@ package com.lonx.lyrico.ui.screens.edit
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.res.stringResource
 import com.lonx.audiotag.model.AudioTagData
 import com.lonx.audiotag.model.CustomTagField
@@ -24,10 +24,6 @@ internal class EditMetadataFieldsState(
     val editingTagData: AudioTagData?,
     val originalTagData: AudioTagData?,
     val fieldBlocks: List<EditFieldBlock>,
-    val simpleTextFields: Map<String, SimpleTextField>,
-    val lyricsState: TextFieldState,
-    val trackNumberState: TextFieldState,
-    val discNumberState: TextFieldState,
     val picturePages: List<PicturePagerItem>,
     val externalPosterBytes: ByteArray?,
     val coverPagerState: PagerState,
@@ -35,6 +31,7 @@ internal class EditMetadataFieldsState(
 )
 
 internal class EditMetadataFieldsActions(
+    val onUpdateTag: (AudioTagData.() -> AudioTagData) -> Unit,
     val onFieldExpandedChange: (String, Boolean) -> Unit,
     val onCustomValueChange: (String, String) -> Unit,
     val onCustomRemove: (String) -> Unit,
@@ -111,7 +108,8 @@ private fun EditMetadataFieldBlock(
             expanded = definition.code !in state.collapsedFields,
             onExpandedChange = { actions.onFieldExpandedChange(definition.code, it) },
             label = stringResource(R.string.label_lyrics),
-            state = state.lyricsState,
+            value = editingTagData?.lyrics.orEmpty(),
+            onValueChange = { value -> actions.onUpdateTag { copy(lyrics = value) } },
             textStyle = TagEditorFieldDefaults.compactTextStyle(),
             isModified = !editingTagData?.lyrics.isEqualIgnoringBlank(originalTagData?.lyrics),
             onRevert = actions.onLyricsRevert,
@@ -128,7 +126,8 @@ private fun EditMetadataFieldBlock(
             expanded = definition.code !in state.collapsedFields,
             onExpandedChange = { actions.onFieldExpandedChange(definition.code, it) },
             label = stringResource(R.string.label_track_number),
-            state = state.trackNumberState,
+            value = editingTagData?.trackNumber.orEmpty(),
+            onValueChange = { value -> actions.onUpdateTag { copy(trackNumber = value) } },
             isModified = !editingTagData?.trackNumber.isEqualIgnoringBlank(originalTagData?.trackNumber),
             onRevert = actions.onTrackRevert,
             onCancelUndo = state.fieldUndo.restoreAction(definition.code),
@@ -137,7 +136,8 @@ private fun EditMetadataFieldBlock(
             expanded = definition.code !in state.collapsedFields,
             onExpandedChange = { actions.onFieldExpandedChange(definition.code, it) },
             label = stringResource(R.string.label_disc_number),
-            state = state.discNumberState,
+            value = editingTagData?.discNumber?.toString().orEmpty(),
+            onValueChange = { value -> actions.onUpdateTag { copy(discNumber = value.toIntOrNull()) } },
             inputTransformation = {
                 // Only an empty field means delete. Invalid input must not become null.
                 val text = asCharSequence().toString()
@@ -148,17 +148,20 @@ private fun EditMetadataFieldBlock(
             onCancelUndo = state.fieldUndo.restoreAction(definition.code),
         )
         definition.simpleTextInput -> block.fields.forEach { textDefinition ->
-            val field = state.simpleTextFields.getValue(textDefinition.code)
-            MetadataInputField(
-                expanded = textDefinition.code !in state.collapsedFields,
-                onExpandedChange = { actions.onFieldExpandedChange(textDefinition.code, it) },
-                label = stringResource(textDefinition.titleRes),
-                state = field.state,
-                isModified = !editedValue(editingTagData, field)
-                    .isEqualIgnoringBlank(editedValue(originalTagData, field)),
-                onRevert = { actions.onSimpleRevert(textDefinition, field) },
-                onCancelUndo = state.fieldUndo.restoreAction(textDefinition.code),
-            )
+            key(textDefinition.code) {
+                val field = simpleTextFields.getValue(textDefinition.code)
+                val edited = editedValue(editingTagData, field)
+                MetadataInputField(
+                    expanded = textDefinition.code !in state.collapsedFields,
+                    onExpandedChange = { actions.onFieldExpandedChange(textDefinition.code, it) },
+                    label = stringResource(textDefinition.titleRes),
+                    value = edited,
+                    onValueChange = { value -> actions.onUpdateTag { field.write(this, value) } },
+                    isModified = !edited.isEqualIgnoringBlank(editedValue(originalTagData, field)),
+                    onRevert = { actions.onSimpleRevert(textDefinition, field) },
+                    onCancelUndo = state.fieldUndo.restoreAction(textDefinition.code),
+                )
+            }
         }
     }
 }

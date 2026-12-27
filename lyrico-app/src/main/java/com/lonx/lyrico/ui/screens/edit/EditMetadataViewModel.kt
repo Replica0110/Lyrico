@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.IntentSender
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.util.Log
 import androidx.core.net.toUri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lonx.audiotag.model.AudioPicture
@@ -65,6 +67,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -128,7 +131,8 @@ class EditMetadataViewModel(
     private val appLogRepository: AppLogRepository,
     private val editFieldConfigRepository: EditFieldConfigRepository,
     calls: Call.Factory,
-    private val readings: LyricsReadingProvider
+    private val readings: LyricsReadingProvider,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val TAG = "EditMetadataVM"
@@ -167,6 +171,14 @@ class EditMetadataViewModel(
     private val _uiState = MutableStateFlow(EditMetadataUiState())
     val uiState: StateFlow<EditMetadataUiState> = _uiState.asStateFlow()
 
+    private var restoredDraft = savedStateHandle.get<Bundle>("textDraft")
+
+    init {
+        savedStateHandle.setSavedStateProvider("textDraft") {
+            restoredDraft ?: uiState.value.saveTextDraft()
+        }
+    }
+
     internal val pictures = EditPicturesController(
         scope = viewModelScope,
         _uiState = _uiState,
@@ -184,31 +196,27 @@ class EditMetadataViewModel(
     private var lyricsProcessingJob: Job? = null
     private val lyricsDispatcher = Dispatchers.Default.limitedParallelism(1)
 
-    /** 单曲编辑页按配置排序后的可见字段。 */
-    val collapsedFields = editFieldConfigRepository.configFlow.map { it.collapsedFields }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+    internal data class EditorFields(
+        val visible: List<EditFieldDefinition> = emptyList(),
+        val collapsed: Set<String> = emptySet(),
+    )
+
+    internal val editorFields = editFieldConfigRepository.configFlow
+        .map { EditorFields(it.visibleFieldsForScene(EditFieldScene.SingleEdit), it.collapsedFields) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, EditorFields())
 
     fun setFieldExpanded(code: String, expanded: Boolean) {
         viewModelScope.launch { editFieldConfigRepository.setExpanded(code, expanded) }
     }
 
-    val visibleFields: StateFlow<List<EditFieldDefinition>> =
-        editFieldConfigRepository.configFlow
-            .map { config ->
-                config.visibleFieldsForScene(EditFieldScene.SingleEdit)
-            }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.Eagerly,
-                initialValue = emptyList(),
-            )
-
     fun readMetadata(uriString: String) {
-        if (currentSongUri != uriString) pendingWritePermissionUri = null
         val changedSong = currentSongUri != uriString
+        if (!changedSong && metadataReadJob?.isActive == true) return
         val hadLoadedSong = !changedSong && loadedSongUri == uriString
         currentSongUri = uriString
         if (changedSong) {
+            pendingWritePermissionUri = null
             lyricsProcessingJob?.cancel()
             loadedSongUri = null
             currentSong = null
@@ -221,19 +229,23 @@ class EditMetadataViewModel(
             _uiState.update { it.copy(readFailed = false) }
             try {
                 val song = songLibraryRepository.getSongByUri(uriString)
-                val audioTagData = readAudioTagsUseCase(uriString)
+                // 返回编辑页时先核对库记录。其他入口改过这首歌才需要重读标签和内嵌图片。
+                if (hadLoadedSong && currentSong == song && currentSong?.fileSize == song?.fileSize) return@launch
+                val audioTagData = readAudioTagsUseCase(uriString, song?.fileName)
                 currentCoroutineContext().ensureActive()
                 if (!pictures.isCurrent(ticket)) return@launch
                 currentSong = song
                 loadedSongUri = uriString
-                val displayFileName = song?.fileName ?: audioTagData.fileName
+                val displayFileName = song?.fileName?.takeIf { it.isNotBlank() } ?: audioTagData.fileName
                 val displayPicture = audioTagData.pictures.frontCoverOrFallback()
                 val displayCover = displayPicture?.data
+                val draft = restoredDraft?.restoreTextDraft(uriString, audioTagData)
+                restoredDraft = null
 
                 _uiState.update { state ->
                     val keepDraft = hadLoadedSong && state.isEditing && state.songInfo?.uriString == uriString
                     state.copy(
-                        isEditing = keepDraft,
+                        isEditing = keepDraft || draft != null,
                         songInfo = SongInfo(
                             uriString = uriString,
                             tagData = audioTagData
@@ -243,7 +255,7 @@ class EditMetadataViewModel(
                             ".",
                             missingDelimiterValue = displayFileName
                         ),
-                        editingTagData = if (keepDraft) state.editingTagData else audioTagData,
+                        editingTagData = if (keepDraft) state.editingTagData else draft ?: audioTagData,
                         picture = if (keepDraft) state.picture else displayPicture,
                         originalCover = if (keepDraft) state.originalCover else displayCover,
                         coverUri = if (keepDraft) state.coverUri else displayCover

@@ -4,6 +4,7 @@ import com.lonx.lyrico.data.db.entity.SourcePluginEntity
 import com.lonx.lyrico.data.plugin.PluginCapability
 import com.lonx.lyrico.data.plugin.PluginManifest
 import com.lonx.lyrico.data.plugin.PluginScriptType
+import com.lonx.lyrico.data.plugin.PluginSourceType
 import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.plugin.runtime.PluginJsRuntime
 import java.io.File
@@ -61,6 +62,25 @@ class ScriptSearchSourceFactoryTest {
         assertTrue(script.indexOf("var second") < script.indexOf("function searchSongs"))
         assertTrue(script.contains("globalThis.include"))
         assertEquals(listOf("script:source.js", "searchSongs", "close"), runtime.events)
+    }
+
+    @Test
+    fun availableSearchActionsMatchEnabledAndSupportedSources() = runBlocking {
+        val root = temporary.newFolder()
+        val manifest = manifest().copy(capabilities = setOf(PluginCapability.SEARCH_SONGS, PluginCapability.GET_LYRICS))
+        File(root, "manifest.json").writeText(json.encodeToString(manifest))
+        File(root, "source.js").writeText("var source = {};")
+        val plugin = entity(root, manifest).copy(metadataEnabled = false, lyricsEnabled = true, coverEnabled = true)
+        val source = ScriptSearchSourceFactory(json, runtimeFactory = { _, _ -> RecordingRuntime() }).create(plugin)
+        try {
+            val sources = listOf(source.snapshot(plugin))
+            assertEquals(setOf(PluginSourceType.LYRICS), sources.availableSourceTypes())
+            for (type in PluginSourceType.entries) {
+                assertEquals(sources.forSourceType(type).isNotEmpty(), type in sources.availableSourceTypes())
+            }
+        } finally {
+            source.close()
+        }
     }
 
     private fun manifest() = PluginManifest(

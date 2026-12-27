@@ -26,6 +26,7 @@ import com.lonx.lyrico.data.db.entity.AlbumEntity
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.ui.components.bar.AlphabetSideBar
+import com.lonx.lyrico.ui.components.bar.PageScrollBar
 import com.lonx.lyrico.ui.components.bar.rememberAlphabetSideBarScrollController
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.AlbumActionBottomSheet
@@ -35,7 +36,6 @@ import com.lonx.lyrico.ui.components.library.LibraryScanStatus
 import com.lonx.lyrico.ui.components.library.LocalLibraryBottomContentPadding
 import com.lonx.lyrico.ui.components.library.illustration.AlbumsIllustration
 import com.lonx.lyrico.ui.components.library.libraryOverlayInsets
-import com.lonx.lyrico.ui.components.library.libraryScrollbarOverlay
 import com.lonx.lyrico.ui.components.library.rememberAlbumGridTextStyle
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
@@ -47,9 +47,6 @@ import com.lonx.lyrico.ui.screens.album.AlbumActionMessages
 import com.lonx.lyrico.ui.screens.album.AlbumActionsViewModel
 import com.lonx.lyrico.ui.screens.album.AlbumReplayGainProgressBottomSheet
 import com.lonx.lyrico.ui.theme.LocalUiEngine
-import my.nanihadesuka.compose.InternalLazyVerticalGridScrollbar
-import my.nanihadesuka.compose.ScrollbarSelectionMode
-import my.nanihadesuka.compose.ScrollbarSettings
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -167,21 +164,14 @@ internal fun AlbumsPage(
                     }
                 }
                 if (!enableIndex) {
-                    InternalLazyVerticalGridScrollbar(
+                    PageScrollBar(
                         state = gridState,
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .libraryScrollbarOverlay(
-                                paddingValues = paddingValues,
-                                extraTop = 12.dp,
-                                extraBottom = 12.dp,
-                            ),
-                        settings = ScrollbarSettings.Default.copy(
-                            alwaysShowScrollbar = true,
-                            selectionMode = ScrollbarSelectionMode.Full,
-                            thumbUnselectedColor = appearance.scrollbarColor(),
-                            thumbSelectedColor = appearance.scrollbarColor(),
+                        contentPadding = scaffoldContentPadding(
+                            paddingValues = paddingValues,
+                            topExtra = 12.dp,
+                            bottomExtra = 12.dp + LocalLibraryBottomContentPadding.current,
                         ),
+                        modifier = Modifier.align(Alignment.CenterEnd),
                     )
                 }
                 if (enableIndex) {

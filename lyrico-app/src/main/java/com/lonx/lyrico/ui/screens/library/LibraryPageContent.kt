@@ -9,12 +9,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.Job
 
 /** Theme-owned scroll feedback and refresh rendering for the shared library content. */
 internal interface LibraryPageContent {
-    @Composable fun scrollbarColor(): Color
     @Composable fun scrollModifier(): Modifier
     @Composable fun overscrollEffect(): OverscrollEffect?
 

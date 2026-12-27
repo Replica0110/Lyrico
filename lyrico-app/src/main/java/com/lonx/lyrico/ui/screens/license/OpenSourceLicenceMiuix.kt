@@ -1,13 +1,15 @@
 package com.lonx.lyrico.ui.screens.license
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -15,18 +17,15 @@ import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
+import com.lonx.lyrico.ui.components.bar.PageScrollBar
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
-import my.nanihadesuka.compose.LazyColumnScrollbar
-import my.nanihadesuka.compose.ScrollbarSelectionMode
-import my.nanihadesuka.compose.ScrollbarSettings
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
 @Composable
@@ -57,23 +56,14 @@ internal fun OpenSourceLicencePageMiuix(
             )
         }
     ) { paddingValues ->
-        LazyColumnScrollbar(
-            state = listState,
-            settings = ScrollbarSettings.Default.copy(
-                selectionMode = ScrollbarSelectionMode.Full,
-                thumbUnselectedColor = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                thumbSelectedColor = MiuixTheme.colorScheme.onSurfaceVariantActions,
-            )
-        ) {
+        val contentPadding = scaffoldContentPadding(paddingValues, bottomExtra = 12.dp)
+        Box(Modifier.fillMaxSize()) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .pageScroll(topAppBarScrollBehavior)
-                    .fillMaxHeight(),
-                contentPadding = scaffoldContentPadding(
-                    paddingValues = paddingValues,
-                    bottomExtra = 12.dp
-                ),
+                    .fillMaxSize(),
+                contentPadding = contentPadding,
                 overscrollEffect = null,
             ) {
                 items(items, key = { it.uniqueId }) { item ->
@@ -95,6 +85,11 @@ internal fun OpenSourceLicencePageMiuix(
                     Spacer(modifier = Modifier.height(12.dp))
                 }
             }
+            PageScrollBar(
+                state = listState,
+                contentPadding = contentPadding,
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
         }
     }
 }

@@ -37,6 +37,7 @@ import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.domain.poster.ResolvedArtistPoster
 import com.lonx.lyrico.ui.components.artist.ArtistListItemContent
 import com.lonx.lyrico.ui.components.bar.AlphabetSideBar
+import com.lonx.lyrico.ui.components.bar.PageScrollBar
 import com.lonx.lyrico.ui.components.bar.rememberAlphabetSideBarScrollController
 import com.lonx.lyrico.ui.components.crop.ImageCropperSheet
 import com.lonx.lyrico.ui.components.icons.LucideIcons
@@ -50,7 +51,6 @@ import com.lonx.lyrico.ui.components.library.illustration.ArtistPosterIllustrati
 import com.lonx.lyrico.ui.components.library.illustration.ArtistsIllustration
 import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
 import com.lonx.lyrico.ui.components.library.libraryOverlayInsets
-import com.lonx.lyrico.ui.components.library.libraryScrollbarOverlay
 import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.components.poster.viewerItem
@@ -68,9 +68,6 @@ import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterRemovalHost
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import my.nanihadesuka.compose.InternalLazyVerticalGridScrollbar
-import my.nanihadesuka.compose.ScrollbarSelectionMode
-import my.nanihadesuka.compose.ScrollbarSettings
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -230,17 +227,13 @@ internal fun ArtistsPage(
                     }
                 }
                 if (!enableIndex) {
-                    InternalLazyVerticalGridScrollbar(
+                    PageScrollBar(
                         state = gridState,
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .libraryScrollbarOverlay(paddingValues = paddingValues),
-                        settings = ScrollbarSettings.Default.copy(
-                            alwaysShowScrollbar = true,
-                            selectionMode = ScrollbarSelectionMode.Full,
-                            thumbUnselectedColor = appearance.scrollbarColor(),
-                            thumbSelectedColor = appearance.scrollbarColor(),
+                        contentPadding = scaffoldContentPadding(
+                            paddingValues = paddingValues,
+                            bottomExtra = LocalLibraryBottomContentPadding.current,
                         ),
+                        modifier = Modifier.align(Alignment.CenterEnd),
                     )
                 }
                 if (enableIndex) {

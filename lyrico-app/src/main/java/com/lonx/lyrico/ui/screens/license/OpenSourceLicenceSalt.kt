@@ -4,7 +4,7 @@ package com.lonx.lyrico.ui.screens.license
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,15 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.bar.PageScrollBar
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.moriafly.salt.ui.Item
 import com.moriafly.salt.ui.ItemValue
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.screen.ScreenCard
-import my.nanihadesuka.compose.LazyColumnScrollbar
-import my.nanihadesuka.compose.ScrollbarSelectionMode
-import my.nanihadesuka.compose.ScrollbarSettings
 
 
 @Composable
@@ -42,21 +40,12 @@ internal fun OpenSourceLicencePageSalt(
         title = stringResource(R.string.title_opensource_licence),
         onBack = onBack,
     ) { paddingValues ->
-        LazyColumnScrollbar(
-            state = listState,
-            settings = ScrollbarSettings.Default.copy(
-                selectionMode = ScrollbarSelectionMode.Full,
-                thumbUnselectedColor = SaltTheme.colors.subText,
-                thumbSelectedColor = SaltTheme.colors.highlight,
-            )
-        ) {
+        val contentPadding = scaffoldContentPadding(paddingValues, bottomExtra = 12.dp)
+        Box(Modifier.fillMaxSize()) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxHeight(),
-                contentPadding = scaffoldContentPadding(
-                    paddingValues = paddingValues,
-                    bottomExtra = 12.dp
-                ),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = contentPadding,
                 overscrollEffect = rememberOverscrollEffect(),
             ) {
                 if (loading) {
@@ -88,6 +77,11 @@ internal fun OpenSourceLicencePageSalt(
                     Spacer(modifier = Modifier.height(12.dp))
                 }
             }
+            PageScrollBar(
+                state = listState,
+                contentPadding = contentPadding,
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
         }
     }
 }

@@ -10,6 +10,8 @@ import com.lonx.lyrico.data.lyrics.AnnotationOptions
 import com.lonx.lyrico.data.lyrics.LyricsLineTrack
 import com.lonx.lyrico.data.lyrics.normalizedLyricsLineOrder
 import com.lonx.lyrico.data.plugin.SourceSettingsStore
+import com.lonx.lyrico.phonetics.PhoneticLanguage
+import com.lonx.lyrico.phonetics.normalizeReadingOverrides
 import kotlinx.serialization.json.Json
 
 
@@ -77,8 +79,16 @@ internal fun Json.decodeSourceSettingsStore(raw: String?): SourceSettingsStore {
 }
 
 internal fun Json.decodeAnnotationOptions(raw: String?): AnnotationOptions =
-    raw?.let { runCatching { decodeFromString<AnnotationOptions>(it) }.getOrNull() }
+    raw?.let { runCatching { decodeFromString<AnnotationOptions>(it) }.getOrNull()?.normalizedReadings() }
         ?: AnnotationOptions()
+
+internal fun Json.encodeAnnotationOptions(options: AnnotationOptions): String =
+    encodeToString(options.normalizedReadings())
+
+private fun AnnotationOptions.normalizedReadings() = copy(
+    japaneseOverrides = normalizeReadingOverrides(PhoneticLanguage.JAPANESE, japaneseOverrides),
+    cantoneseOverrides = normalizeReadingOverrides(PhoneticLanguage.CANTONESE, cantoneseOverrides),
+)
 
 internal fun Json.decodeLyricsTagLineKeywords(raw: String?): List<String> {
     if (raw.isNullOrBlank()) return SettingsDefaults.LYRICS_TAG_LINE_KEYWORDS

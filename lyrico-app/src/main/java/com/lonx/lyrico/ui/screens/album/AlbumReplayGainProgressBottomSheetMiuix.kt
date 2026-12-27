@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.progress.AppLinearProgressIndicator
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
+import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -31,13 +32,15 @@ internal fun AlbumReplayGainProgressBottomSheetMiuix(
     onDismissFinished: () -> Unit,
     onAbort: () -> Unit
 ) {
-    val state by rememberUpdatedState(uiState)
+    val show = uiState.showAlbumReplayGainProgressDialog
+    val state by rememberUpdatedState(rememberSheetValue(show, uiState))
+    val action by rememberUpdatedState(if (uiState.isCalculatingAlbumReplayGain) onAbort else onDismissRequest)
     ActionBottomSheet(
-        show = uiState.showAlbumReplayGainProgressDialog,
+        show = show,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
         allowDismiss = !uiState.isCalculatingAlbumReplayGain,
-        title = uiState.albumName,
+        title = state.albumName,
         groupContent = true,
         content = {
             Column(
@@ -109,12 +112,9 @@ internal fun AlbumReplayGainProgressBottomSheetMiuix(
             } else {
                 stringResource(R.string.action_close)
             }
-            val onAction = {
-                if (state.isCalculatingAlbumReplayGain) onAbort() else onDismissRequest()
-            }
             TextButton(
                 text = actionLabel,
-                onClick = onAction,
+                onClick = { action() },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.textButtonColorsPrimary(),
             )

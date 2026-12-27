@@ -133,8 +133,9 @@ internal fun PageScrollBar(
                             dragFraction = fraction
                             seek?.cancel()
                             seek = launch { state.stopScroll() }
+                            var completed = false
                             try {
-                                verticalDrag(down.id) { change ->
+                                completed = verticalDrag(down.id) { change ->
                                     val delta = change.positionChange().y
                                     change.consume()
                                     fraction = (fraction + delta / travel).coerceIn(0f, 1f)
@@ -146,6 +147,8 @@ internal fun PageScrollBar(
                                     }
                                 }
                             } finally {
+                                // 正常抬手保留最后一次定位，取消时不能让挂起的定位继续修改列表。
+                                if (!completed) seek?.cancel()
                                 dragFraction = null
                             }
                         }

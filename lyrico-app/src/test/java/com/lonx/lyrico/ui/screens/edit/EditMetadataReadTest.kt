@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.lonx.audiotag.model.AudioTagData
+import com.lonx.audiotag.model.CustomTagField
 import com.lonx.lyrico.data.db.entity.SongEntity
 import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
 import com.lonx.lyrico.data.log.AppLogRepository
@@ -119,6 +120,36 @@ class EditMetadataReadTest {
         assertEquals("New lyrics", state.editingTagData?.lyrics)
         assertEquals("B", state.editingTagData?.artist)
         assertNull(state.editingTagData?.discNumber)
+    }
+
+    @Test
+    fun recreatedDraftMergesCustomChangesIntoFreshTagsAndIgnoresBlankEdits() {
+        val source = AudioTagData(customFields = listOf(
+            CustomTagField("keep", "original"), CustomTagField("change", "old"), CustomTagField("REMOVE", "old"),
+        ))
+        load = { source }
+        editor.readMetadata(uri)
+        editor.updateTag { copy(comment = " ") }
+        editor.updateCustomFieldValue("empty", "")
+        assertTrue(editor.uiState.value.saveTextDraft().isEmpty)
+        editor.updateCustomFieldValue("change", "new")
+        editor.removeCustomFieldValue("remove")
+        editor.updateCustomFieldValue("add", "added")
+        val draft = editor.uiState.value.saveTextDraft()
+        assertNull(draft.restoreTextDraft("content://another", source))
+        editor.viewModelScope.cancel()
+        createEditor(SavedStateHandle(mapOf("textDraft" to draft)))
+        val fresh = source.copy(comment = "from file", customFields = listOf(
+            CustomTagField("KEEP", "fresh"), CustomTagField("Change", "old"), CustomTagField("REMOVE", "old"),
+            CustomTagField("EMPTY", "later"),
+        ))
+        load = { fresh }
+        editor.readMetadata(uri)
+        assertEquals(fresh, editor.uiState.value.originalTagData)
+        assertEquals(fresh.copy(customFields = listOf(
+            CustomTagField("KEEP", "fresh"), CustomTagField("CHANGE", "new"),
+            CustomTagField("EMPTY", "later"), CustomTagField("ADD", "added"),
+        )), editor.uiState.value.editingTagData)
     }
 
     @Before

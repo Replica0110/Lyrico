@@ -34,7 +34,7 @@ fun ArtistPosterRemovalHost(
     ArtistPosterProgressSheet(
         state = state, show = showProgress && state.hasContent,
         title = stringResource(titleRes),
-        onDismissRequest = viewModel::clear, onDismissFinished = {}, onCancel = viewModel::cancel,
+        onDismissRequest = viewModel::clear, onCancel = viewModel::cancel,
         onGrantPermission = { state.permissionIntentSender?.let { permission.launch(IntentSenderRequest.Builder(it).build()) } }
     )
 }

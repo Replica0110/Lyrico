@@ -25,7 +25,6 @@ internal class EditMetadataFieldsState(
     val originalTagData: AudioTagData?,
     val fieldBlocks: List<EditFieldBlock>,
     val picturePages: List<PicturePagerItem>,
-    val externalPosterBytes: ByteArray?,
     val coverPagerState: PagerState,
     val fieldUndo: EditMetadataUndoState,
 )
@@ -72,19 +71,16 @@ private fun EditMetadataFieldBlock(
     when {
         definition.custom -> {
             val key = requireNotNull(EditFieldRegistry.customTagKeyOf(definition.code))
-            val field = editingTagData?.customFields.orEmpty()
-                .firstOrNull { it.key.equals(key, ignoreCase = true) }?.copy(key = key)
-                ?: CustomTagField(key = key, value = "")
             val originalField = originalTagData?.customFields.orEmpty()
                 .firstOrNull { it.key.equals(key, ignoreCase = true) }?.copy(key = key)
             val previousField = editingTagData?.customFields.orEmpty()
                 .firstOrNull { it.key.equals(key, ignoreCase = true) }?.copy(key = key)
             CustomMetadataFieldEditor(
-                field = field,
+                field = previousField ?: CustomTagField(key = key, value = ""),
                 expanded = definition.code !in state.collapsedFields,
                 onExpandedChange = { actions.onFieldExpandedChange(definition.code, it) },
                 label = definition.customTagTitle,
-                isModified = originalField?.let { field != it } ?: field.value.isNotEmpty(),
+                isModified = !previousField?.value.isEqualIgnoringBlank(originalField?.value),
                 onValueChange = { newValue -> actions.onCustomValueChange(key, newValue) },
                 onRemove = { actions.onCustomRemove(key) },
                 onRevert = { actions.onCustomRevert(key, previousField, definition.code) },
@@ -97,7 +93,6 @@ private fun EditMetadataFieldBlock(
                 ?: uiState.songInfo?.tagData?.fileName?.substringBeforeLast(".") ?: "",
             artist = editingTagData?.artist ?: "",
             pages = state.picturePages,
-            externalPosterBytes = state.externalPosterBytes,
             pagerState = state.coverPagerState,
         )
         definition.code == "rating" -> RatingField(

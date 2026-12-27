@@ -55,7 +55,7 @@ internal fun SearchResultApplyActionsMiuix(
     supportsLyrics: Boolean,
     loading: Boolean,
     hasSong: Boolean,
-    hasSelection: Boolean,
+    canApply: Boolean,
     onToggleAll: () -> Unit,
     onApplyLyrics: () -> Unit,
     onApply: () -> Unit
@@ -79,7 +79,7 @@ internal fun SearchResultApplyActionsMiuix(
                 } else null,
                 onClick = onApplyLyrics, style = style
             )
-            PillButton(stringResource(R.string.apply_action), enabled = hasSong && hasSelection,
+            PillButton(stringResource(R.string.apply_action), enabled = canApply,
                 onClick = onApply, style = style)
         }
     )

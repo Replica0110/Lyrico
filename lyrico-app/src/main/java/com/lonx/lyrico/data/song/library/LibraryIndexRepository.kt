@@ -10,6 +10,7 @@ interface LibraryIndexRepository {
     fun observeArtists(): Flow<List<ArtistEntity>>
     fun observeArtistById(artistId: Long): Flow<ArtistEntity?>
     fun observeArtistCoverCandidates(): Flow<List<ArtistCoverCandidateRow>>
+    fun observeArtistCoverCandidatesByAlbumId(albumId: Long): Flow<List<ArtistCoverCandidateRow>>
     fun observeSongsByArtistId(artistId: Long): Flow<List<SongListRow>>
     fun observeAlbumsByArtistId(artistId: Long): Flow<List<AlbumEntity>>
     fun observeAlbums(): Flow<List<AlbumEntity>>

@@ -107,6 +107,11 @@ internal fun SearchLyricsScreen(
     val selectedCandidateKey = selectedCandidate?.let { candidate ->
         viewModel.candidateKey(pendingSourceId.orEmpty(), candidate.song.id)
     }
+    val input = selectedCandidate?.takeIf { it.lyrics != null }?.let {
+        LyricsUiState(song = it.song, lyricsResult = it.lyrics, songLanguage = songLanguage)
+    }
+    val preview = rememberLyricsPreview(input ?: LyricsUiState(), lyricConfig)
+    val lyricsText = preview.content?.takeIf { it.isNotBlank() }
 
     LaunchedEffect(title, artist, album, date, songLanguage) {
         viewModel.initialize(title, artist, album, date, songLanguage)
@@ -208,8 +213,8 @@ internal fun SearchLyricsScreen(
     )
 
     val copySelectedLyrics: () -> Unit = {
-        selectedCandidate?.formattedLyrics?.takeIf { it.isNotBlank() }?.let { lyrics ->
-            scope.launch { clipboardManager.setClipEntry(ClipEntry(ClipData.newPlainText("copy lyrics", lyrics))) }
+        if (lyricsText != null) {
+            scope.launch { clipboardManager.setClipEntry(ClipEntry(ClipData.newPlainText("copy lyrics", lyricsText))) }
         }
     }
     ActionBottomSheet(
@@ -235,6 +240,7 @@ internal fun SearchLyricsScreen(
                         if (salt) SaltIconButton(
                             icon = LucideIcons.Copy,
                             label = stringResource(R.string.action_copy_lyrics),
+                            enabled = lyricsText != null,
                             onClick = copySelectedLyrics,
                         )
                     }
@@ -242,15 +248,15 @@ internal fun SearchLyricsScreen(
                 trailing = {
                     PillButton(
                         text = stringResource(R.string.apply_lyrics_only_action),
-                        enabled = selectedCandidate?.formattedLyrics?.isNotBlank() == true,
+                        enabled = lyricsText != null,
                         onClick = {
-                            selectedCandidate?.let { candidate ->
-                                val song = candidate.song
+                            if (selectedCandidate != null && lyricsText != null) {
+                                val song = selectedCandidate.song
                                 showLyricsSheet = false
                                 navigator.returnMetadata(
                                     LyricsSearchResult(
                                         title = song.title, artist = song.artist, album = song.album,
-                                        lyrics = candidate.formattedLyrics, date = song.date,
+                                        lyrics = lyricsText, date = song.date,
                                         trackerNumber = null, picUrl = null, pluginId = song.pluginId,
                                         pluginName = song.pluginName,
                                         applyTargets = setOf(MetadataFieldTarget.LYRICS), fields = emptyMap()
@@ -265,9 +271,9 @@ internal fun SearchLyricsScreen(
         },
         content = {
             LyricsPreviewPane(
-                lyricsText = selectedCandidate?.formattedLyrics,
-                isLoading = selectedCandidateKey in uiState.loadingCandidateKeys,
-                error = selectedCandidateKey?.let { uiState.candidateErrors[it] },
+                lyricsText = lyricsText,
+                isLoading = selectedCandidateKey in uiState.loadingCandidateKeys || preview.isLoading,
+                error = preview.error ?: selectedCandidateKey?.let { uiState.candidateErrors[it] },
                 loadingText = stringResource(R.string.lyrics_loading),
                 failedText = stringResource(R.string.fetch_lyrics_failed),
                 emptyText = stringResource(R.string.lyrics_empty),

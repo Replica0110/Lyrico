@@ -31,7 +31,7 @@ class AlbumDetailViewModel(
 
     internal val artists: StateFlow<List<AlbumArtistRow>?> = combine(
         libraryIndexRepository.observeArtistsByAlbumId(albumId),
-        libraryIndexRepository.observeArtistCoverCandidates(),
+        libraryIndexRepository.observeArtistCoverCandidatesByAlbumId(albumId),
     ) { artists, candidates -> albumArtistRows(artists, candidates) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -51,10 +51,6 @@ internal fun albumArtistRows(
     artists: List<ArtistEntity>,
     candidates: List<ArtistCoverCandidateRow>,
 ): List<AlbumArtistRow> {
-    // 海报也可能嵌在其他专辑里。沿用艺术家页的候选顺序，只转换本页艺术家的 URI。
-    val ids = artists.mapTo(hashSetOf()) { it.id }
-    val byArtist = candidates.asSequence()
-        .filter { it.artistId in ids }
-        .groupBy({ it.artistId }, { CoverCandidate(it.uri.toUri(), it.lastModified) })
+    val byArtist = candidates.groupBy({ it.artistId }, { CoverCandidate(it.uri.toUri(), it.lastModified) })
     return artists.map { AlbumArtistRow(it, byArtist[it.id].orEmpty()) }
 }

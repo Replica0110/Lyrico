@@ -33,11 +33,11 @@ import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.options
 import com.lonx.lyrico.ui.theme.LocalUiEngine
+import kotlinx.coroutines.launch
+import org.koin.androidx.compose.koinViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlinx.coroutines.launch
-import org.koin.androidx.compose.koinViewModel
 
 @Composable
 internal fun AppLogScreen(
@@ -124,6 +124,33 @@ internal fun AppLogScreen(
         }
     }
 
+    val onBack = { navigator.back() }
+    val onLevelSelected: (Int) -> Unit = { index ->
+        selectedLevel = if (index == 0) null else AppLogLevel.entries[index - 1]
+    }
+    val onTypeSelected: (Int) -> Unit = { index ->
+        selectedType = if (index == 0) null else AppLogType.entries[index - 1]
+    }
+    val onRetentionSelected: (Int) -> Unit = { index ->
+        viewModel.setLogRetentionOption(LogRetentionOption.entries[index])
+    }
+    val onLogClick: (AppLogEntity) -> Unit = { log ->
+        selectedLog = log
+        showDetailSheet = true
+    }
+    val onDismissDetail = { showDetailSheet = false }
+    val onDismissDetailFinished = {
+        if (!showDetailSheet) selectedLog = null
+    }
+    val onCopyLog: (AppLogEntity) -> Unit = { log ->
+        scope.launch {
+            val clipData = ClipData.newPlainText("copy log", log.formatForCopy())
+            clipboardManager.setClipEntry(ClipEntry(clipData))
+            messages.copied(copiedMessage)
+        }
+        onDismissDetail()
+    }
+
     when (engine) {
         UiEngine.SALT -> AppLogPageSalt(
             target = target,
@@ -136,35 +163,16 @@ internal fun AppLogScreen(
             selectedLogRetentionIndex = selectedLogRetentionIndex,
             selectedLog = selectedLog,
             showDetailSheet = showDetailSheet,
-            onBack = { navigator.back() },
+            onBack = onBack,
             onExport = onExport,
             onDelete = prepareDelete,
-            onLevelSelected = { index ->
-                selectedLevel = if (index == 0) null else AppLogLevel.entries[index - 1]
-            },
-            onTypeSelected = { index ->
-                selectedType = if (index == 0) null else AppLogType.entries[index - 1]
-            },
-            onRetentionSelected = { index ->
-                viewModel.setLogRetentionOption(LogRetentionOption.entries[index])
-            },
-            onLogClick = {
-                selectedLog = it
-                showDetailSheet = true
-            },
-            onDismissDetail = { showDetailSheet = false },
-            onDismissDetailFinished = {
-                showDetailSheet = false
-                selectedLog = null
-            },
-            onCopyLog = { log ->
-                scope.launch {
-                    val clipData = ClipData.newPlainText("copy log", log.formatForCopy())
-                    clipboardManager.setClipEntry(ClipEntry(clipData))
-                    messages.copied(copiedMessage)
-                }
-                showDetailSheet = false
-            },
+            onLevelSelected = onLevelSelected,
+            onTypeSelected = onTypeSelected,
+            onRetentionSelected = onRetentionSelected,
+            onLogClick = onLogClick,
+            onDismissDetail = onDismissDetail,
+            onDismissDetailFinished = onDismissDetailFinished,
+            onCopyLog = onCopyLog,
         )
 
         UiEngine.MIUIX -> AppLogPageMiuix(
@@ -178,35 +186,16 @@ internal fun AppLogScreen(
             selectedLogRetentionIndex = selectedLogRetentionIndex,
             selectedLog = selectedLog,
             showDetailSheet = showDetailSheet,
-            onBack = { navigator.back() },
+            onBack = onBack,
             onExport = onExport,
             onDelete = prepareDelete,
-            onLevelSelected = { index ->
-                selectedLevel = if (index == 0) null else AppLogLevel.entries[index - 1]
-            },
-            onTypeSelected = { index ->
-                selectedType = if (index == 0) null else AppLogType.entries[index - 1]
-            },
-            onRetentionSelected = { index ->
-                viewModel.setLogRetentionOption(LogRetentionOption.entries[index])
-            },
-            onLogClick = {
-                selectedLog = it
-                showDetailSheet = true
-            },
-            onDismissDetail = { showDetailSheet = false },
-            onDismissDetailFinished = {
-                showDetailSheet = false
-                selectedLog = null
-            },
-            onCopyLog = { log ->
-                scope.launch {
-                    val clipData = ClipData.newPlainText("copy log", log.formatForCopy())
-                    clipboardManager.setClipEntry(ClipEntry(clipData))
-                    messages.copied(copiedMessage)
-                }
-                showDetailSheet = false
-            },
+            onLevelSelected = onLevelSelected,
+            onTypeSelected = onTypeSelected,
+            onRetentionSelected = onRetentionSelected,
+            onLogClick = onLogClick,
+            onDismissDetail = onDismissDetail,
+            onDismissDetailFinished = onDismissDetailFinished,
+            onCopyLog = onCopyLog,
         )
     }
 

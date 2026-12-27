@@ -1,7 +1,6 @@
 package com.lonx.lyrico.phonetics
 
 import com.lonx.lyrico.phonetics.cantonese.CantoneseTokenizer
-import com.lonx.lyrico.phonetics.cantonese.jyutpingSyllables
 import com.lonx.lyrico.phonetics.dictionary.LpdDictionary
 import com.lonx.lyrico.phonetics.japanese.JapaneseTokenizer
 import com.lonx.lyrico.phonetics.text.EncodedText
@@ -14,11 +13,11 @@ enum class PhoneticLanguage {
 }
 
 class PhoneticEngine internal constructor(private val dictionary: LpdDictionary) {
-    val language: PhoneticLanguage get() = dictionary.language
-    val version: String get() = dictionary.version
-    val license: String get() = dictionary.license
-    val format: String get() = dictionary.format
-    val entryCount: Int get() = dictionary.entryCount
+    internal val language: PhoneticLanguage get() = dictionary.language
+    internal val version: String get() = dictionary.version
+    internal val license: String get() = dictionary.license
+    internal val format: String get() = dictionary.format
+    internal val entryCount: Int get() = dictionary.entryCount
 
     private val tokenizer: Tokenizer = when (language) {
         PhoneticLanguage.JAPANESE -> JapaneseTokenizer(dictionary)
@@ -35,11 +34,9 @@ class PhoneticEngine internal constructor(private val dictionary: LpdDictionary)
 
     private fun EncodedText.findOverrides(overrides: Map<String, String>): List<ReadingOverride> {
         if (overrides.isEmpty()) return emptyList()
-        val byInitial = overrides.entries.filter { (word, reading) ->
-            word.isNotBlank() && reading.isNotBlank() &&
-                    (language == PhoneticLanguage.JAPANESE ||
-                            word.codePointCount(0, word.length) == reading.trim().jyutpingSyllables().size)
-        }.sortedByDescending { it.key.length }.groupBy { it.key.first() }
+        val byInitial = normalizeReadingOverrides(language, overrides).entries
+            .sortedByDescending { it.key.length }
+            .groupBy { it.key.first() }
         val matches = mutableListOf<ReadingOverride>()
         var cursor = 0
         while (cursor < text.length) {
@@ -49,7 +46,7 @@ class PhoneticEngine internal constructor(private val dictionary: LpdDictionary)
                 continue
             }
             val end = cursor + entry.key.length
-            matches.add(ReadingOverride(cursor, end, entry.value.trim()))
+            matches.add(ReadingOverride(cursor, end, entry.value))
             cursor = end
         }
         return matches

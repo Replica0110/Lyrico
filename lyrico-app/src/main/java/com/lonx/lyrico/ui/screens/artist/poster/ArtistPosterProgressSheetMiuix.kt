@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.progress.AppLinearProgressIndicator
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
+import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
 import com.lonx.lyrico.ui.screens.artist.ArtistPosterEmbedUiState
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -31,18 +32,21 @@ internal fun ArtistPosterProgressSheetMiuix(
     show: Boolean,
     title: String,
     onDismissRequest: () -> Unit,
-    onDismissFinished: () -> Unit,
     onCancel: () -> Unit,
     onGrantPermission: () -> Unit,
 ) {
-    val state by rememberUpdatedState(uiState)
+    val state by rememberUpdatedState(rememberSheetValue(show, uiState))
+    val action by rememberUpdatedState(when {
+        uiState.isRunning -> onCancel
+        uiState.permissionIntentSender != null -> onGrantPermission
+        else -> onDismissRequest
+    })
     ActionBottomSheet(
         show = show,
         title = title,
         enableNestedScroll = false,
         allowDismiss = !uiState.isRunning,
         onDismissRequest = onDismissRequest,
-        onDismissFinished = onDismissFinished,
         footer = {
             val actionLabel = when {
                 state.isRunning -> stringResource(R.string.action_abort)
@@ -50,16 +54,9 @@ internal fun ArtistPosterProgressSheetMiuix(
                 state.message != null -> stringResource(R.string.action_done)
                 else -> stringResource(R.string.action_close)
             }
-            val onAction = {
-                when {
-                    state.isRunning -> onCancel()
-                    state.permissionIntentSender != null -> onGrantPermission()
-                    else -> onDismissRequest()
-                }
-            }
             TextButton(
                 text = actionLabel,
-                onClick = onAction,
+                onClick = { action() },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.textButtonColorsPrimary(),
             )

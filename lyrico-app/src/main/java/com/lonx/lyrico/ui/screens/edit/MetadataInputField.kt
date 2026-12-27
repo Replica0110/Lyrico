@@ -67,7 +67,7 @@ internal fun CustomMetadataFieldEditor(
     onRevert: () -> Unit,
     onCancelUndo: (() -> Unit)? = null,
 ) {
-    val fieldState = rememberEditorTextFieldState(value = field.value, onValueChange = onValueChange)
+    val fieldState = rememberEditorTextFieldState(field.value, onValueChange, preferModelOnRestore = true)
     TagEditorField(label = label, state = fieldState, expanded = expanded, onExpandedChange = onExpandedChange) {
         EditorUndoAction(visible = isModified, onUndo = onRevert, onCancelUndo = onCancelUndo)
         EditorIconAction(LucideIcons.Trash, stringResource(R.string.action_delete), onRemove)

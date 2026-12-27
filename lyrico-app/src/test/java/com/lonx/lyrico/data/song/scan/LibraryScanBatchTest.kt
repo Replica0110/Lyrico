@@ -20,7 +20,6 @@ import com.lonx.lyrico.data.song.mapper.SongMetadataMapper
 import com.lonx.lyrico.data.song.mapper.SortKeyUpdater
 import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
-import java.lang.reflect.Proxy
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -35,6 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
+import java.lang.reflect.Proxy
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [35], application = Application::class)
@@ -173,25 +173,34 @@ class LibraryScanBatchTest {
 
     @Test
     fun albumArtistsFollowVisibleTracksAndSplitIndexRatherThanAlbumArtistText() = runBlocking {
-        withLibrary(3) { database, indexes ->
+        withLibrary(5) { database, indexes ->
             scanner(database, indexes) { fileName ->
                 when (fileName) {
                     "0.mp3" -> AudioTagData(artist = "主唱 / 客席", album = "同名", albumArtist = "甲")
                     "1.mp3" -> AudioTagData(artist = "主唱", album = "同名", albumArtist = "甲")
+                    "2.mp3" -> AudioTagData(artist = "客席", album = "另一张")
+                    "3.mp3" -> AudioTagData(artist = "主唱", album = "另一张")
                     else -> AudioTagData(artist = "其他", album = "同名", albumArtist = "乙")
                 }
             }.synchronize(request)
             val library = database.libraryIndexDao()
             val album = library.getAlbums().single { it.albumArtist == "甲" }
-            suspend fun names() = library.getArtistsByAlbumId(album.id).map { it.name }.sorted()
-            assertEquals(listOf("主唱", "客席").sorted(), names())
+            suspend fun checkArtists(names: Set<String>, candidateCount: Int) {
+                val artists = library.getArtistsByAlbumId(album.id)
+                assertEquals(names.sorted(), artists.map { it.name }.sorted())
+                val ids = artists.map { it.id }
+                val candidates = library.getArtistCoverCandidatesByAlbumId(album.id)
+                assertEquals(candidateCount, candidates.size)
+                assertEquals(library.getArtistCoverCandidates().filter { it.artistId in ids }, candidates)
+            }
+            checkArtists(setOf("主唱", "客席"), candidateCount = 5)
             val uri = library.getSongsByAlbumId(album.id).single { it.artist == "主唱 / 客席" }.uri
             val song = requireNotNull(database.songDao().getSongByUri(uri))
             database.songDao().update(song.copy(artist = "主唱"))
             indexes.reindexSongsInTransaction(listOf(uri))
-            assertEquals(listOf("主唱"), names())
+            checkArtists(setOf("主唱"), candidateCount = 3)
             database.openHelper.writableDatabase.execSQL("UPDATE folders SET isIgnored = 1")
-            assertTrue(names().isEmpty())
+            checkArtists(emptySet(), candidateCount = 0)
         }
     }
 

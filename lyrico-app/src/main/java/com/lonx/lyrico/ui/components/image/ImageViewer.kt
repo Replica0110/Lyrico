@@ -28,6 +28,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -91,7 +92,10 @@ internal fun ImageViewer(
     onDismiss: () -> Unit
 ) {
     if (items.isEmpty()) return
-    val pager = rememberPagerState(initialPage = initialPage.coerceIn(items.indices), pageCount = { items.size })
+    // 其他海报补齐后选中图片的下标可能改变，页数和起点要一起更新。
+    val pager = key(items.size) {
+        rememberPagerState(initialPage = initialPage.coerceIn(items.indices), pageCount = { items.size })
+    }
     val currentPage = pager.currentPage.coerceIn(items.indices)
     val current = items[currentPage]
     LaunchedEffect(current.key) { onCurrentChanged?.invoke(currentPage) }

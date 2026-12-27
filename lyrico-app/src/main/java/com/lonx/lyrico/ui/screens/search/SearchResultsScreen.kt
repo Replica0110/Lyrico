@@ -184,16 +184,17 @@ internal fun SearchResultsScreen(
 
     val uncheckedResultFields by viewModel.uncheckedResultFields.collectAsStateWithLifecycle()
     val visibleResultTargets by viewModel.visibleResultTargets.collectAsStateWithLifecycle()
+    val supportsLyrics = visibleResultTargets?.contains(MetadataFieldTarget.LYRICS) == true &&
+        (!pendingApplySong?.fields?.get("lyrics").isNullOrBlank() ||
+            uiState.availableSources.any { it.id == pendingApplySong?.pluginId && it.supportsLyrics })
     SearchResultApplyBottomSheet(
         visibleTargets = visibleResultTargets.orEmpty(),
         uncheckedTargets = uncheckedResultFields,
         onSelectionChange = viewModel::setResultFieldSelection,
         show = showApplyBottomSheet && visibleResultTargets != null,
         song = pendingApplySong,
-        supportsLyrics = visibleResultTargets?.contains(MetadataFieldTarget.LYRICS) == true &&
-            (!pendingApplySong?.fields?.get("lyrics").isNullOrBlank() ||
-                uiState.availableSources.any { it.id == pendingApplySong?.pluginId && it.supportsLyrics }),
-        lyricsState = uiState.lyricsState,
+        supportsLyrics = supportsLyrics,
+        preview = rememberLyricsPreview(uiState.lyricsState.forCandidate(pendingApplySong, supportsLyrics), lyricConfig),
         showAllFields = uiState.showAllSearchResultFields,
         onLoadLyrics = { viewModel.loadLyrics(it, songLanguage) },
         onOpenLyricsConfig = { showLyricRenderConfigBottomSheet.value = true },

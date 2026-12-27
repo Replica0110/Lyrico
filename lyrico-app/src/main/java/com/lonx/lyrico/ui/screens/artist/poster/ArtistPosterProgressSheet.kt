@@ -12,13 +12,12 @@ fun ArtistPosterProgressSheet(
     show: Boolean,
     title: String,
     onDismissRequest: () -> Unit,
-    onDismissFinished: () -> Unit,
     onCancel: () -> Unit,
     onGrantPermission: () -> Unit,
 ) {
     if (LocalUiEngine.current == UiEngine.SALT) {
-        ArtistPosterProgressSheetSalt(state, show, title, onDismissRequest, onDismissFinished, onCancel, onGrantPermission)
+        ArtistPosterProgressSheetSalt(state, show, title, onDismissRequest, onCancel, onGrantPermission)
     } else {
-        ArtistPosterProgressSheetMiuix(state, show, title, onDismissRequest, onDismissFinished, onCancel, onGrantPermission)
+        ArtistPosterProgressSheetMiuix(state, show, title, onDismissRequest, onCancel, onGrantPermission)
     }
 }

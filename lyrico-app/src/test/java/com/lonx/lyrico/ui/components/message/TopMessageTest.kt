@@ -352,14 +352,7 @@ class TopMessageTest {
             assertTrue(!handle.update(progress))
 
             val reason = "Save failed. ".repeat(9)
-            val error = state.show(TopMessage(
-                text = reason,
-                kind = MessageKind.Error,
-                durationMillis = null,
-                showCloseButton = true,
-                maxLines = 4,
-                action = { CopyMessageButton(reason) },
-            ))
+            val error = state.show(diagnosticMessage(reason, durationMillis = null))
             settle()
             assertEquals(listOf(reason), texts())
             val persistent = singleCard()

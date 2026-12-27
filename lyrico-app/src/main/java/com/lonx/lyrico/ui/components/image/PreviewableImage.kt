@@ -27,10 +27,13 @@ internal data class ImageViewerSession(val items: List<ImageViewerItem>, val ini
 internal suspend fun resolveImageViewerSession(
     candidates: List<ImageViewerItem?>,
     initialPage: Int,
+    onSelected: (ImageViewerSession) -> Unit = {},
     resolve: suspend (ImageViewerItem) -> ImageViewerItem?,
 ): ImageViewerSession? {
     // A missing poster must never open the cover or another artist's image instead.
     val selected = candidates.getOrNull(initialPage)?.let { resolve(it) } ?: return null
+    // 先展示点中的图片，其他艺术家的海报校验不阻塞打开。
+    if (candidates.size > 1) onSelected(ImageViewerSession(listOf(selected), initialPage = 0))
     val items = mutableListOf<ImageViewerItem>()
     var selectedIndex = 0
     candidates.forEachIndexed { index, candidate ->
@@ -71,11 +74,15 @@ fun PreviewableImage(
         val reader: ArtistPosterReader = koinInject()
         val name = contentDescription ?: stringResource(R.string.cd_cover)
         LaunchedEffect(model, viewerInitialPage) {
-            session = withContext(Dispatchers.IO) {
-                val candidates = viewerItems?.invoke() ?: listOf(ImageViewerItem.from(model, name))
-                resolveImageViewerSession(candidates, viewerInitialPage) { it.resolveForPreview(context, reader) }
+            val candidates = withContext(Dispatchers.IO) {
+                viewerItems?.invoke() ?: listOf(ImageViewerItem.from(model, name))
             }
-            if (session == null) messages.show(context.getString(R.string.image_viewer_error), MessageKind.Error)
+            val gallery = resolveImageViewerSession(candidates, viewerInitialPage, onSelected = { session = it }) {
+                it.resolveForPreview(context, reader)
+            }
+            if (!opening) return@LaunchedEffect
+            session = gallery
+            if (gallery == null) messages.show(context.getString(R.string.image_viewer_error), MessageKind.Error)
             opening = false
         }
     }
@@ -95,6 +102,9 @@ fun PreviewableImage(
         onSuccess = { loaded = true; onSuccess?.invoke(it) },
         onError = { loaded = false; opening = false; onError?.invoke(it) })
     session?.let {
-        ImageViewer(items = it.items, initialPage = it.initialPage, onDismiss = { session = null })
+        ImageViewer(items = it.items, initialPage = it.initialPage, onDismiss = {
+            opening = false
+            session = null
+        })
     }
 }

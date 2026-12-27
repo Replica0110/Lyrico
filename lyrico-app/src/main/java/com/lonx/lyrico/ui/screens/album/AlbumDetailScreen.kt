@@ -46,6 +46,9 @@ internal fun AlbumDetailScreen(navigator: AppNavigator, albumId: Long) {
     val loadedSongs by viewModel.songs.collectAsStateWithLifecycle()
     val songs = loadedSongs.orEmpty()
     val albumActionsUiState by albumActionsViewModel.uiState.collectAsStateWithLifecycle()
+    val deletingAlbumIds by albumActionsViewModel.deletingAlbumIds.collectAsStateWithLifecycle()
+    val deleted = albumActionsUiState.deletedAlbumId == albumId
+    val actionsEnabled = albumId !in deletingAlbumIds && !deleted
     val title = stringResource(R.string.album_detail_title)
     val albumName = album?.name?.takeIf(String::isNotBlank) ?: title
     val albumArtist = album?.albumArtist?.takeIf(String::isNotBlank)
@@ -55,8 +58,8 @@ internal fun AlbumDetailScreen(navigator: AppNavigator, albumId: Long) {
     var showDeleteAlbumDialog by remember { mutableStateOf(false) }
     var closingDeleteDialog by remember { mutableStateOf(false) }
     AlbumActionMessages(albumActionsViewModel)
-    LaunchedEffect(albumActionsUiState.deleteState, closingDeleteDialog) {
-        if (albumActionsUiState.deleteState == AlbumDeleteState.Deleted && !closingDeleteDialog) {
+    LaunchedEffect(deleted, closingDeleteDialog) {
+        if (deleted && !closingDeleteDialog) {
             navigator.back()
         }
     }
@@ -66,6 +69,7 @@ internal fun AlbumDetailScreen(navigator: AppNavigator, albumId: Long) {
             navigator = navigator,
             loadedSongs = loadedSongs,
             songContext = SongListContext.Album,
+            songActionsEnabled = actionsEnabled,
             name = albumName,
             relatedTab = stringResource(R.string.album_participating_artists),
             header = {
@@ -88,7 +92,7 @@ internal fun AlbumDetailScreen(navigator: AppNavigator, albumId: Long) {
                 }
             },
             actions = {
-                if (albumActionsUiState.deleteState == AlbumDeleteState.Idle && songs.isNotEmpty()) {
+                if (actionsEnabled && songs.isNotEmpty()) {
                     val onShare = { albumActionsViewModel.shareAlbum(context, songs) }
                     val onDelete = { showDeleteAlbumDialog = true }
                     val onCalculate = { albumActionsViewModel.calculateAlbumReplayGain(songs) }
@@ -119,7 +123,9 @@ internal fun AlbumDetailScreen(navigator: AppNavigator, albumId: Long) {
                         artist = artist,
                         coverCandidates = candidates,
                         modifier = Modifier.fillMaxWidth()
-                            .clickable { navigator.navigate(ArtistDetailDestination(artistId = artist.id)) }
+                            .clickable(enabled = actionsEnabled) {
+                                navigator.navigate(ArtistDetailDestination(artistId = artist.id))
+                            }
                             .padding(vertical = 8.dp),
                     )
                 }
@@ -135,8 +141,11 @@ internal fun AlbumDetailScreen(navigator: AppNavigator, albumId: Long) {
                 albumName
             ),
             onConfirm = {
-                closingDeleteDialog = true
-                albumActionsViewModel.deleteAlbum(songs)
+                if (showDeleteAlbumDialog && actionsEnabled) {
+                    showDeleteAlbumDialog = false
+                    closingDeleteDialog = true
+                    albumActionsViewModel.deleteAlbum(albumId, songs)
+                }
             },
             onDismissRequest = { showDeleteAlbumDialog = false },
             onDismissFinished = { closingDeleteDialog = false },

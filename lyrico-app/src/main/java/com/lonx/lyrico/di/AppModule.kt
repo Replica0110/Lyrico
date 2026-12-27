@@ -78,6 +78,7 @@ import com.lonx.lyrico.ui.SharedSelectionManager
 import com.lonx.lyrico.ui.audio.toUiMessage
 import com.lonx.lyrico.ui.screens.about.AboutViewModel
 import com.lonx.lyrico.ui.screens.album.AlbumActionsViewModel
+import com.lonx.lyrico.ui.screens.album.AlbumDeletionManager
 import com.lonx.lyrico.ui.screens.album.AlbumDetailViewModel
 import com.lonx.lyrico.ui.screens.artist.ArtistDetailViewModel
 import com.lonx.lyrico.ui.screens.artist.ArtistSelectionViewModel
@@ -166,6 +167,7 @@ val appModule = module {
     } bind Call.Factory::class
     single<LyricsReadingProvider> { BuiltInReadings }
     single { SharedSelectionManager() }
+    single { AlbumDeletionManager(get(), get(), get(), get()) }
     single {
         val context = androidContext()
         val calls = get<NetworkCallFactory>()
@@ -327,7 +329,7 @@ val appModule = module {
     )) }
     // ViewModels
     viewModel { AboutViewModel(get(), get()) }
-    viewModel { AlbumActionsViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { AlbumActionsViewModel(get(), get(), get(), get(), get()) }
     viewModel { SongListViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { MusicPreviewViewModel(get(), get(), get()) }
     viewModel { SongSelectionViewModel(get(), get(), get()) }
@@ -355,8 +357,8 @@ val appModule = module {
     viewModel { AnnotationSettingsViewModel(get()) }
     viewModel { SettingsViewModel(get(), get(), androidContext(), inject(), get()) }
     viewModel { DiagnosticsSettingsViewModel(get(), get(), get()) }
-    viewModel { SearchViewModel(get(), get(), get(), get(), get(), get(), get()) }
-    viewModel { LyricsSearchViewModel(get(), get(), get(), get()) }
+    viewModel { SearchViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { LyricsSearchViewModel(get(), get(), get()) }
     viewModel { CoverSearchViewModel(get(), get(), get(), get()) }
     viewModel { SearchSourceConfigViewModel(get(), get(), get()) }
     viewModel { EditMetadataViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }

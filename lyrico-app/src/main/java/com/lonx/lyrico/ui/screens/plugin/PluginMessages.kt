@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -20,25 +21,24 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun PluginMessages(state: PluginUiState, consume: (Long) -> Unit) {
     val messages = LocalTopMessages.current
-    var progress by remember(messages) { mutableStateOf<TopMessageHandle?>(null) }
-    DisposableEffect(messages) {
-        onDispose { progress?.dismiss() }
-    }
-    val event = state.message
-    val text = event?.localizedText()
-    LaunchedEffect(messages, state.messageVersion) {
-        if (event == null || text == null) {
-            // Partial installs show per-plugin failures and retry controls inside the import sheet.
-            progress?.dismiss()
-            progress = null
-        } else if (event == PluginMessage.Status.WORKING) {
-            delay(250)
-            if (progress == null) progress = messages.show(event.feedback(text))
-        } else {
-            val result = event.feedback(text)
-            if (progress?.update(result) != true) messages.show(result)
-            progress = null
-            consume(state.messageVersion)
+    for ((id, event) in state.messages) {
+        key(messages, id) {
+            val text = event.localizedText()
+            var progress by remember { mutableStateOf<TopMessageHandle?>(null) }
+            DisposableEffect(Unit) {
+                onDispose { progress?.dismiss() }
+            }
+            LaunchedEffect(event) {
+                val message = event.feedback(text)
+                if (message.kind == MessageKind.Progress) {
+                    delay(250)
+                    progress = messages.show(message)
+                } else {
+                    if (progress?.update(message) != true) messages.show(message)
+                    progress = null
+                    consume(id)
+                }
+            }
         }
     }
 }
@@ -57,7 +57,7 @@ internal fun PluginMessage.feedback(text: String): TopMessage = when (this) {
     PluginMessage.Status.PACKAGE_SCANNED -> TopMessage(text, icon = LucideIcons.Plug, durationMillis = 1800L)
     PluginMessage.Status.TIMED_OUT, PluginMessage.Status.CANNOT_OPEN_FILE,
     PluginMessage.Status.NO_INSTALLABLE_PLUGIN -> TopMessage(text, MessageKind.Error)
-    PluginMessage.Status.WORKING -> TopMessage(text, MessageKind.Progress)
+    PluginMessage.Status.WORKING, PluginMessage.Status.CHECKING_UPDATES -> TopMessage(text, MessageKind.Progress)
     PluginMessage.Status.NO_PENDING_IMPORT, PluginMessage.Status.NO_SELECTION, PluginMessage.Status.BUSY,
     PluginMessage.Status.CATALOG_CHANGED -> TopMessage(text, icon = LucideIcons.Info)
 }
@@ -82,6 +82,7 @@ private fun PluginMessage.localizedText(): String = when (this) {
         PluginMessage.Status.NO_SELECTION -> R.string.plugin_action_no_selection
         PluginMessage.Status.BUSY -> R.string.plugin_action_busy
         PluginMessage.Status.WORKING -> R.string.plugin_action_working
+        PluginMessage.Status.CHECKING_UPDATES -> R.string.update_checking
         PluginMessage.Status.TIMED_OUT -> R.string.plugin_action_timeout
         PluginMessage.Status.CANNOT_OPEN_FILE -> R.string.plugin_action_cannot_open
         PluginMessage.Status.NO_INSTALLABLE_PLUGIN -> R.string.plugin_action_none_installable

@@ -35,14 +35,10 @@ import com.lonx.lyrico.data.metadata.MetadataApplyPolicy
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.metadata.MetadataWriteMode
 import com.lonx.lyrico.data.metadata.StandardPluginField
-import com.lonx.lyrico.data.plugin.GlobalFieldProcessSettings
-import com.lonx.lyrico.data.plugin.defaultPluginFieldProcessConfig
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
-import com.lonx.lyrico.data.settings.SettingsDefaults
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
 import com.lonx.lyrico.data.song.search.LyricsSearchResult
-import com.lonx.lyrico.data.song.search.sanitizeStandardFields
 import com.lonx.lyrico.data.text.ConversionMode
 import com.lonx.lyrico.domain.lyrics.LyricsParser
 import com.lonx.lyrico.domain.lyrics.LyricsProcessingResult
@@ -50,7 +46,6 @@ import com.lonx.lyrico.domain.lyrics.LyricsProcessor
 import com.lonx.lyrico.domain.lyrics.LyricsTextTransform
 import com.lonx.lyrico.domain.metadata.SearchResultApplier
 import com.lonx.lyrico.domain.metadata.preserveHiddenEditFields
-import com.lonx.lyrico.domain.plugin.PluginFieldPostProcessor
 import com.lonx.lyrico.domain.song.usecase.ReadAudioTagsUseCase
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsResult
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsUseCase
@@ -134,11 +129,6 @@ class EditMetadataViewModel(
 ) : ViewModel() {
 
     private val TAG = "EditMetadataVM"
-    private val lyricRenderConfig = settingsRepository.lyricRenderConfigFlow.stateIn(
-        viewModelScope,
-        SharingStarted.Eagerly,
-        null
-    )
 
     /**
      * 艺术家拆分配置。海报描述要与拆分后的艺术家对齐，所以与艺术家视图使用同一份规则。
@@ -376,32 +366,17 @@ class EditMetadataViewModel(
         }
     }
     fun updateMetadataFromSearchResult(result: LyricsSearchResult) {
+        val fields = result.normalizedFields()
         val appliesCover = result.applyTargets.isEmpty() || MetadataFieldTarget.COVER in result.applyTargets
-        if (appliesCover && !result.normalizedFields()["cover_url"].isNullOrBlank()) {
+        if (appliesCover && !fields["cover_url"].isNullOrBlank()) {
             pictures.beginCoverEdit()
         }
         _uiState.update { state ->
             val current = state.editingTagData ?: AudioTagData()
 
-            val renderConfig = lyricRenderConfig.value
-            val fieldProcessor = PluginFieldPostProcessor(
-                GlobalFieldProcessSettings(
-                    scriptConversion = renderConfig?.conversionMode ?: ConversionMode.NONE,
-                    removeEmptyLines = renderConfig?.removeEmptyLines ?: SettingsDefaults.REMOVE_EMPTY_LINES
-                )
-            )
-            val rawFields = result.normalizedFields() +
-                    result.lyrics?.takeIf { it.isNotBlank() }?.let { mapOf("lyrics" to it) }.orEmpty()
-            val processedFields = fieldProcessor.processFields(
-                pluginId = result.pluginId,
-                fields = rawFields.sanitizeStandardFields(),
-                config = defaultPluginFieldProcessConfig(result.pluginId),
-                fieldDefinitions = emptyList(),
-                writeRules = emptyList()
-            )
             val applyTargets = when {
                 result.applyTargets.isNotEmpty() -> result.applyTargets
-                else -> processedFields.keys
+                else -> fields.keys
                     .mapNotNull { key -> StandardPluginField.fromKey(key)?.target }
                     .toSet()
             }
@@ -410,7 +385,7 @@ class EditMetadataViewModel(
             )
             val applied = SearchResultApplier.applyFields(
                 current = current,
-                fields = processedFields,
+                fields = fields,
                 policy = applyPolicy
             )
             val nextCoverUri = if (applyPolicy.modeOf(MetadataFieldTarget.COVER) != MetadataWriteMode.DISABLED) {

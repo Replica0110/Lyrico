@@ -37,6 +37,11 @@ class LibraryIndexRepositoryImpl(
     override fun observeArtistCoverCandidates() =
         database.observeLibraryList("songs", "folders", "artist_song") { indexDao.getArtistCoverCandidates() }
 
+    override fun observeArtistCoverCandidatesByAlbumId(albumId: Long) =
+        database.observeLibraryList("songs", "folders", "artist_song", "album_song") {
+            indexDao.getArtistCoverCandidatesByAlbumId(albumId)
+        }
+
     override fun observeSongsByArtistId(artistId: Long): Flow<List<SongListRow>> {
         return database.observeLibraryList("songs", "folders", "artist_song") { indexDao.getSongsByArtistId(artistId) }
     }

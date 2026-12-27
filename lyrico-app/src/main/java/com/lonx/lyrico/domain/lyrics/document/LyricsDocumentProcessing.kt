@@ -1,5 +1,6 @@
 package com.lonx.lyrico.domain.lyrics.document
 
+import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.document.LyricsDocument
 import com.lonx.lyrico.data.lyrics.document.LyricsDocumentLine
 import com.lonx.lyrico.data.lyrics.document.LyricsMetadata
@@ -17,7 +18,26 @@ object RemoveTranslationPostProcessor : LyricsPostProcessor {
 
 object RemoveRomanizationPostProcessor : LyricsPostProcessor {
     override fun process(document: LyricsDocument): LyricsDocument {
-        return document.copy(tracks = document.tracks.filterNot { it.type == LyricsTrackType.Romanization })
+        val filtered = document.copy(tracks = document.tracks.filterNot { it.type == LyricsTrackType.Romanization })
+        if (document.sourceFormat == null || document.sourceFormat == LyricsFormat.TTML) return filtered
+        // LRC 没有列标记。仅在第二列明显是汉字译文时调换，混合读音可能保留未注音的原字。
+        val displaced = document.tracks.firstOrNull { it.type == LyricsTrackType.Romanization }
+            ?.lines?.filter { line ->
+                val text = line.visibleText()
+                text.hasIdeograph() && text.none { it.isLetter() && !Character.isIdeographic(it.code) }
+            }
+            ?.associateBy { it.startMs to it.agentId }.orEmpty()
+        if (displaced.isEmpty()) return filtered
+        return filtered.copy(tracks = filtered.tracks.map { track ->
+            if (track.type != LyricsTrackType.Translation) return@map track
+            val lines = track.lines.groupBy { it.startMs to it.agentId }.flatMap { (anchor, group) ->
+                val translation = displaced[anchor] ?: return@flatMap group
+                // 来源拼写可能不同于本地读音。若有多个候选，不猜测哪一行可以删。
+                val reading = group.singleOrNull { !it.visibleText().hasIdeograph() }
+                listOf(translation) + group.filterNot { it === reading }
+            }
+            track.copy(lines = lines)
+        })
     }
 }
 

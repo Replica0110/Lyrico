@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import com.lonx.audiotag.model.AudioTagData
+import com.lonx.audiotag.model.CustomTagField
 import com.lonx.lyrico.data.editfield.EditFieldRegistry
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.withDialogs
@@ -36,20 +37,42 @@ class MetadataInputFieldTest {
 
     @Test
     fun restoredItemUsesCurrentDraftWithoutWritingBackItsOldText() {
+        checkRestoredField(custom = false)
+        checkRestoredField(custom = true)
+    }
+
+    private fun checkRestoredField(custom: Boolean) {
         var visible by mutableStateOf(true)
         var draft by mutableStateOf("Original")
         val changes = mutableListOf<String>()
         withDialogs(UiEngine.MIUIX, content = {
             val holder = rememberSaveableStateHolder()
             if (visible) holder.SaveableStateProvider("title") {
-                MetadataInputField(
-                    label = "Title",
-                    value = draft,
-                    onValueChange = { changes.add(it); draft = it },
-                    expanded = true,
-                    onExpandedChange = {},
-                    onRevert = {},
-                )
+                val update: (String) -> Unit = {
+                    changes.add(it)
+                    draft = it
+                }
+                if (custom) {
+                    CustomMetadataFieldEditor(
+                        field = CustomTagField("EXTRA", draft),
+                        expanded = true,
+                        onExpandedChange = {},
+                        label = "Extra",
+                        isModified = false,
+                        onValueChange = update,
+                        onRemove = {},
+                        onRevert = {},
+                    )
+                } else {
+                    MetadataInputField(
+                        label = "Title",
+                        value = draft,
+                        onValueChange = update,
+                        expanded = true,
+                        onExpandedChange = {},
+                        onRevert = {},
+                    )
+                }
             }
         }) {
             type("Typed")

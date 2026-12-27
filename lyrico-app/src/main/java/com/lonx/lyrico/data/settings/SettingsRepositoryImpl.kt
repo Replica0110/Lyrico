@@ -704,7 +704,7 @@ class SettingsRepositoryImpl(
     override suspend fun updateAnnotationOptions(transform: (AnnotationOptions) -> AnnotationOptions) {
         context.settingsDataStore.edit { preferences ->
             val current = jsonFormatter.decodeAnnotationOptions(preferences[SettingsPreferenceKeys.ANNOTATION_OPTIONS])
-            preferences[SettingsPreferenceKeys.ANNOTATION_OPTIONS] = jsonFormatter.encodeToString(transform(current))
+            preferences[SettingsPreferenceKeys.ANNOTATION_OPTIONS] = jsonFormatter.encodeAnnotationOptions(transform(current))
         }
     }
 

@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsLineTrack
-import com.lonx.lyrico.data.lyrics.LyricsReadingProvider
-import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.lyrics.LyricsResult
 import com.lonx.lyrico.data.plugin.PluginCapability
 import com.lonx.lyrico.data.plugin.PluginSourceType
@@ -15,7 +13,6 @@ import com.lonx.lyrico.data.song.search.SearchSource
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.data.text.ConversionMode
-import com.lonx.lyrico.domain.lyrics.LyricsRenderer
 import com.lonx.lyrico.plugin.source.SearchSourceConfigApplier
 import com.lonx.lyrico.plugin.source.SearchSourceProvider
 import com.lonx.lyrico.ui.UiMessage
@@ -38,8 +35,7 @@ internal fun Set<PluginCapability>.usesSongSearchForLyricsCandidates(): Boolean 
 
 data class LyricsSearchCandidateUi(
     val song: SongSearchResult,
-    val lyrics: LyricsResult? = null,
-    val formattedLyrics: String = ""
+    val lyrics: LyricsResult? = null
 )
 
 data class LyricsSearchUiState(
@@ -59,7 +55,6 @@ data class LyricsSearchUiState(
 )
 
 private data class LyricsSearchState(
-    val songLanguage: String? = null,
     val searchKeyword: String = "",
     val initialKeyword: String = "",
     val requestSong: SongSearchResult? = null,
@@ -95,7 +90,6 @@ class LyricsSearchViewModel(
     private val searchSourceProvider: SearchSourceProvider,
     private val settingsRepository: SettingsRepository,
     searchSourceConfigApplier: SearchSourceConfigApplier,
-    private val readings: LyricsReadingProvider
 ) : ViewModel() {
     private val state = MutableStateFlow(LyricsSearchState())
     private val resultCache =
@@ -147,13 +141,7 @@ class LyricsSearchViewModel(
             selectedSource = current.selectedSourceId?.let { selectedId ->
                 sourceModels.firstOrNull { it.id == selectedId }
             },
-            results = if (lyricConfig == null) {
-                current.results
-            } else {
-                current.results.mapValues { (_, candidates) ->
-                    candidates.map { it.render(lyricConfig, current.songLanguage) }
-                }
-            },
+            results = current.results,
             loadingSourceIds = current.loadingSourceIds,
             errors = current.errors,
             hasMoreBySource = current.hasMoreBySource,
@@ -193,7 +181,6 @@ class LyricsSearchViewModel(
             date = date
         )
         state.value = LyricsSearchState(
-            songLanguage = songLanguage,
             searchKeyword = initialKeyword,
             initialKeyword = initialKeyword,
             requestSong = requestSong
@@ -622,15 +609,6 @@ class LyricsSearchViewModel(
         state.update {
             it.copy(results = it.results + (sourceId to updatedResults))
         }
-    }
-
-    private fun LyricsSearchCandidateUi.render(
-        config: LyricsRenderConfig,
-        songLanguage: String?
-    ): LyricsSearchCandidateUi {
-        val rawLyrics = lyrics ?: return copy(formattedLyrics = "")
-        return copy(formattedLyrics = LyricsRenderer.render(result = rawLyrics, config = config,
-            readings = readings, songLanguage = songLanguage?.takeIf { it.isNotBlank() } ?: song.fields["language"]))
     }
 
     fun setLyricFormat(format: LyricsFormat) {

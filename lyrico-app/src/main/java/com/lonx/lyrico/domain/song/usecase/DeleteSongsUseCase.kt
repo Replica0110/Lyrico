@@ -14,24 +14,24 @@ class DeleteSongsUseCase(
 ) {
     suspend operator fun invoke(songs: List<SongListRow>): DeleteSongsResult = operationLock.withLock {
         if (songs.isEmpty()) {
-            return@withLock DeleteSongsResult(total = 0, deleted = 0, items = emptyList())
+            return@withLock DeleteSongsResult(total = 0, deletedUris = emptyList(), items = emptyList())
         }
 
         val fileResult = songFileRepository.deleteFiles(songs)
-        val deletableSongs = fileResult.items
+        val deletedUris = fileResult.items
             .filter { item ->
                 item.result == DeleteSongFileResult.Deleted ||
                     item.result == DeleteSongFileResult.AlreadyMissing
             }
-            .map { it.song }
+            .map { it.song.uri }
 
-        if (deletableSongs.isNotEmpty()) {
-            songLibraryRepository.deleteSongsByUris(deletableSongs.map { it.uri })
+        if (deletedUris.isNotEmpty()) {
+            songLibraryRepository.deleteSongsByUris(deletedUris)
         }
 
         DeleteSongsResult(
             total = songs.size,
-            deleted = deletableSongs.size,
+            deletedUris = deletedUris,
             items = fileResult.items.map { item ->
                 DeleteSongsItemResult(item.song, item.result)
             }
@@ -41,9 +41,11 @@ class DeleteSongsUseCase(
 
 data class DeleteSongsResult(
     val total: Int,
-    val deleted: Int,
+    val deletedUris: List<String>,
     val items: List<DeleteSongsItemResult>
 ) {
+    val deleted: Int get() = deletedUris.size
+
     val permissionRequired: IntentSender?
         get() = items.firstNotNullOfOrNull { item ->
             (item.result as? DeleteSongFileResult.PermissionRequired)?.intentSender

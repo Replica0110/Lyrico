@@ -14,7 +14,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
@@ -47,12 +50,14 @@ internal fun LibraryDetailScreen(
     name: String,
     relatedTab: String,
     header: @Composable () -> Unit,
+    songActionsEnabled: Boolean = true,
     actions: @Composable () -> Unit = {},
     related: @Composable () -> LibraryDetailGrid,
 ) {
     val songs = loadedSongs.orEmpty()
     val viewModel: SongSelectionViewModel = koinViewModel()
-    val selecting by viewModel.isSelectionMode.collectAsStateWithLifecycle()
+    val selectionMode by viewModel.isSelectionMode.collectAsStateWithLifecycle()
+    val selecting = songActionsEnabled && selectionMode
     val selected by viewModel.selectedSongUris.collectAsStateWithLifecycle()
     val swipeAnchor by viewModel.swipeAnchorUri.collectAsStateWithLifecycle()
     var fabExpanded by remember(selecting) { mutableStateOf(false) }
@@ -115,6 +120,14 @@ internal fun LibraryDetailScreen(
                         key = { song -> song.uri.takeIf { it.isNotBlank() && it != "0" } ?: "song-${song.id}" },
                         contentType = { "song" },
                     ) { song ->
+                        if (!songActionsEnabled) {
+                            SongListItemContent(
+                                song = song,
+                                context = songContext,
+                                modifier = Modifier.padding(vertical = 8.dp).alpha(0.5f).semantics { disabled() },
+                            )
+                            return@items
+                        }
                         val isSelected = song.uri in selected
                         val toggle = { viewModel.toggleSelection(song.uri) }
                         SelectableLibraryItem(

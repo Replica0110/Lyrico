@@ -22,7 +22,6 @@ import com.lonx.lyrico.plugin.install.PluginInstallResult
 import com.lonx.lyrico.plugin.install.PluginVersionConflict
 import com.lonx.lyrico.plugin.install.SourcePluginInstaller
 import com.lonx.lyrico.plugin.source.PluginSearchSourceManager
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -36,16 +35,17 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import java.io.File
+import java.util.concurrent.atomic.AtomicLong
 
 sealed interface PluginMessage {
     enum class Status : PluginMessage {
         PACKAGE_SCANNED, INSTALLED, DELETED, NAME_SAVED, NO_PENDING_IMPORT, NO_SELECTION,
-        BUSY, WORKING, TIMED_OUT, CANNOT_OPEN_FILE, NO_INSTALLABLE_PLUGIN, CATALOG_CHANGED
+        BUSY, WORKING, CHECKING_UPDATES, TIMED_OUT, CANNOT_OPEN_FILE, NO_INSTALLABLE_PLUGIN, CATALOG_CHANGED
     }
 
     data class Failure(val reason: String) : PluginMessage
@@ -62,15 +62,14 @@ data class SubscriptionEditorState(
 )
 
 data class PluginUiState(
-    val isBusy: Boolean = false,
-    val message: PluginMessage? = null,
-    val messageVersion: Long = 0,
-    val smokeResult: String = "",
+    val messages: Map<Long, PluginMessage> = emptyMap(),
     val pendingImport: PluginImportSession? = null,
     val selectedImportRoots: Set<String> = emptySet(),
     val importResult: PluginInstallResult? = null,
     val importError: String? = null
 ) {
+    val isBusy: Boolean get() = PluginMessage.Status.WORKING in messages.values
+
     val importComplete: Boolean
         get() {
             val session = pendingImport ?: return false
@@ -106,15 +105,15 @@ class PluginViewModel(
 
     private val _uiState = MutableStateFlow(PluginUiState())
     val uiState: StateFlow<PluginUiState> = _uiState.asStateFlow()
-    private val actionMutex = Mutex()
+    private val nextMessageId = AtomicLong()
     private var manualCheck: Job? = null
 
     fun checkPluginUpdates() {
         if (manualCheck?.isActive == true) return
-        publishMessage(PluginMessage.Status.WORKING)
         manualCheck = viewModelScope.launch {
+            val id = publishMessage(PluginMessage.Status.CHECKING_UPDATES)
             online.awaitUpdateCheck()
-            publishMessage(PluginMessage.UpdateCheck(online.checkedUpdateCount, online.checkFailures))
+            publishMessage(PluginMessage.UpdateCheck(online.checkedUpdateCount, online.checkFailures), id)
         }
     }
 
@@ -186,7 +185,7 @@ class PluginViewModel(
     }
 
     fun importPlugin(context: Context, uri: Uri) {
-        runBusy(PluginMessage.Status.PACKAGE_SCANNED) {
+        runBusy {
             _uiState.value.pendingImport?.let { installer.discardImport(it) }
             val installRoot = File(context.filesDir, "plugins/sources")
             val input = context.contentResolver.openInputStream(uri)
@@ -213,6 +212,7 @@ class PluginViewModel(
                     )
                 }
             }
+            PluginMessage.Status.PACKAGE_SCANNED
         }
     }
 
@@ -246,7 +246,7 @@ class PluginViewModel(
         val attemptedIds = selected.mapTo(mutableSetOf()) { it.manifest.id }
         val allowDowngrade = selected.any { it.versionConflict == PluginVersionConflict.DOWNGRADE }
         _uiState.update { it.copy(importError = null) }
-        runBusy(successMessage = null) {
+        runBusy {
             val committed = mutableListOf<SourcePluginEntity>()
             try {
                 val result = installer.installPrepared(
@@ -265,7 +265,7 @@ class PluginViewModel(
                     installer.discardImport(session)
                     _uiState.update { it.copy(pendingImport = null, selectedImportRoots = emptySet(),
                         importResult = combined, importError = null) }
-                    publishMessage(PluginMessage.Status.INSTALLED)
+                    PluginMessage.Status.INSTALLED
                 } else {
                     _uiState.update { it.copy(importResult = combined) }
                     val installedIds = installed.mapTo(mutableSetOf()) { it.id }
@@ -279,7 +279,9 @@ class PluginViewModel(
                             (candidate.versionConflict != PluginVersionConflict.DOWNGRADE || allowDowngrade)
                     }.mapTo(mutableSetOf()) { it.relativeRootInArchive }
                     _uiState.update { it.copy(pendingImport = session.copy(candidates = refreshed), importResult = combined, selectedImportRoots = retryRoots,
-                        importError = null, message = null, messageVersion = System.nanoTime()) }
+                        importError = null) }
+                    // The import sheet reports partial failures and offers retries.
+                    null
                 }
             } catch (error: Exception) {
                 // A later item may time out after earlier database commits succeeded.
@@ -334,33 +336,16 @@ class PluginViewModel(
         }
     }
 
-    private fun runBusy(successMessage: PluginMessage.Status?, block: suspend () -> Unit) {
+    private fun runBusy(block: suspend () -> PluginMessage?) {
         viewModelScope.launch {
-            if (actionMutex.isLocked) {
+            if (_uiState.value.isBusy) {
                 publishMessage(PluginMessage.Status.BUSY)
                 return@launch
             }
-            _uiState.update {
-                it.copy(
-                    isBusy = true,
-                    message = PluginMessage.Status.WORKING,
-                    messageVersion = System.nanoTime()
-                )
-            }
-            try {
-                actionMutex.withLock {
-                    withTimeout(ACTION_TIMEOUT_MS) {
-                        withContext(Dispatchers.IO) {
-                            block()
-                        }
-                    }
-                }
-                _uiState.update {
-                    it.copy(
-                        isBusy = false,
-                        message = successMessage ?: it.message,
-                        messageVersion = if (successMessage != null) System.nanoTime() else it.messageVersion
-                    )
+            val id = publishMessage(PluginMessage.Status.WORKING)
+            val result = try {
+                withTimeout(ACTION_TIMEOUT_MS) {
+                    withContext(Dispatchers.IO) { block() }
                 }
             } catch (e: TimeoutCancellationException) {
                 logPluginError(
@@ -368,49 +353,34 @@ class PluginViewModel(
                     detail = "Timed out after ${ACTION_TIMEOUT_MS / 1000}s",
                     fullDetail = e.stackTraceToString()
                 )
-                _uiState.update {
-                    it.copy(
-                        isBusy = false,
-                        message = PluginMessage.Status.TIMED_OUT,
-                        messageVersion = System.nanoTime(),
-                        smokeResult = "Timed out after ${ACTION_TIMEOUT_MS / 1000}s"
-                    )
-                }
+                PluginMessage.Status.TIMED_OUT
+            } catch (e: CancellationException) {
+                consumeMessage(id)
+                throw e
             } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
                 val message = e.message ?: e.javaClass.simpleName
                 logPluginError(
                     message = "Plugin action failed",
                     detail = message,
                     fullDetail = e.stackTraceToString()
                 )
-                _uiState.update {
-                    it.copy(
-                        isBusy = false,
-                        message = if (e is PluginActionFailure) e.feedback else PluginMessage.Failure(message),
-                        messageVersion = System.nanoTime(),
-                        smokeResult = message
-                    )
-                }
+                if (e is PluginActionFailure) e.feedback else PluginMessage.Failure(message)
             }
+            if (result == null) consumeMessage(id) else publishMessage(result, id)
         }
     }
 
-    fun consumeMessage(version: Long) {
-        _uiState.update { if (it.messageVersion == version) it.copy(message = null) else it }
+    fun consumeMessage(id: Long) {
+        _uiState.update { it.copy(messages = it.messages - id) }
     }
 
-    private fun publishMessage(message: PluginMessage) {
-        _uiState.update {
-            it.copy(
-                message = message,
-                messageVersion = System.nanoTime()
-            )
-        }
+    private fun publishMessage(message: PluginMessage, id: Long = nextMessageId.incrementAndGet()): Long {
+        _uiState.update { it.copy(messages = it.messages + (id to message)) }
+        return id
     }
 
     fun uninstallPlugin(id: String) {
-        runBusy(PluginMessage.Status.DELETED) {
+        runBusy {
             online.forget(id)
             installer.mutationMutex.withLock {
                 val plugin = repository.getPlugin(id)
@@ -421,6 +391,7 @@ class PluginViewModel(
                     // Existing invocations may still use this directory. Recovery removes it next launch.
                 }
             }
+            PluginMessage.Status.DELETED
         }
     }
 

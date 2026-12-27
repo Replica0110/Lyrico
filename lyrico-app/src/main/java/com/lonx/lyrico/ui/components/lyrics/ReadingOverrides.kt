@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.phonetics.PhoneticLanguage
+import com.lonx.lyrico.phonetics.normalizeReading
 import com.lonx.lyrico.ui.components.ChipGrid
 import com.lonx.lyrico.ui.components.ManagedChip
 import com.lonx.lyrico.ui.components.dialog.DialogWithValue
@@ -145,21 +146,5 @@ private fun ReadingField(state: TextFieldState, label: String, modifier: Modifie
             lineLimits = TextFieldLineLimits.SingleLine,
             modifier = modifier.fillMaxWidth(),
         )
-    }
-}
-
-private val kana = Regex("[ぁ-ゖァ-ヺー]+")
-private val jyutping = Regex("[a-z]+[1-6]")
-private val spaces = Regex("\\s+")
-
-internal fun normalizeReading(language: PhoneticLanguage, word: String, input: String): String? {
-    if (word.isBlank()) return null
-    return when (language) {
-        PhoneticLanguage.JAPANESE -> input.trim().takeIf(kana::matches)
-        PhoneticLanguage.CANTONESE -> {
-            val syllables = input.trim().lowercase().split(spaces)
-            if (syllables.size != word.codePointCount(0, word.length) || !syllables.all(jyutping::matches)) return null
-            syllables.joinToString(" ")
-        }
     }
 }

@@ -1,7 +1,10 @@
 package com.lonx.lyrico.ui.components.dialog
 
 import android.os.Looper
+import android.os.SystemClock
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
@@ -79,13 +82,29 @@ internal class DialogTestHost(
         }
     }
 
+    fun findLabel(label: String) = nodes().lastOrNull {
+        it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { value -> value.text == label } ||
+            label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+    } ?: error("Missing $label in " + texts())
+
     fun click(label: String) {
-        val node = nodes().lastOrNull {
-            it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { value -> value.text == label } ||
-                label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-        } ?: error("Missing $label in " + texts())
-        val button = generateSequence(node) { it.parent }.first { SemanticsActions.OnClick in it.config }
+        val button = generateSequence(findLabel(label)) { it.parent }.first { SemanticsActions.OnClick in it.config }
         assertTrue(button.config[SemanticsActions.OnClick].action!!.invoke())
+    }
+
+    fun swipe(start: Float, end: Float, y: Float) {
+        val down = SystemClock.uptimeMillis()
+        fun touch(action: Int, x: Float) {
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            root.dispatchTouchEvent(event)
+            event.recycle()
+            frames(1)
+        }
+        touch(MotionEvent.ACTION_DOWN, start)
+        repeat(10) { touch(MotionEvent.ACTION_MOVE, start + (end - start) * (it + 1) / 10f) }
+        touch(MotionEvent.ACTION_UP, end)
+        frames()
     }
 
     fun frames(count: Int = 36) {

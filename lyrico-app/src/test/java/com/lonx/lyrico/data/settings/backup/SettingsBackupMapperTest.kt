@@ -68,6 +68,24 @@ class SettingsBackupMapperTest {
     }
 
     @Test
+    fun importedAndExistingReadingsUseTheSameRulesAsTheEditor() {
+        val options = AnnotationOptions(
+            enabled = true,
+            japaneseOverrides = mapOf(" 宇宙 " to " そら ", "日" to "hi"),
+            cantoneseOverrides = mapOf("銀行" to " NGAN4   hong4 ", "行" to "hong7", "天氣" to "tin1"),
+        )
+        val expected = options.copy(
+            japaneseOverrides = mapOf("宇宙" to "そら"),
+            cantoneseOverrides = mapOf("銀行" to "ngan4 hong4"),
+        )
+        val restored = mutablePreferencesOf()
+        mapper.restore(SettingsBackup(annotationOptions = options), restored)
+        val stored = requireNotNull(restored[SettingsPreferenceKeys.ANNOTATION_OPTIONS])
+        assertEquals(expected, json.decodeFromString<AnnotationOptions>(stored))
+        assertEquals(expected, json.decodeAnnotationOptions(json.encodeToString(options)))
+    }
+
+    @Test
     fun networkSettingsSurviveBackupExportAndRestore() {
         val settings = NetworkSettings(17, 41, NetworkProxyMode.CUSTOM, NetworkProxyType.SOCKS, "localhost:1080")
         val prefs = mutablePreferencesOf()

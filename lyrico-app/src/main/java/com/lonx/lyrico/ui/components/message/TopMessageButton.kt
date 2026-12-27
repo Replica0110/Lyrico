@@ -57,10 +57,10 @@ internal fun TopMessageButton(
 }
 
 /** Preserve the full diagnostic for copying, even if the visible summary wraps. */
-internal fun diagnosticMessage(text: String) = TopMessage(
+internal fun diagnosticMessage(text: String, durationMillis: Long? = 9000L) = TopMessage(
     text = text,
     kind = MessageKind.Error,
-    durationMillis = 9000L,
+    durationMillis = durationMillis,
     showCloseButton = true,
     maxLines = 4,
     action = { CopyMessageButton(text) },

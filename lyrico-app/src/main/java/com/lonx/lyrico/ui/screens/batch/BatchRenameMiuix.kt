@@ -43,6 +43,7 @@ import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.EditPreviewIllustration
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
+import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -303,16 +304,18 @@ internal fun BatchRenameProgressSheet(
     onDismiss: () -> Unit,
     onAbort: () -> Unit
 ) {
-    val state by rememberUpdatedState(uiState)
+    val show = uiState.renameProgress != null
+    val state by rememberUpdatedState(rememberSheetValue(show, uiState))
+    val action by rememberUpdatedState(if (uiState.isRenamingInProgress) onAbort else onDismiss)
     MiuixBottomSheet(
-        show = uiState.renameProgress != null,
+        show = show,
         onDismissRequest = { if (!uiState.isRenamingInProgress) onDismiss() },
         allowDismiss = !uiState.isRenamingInProgress,
         title = stringResource(R.string.batch_rename_title),
         footer = {
             TextButton(
                 text = stringResource(if (state.isRenamingInProgress) R.string.action_abort else R.string.confirm),
-                onClick = { if (state.isRenamingInProgress) onAbort() else onDismiss() },
+                onClick = { action() },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.textButtonColorsPrimary()
             )

@@ -8,6 +8,8 @@ import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewRootForTest
@@ -15,7 +17,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.ThemeMode
+import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.dialog.withDialogs
 import com.lonx.lyrico.ui.components.effect.MiuixBackdropContent
 import com.lonx.lyrico.ui.screens.album.AlbumActionsUiState
 import com.lonx.lyrico.ui.screens.album.AlbumReplayGainProgressBottomSheet
@@ -119,6 +124,22 @@ class MiuixProgressSheetTest {
     }
 
     @Test
+    fun completedRenameDismissesInsteadOfAborting() {
+        var state by mutableStateOf(BatchRenameUiState())
+        var dismissed = false
+        withDialogs(UiEngine.MIUIX, content = {
+            BatchRenameProgressSheet(state, onDismiss = { dismissed = true }, onAbort = { error("Stale abort") })
+        }) {
+            state = BatchRenameUiState(isRenamingInProgress = true, renameProgress = 0 to 1)
+            frames()
+            state = state.copy(isRenamingInProgress = false, renameProgress = 1 to 1)
+            frames()
+            click(activity.getString(R.string.confirm))
+            assertTrue(dismissed)
+        }
+    }
+
+    @Test
     fun albumReplayGain() {
         val start = AlbumActionsUiState(
             isCalculatingAlbumReplayGain = true,
@@ -136,7 +157,7 @@ class MiuixProgressSheetTest {
         val start = ArtistPosterEmbedUiState(isRunning = true, total = 4)
         val running = start.copy(done = 2, activeSong = "Song B")
         checkSheet(ArtistPosterEmbedUiState(), start, start.copy(activeSong = "Song A"), running, "50%", "Song B") {
-            ArtistPosterProgressSheet(it, it.hasContent, "Poster", {}, {}, {}, {})
+            ArtistPosterProgressSheet(it, it.hasContent, "Poster", {}, {}, {})
         }
     }
 
@@ -195,11 +216,16 @@ class MiuixProgressSheetTest {
             frames(4)
             state.value = running
             frames(60)
-            val texts = (root.getChildAt(0) as ViewRootForTest).semanticsOwner
+            fun texts() = (root.getChildAt(0) as ViewRootForTest).semanticsOwner
                 .getAllSemanticsNodes(mergingEnabled = false)
                 .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
                 .map { it.text }
-            assertTrue("Expected ${expected.toList()} in $texts", texts.containsAll(expected.toList()))
+            assertTrue("Expected ${expected.toList()} in ${texts()}", texts().containsAll(expected.toList()))
+            state.value = hidden
+            frames(3)
+            assertTrue("Lost content during exit: ${texts()}", texts().containsAll(expected.toList()))
+            frames(60)
+            assertTrue("Still visible after exit: ${texts()}", texts().none { it in expected })
         } finally {
             root.disposeComposition()
             recomposer.cancel()

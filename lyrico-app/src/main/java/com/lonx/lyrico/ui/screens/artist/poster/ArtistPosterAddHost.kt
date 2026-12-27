@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -25,7 +24,7 @@ import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.components.poster.ArtistPosterDestinationPreferences
 import com.lonx.lyrico.ui.screens.artist.ArtistDetailViewModel
-import com.lonx.lyrico.ui.screens.artist.ArtistImageSource
+import com.lonx.lyrico.ui.screens.artist.ArtistPosterEmbedUiState
 import kotlinx.parcelize.Parcelize
 
 
@@ -37,7 +36,6 @@ fun ArtistPosterAddHost(
     onDismissRequest: () -> Unit,
     enabled: Boolean = true
 ) {
-    val context = LocalContext.current
     val messages = LocalTopMessages.current
     val artist by viewModel.artist.collectAsStateWithLifecycle()
     val tracks by viewModel.tracks.collectAsStateWithLifecycle()
@@ -45,56 +43,26 @@ fun ArtistPosterAddHost(
     val artistName = artist?.name.orEmpty()
     val posterFolder by viewModel.artistPosterFolder.collectAsStateWithLifecycle()
     val artistPosterState by viewModel.artistPosterEmbedState.collectAsStateWithLifecycle()
-    var showArtistPosterProgress by remember { mutableStateOf(false) }
-    var pickedArtistImage by remember { mutableStateOf<ArtistImageSource?>(null) }
-
-    fun applyPickedArtistImage(name: String, target: ArtistPosterTarget, uri: Uri?) {
-        if (uri == null) return
-        viewModel.prepareArtistImage(context, uri) { source ->
-            pickedArtistImage = source
-            showArtistPosterProgress = true
-            when (target) {
-                ArtistPosterTarget.EmbedIntoSongs ->
-                    viewModel.embedArtistImageForAllSongs(name, songs, source)
-
-                ArtistPosterTarget.SaveToFolder ->
-                    viewModel.saveArtistImageToFolder(name, source)
-            }
-        }
-    }
 
     val message = stringResource(R.string.permission_denied_cannot_save)
     val artistPosterPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
-        val source = pickedArtistImage
-        val name = artistName.trim()
-        if (result.resultCode == Activity.RESULT_OK && source != null && name.isNotEmpty()) {
-            showArtistPosterProgress = true
-            viewModel.embedArtistImageForAllSongs(name, songs, source)
+        if (result.resultCode == Activity.RESULT_OK) {
+            viewModel.retryArtistPosterWrite()
         } else {
             viewModel.clearArtistPosterStatus()
             messages.hint(message, LucideIcons.KeyRound, durationMillis = 5000L)
         }
     }
 
-    // 需要授权时拉起系统授权界面；只消费一次，重组不会重复弹窗
-    LaunchedEffect(artistPosterState.permissionIntentSender) {
-        val intentSender = artistPosterState.permissionIntentSender ?: return@LaunchedEffect
-        showArtistPosterProgress = true
-        artistPosterPermissionLauncher.launch(
-            IntentSenderRequest.Builder(intentSender).build()
-        )
+    fun requestPermission() {
+        val sender = artistPosterState.permissionIntentSender ?: return
+        artistPosterPermissionLauncher.launch(IntentSenderRequest.Builder(sender).build())
         viewModel.consumeArtistPosterPermissionRequest()
     }
-
-    val artistPosterMessage = artistPosterState.message
-    LaunchedEffect(artistPosterMessage, showArtistPosterProgress) {
-        // The progress sheet already owns the result once a write has started.
-        if (artistPosterMessage != null && !showArtistPosterProgress && artistPosterState.total == 0) {
-            messages.show(artistPosterMessage, MessageKind.Error)
-            viewModel.clearArtistPosterMessage()
-        }
+    LaunchedEffect(artistPosterState.permissionIntentSender) {
+        requestPermission()
     }
 
     ArtistPosterPickerHost(
@@ -104,28 +72,39 @@ fun ArtistPosterAddHost(
         onDismissRequest = onDismissRequest,
         enabled = enabled && !artistPosterState.isRunning && artist != null && songs.isNotEmpty(),
         onSetPosterFolder = viewModel::setArtistPosterFolder,
-        onImagePicked = ::applyPickedArtistImage,
+        onImagePicked = viewModel::addArtistPoster,
     )
-    ArtistPosterProgressSheet(
+    ArtistPosterWriteFeedback(
         state = artistPosterState,
-        show = showArtistPosterProgress && artistPosterState.hasContent,
-        title = stringResource(R.string.label_set_artist_poster),
-        onDismissRequest = { showArtistPosterProgress = false },
-        onDismissFinished = {
-            // 动画走完才丢掉结果，否则面板会先空一下再消失
-            if (!artistPosterState.isRunning) {
-                showArtistPosterProgress = false
-                viewModel.clearArtistPosterStatus()
-            }
-        },
+        onDismissRequest = viewModel::clearArtistPosterStatus,
         onCancel = viewModel::cancelArtistPosterWrite,
-        onGrantPermission = {
-            artistPosterState.permissionIntentSender?.let { intentSender ->
-                artistPosterPermissionLauncher.launch(
-                    IntentSenderRequest.Builder(intentSender).build()
-                )
-            }
+        onGrantPermission = ::requestPermission,
+    )
+}
+
+@Composable
+internal fun ArtistPosterWriteFeedback(
+    state: ArtistPosterEmbedUiState,
+    onDismissRequest: () -> Unit,
+    onCancel: () -> Unit,
+    onGrantPermission: () -> Unit,
+) {
+    val messages = LocalTopMessages.current
+    // Preparation failures have no write task and belong to the message host.
+    val hasWrite = state.total > 0
+    LaunchedEffect(hasWrite, state.message) {
+        if (!hasWrite && state.message != null) {
+            messages.show(state.message, MessageKind.Error)
+            onDismissRequest()
         }
+    }
+    ArtistPosterProgressSheet(
+        state = state,
+        show = hasWrite && state.hasContent,
+        title = stringResource(R.string.label_set_artist_poster),
+        onDismissRequest = onDismissRequest,
+        onCancel = onCancel,
+        onGrantPermission = onGrantPermission,
     )
 }
 

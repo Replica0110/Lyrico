@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,12 +65,14 @@ import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.navigation.ArtistDetailDestination
 import com.lonx.lyrico.ui.navigation.LocalSearchDestination
 import com.lonx.lyrico.ui.navigation.SettingsDestination
+import com.lonx.lyrico.ui.screens.artist.ArtistDetailViewModel
 import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterAddHost
 import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterRemovalHost
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
 internal fun ArtistsPage(
@@ -83,8 +86,9 @@ internal fun ArtistsPage(
     val removalState by removalViewModel.state.collectAsStateWithLifecycle()
     var menuArtist by remember { mutableStateOf<ArtistEntity?>(null) }
     var showArtistMenu by remember { mutableStateOf(false) }
-    var addPosterArtist by remember { mutableStateOf<ArtistEntity?>(null) }
-    var showAddPoster by remember { mutableStateOf(false) }
+    // 选图、授权或写入期间页面可能重建，按 ID 重新挂载同一个海报任务。
+    var addPosterArtistId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showAddPoster by rememberSaveable { mutableStateOf(false) }
     val posterMenu by editor.menu.collectAsStateWithLifecycle()
     var previewPoster by remember { mutableStateOf<ResolvedArtistPoster?>(null) }
     var cropTarget by remember { mutableStateOf<ResolvedArtistPoster?>(null) }
@@ -275,6 +279,15 @@ internal fun ArtistsPage(
         )
     }
 
+    val addViewModel = addPosterArtistId?.let { artistId ->
+        koinViewModel<ArtistDetailViewModel>(
+            key = "artist-poster-add-$artistId",
+            parameters = { parametersOf(artistId) },
+        )
+    }
+    // 同一列表只挂载一个写入面板。读图或等待授权时，不能用另一位艺术家替换它。
+    val addState = addViewModel?.artistPosterEmbedState?.collectAsStateWithLifecycle()?.value
+    val canAddPoster = !removalState.isRunning && addState?.hasContent != true
     ItemMenuBottomSheet(
         show = showArtistMenu, label = menuArtist?.name.orEmpty(), enableNestedScroll = false,
         onDismissRequest = { showArtistMenu = false },
@@ -302,10 +315,10 @@ internal fun ArtistsPage(
                 compact = true,
                 summary = stringResource(R.string.artist_poster_missing_summary),
                 icon = LucideIcons.Image,
-                actionText = stringResource(R.string.label_select_artist_image),
+                actionText = if (canAddPoster) stringResource(R.string.label_select_artist_image) else null,
                 onAction = {
-                    if (!removalState.isRunning) {
-                        addPosterArtist = menuArtist
+                    if (canAddPoster) {
+                        addPosterArtistId = menuArtist?.id
                         showAddPoster = true
                         showArtistMenu = false
                     }
@@ -332,12 +345,8 @@ internal fun ArtistsPage(
             }
         }
     }
-    addPosterArtist?.let { artist ->
-        key(artist.id) {
-            val addViewModel: com.lonx.lyrico.ui.screens.artist.ArtistDetailViewModel = koinViewModel(
-                key = "artist-poster-add-${artist.id}",
-                parameters = { org.koin.core.parameter.parametersOf(artist.id) }
-            )
+    if (addViewModel != null) {
+        key(addPosterArtistId) {
             ArtistPosterAddHost(
                 viewModel = addViewModel,
                 show = showAddPoster,

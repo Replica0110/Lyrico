@@ -2,6 +2,9 @@ package com.lonx.lyrico.ui.screens.edit
 
 import android.os.Bundle
 import com.lonx.audiotag.model.AudioTagData
+import com.lonx.audiotag.model.CustomTagField
+import com.lonx.lyrico.data.editfield.CustomTagKey
+import com.lonx.lyrico.data.editfield.EditFieldRegistry
 
 /** 只描述标签读写，输入状态由列表中的字段自己持有。 */
 internal class SimpleTextField(
@@ -43,7 +46,16 @@ internal fun EditMetadataUiState.saveTextDraft(): Bundle {
     val edited = editingTagData ?: return result
     for ((code, field) in draftFields) {
         val value = field.valueOf(edited)
-        if (value != field.valueOf(original)) result.putString(code, value)
+        if (!value.isEqualIgnoringBlank(field.valueOf(original))) result.putString(code, value)
+    }
+    if (original.customFields != edited.customFields) {
+        val before = original.customFields.associateBy { CustomTagKey.normalize(it.key) }
+        val after = edited.customFields.associateBy { CustomTagKey.normalize(it.key) }
+        for (key in before.keys + after.keys) {
+            if (key == null) continue
+            val value = after[key]?.value
+            if (!value.isEqualIgnoringBlank(before[key]?.value)) result.putString(EditFieldRegistry.customTagCode(key), value)
+        }
     }
     if (!result.isEmpty) result.putString("uri", songInfo?.uriString)
     return result
@@ -55,7 +67,20 @@ internal fun Bundle.restoreTextDraft(uri: String, current: AudioTagData): AudioT
     for ((code, field) in draftFields) {
         if (containsKey(code)) draft = field.write(draft, getString(code))
     }
-    return draft
+    // 只覆盖改动过的键，其余自定义标签保留刚从文件读取的值和顺序。
+    val changes = keySet().mapNotNull(EditFieldRegistry::customTagKeyOf)
+    if (changes.isEmpty()) return draft
+    val fields = draft.customFields.toMutableList()
+    for (key in changes) {
+        val value = getString(EditFieldRegistry.customTagCode(key))
+        val index = fields.indexOfFirst { CustomTagKey.normalize(it.key) == key }
+        when {
+            value == null -> fields.removeAll { CustomTagKey.normalize(it.key) == key }
+            index >= 0 -> fields[index] = CustomTagField(key, value)
+            else -> fields.add(CustomTagField(key, value))
+        }
+    }
+    return draft.copy(customFields = fields)
 }
 
 internal fun editedValue(data: AudioTagData?, field: SimpleTextField): String =

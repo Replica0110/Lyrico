@@ -76,7 +76,7 @@ internal fun SearchResultApplyBottomSheet(
     show: Boolean,
     song: SongSearchResult?,
     supportsLyrics: Boolean,
-    lyricsState: LyricsUiState,
+    preview: LyricsUiState,
     showAllFields: Boolean,
     visibleTargets: Set<MetadataFieldTarget>,
     uncheckedTargets: Set<MetadataFieldTarget>?,
@@ -100,7 +100,6 @@ internal fun SearchResultApplyBottomSheet(
         applyPagerState.scrollToPage(0)
         if (supportsLyrics) onLoadLyrics(targetSong)
     }
-    val preview = lyricsState.forCandidate(song, supportsLyrics)
     val lyricsText = preview.content?.takeIf { it.isNotBlank() }
     val lyricsLoadingText = stringResource(R.string.lyrics_loading)
     val lyricsLoadFailedText = stringResource(R.string.fetch_lyrics_failed)
@@ -171,11 +170,27 @@ internal fun SearchResultApplyBottomSheet(
         enableNestedScroll = false,
         tools = {
             if (salt) {
-                SearchResultApplyActionsSalt(allSelected, supportsLyrics, preview.isLoading, song != null,
-                    result != null, toggleAll, applyLyricsOnly, applySelection)
+                SearchResultApplyActionsSalt(
+                    allSelected = allSelected,
+                    supportsLyrics = supportsLyrics,
+                    loading = preview.isLoading,
+                    hasSong = song != null,
+                    canApply = result != null,
+                    onToggleAll = toggleAll,
+                    onApplyLyrics = applyLyricsOnly,
+                    onApply = applySelection
+                )
             } else {
-                SearchResultApplyActionsMiuix(allSelected, supportsLyrics, preview.isLoading, song != null,
-                    result != null, toggleAll, applyLyricsOnly, applySelection)
+                SearchResultApplyActionsMiuix(
+                    allSelected = allSelected,
+                    supportsLyrics = supportsLyrics,
+                    loading = preview.isLoading,
+                    hasSong = song != null,
+                    canApply = result != null,
+                    onToggleAll = toggleAll,
+                    onApplyLyrics = applyLyricsOnly,
+                    onApply = applySelection
+                )
             }
         },
         content = {

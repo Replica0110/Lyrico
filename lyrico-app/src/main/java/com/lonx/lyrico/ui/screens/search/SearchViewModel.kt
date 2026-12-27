@@ -10,9 +10,7 @@ import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsLineTrack
-import com.lonx.lyrico.data.lyrics.LyricsReadingProvider
 import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
-import com.lonx.lyrico.data.lyrics.LyricsResult
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.metadata.StandardPluginField
 import com.lonx.lyrico.data.plugin.GlobalFieldProcessSettings
@@ -24,14 +22,12 @@ import com.lonx.lyrico.data.song.search.SearchSource
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.data.text.ConversionMode
-import com.lonx.lyrico.domain.lyrics.LyricsRenderer
 import com.lonx.lyrico.domain.plugin.PluginFieldPostProcessor
 import com.lonx.lyrico.plugin.source.SearchSourceConfigApplier
 import com.lonx.lyrico.plugin.source.SearchSourceProvider
 import com.lonx.lyrico.ui.UiMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -41,23 +37,30 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
-/**
- * 歌词 UI 状态
- */
-data class LyricsUiState(
-    val song: SongSearchResult? = null,
-    val lyricsResult: LyricsResult? = null,
-    val songLanguage: String? = null,
-    val content: String? = null,
-    val isLoading: Boolean = false,
-    val error: UiMessage? = null
-)
+internal fun SongSearchResult.processMetadata(processor: PluginFieldPostProcessor): SongSearchResult {
+    val raw = normalizedFields()
+    val lyricsKey = StandardPluginField.LYRICS.key
+    val processed = processor.processFields(
+        pluginId = pluginId,
+        fields = raw - lyricsKey,
+        config = defaultPluginFieldProcessConfig(pluginId),
+        fieldDefinitions = emptyList(),
+        writeRules = emptyList()
+    )
+    return copy(
+        title = processed["title"] ?: title,
+        artist = processed["artist"] ?: artist,
+        album = processed["album"] ?: album,
+        // 预览配置可以在搜索后修改，缓存中始终保留来源歌词。
+        fields = raw[lyricsKey]?.let { processed + (lyricsKey to it) } ?: processed
+    )
+}
+
 /**
  * 搜索 UI 状态
  */
@@ -115,7 +118,6 @@ class SearchViewModel(
     private val appLogRepository: AppLogRepository,
     private val appScope: CoroutineScope,
     editFieldConfigRepository: EditFieldConfigRepository,
-    private val readings: LyricsReadingProvider
 ) : ViewModel() {
 
     val visibleResultTargets: StateFlow<Set<MetadataFieldTarget>?> =
@@ -146,25 +148,6 @@ class SearchViewModel(
                 SharingStarted.WhileSubscribed(5000),
                 null
             )
-    private val renderedLyricsFlow =
-        combine(
-            lyricsState,
-            lyricConfigFlow.filterNotNull()
-        ) { lyricsState, config ->
-
-            val song = lyricsState.song
-            val language = lyricsState.songLanguage?.takeIf { it.isNotBlank() } ?: song?.fields?.get("language")
-            val raw = lyricsState.lyricsResult
-            val rendered = when {
-                raw != null -> LyricsRenderer.render(raw, config, readings = readings, songLanguage = language)
-                !lyricsState.isLoading -> song?.normalizedFields()?.get("lyrics")?.let {
-                    LyricsRenderer.renderText(it, config, readings = readings, songLanguage = language)
-                }
-                else -> null
-            }
-
-            lyricsState.copy(content = rendered, error = lyricsState.error.takeIf { rendered.isNullOrBlank() })
-        }.flowOn(Dispatchers.Default)
     private val searchConfigFlow =
         settingsRepository.searchConfigFlow
             .stateIn(
@@ -188,10 +171,10 @@ class SearchViewModel(
         combine(
             searchState,
             searchConfigFlow,
-            renderedLyricsFlow,
+            lyricsState,
             selectedSourceId,
             allSourcesFlow.filterNotNull()
-        ) { search, searchConfig, renderedLyrics, selectedId, allSources ->
+        ) { search, searchConfig, lyrics, selectedId, allSources ->
 
             val sourceImpls = getSearchSources(searchConfig, allSources)
             val filteredSources = sourceImpls.map { it.toUiModel() }
@@ -214,7 +197,7 @@ class SearchViewModel(
                 availableSources = filteredSources,
                 selectedSearchSource = selectedSource,
 
-                lyricsState = renderedLyrics,
+                lyricsState = lyrics,
                 searchSourceTabStyle = searchConfig?.searchSourceTabStyle
                     ?: SearchSourceTabStyle.ICON_AND_TEXT,
                 showAllSearchResultFields = searchConfig?.showAllSearchResultFields ?: false,
@@ -423,23 +406,8 @@ class SearchViewModel(
 
         val renderConfig = settingsRepository.getLyricRenderConfig()
         val processor = PluginFieldPostProcessor(renderConfig.toGlobalFieldProcessSettings())
-        val processedResults = rawResults.map { result ->
-            val processedFields = processor.processFields(
-                pluginId = result.pluginId,
-                fields = result.normalizedFields(),
-                config = defaultPluginFieldProcessConfig(result.pluginId),
-                fieldDefinitions = emptyList(),
-                writeRules = emptyList()
-            )
-            result.copy(
-                title = processedFields["title"] ?: result.title,
-                artist = processedFields["artist"] ?: result.artist,
-                album = processedFields["album"] ?: result.album,
-                fields = processedFields
-            )
-        }
         return SearchPage(
-            results = processedResults,
+            results = rawResults.map { it.processMetadata(processor) },
             // 搜索源契约没有总数或 hasNext；部分服务还会自行限制单页数量。
             // 只要本页非空就继续探测下一页，空页或重复页会终止分页。
             hasMore = rawResults.isNotEmpty()

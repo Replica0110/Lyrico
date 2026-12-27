@@ -40,10 +40,14 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.lonx.lyrico.ui.theme.LyricoMiuixTheme
 import com.lonx.lyrico.ui.theme.LyricoSaltTheme
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -155,6 +159,27 @@ class PageScrollBarTest {
                 event.recycle()
                 frame()
             }
+            // 上一个滚动仍在收尾时取消拖动，挂起的定位不应在释放互斥锁后执行。
+            val release = CompletableDeferred<Unit>()
+            scope.launch {
+                state.scroll {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        withContext(NonCancellable) { release.await() }
+                    }
+                }
+            }
+            try {
+                touch(MotionEvent.ACTION_DOWN, startY)
+                touch(MotionEvent.ACTION_MOVE, startY + height / 3f)
+                touch(MotionEvent.ACTION_CANCEL, startY + height / 3f)
+            } finally {
+                release.complete(Unit)
+            }
+            repeat(3) { frame() }
+            assertEquals(before, indicator.scrollOffset)
+            assertEquals(0, reportedOffset)
             touch(MotionEvent.ACTION_DOWN, startY)
             repeat(8) { touch(MotionEvent.ACTION_MOVE, startY + height * (it + 1) / 12f) }
             touch(MotionEvent.ACTION_UP, startY + height * 2f / 3f)

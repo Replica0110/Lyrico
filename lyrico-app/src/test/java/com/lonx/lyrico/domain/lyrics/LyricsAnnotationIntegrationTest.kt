@@ -191,6 +191,68 @@ class LyricsAnnotationIntegrationTest {
     }
 
     @Test
+    fun hidingSourceReadingsKeepsReversedTranslationsAcrossSpellingsAndPolicies() {
+        val source = """
+            [00:01.00]今日は
+            [00:01.00]今天
+            [00:01.00]kyō wa
+            [00:02.00]今日は
+            [00:02.00]今日译文
+            [00:02.00]kyou wa
+            [00:03.00]今日は
+            [00:03.00]kyou wa
+            [00:03.00]正常顺序
+        """.trimIndent()
+        val expected = """
+            [00:01.000]今日は
+            [00:01.000]kyō wa
+            [00:01.000]今天
+            [00:02.000]今日は
+            [00:02.000]kyō wa
+            [00:02.000]今日译文
+            [00:03.000]今日は
+            [00:03.000]kyō wa
+            [00:03.000]正常顺序
+        """.trimIndent()
+        for (policy in AnnotationPolicy.entries) {
+            val hidden = config.copy(showRomanization = false, annotation = options.copy(policy = policy))
+            assertEquals(expected, LyricsRenderer.renderText(source, hidden, readings = provider))
+            assertEquals(expected, LyricsRenderer.renderText(expected, hidden, readings = provider))
+        }
+    }
+
+    @Test
+    fun unrecognizedCharactersInAReadingDoNotDisplaceTheTranslation() {
+        val source = "[00:01.00]今日は𠮷\n[00:01.00]kyō wa𠮷\n[00:01.00]Today, Yoshi"
+        val hidden = config.copy(showRomanization = false, annotation = AnnotationOptions())
+        assertEquals("[00:01.000]今日は𠮷\n[00:01.000]Today, Yoshi", LyricsRenderer.renderText(source, hidden))
+    }
+
+    @Test
+    fun reversedTranslationStaysWithItsVocalPartEvenWhenNoReadingCanBeGenerated() {
+        val source = """
+            [00:01.00]v1:今日は
+            [00:01.00]v2:今日は
+            [00:01.00]v1:第一声部
+            [00:01.00]v2:old
+            [00:01.00]v1:kyou wa
+            [00:01.00]v2:第二声部
+        """.trimIndent()
+        val hidden = config.copy(format = LyricsFormat.ENHANCED_LRC, showRomanization = false)
+        val missing = LyricsReadingProvider { _, _, _ -> emptyList() }
+        val expected = """
+            [00:01.000]v1:今日は
+            [00:01.000]v1:第一声部
+            [00:01.000]v2:今日は
+            [00:01.000]v2:第二声部
+        """.trimIndent()
+        assertEquals(expected, LyricsRenderer.renderText(source, hidden, readings = missing))
+        assertEquals(expected, LyricsRenderer.renderText(source, hidden))
+        val disabled = hidden.copy(annotation = AnnotationOptions())
+        assertEquals(expected, LyricsRenderer.renderText(source, disabled, readings = provider))
+    }
+
+    @Test
     fun matchHonorsEachPolicyAndPreservesTranslation() {
         val source = "[00:01.00]今日は\n[00:01.00]old\n[00:01.00]今天\n[00:02.00]今日は"
         fun render(policy: AnnotationPolicy) = LyricsRenderer.renderText(

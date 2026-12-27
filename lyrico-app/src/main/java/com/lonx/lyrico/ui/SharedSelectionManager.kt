@@ -48,6 +48,13 @@ class SharedSelectionManager {
         setUris(uris)
     }
 
+    fun removeUris(uris: Collection<String>) {
+        val selected = _selectedUris.value
+        if (selected.isEmpty() || uris.none { it in selected }) return
+        val remaining = selected - uris.toSet()
+        if (remaining.isEmpty()) exitSelectionMode() else setUris(remaining)
+    }
+
     fun deselectAll() {
         _selectedUris.value = emptySet()
         swipeAnchorUriValue = null

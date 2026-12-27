@@ -13,24 +13,10 @@ import com.lonx.lyrico.ui.lyrics.AnnotationDraft
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReadingOverridesTest {
-    @Test
-    fun validatesKanaAndOneTonedSyllablePerCodePoint() {
-        assertEquals("そら", normalizeReading(JAPANESE, "宇宙", " そら "))
-        assertEquals("スーパー", normalizeReading(JAPANESE, "超", "スーパー"))
-        assertNull(normalizeReading(JAPANESE, "宇宙", "sora"))
-        assertNull(normalizeReading(JAPANESE, " ", "そら"))
-        assertEquals("ngan4 hong4", normalizeReading(CANTONESE, "銀行", " NGAN4   hong4 "))
-        assertEquals("gat1", normalizeReading(CANTONESE, "𠮷", "gat1"))
-        assertNull(normalizeReading(CANTONESE, "銀行", "hong4"))
-        assertNull(normalizeReading(CANTONESE, "銀行", "ngan hong"))
-        assertNull(normalizeReading(CANTONESE, "銀行", "ngan4 hong7"))
-    }
-
     @Test
     fun explicitSongOperationUsesDefaultsEvenIfAutomaticMatchingIsOff() {
         val defaults = AnnotationOptions(japaneseOverrides = mapOf("宇宙" to "うちゅう"))

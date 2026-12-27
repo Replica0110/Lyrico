@@ -29,7 +29,6 @@ internal fun ArtistPosterProgressSheetSalt(
     show: Boolean,
     title: String,
     onDismissRequest: () -> Unit,
-    onDismissFinished: () -> Unit,
     onCancel: () -> Unit,
     onGrantPermission: () -> Unit,
 ) {
@@ -39,15 +38,14 @@ internal fun ArtistPosterProgressSheetSalt(
         enableNestedScroll = false,
         allowDismiss = !state.isRunning,
         onDismissRequest = onDismissRequest,
-        onDismissFinished = onDismissFinished,
         groupContent = true,
         saltFooter = {
             val display = rememberSheetValue(show, state)
             SheetProgressAction(
-                running = display.isRunning,
+                running = state.isRunning,
                 onAbort = onCancel,
                 onClose = {
-                    if (display.permissionIntentSender != null) onGrantPermission() else onDismissRequest()
+                    if (state.permissionIntentSender != null) onGrantPermission() else onDismissRequest()
                 },
                 label = stringResource(
                     when {

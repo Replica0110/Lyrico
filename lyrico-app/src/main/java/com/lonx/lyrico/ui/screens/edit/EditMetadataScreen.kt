@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -70,7 +71,6 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
 import com.lonx.lyrico.ui.components.lyrics.LyricsProcessingSheet
-import com.lonx.lyrico.ui.components.message.CopyMessageButton
 import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.components.message.TopMessage
@@ -245,7 +245,7 @@ internal fun EditMetadataScreen(
     val imeVisible = WindowInsets.isImeVisible
     val isFloatingToolbarVisible = !imeVisible
 
-    val picturePages = buildList {
+    val pictureSlots = buildList {
         add(
             PicturePagerItem(
                 label = stringResource(R.string.label_cover),
@@ -312,22 +312,14 @@ internal fun EditMetadataScreen(
         }
     }
     // 封面区轮播：第 0 页是封面，其后每页对应一位艺术家的海报位
-    val coverPagerState = rememberPagerState(pageCount = { picturePages.size })
+    val coverPagerState = rememberPagerState(pageCount = { pictureSlots.size })
     val currentArtistPage = artistPages.getOrNull(coverPagerState.currentPage - 1)
-    val externalPosterRequest = currentArtistPage?.takeIf { it.showExternalPoster }
-        ?.let { artistPosterFileRequest(it.artistName) }
     val posterReader: ArtistPosterReader = org.koin.compose.koinInject()
-    var externalPoster by remember(externalPosterRequest) { mutableStateOf<ResolvedArtistPoster.File?>(null) }
-    LaunchedEffect(externalPosterRequest) {
-        externalPoster = try {
-            externalPosterRequest?.let { posterReader.resolve(it, strict = true) as? ResolvedArtistPoster.File }
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            android.util.Log.w("EditMetadata", "Cannot resolve external artist poster", e)
-            null
-        }
-    }
+    val picturePages = rememberPicturePages(
+        pictureSlots,
+        setOf(coverPagerState.currentPage, coverPagerState.settledPage, coverPagerState.targetPage),
+    ) { request -> posterReader.resolve(request, strict = true) as? ResolvedArtistPoster.File }
+    val externalPoster = picturePages.getOrNull(coverPagerState.currentPage)?.source as? ResolvedArtistPoster.File
     val posterFileEditor: com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterEditViewModel = koinViewModel()
     val posterFileEditState by posterFileEditor.state.collectAsState()
     var pendingPosterFileDelete by remember { mutableStateOf<ResolvedArtistPoster.File?>(null) }
@@ -489,32 +481,9 @@ internal fun EditMetadataScreen(
 
     LaunchedEffect(songFileUri) { viewModel.readMetadata(songFileUri) }
 
-    var saveFailure by remember(songFileUri) { mutableStateOf<TopMessageHandle?>(null) }
-    LaunchedEffect(uiState.saveSuccess) {
-        uiState.saveSuccess?.let { success ->
-            if (success) {
-                saveFailure?.dismiss()
-                saveFailure = null
-            } else {
-                val message = context.getString(
-                    R.string.msg_save_failed_with_reason,
-                    uiState.saveFailureMessage?.asString(context) ?: context.getString(R.string.unknown_error_simple)
-                )
-                val failure = TopMessage(
-                    text = message,
-                    kind = MessageKind.Error,
-                    durationMillis = null,
-                    showCloseButton = true,
-                    maxLines = 4,
-                    action = { CopyMessageButton(message) },
-                )
-                if (saveFailure?.update(failure) != true) saveFailure = messages.show(failure)
-            }
-            viewModel.clearSaveStatus()
-            if (success) {
-                closeEditor(saved = true)
-            }
-        }
+    MetadataSaveEffect(songFileUri, externalEditRequestId, uiState.saveSuccess, uiState.saveFailureMessage) { success ->
+        viewModel.clearSaveStatus()
+        if (success) closeEditor(saved = true)
     }
 
     LaunchedEffect(uiState.exportLyricsResult) {
@@ -645,7 +614,6 @@ internal fun EditMetadataScreen(
         originalTagData = originalTagData,
         fieldBlocks = fieldBlocks,
         picturePages = picturePages,
-        externalPosterBytes = externalPoster?.bytes,
         coverPagerState = coverPagerState,
         fieldUndo = fieldUndo,
     )
@@ -1127,6 +1095,41 @@ internal fun EditMetadataScreen(
             showLyricsProcessingSheet = false
         }
     )
+}
+
+@Composable
+internal fun MetadataSaveEffect(
+    songFileUri: String,
+    externalEditRequestId: Long?,
+    saveSuccess: Boolean?,
+    failureMessage: UiMessage?,
+    onResult: (Boolean) -> Unit,
+) {
+    val messages = LocalTopMessages.current
+    val failure = remember(messages, songFileUri, externalEditRequestId) {
+        mutableStateOf<TopMessageHandle?>(null)
+    }
+    DisposableEffect(failure) {
+        onDispose { failure.value?.dismiss() }
+    }
+    val reason = if (saveSuccess == false) {
+        stringResource(
+            R.string.msg_save_failed_with_reason,
+            failureMessage?.asString() ?: stringResource(R.string.unknown_error_simple),
+        )
+    } else null
+    LaunchedEffect(failure, saveSuccess, reason) {
+        if (saveSuccess == null) return@LaunchedEffect
+        if (reason == null) {
+            failure.value?.dismiss()
+        } else {
+            val message = diagnosticMessage(reason, durationMillis = null)
+            if (failure.value?.update(message) != true) {
+                failure.value = messages.show(message) { failure.value = null }
+            }
+        }
+        onResult(saveSuccess)
+    }
 }
 
 @Composable

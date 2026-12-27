@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.ContextWrapper
 import android.text.format.Formatter
 import androidx.compose.runtime.CompositionLocalProvider
-import com.lonx.lyrico.AppNavigationHost
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.cache.CacheCategory
 import com.lonx.lyrico.data.cache.CacheDirectories
@@ -17,10 +16,9 @@ import com.lonx.lyrico.di.appModule
 import com.lonx.lyrico.ui.components.dialog.withDialogs
 import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import com.lonx.lyrico.ui.components.message.TopMessageState
+import com.lonx.lyrico.ui.navigation.AppNavigationHost
 import com.lonx.lyrico.ui.navigation.AppScreen
 import com.lonx.lyrico.ui.navigation.SettingsDataDestination
-import java.io.File
-import java.lang.reflect.Proxy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +38,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.lang.reflect.Proxy
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, qualifiers = "w360dp-h800dp-mdpi")

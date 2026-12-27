@@ -88,6 +88,9 @@ internal suspend fun ImageViewerItem.resolveForPreview(context: Context, reader:
                 }
                 is ImageViewerSource.Bytes -> this@resolveForPreview.takeIf { source.data.validArtwork() != null }
                 is ImageViewerSource.Location -> this@resolveForPreview
+            }?.also { item ->
+                // 在 IO 线程预热图片的缓存键，避免在绘制缩略图时遍历大图字节。
+                (item.source as? ImageViewerSource.Bytes)?.contentHash
             }
         } catch (error: CancellationException) {
             throw error

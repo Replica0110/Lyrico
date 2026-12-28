@@ -60,6 +60,20 @@ class PluginArchiveReaderTest {
     }
 
     @Test
+    fun `default archive limit allows 100 plugins and rejects 101`() {
+        val root = temporary.newFolder()
+        val reader = reader()
+        for (i in 1..100) {
+            writeManifest(root, "plugin$i/manifest.json", manifest("test.plugin$i"))
+        }
+
+        assertEquals(100, reader.findManifestFiles(root).size)
+
+        writeManifest(root, "plugin101/manifest.json", manifest("test.plugin101"))
+        expectFailure("too many plugins") { reader.findManifestFiles(root) }
+    }
+
+    @Test
     fun `manifest discovery enforces plugin count limit`() {
         val root = temporary.newFolder()
         writeManifest(root, "first/manifest.json", manifest("test.first"))

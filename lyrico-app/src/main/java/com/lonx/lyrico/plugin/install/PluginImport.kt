@@ -10,7 +10,7 @@ data class PluginImportLimits(
     val maxSinglePluginBytes: Long = 5L * 1024 * 1024,
     val maxManifestBytes: Long = 128L * 1024,
     val maxEntryScriptBytes: Long = 1L * 1024 * 1024,
-    val maxPluginCountPerArchive: Int = 20,
+    val maxPluginCountPerArchive: Int = 100,
     val maxFileCountPerArchive: Int = 1000,
     val maxDepth: Int = 16
 )

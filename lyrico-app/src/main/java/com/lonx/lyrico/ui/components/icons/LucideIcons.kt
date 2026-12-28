@@ -703,6 +703,50 @@ internal object LucideIcons {
         )
     }
 
+    // lucide-static 1.57.0, icons/chevron-down.svg, minus.svg, pause.svg, timer-reset.svg, list-restart.svg, locate-fixed.svg
+    // Archive SHA-256: afc8602c5231ce64ee227286f93772d0438eddd3b947b645bc14bfd1e49da518
+    val ChevronDown: ImageVector by lazy {
+        lucideIcon("chevron-down", "m6 9 6 6 6-6")
+    }
+
+    val Minus: ImageVector by lazy {
+        lucideIcon("minus", "M5 12h14")
+    }
+
+    val Pause: ImageVector by lazy {
+        lucideIcon("pause",
+            "M15 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z",
+            "M6 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z",
+        )
+    }
+
+    val TimerReset: ImageVector by lazy {
+        lucideIcon("timer-reset",
+            "M10 2h4",
+            "M12 14v-4",
+            "M4 13a8 8 0 0 1 8-7 8 8 0 1 1-5.3 14L4 17.6",
+            "M9 17H4v5",
+        )
+    }
+
+    val LocateFixed: ImageVector by lazy {
+        lucideIcon("locate-fixed",
+            "M2 12H5", "M19 12H22", "M12 2V5", "M12 19V22",
+            "M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0",
+            "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
+        )
+    }
+
+    val ListRestart: ImageVector by lazy {
+        lucideIcon("list-restart",
+            "M21 5H3",
+            "M7 12H3",
+            "M7 19H3",
+            "M12 18a5 5 0 0 0 9-3 4.5 4.5 0 0 0-4.5-4.5c-1.33 0-2.54.54-3.41 1.41L11 14",
+            "M11 10v4h4",
+        )
+    }
+
     val Play: ImageVector by lazy {
         lucideIcon("play",
             "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z",

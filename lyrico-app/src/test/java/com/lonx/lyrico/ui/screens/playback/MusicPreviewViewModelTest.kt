@@ -5,13 +5,26 @@ import android.os.Looper
 import androidx.lifecycle.viewModelScope
 import com.lonx.audiotag.model.AudioTagData
 import com.lonx.lyrico.data.db.entity.SongEntity
+import com.lonx.lyrico.data.lyrics.LyricsFormat
+import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
+import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.platform.audio.PlaybackGain
 import com.lonx.lyrico.platform.player.ExternalPlayerLauncher
+import com.lonx.lyrico.ui.playback.LyricsAudition
+import com.lonx.lyrico.ui.playback.LyricsPreviewSnapshot
 import com.lonx.lyrico.ui.playback.PreviewSong
+import com.lonx.lyrico.ui.screens.search.CandidatePreview
+import java.io.IOException
+import java.lang.reflect.Proxy
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,17 +36,16 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.io.IOException
-import java.lang.reflect.Proxy
-import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
 class MusicPreviewViewModelTest {
     private val song = PreviewSong("content://media/audio/12", "Title", "Artist", "Album", 6_000, null)
     private val queries = mutableListOf<String>()
+    private var defaultReads = 0
     private val settings = stub<SettingsRepository> { method, _ ->
         check(method == "getDefaultPlayerComponent")
+        defaultReads++
         flowOf(null)
     }
     private val gainQueries = mutableListOf<String>()
@@ -93,6 +105,78 @@ class MusicPreviewViewModelTest {
         show(song)
         assertFalse(model.lyricsFailed)
         assertEquals("Library", model.timeline!!.lines.single().text)
+    }
+
+    @Test
+    fun calibrationAndCandidateUseTheLocalAudioAndBypassDefaultPlayer() = runBlocking {
+        val edit = LyricsAudition.Editor(LyricsPreviewSnapshot("[00:01.00]Local draft"), true) { _, _ -> true }
+        show(song.copy(audition = edit))
+        assertTrue(edit.listening)
+        assertEquals("Local draft", model.timeline!!.lines.single().text)
+        val first = SongSearchResult("1", "a", "A")
+        val next = first.copy(pluginId = "b")
+        val session = LyricsAudition.Candidate(first, "[00:01.00]Candidate A", listOf(first, next))
+        show(song.copy(audition = session))
+        assertFalse(edit.listening)
+        val playing = model.song
+        assertEquals("Candidate A", model.timeline!!.lines.single().text)
+        session.select(next)
+        val adjusted = LyricsPreviewSnapshot("[00:02.00]Candidate B").withOffset(100L)
+        assertTrue(session.completeCandidateLoad(next, next, adjusted))
+        assertTrue(playing === model.song)
+        assertEquals("Candidate B", model.timeline!!.lines.single().text)
+        assertEquals(2_100L, model.timeline!!.lines.single().startMs)
+        assertEquals(0, defaultReads)
+        assertTrue(queries.isEmpty())
+        model.dismiss()
+        assertFalse(session.listening)
+        assertNull(model.timeline)
+    }
+
+    @Test
+    fun closingOrReplacingTheDetailsWhileLookingUpGainCannotOpenTheOldPreview() {
+        val item = SongSearchResult("1", "a", "A")
+        val config = LyricsRenderConfig(LyricsFormat.PLAIN_LRC, true)
+        val owner = CoroutineScope(Job())
+        val details = CandidatePreview(owner)
+        fun checkDelayedStart(leave: () -> Unit) {
+            val gate = CompletableDeferred<Unit>()
+            var querying = false
+            val delayed = object : SongLibraryRepository by library {
+                override suspend fun getSongByUri(uri: String): SongEntity? {
+                    querying = true
+                    gate.await()
+                    return null
+                }
+            }
+            val player = MusicPreviewViewModel(delayed, ExternalPlayerLauncher(settings), settings)
+            try {
+                details.open(item)
+                val pending = details.prepareAudition(item, "[00:02.00]A", config, emptyList())
+                player.play(RuntimeEnvironment.getApplication(), song.copy(audition = pending)) { error(it) }
+                assertTrue(querying)
+                assertNull(player.song)
+                leave()
+                gate.complete(Unit)
+                shadowOf(Looper.getMainLooper()).idle()
+                assertNull(player.song)
+                assertFalse(pending.listening)
+            } finally {
+                player.viewModelScope.cancel()
+            }
+        }
+        checkDelayedStart { details.visible = false }
+        checkDelayedStart {
+            details.visible = false
+            details.clear()
+        }
+        checkDelayedStart { details.open(item) }
+        checkDelayedStart { owner.cancel() }
+        val next = CandidatePreview(model.viewModelScope)
+        next.open(item)
+        show(song.copy(audition = next.prepareAudition(item, "[00:02.00]New", config, emptyList())))
+        assertTrue(next.listening)
+        assertEquals("New", model.timeline!!.lines.single().text)
     }
 
     private fun show(request: PreviewSong) {

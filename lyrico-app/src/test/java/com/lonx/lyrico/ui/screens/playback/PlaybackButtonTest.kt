@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.withDialogs
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -62,17 +63,20 @@ class PlaybackButtonTest {
                 canvas.translate(-bounds.left, -bounds.top)
                 root.getChildAt(0).draw(canvas)
             }
-            fun Bitmap.assertInk(x: Int, y: Int) {
-                val pixel = Color(getPixel(x, y))
-                // 软件光栅化的覆盖率舍入最多容许每通道 1 个色阶。
-                assertTrue("Pixel ($x, $y) = $pixel", pixel.alpha == 1f &&
-                    maxOf(pixel.red, pixel.green, pixel.blue) <= 1f / 255f)
-            }
             val center = size / 2
-            val play = frame()
-            for (y in center - 4..center + 4) {
-                for (x in center - 2..center + 2) play.assertInk(x, y)
+            val edge = if (compact) 32 else 34
+            fun Bitmap.centerInk() = IntArray(size) { 255 - android.graphics.Color.red(getPixel(it, center)) }
+            fun IntArray.outlineCount(): Int {
+                val threshold = max() / 2
+                return (1 until size).count { this[it - 1] <= threshold && this[it] > threshold }
             }
+            val play = frame()
+            val playInk = play.centerInk()
+            // 播放三角形是空心轮廓，中心横截面只有左侧和尖端两处着色。
+            assertEquals(2, playInk.outlineCount())
+            assertEquals(0, playInk[center])
+            assertTrue(playInk[center - (edge * 7f / 24).roundToInt()] > 190)
+            assertTrue(playInk[center + edge * 9 / 24] > 190)
             assertEquals(Color.White.toArgb(), play.getPixel(center, 3))
             click("Play")
             frames(4)
@@ -87,18 +91,14 @@ class PlaybackButtonTest {
                 var minimum = 255
                 repeat(10) {
                     frames(1)
-                    val image = frame()
-                    fun ink(x: Int) = 255 - android.graphics.Color.red(image.getPixel(center + x, center))
-                    val opacity = ink(-size / 8)
-                    minimum = minOf(minimum, opacity)
-                    assertEquals(opacity, ink(size / 8))
-                    if (ink(0) == 0) {
-                        // 双竖条之间保持透空，无三角叠影。
-                        for (x in -size / 24..size / 24) assertEquals(0, ink(x))
-                    } else {
-                        // 播放三角中心到右端连续且均匀，不应被分割或遮挡。
-                        for (x in -size / 8..size / 5) assertEquals(opacity, ink(x))
-                    }
+                    val ink = frame().centerInk()
+                    minimum = minOf(minimum, ink.max())
+                    // 过渡中只绘制一个完整轮廓，不得把播放与暂停叠在一起。
+                    // 矢量图在缩放时会对相邻边缘做插值，中心应保留清晰的空隙。
+                    assertTrue(ink.contentToString(), ink[center] < ink.max() / 8)
+                    assertTrue(ink.contentToString(), ink.outlineCount() in setOf(2, 4))
+                    assertTrue(ink.take(center - edge / 2).all { it == 0 })
+                    assertTrue(ink.takeLast(center - edge / 2).all { it == 0 })
                 }
                 assertTrue("Minimum ink = $minimum", minimum in 75..120)
             }
@@ -106,8 +106,16 @@ class PlaybackButtonTest {
             val pause = frame()
             assertFalse(pause.sameAs(middle))
             assertEquals(Color.White.toArgb(), pause.getPixel(center, center))
-            pause.assertInk(center - size / 8, center)
-            pause.assertInk(center + size / 8, center)
+            val pauseInk = pause.centerInk()
+            // 两条竖线均为空心圆角矩形，左右对称。
+            assertEquals(4, pauseInk.outlineCount())
+            assertEquals(255, pauseInk[center + edge * 2 / 24])
+            assertEquals(0, pauseInk[center + edge * 4 / 24])
+            assertEquals(255, pauseInk[center + edge * 7 / 24])
+            // 偶数宽度的对称轴在两个像素之间。抗锯齿取整允许相差一个色阶。
+            for (x in 0 until center) {
+                assertTrue(kotlin.math.abs(pauseInk[center - 1 - x] - pauseInk[center + x]) <= 1)
+            }
             checkTransition("Pause")
             assertTrue(play.sameAs(frame()))
         }

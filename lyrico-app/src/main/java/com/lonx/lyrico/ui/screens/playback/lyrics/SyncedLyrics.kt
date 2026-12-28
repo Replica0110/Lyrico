@@ -51,7 +51,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.lonx.lyrico.data.lyrics.document.LyricsTrackType
 import com.lonx.lyrico.domain.lyrics.LyricsPreviewTimeline
 import com.lonx.lyrico.domain.lyrics.LyricsPreviewVoice
 import kotlinx.coroutines.delay
@@ -150,17 +149,14 @@ internal fun SyncedLyrics(
                 }
                 val pivotX = if (centered) 0.5f else if (right) 1f else 0f
                 val inset = if (timeline.isDuet && !centered) 18.dp else 0.dp
-                fun visible(type: LyricsTrackType) = when (type) {
-                    LyricsTrackType.Romanization -> showRomanization
-                    LyricsTrackType.Translation -> showTranslation
-                    else -> true
-                }
                 val highlightEnd = timeline.highlightEndMs(index)
                 val mainActive by remember(timeline, index) {
-                    derivedStateOf { timed && clock() in line.startMs until highlightEnd }
+                    derivedStateOf { timed && timeline.isMainActive(index, clock()) }
                 }
                 val active by remember(timeline, index, showRomanization, showTranslation) {
-                    val details = line.details.filter { visible(it.type) && it.startMs != null }
+                    val details = line.details.filter {
+                        it.startMs != null && it.isVisible(showRomanization, showTranslation)
+                    }
                     derivedStateOf { mainActive || details.any { it.isActive(clock()) } }
                 }
                 val emphasis = lyricEmphasis(active, scrubbing = isScrubbing, immediate = reduceMotion || !timed)
@@ -171,7 +167,7 @@ internal fun SyncedLyrics(
                     interactionSource = null, indication = pressIndication,
                 ) {
                     browsing = false
-                    onSeek(line.startMs.coerceAtLeast(0L))
+                    onSeek(line.startMs)
                 }
                 Column(
                     modifier = Modifier.fillMaxWidth()
@@ -237,7 +233,7 @@ internal fun SyncedLyrics(
                         }
                     }
                     for (detail in line.details) {
-                        LyricDetail(visible(detail.type), reduceMotion) {
+                        LyricDetail(detail.isVisible(showRomanization, showTranslation), reduceMotion) {
                             // 只有未标时间的副轨才跟随整组。各轨结束时独立淡出。
                             val independent = detail.startMs != null
                             val singing = if (independent) {

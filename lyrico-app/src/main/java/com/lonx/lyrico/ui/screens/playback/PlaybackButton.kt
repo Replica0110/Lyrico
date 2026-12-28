@@ -16,16 +16,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.lonx.lyrico.ui.components.icons.LucideIcons
 import kotlin.math.abs
 
 @Composable
@@ -49,25 +49,10 @@ internal fun PlaybackButton(
         tween(if (pressed) 85 else 150, easing = LinearOutSlowInEasing),
         label = "PlaybackPress",
     )
-    val play = remember {
-        Path().apply {
-            moveTo(4.15f, 4.55f)
-            quadraticTo(4.15f, -0.25f, 8.15f, 2.25f)
-            lineTo(20.55f, 10f)
-            quadraticTo(22.15f, 11f, 22.15f, 12f)
-            quadraticTo(22.15f, 13f, 20.55f, 14f)
-            lineTo(8.15f, 21.75f)
-            quadraticTo(4.15f, 24.25f, 4.15f, 19.45f)
-            close()
-        }
-    }
-    val pause = remember {
-        Path().apply {
-            addRoundRect(RoundRect(3f, 1f, 8.5f, 23f, CornerRadius(1.8f)))
-            addRoundRect(RoundRect(15.5f, 1f, 21f, 23f, CornerRadius(1.8f)))
-        }
-    }
-    val iconSize = if (compact) 30.dp else 42.dp
+    val play = rememberVectorPainter(LucideIcons.Play)
+    val pause = rememberVectorPainter(LucideIcons.Pause)
+    val colorFilter = remember(tint) { ColorFilter.tint(tint) }
+    val iconSize = if (compact) 32.dp else 34.dp
     Canvas(
         modifier.size(if (compact) 48.dp else 72.dp)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
@@ -78,12 +63,15 @@ internal fun PlaybackButton(
         val distance = abs(2f * progress - 1f)
         val visibility = distance * distance * (3f - 2f * distance)
         val scale = (0.86f + 0.14f * visibility) * pressScale.value
-        val unit = minOf(size.minDimension, iconSize.toPx()) * scale / 24f
+        val edge = minOf(size.minDimension, iconSize.toPx())
+        val glyph = if (progress < 0.5f) play else pause
         withTransform({
-            translate(center.x - 12f * unit, center.y - 12f * unit)
-            scale(unit, unit, Offset.Zero)
+            scale(scale, scale, center)
+            translate(center.x - edge / 2f, center.y - edge / 2f)
         }) {
-            drawPath(if (progress < 0.5f) play else pause, tint, alpha = 0.34f + 0.66f * visibility)
+            with(glyph) {
+                draw(Size(edge, edge), alpha = 0.34f + 0.66f * visibility, colorFilter = colorFilter)
+            }
         }
     }
 }

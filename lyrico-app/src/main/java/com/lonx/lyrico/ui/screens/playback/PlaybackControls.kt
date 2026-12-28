@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -52,11 +54,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.SaltTheme
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 import kotlin.math.roundToLong
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal class PlaybackProgress(private val playback: LyricsPreviewPlayback) {
     private var scrubMs by mutableStateOf<Long?>(null)
@@ -73,7 +76,12 @@ internal class PlaybackProgress(private val playback: LyricsPreviewPlayback) {
         scrubMs = null
     }
 
-    fun seek(positionMs: Long) = playback.seekTo(positionMs)
+    val replay = LyricReplay()
+
+    fun seek(positionMs: Long) {
+        replay.clear()
+        playback.seekTo(positionMs)
+    }
 }
 
 @Composable
@@ -82,6 +90,10 @@ internal fun PlaybackControls(
     progress: PlaybackProgress,
     colors: PlaybackColors,
     compact: Boolean,
+    onFollow: (() -> Unit)?,
+    onLyricsSettings: (() -> Unit)?,
+    leading: @Composable () -> Unit,
+    trailing: @Composable () -> Unit,
 ) {
     val failed = playback.hasError
     val duration = playback.durationMs
@@ -91,7 +103,7 @@ internal fun PlaybackControls(
         else -> R.string.menu_play_music
     }
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 26.dp).padding(bottom = if (compact) 2.dp else 14.dp),
+        Modifier.fillMaxWidth().padding(horizontal = PlaybackContentInset).padding(bottom = if (compact) 2.dp else 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (failed) {
@@ -104,13 +116,51 @@ internal fun PlaybackControls(
         } else {
             PlaybackSlider(progress, duration, playback.canSeek && duration > 0L, colors)
         }
-        PlaybackButton(
-            playing = playback.isPlaying,
-            label = stringResource(label),
-            tint = colors.text,
-            compact = compact,
-            onClick = playback::togglePlayback,
+        PlaybackActionRow(
+            leading = leading,
+            left = {
+                if (onFollow != null) PlaybackIconButton(
+                    LucideIcons.LocateFixed, stringResource(R.string.playback_follow_line), colors.text, onClick = onFollow,
+                )
+            },
+            center = {
+                PlaybackButton(
+                    playing = playback.isPlaying,
+                    label = stringResource(label),
+                    tint = colors.text,
+                    compact = compact,
+                    onClick = playback::togglePlayback,
+                )
+            },
+            right = {
+                if (onLyricsSettings != null) PlaybackIconButton(
+                    LucideIcons.SlidersHorizontal, stringResource(R.string.playback_lyrics_settings), colors.text,
+                    onClick = onLyricsSettings,
+                )
+            },
+            trailing = trailing,
         )
+    }
+}
+
+/** 偏移值与播放键共用中线，切换模式时其余操作也保持原位。 */
+@Composable
+internal fun PlaybackActionRow(
+    leading: @Composable () -> Unit,
+    left: @Composable () -> Unit,
+    center: @Composable () -> Unit,
+    right: @Composable () -> Unit,
+    trailing: @Composable () -> Unit,
+) {
+    Row(
+        Modifier.widthIn(max = 440.dp).fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) { leading() }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { left() }
+        Box(Modifier.weight(1.2f), contentAlignment = Alignment.Center) { center() }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { right() }
+        Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) { trailing() }
     }
 }
 

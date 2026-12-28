@@ -25,4 +25,13 @@
     <string name="playback_end">结束试听</string>
     <string name="playback_gain_off">原始音量</string>
     <string name="playback_gain_limited">%1$s（实际增益 %2$s）</string>
+    <string name="audition_listen">试听</string>
+    <string name="audition_earlier">歌词提前 %1$d 毫秒</string>
+    <string name="audition_later">歌词延后 %1$d 毫秒</string>
+    <string name="audition_replay">重播当前句</string>
+    <string name="audition_switch">切换歌词</string>
+    <string name="audition_done">完成</string>
+    <string name="audition_stale">歌词已变更，请重新试听</string>
+    <string name="audition_offset_failed">无法调整这份歌词的时间轴</string>
+    <string name="audition_no_timestamps">歌词没有时间戳，无法调整偏移</string>
 </resources>

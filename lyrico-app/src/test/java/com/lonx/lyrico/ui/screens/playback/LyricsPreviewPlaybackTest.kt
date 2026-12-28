@@ -336,7 +336,7 @@ class LyricsPreviewPlaybackTest {
         assertEquals(positionMs, audio.position)
     }
 
-    private class TestPlayer(private val defer: Boolean = false) : PreviewSession {
+    internal class TestPlayer(private val defer: Boolean = false) : PreviewSession {
         var factor: Float? = null
         override fun setGain(factor: Float) { this.factor = factor }
 

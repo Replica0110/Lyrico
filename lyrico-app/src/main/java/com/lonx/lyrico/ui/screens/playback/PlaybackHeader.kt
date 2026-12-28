@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +38,7 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.input.MiuixMenuButton
+import com.lonx.lyrico.ui.playback.LyricsAudition
 import com.lonx.lyrico.ui.playback.PreviewSong
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.lonx.lyrico.ui.theme.LyricoColors
@@ -56,14 +56,17 @@ internal fun PlaybackHeader(
     body: TextStyle,
     colors: PlaybackColors,
     compact: Boolean,
-    onLyricsSettings: (() -> Unit)?,
-    onFollow: (() -> Unit)?,
+    editing: Boolean,
     onGainSettings: (() -> Unit)?,
     onClose: () -> Unit,
 ) {
+    val candidate = song.audition as? LyricsAudition.Candidate
     val vertical = if (compact) 2.dp else 12.dp
     Row(
-        Modifier.fillMaxWidth().padding(start = 26.dp, end = 14.dp, top = vertical, bottom = vertical),
+        Modifier.fillMaxWidth().padding(
+            start = PlaybackContentInset, end = PlaybackContentInset - 12.dp,
+            top = vertical, bottom = if (candidate == null) vertical else 2.dp,
+        ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -78,8 +81,8 @@ internal fun PlaybackHeader(
                 )
             } else {
                 Image(
-                    painterResource(R.drawable.ic_album_24dp), contentDescription = null,
-                    modifier = Modifier.size(26.dp), colorFilter = ColorFilter.tint(LyricoColors.coverPlaceholderIcon),
+                    LucideIcons.Music, contentDescription = null,
+                    modifier = Modifier.size(24.dp), colorFilter = ColorFilter.tint(LyricoColors.coverPlaceholderIcon),
                 )
             }
         }
@@ -100,8 +103,9 @@ internal fun PlaybackHeader(
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        PlaybackMenu(song.uri, onLyricsSettings, onFollow, onGainSettings, onClose)
+        PlaybackMenu(song.uri, onGainSettings, onClose)
     }
+    if (candidate != null) CandidateSource(candidate, song.title, body, colors, editing)
 }
 
 private class PlaybackAction(val label: String, val onClick: () -> Unit)
@@ -109,8 +113,6 @@ private class PlaybackAction(val label: String, val onClick: () -> Unit)
 @Composable
 private fun PlaybackMenu(
     uri: String,
-    onLyricsSettings: (() -> Unit)?,
-    onFollow: (() -> Unit)?,
     onGainSettings: (() -> Unit)?,
     onClose: () -> Unit,
 ) {
@@ -124,8 +126,6 @@ private fun PlaybackMenu(
         }
     }
     val actions = buildList {
-        if (onLyricsSettings != null) add(PlaybackAction(stringResource(R.string.playback_lyrics_settings), onLyricsSettings))
-        if (onFollow != null) add(PlaybackAction(stringResource(R.string.playback_follow_line), onFollow))
         if (onGainSettings != null) add(PlaybackAction(stringResource(R.string.group_replay_gain), onGainSettings))
         val label = if (keepAwake) R.string.playback_allow_sleep else R.string.playback_keep_awake
         add(PlaybackAction(stringResource(label)) { keepAwake = !keepAwake })

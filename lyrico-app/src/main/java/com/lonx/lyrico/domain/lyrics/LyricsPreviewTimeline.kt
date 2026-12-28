@@ -44,6 +44,12 @@ internal data class LyricsPreviewDetail(
     val endMs: Long? = words.lastOrNull()?.endMs,
 ) {
     fun isActive(positionMs: Long): Boolean = startMs != null && endMs != null && positionMs in startMs until endMs
+
+    fun isVisible(showRomanization: Boolean, showTranslation: Boolean): Boolean = when (type) {
+        LyricsTrackType.Romanization -> showRomanization
+        LyricsTrackType.Translation -> showTranslation
+        else -> true
+    }
 }
 
 internal data class LyricsPreviewLine(
@@ -61,6 +67,8 @@ internal data class LyricsPreviewLine(
 internal class LyricsPreviewTimeline private constructor(
     private val sourceLines: List<LyricsPreviewLine>,
     private val untimedText: String = "",
+    // 文件时间戳 0 在播放时钟上的位置，包含 LRC 自带的 offset 标签。
+    val timestampOriginMs: Long = 0L,
 ) {
     // 没有时间戳的 TTML 仍保留演唱者、注音与副轨，纯文本继续沿用原始换行。
     val lines = sourceLines.filter { it.endMs > it.startMs }.sortedBy { it.startMs }.ifEmpty { sourceLines }
@@ -84,6 +92,9 @@ internal class LyricsPreviewTimeline private constructor(
     }
 
     fun highlightEndMs(index: Int): Long = highlightEnds[index]
+
+    fun isMainActive(index: Int, positionMs: Long): Boolean =
+        positionMs in lines[index].startMs until highlightEndMs(index)
 
     /** 前奏返回 -1，间奏保持上一行的滚动位置。 */
     fun lineIndex(positionMs: Long): Int {
@@ -109,8 +120,7 @@ internal class LyricsPreviewTimeline private constructor(
                 if (hasMain && line.isBackground) continue
                 if (line.text.isNotEmpty()) appendLine(line.text)
                 for (detail in line.details) {
-                    if (detail.type == LyricsTrackType.Romanization && showRomanization ||
-                        detail.type == LyricsTrackType.Translation && showTranslation) appendLine(detail.text)
+                    if (detail.isVisible(showRomanization, showTranslation)) appendLine(detail.text)
                 }
             }
         }.trim()
@@ -119,7 +129,9 @@ internal class LyricsPreviewTimeline private constructor(
     companion object {
         fun parse(raw: String): LyricsPreviewTimeline {
             val document = LyricsParser.parseDocumentOrNull(raw, preserveTiming = true)
-            if (document != null) return LyricsPreviewTimeline(document.previewLines())
+            if (document != null) return LyricsPreviewTimeline(
+                document.previewLines(), timestampOriginMs = document.sourceTimestampOffsetMs,
+            )
             // 未识别的纯文本可以直接阅读。不要把损坏的 TTML 或 LRC 标记当成歌词输出。
             val text = if (LyricsParser.detectFormat(raw) == null) raw.trim() else ""
             return LyricsPreviewTimeline(emptyList(), text)

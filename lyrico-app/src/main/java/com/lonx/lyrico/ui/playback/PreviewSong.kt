@@ -17,6 +17,7 @@ internal data class PreviewSong(
     val draftLyrics: String? = null,
     // 和歌词一样，只有未传草稿时才查曲库。清空的增益也是有效草稿。
     val gain: PlaybackGain? = null,
+    val audition: LyricsAudition? = null,
 )
 
 internal fun SongListRow.toPreviewSong() = PreviewSong(

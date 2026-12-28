@@ -13,10 +13,12 @@ import com.lonx.lyrico.data.song.library.SongLibraryRepository
 import com.lonx.lyrico.domain.lyrics.LyricsPreviewTimeline
 import com.lonx.lyrico.platform.audio.PlaybackGain
 import com.lonx.lyrico.platform.player.ExternalPlayerLauncher
+import com.lonx.lyrico.ui.playback.LyricsAudition
 import com.lonx.lyrico.ui.playback.PreviewSong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -27,8 +29,9 @@ internal class MusicPreviewViewModel(
 ) : ViewModel() {
     var song by mutableStateOf<PreviewSong?>(null)
         private set
-    var timeline by mutableStateOf<LyricsPreviewTimeline?>(null)
-        private set
+    private var initialTimeline by mutableStateOf<LyricsPreviewTimeline?>(null)
+    val timeline: LyricsPreviewTimeline?
+        get() = song?.audition?.lyrics?.timeline ?: initialTimeline
     var lyricsFailed by mutableStateOf(false)
         private set
     private var opening: Job? = null
@@ -36,7 +39,8 @@ internal class MusicPreviewViewModel(
     fun play(context: Context, request: PreviewSong, onError: (String) -> Unit) {
         dismiss()
         opening = viewModelScope.launch {
-            launcher.launch(context, request.uri.toUri(), onBuiltIn = {
+            val audition = request.audition
+            val open: suspend () -> Unit = open@{
                 // 首帧播放前确定增益，避免先按原音量播放再突然改变。
                 val gain = request.gain ?: try {
                     library.getSongByUri(request.uri)?.run {
@@ -47,24 +51,34 @@ internal class MusicPreviewViewModel(
                 } catch (_: Exception) {
                     null
                 }
+                ensureActive()
+                if (audition != null && !audition.start()) return@open
                 song = request.copy(gain = gain?.takeIf { it.available })
                 try {
-                    val raw = request.draftLyrics ?: library.getLyrics(request.uri).orEmpty()
-                    timeline = withContext(Dispatchers.Default) { LyricsPreviewTimeline.parse(raw) }
+                    val raw = audition?.lyrics?.text ?: request.draftLyrics ?: library.getLyrics(request.uri).orEmpty()
+                    initialTimeline = audition?.lyrics?.timeline ?: withContext(Dispatchers.Default) {
+                        LyricsPreviewTimeline.parse(raw)
+                    }
                 } catch (error: CancellationException) {
                     throw error
                 } catch (_: Exception) {
                     lyricsFailed = true
                 }
-            }, onFailure = onError)
+            }
+            if (audition is LyricsAudition.Candidate || audition is LyricsAudition.Editor && audition.fromSheet) {
+                open()
+            } else {
+                launcher.launch(context, request.uri.toUri(), onBuiltIn = open, onFailure = onError)
+            }
         }
     }
 
     fun dismiss() {
         opening?.cancel()
         opening = null
+        song?.audition?.close()
         song = null
-        timeline = null
+        initialTimeline = null
         lyricsFailed = false
     }
 

@@ -26,4 +26,13 @@
     <string name="playback_end">End preview</string>
     <string name="playback_gain_off">Original volume</string>
     <string name="playback_gain_limited">%1$s (limited to %2$s)</string>
+    <string name="audition_listen">Listen</string>
+    <string name="audition_earlier">Show lyrics %1$d ms earlier</string>
+    <string name="audition_later">Show lyrics %1$d ms later</string>
+    <string name="audition_replay">Replay line</string>
+    <string name="audition_switch">Switch lyrics</string>
+    <string name="audition_done">Done</string>
+    <string name="audition_stale">Lyrics changed. Open the preview again.</string>
+    <string name="audition_offset_failed">Cannot adjust the timing of these lyrics</string>
+    <string name="audition_no_timestamps">These lyrics have no timestamps to adjust.</string>
 </resources>

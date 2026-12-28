@@ -1,5 +1,7 @@
 package com.lonx.lyrico.ui.screens.playback
 
+import android.os.SystemClock
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,7 +17,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,12 +45,16 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.PlaybackLyricsStyle
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.domain.lyrics.LyricsPreviewTimeline
+import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.playback.LyricsAudition
 import com.lonx.lyrico.ui.playback.PreviewSong
 import com.lonx.lyrico.ui.screens.playback.lyrics.LyricPressPadding
 import com.lonx.lyrico.ui.screens.playback.lyrics.SyncedLyrics
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.SaltTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+internal val PlaybackContentInset = 26.dp
 
 internal data class PlaybackColors(val background: Color, val text: Color, val secondary: Color) {
     val dark = background.luminance() < 0.5f
@@ -80,7 +88,20 @@ internal fun MusicPreviewScreen(
     var showLyricsSettings by rememberSaveable(song.uri) { mutableStateOf(false) }
     var showGainSettings by rememberSaveable(song.uri) { mutableStateOf(false) }
     val progress = remember(playback) { PlaybackProgress(playback) }
-    val hasLyrics = timeline?.hasLyrics == true
+    val session = song.audition
+    val candidate = session as? LyricsAudition.Candidate
+    val editableSession = session.takeUnless { candidate?.canEditLyrics == false }
+    val adjustment = rememberOffsetAdjustment(editableSession, onClose)
+    val editing = adjustment.value != null
+    val preview = adjustment.exact ?: session?.lyrics
+    val original = preview?.originalTimeline?.takeIf { editing && adjustment.value != preview.offsetMs }
+    val displayed = original ?: preview?.timeline ?: timeline
+    val writtenOffset = if (original != null) 0L else preview?.offsetMs ?: 0L
+    val offset = (adjustment.value ?: writtenOffset) - writtenOffset
+    val hasLyrics = displayed?.hasLyrics == true
+    val canAdjust = editableSession != null && timeline?.hasTiming == true
+    val startAdjustment = { adjustment.change(session?.lyrics?.offsetMs ?: 0L) }
+    LaunchedEffect(timeline) { progress.replay.clear() }
     var followRequest by remember(timeline) { mutableIntStateOf(0) }
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
@@ -93,22 +114,72 @@ internal fun MusicPreviewScreen(
         val compact = maxHeight < 450.dp
         Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
             PlaybackHeader(
-                song = song, cover = cover, body = body, colors = colors, compact = compact,
-                onLyricsSettings = if (hasLyrics) ({ showLyricsSettings = true }) else null,
-                onFollow = if (timeline?.hasTiming == true) ({ followRequest++ }) else null,
+                song = song, cover = cover, body = body, colors = colors, compact = compact, editing = editing,
                 onGainSettings = if (playback.gain != null) ({ showGainSettings = true }) else null,
                 onClose = onClose,
             )
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 when {
-                    timeline != null && hasLyrics -> LyricsContent(timeline, style, body, colors, playback, progress, followRequest)
+                    displayed != null && hasLyrics -> key(candidate?.selected?.resultKey) {
+                        LyricsContent(
+                            displayed, style, body, colors, playback, progress, followRequest, offset, writtenOffset,
+                        )
+                    }
                     lyricsFailed || timeline != null -> BasicText(
                         text = stringResource(if (lyricsFailed) R.string.playback_lyrics_failed else R.string.lyrics_empty),
                         style = body.copy(color = colors.secondary),
                     )
                 }
             }
-            PlaybackControls(playback, progress, colors, compact)
+            AnimatedVisibility(visible = editing && displayed?.hasTiming == true) {
+                PlaybackLyricsOffset(
+                    adjustment, colors, playback.canSeek && !playback.hasError,
+                    onReplay = {
+                        if (displayed?.hasTiming == true) {
+                            followRequest++
+                            playback.playFrom(progress.replay.target(
+                                displayed, progress.position(), offset, SystemClock.elapsedRealtime(), writtenOffset, style,
+                            ))
+                        }
+                    },
+                )
+            }
+            PlaybackControls(
+                playback, progress, colors, compact,
+                onFollow = if (displayed?.hasTiming == true) ({ followRequest++ }) else null,
+                onLyricsSettings = if (hasLyrics) ({ showLyricsSettings = true }) else null,
+                leading = {
+                    if (editing) {
+                        PlaybackIconButton(LucideIcons.Close, stringResource(R.string.cancel), colors.text) {
+                            if (session is LyricsAudition.Editor && session.fromSheet) onClose()
+                            else adjustment.change(null)
+                        }
+                    } else if (canAdjust) {
+                        PlaybackIconButton(
+                            LucideIcons.Timing, stringResource(R.string.offset_adjust_hint), colors.text,
+                            enabled = candidate?.pending == null, onClick = startAdjustment,
+                        )
+                    }
+                },
+                trailing = {
+                    if (editing) {
+                        PlaybackIconButton(
+                            LucideIcons.Check, stringResource(if (candidate != null) R.string.audition_done else R.string.apply_action),
+                            colors.text, enabled = !adjustment.applying,
+                        ) { adjustment.applying = true }
+                    } else if (session != null || song.draftLyrics != null) {
+                        val apply = candidate?.canApplyLyrics == true
+                        PlaybackIconButton(
+                            if (apply) LucideIcons.ListCheck else LucideIcons.Close,
+                            stringResource(if (apply) R.string.apply_lyrics_only_action else R.string.playback_end),
+                            colors.text, enabled = !apply || candidate.pending == null && hasLyrics,
+                        ) {
+                            if (apply) candidate.requestApplyLyrics()
+                            onClose()
+                        }
+                    }
+                },
+            )
         }
     }
     playback.gain?.let { gain ->
@@ -137,13 +208,15 @@ private fun LyricsContent(
     playback: LyricsPreviewPlayback,
     progress: PlaybackProgress,
     followRequest: Int,
+    offset: Long,
+    writtenOffset: Long,
 ) {
     val font = style.sizeSp.sp
     val textStyle = body.withLyricsFont(style.font, style.bold).copy(
         fontSize = font, lineHeight = font * 1.24f, color = colors.text, letterSpacing = 0.025.em,
     )
     // 从原有边距中给按压反馈留出空间，正文仍与封面和进度条对齐。
-    val inset = if (timeline.lines.isEmpty()) 26.dp else 26.dp - LyricPressPadding
+    val inset = if (timeline.lines.isEmpty()) PlaybackContentInset else PlaybackContentInset - LyricPressPadding
     val modifier = Modifier.fillMaxSize().padding(horizontal = inset)
         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithCache {
@@ -168,9 +241,12 @@ private fun LyricsContent(
     }
     val secondarySize = (style.sizeSp * 0.82f).coerceAtLeast(14f).sp
     SyncedLyrics(
-        timeline = timeline, positionMs = progress.position,
+        timeline = timeline, positionMs = { lyricPosition(progress.position(), offset) },
         isPlaying = playback.isAdvancing, isScrubbing = progress.scrubbing,
-        onSeek = if (playback.canSeek && timeline.hasTiming) playback::playFrom else null,
+        onSeek = if (playback.canSeek && timeline.hasTiming) { start ->
+            progress.replay.select(timeline, start, SystemClock.elapsedRealtime(), writtenOffset)
+            playback.playFrom(audioPosition(start, offset))
+        } else null,
         showRuby = style.ruby, showRomanization = style.romanization, showTranslation = style.translation,
         textStyle = textStyle,
         secondaryStyle = textStyle.copy(fontSize = secondarySize, lineHeight = secondarySize * 1.24f),

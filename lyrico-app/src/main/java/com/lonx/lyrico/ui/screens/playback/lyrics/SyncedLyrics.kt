@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -56,6 +58,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
 private const val INACTIVE_LYRIC_ALPHA = 0.48f
+internal val LyricPressPadding = 10.dp
+private val LyricRowShape = RoundedCornerShape(12.dp)
 
 @Composable
 internal fun SyncedLyrics(
@@ -75,6 +79,8 @@ internal fun SyncedLyrics(
     followRequest: Int = 0,
 ) {
     val timed = timeline.hasTiming
+    val canSeek = timed && onSeek != null
+    val pressIndication = ripple(color = activeColor)
     val restingColor = if (timed) textColor.copy(alpha = textColor.alpha * INACTIVE_LYRIC_ALPHA) else textColor
     val clock by rememberUpdatedState(positionMs)
     val anchor by remember(timeline) {
@@ -161,7 +167,9 @@ internal fun SyncedLyrics(
                 val mainEmphasis = if (line.details.any { it.startMs != null }) {
                     lyricEmphasis(mainActive, scrubbing = isScrubbing, immediate = reduceMotion)
                 } else emphasis
-                val seek = if (!timed || onSeek == null) Modifier else Modifier.clickable {
+                val seek = if (!canSeek) Modifier else Modifier.clickable(
+                    interactionSource = null, indication = pressIndication,
+                ) {
                     browsing = false
                     onSeek(line.startMs.coerceAtLeast(0L))
                 }
@@ -169,12 +177,17 @@ internal fun SyncedLyrics(
                     modifier = Modifier.fillMaxWidth()
                         .graphicsLayer {
                             translationY = motion.shift(index)
+                            shape = LyricRowShape
+                            clip = canSeek
+                        }
+                        .semantics { if (timed) selected = active }.then(seek)
+                        .padding(horizontal = LyricPressPadding)
+                        .graphicsLayer {
                             val focus = if (timed) emphasis.value.coerceIn(0f, 1f) else 1f
                             transformOrigin = TransformOrigin(pivotX, 0.5f)
                             scaleX = if (reduceMotion) 1f else 0.945f + focus * 0.055f
                             scaleY = scaleX
                         }
-                        .semantics { if (timed) selected = active }.then(seek)
                         .padding(start = if (second) inset else 0.dp, end = if (second) 0.dp else inset)
                         .heightIn(min = if (line.text.isBlank()) 0.dp else minHeight)
                         .padding(vertical = if (line.isBackground) 2.dp else 5.dp),

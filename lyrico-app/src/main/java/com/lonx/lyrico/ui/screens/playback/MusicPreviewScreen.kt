@@ -42,6 +42,7 @@ import com.lonx.lyrico.data.settings.PlaybackLyricsStyle
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.domain.lyrics.LyricsPreviewTimeline
 import com.lonx.lyrico.ui.playback.PreviewSong
+import com.lonx.lyrico.ui.screens.playback.lyrics.LyricPressPadding
 import com.lonx.lyrico.ui.screens.playback.lyrics.SyncedLyrics
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.SaltTheme
@@ -141,7 +142,9 @@ private fun LyricsContent(
     val textStyle = body.withLyricsFont(style.font, style.bold).copy(
         fontSize = font, lineHeight = font * 1.24f, color = colors.text, letterSpacing = 0.025.em,
     )
-    val modifier = Modifier.fillMaxSize().padding(horizontal = 26.dp)
+    // 从原有边距中给按压反馈留出空间，正文仍与封面和进度条对齐。
+    val inset = if (timeline.lines.isEmpty()) 26.dp else 26.dp - LyricPressPadding
+    val modifier = Modifier.fillMaxSize().padding(horizontal = inset)
         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithCache {
             val edge = (26.dp.toPx() / size.height.coerceAtLeast(1f)).coerceAtMost(0.12f)

@@ -44,6 +44,8 @@ robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectr
 salt-ui = { module = "io.github.moriafly:salt-ui", version.ref = "saltUi" }
 miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur", version.ref = "miuix" }
 miuix-glass = { module = "top.yukonga.miuix.kmp:miuix-glass", version.ref = "miuix" }
+miuix-icons-symbol-android = { module = "top.yukonga.miuix.kmp:miuix-icons-symbol-android", version.ref = "miuix" }
+miuix-nav-android = { module = "top.yukonga.miuix.kmp:miuix-nav-android", version.ref = "miuix" }
 zoomable = { module = "net.engawapg.lib:zoomable", version.ref = "zoomable" }
 aboutlibraries-compose-core = { module = "com.mikepenz:aboutlibraries-compose-core", version.ref = "aboutLibraries" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

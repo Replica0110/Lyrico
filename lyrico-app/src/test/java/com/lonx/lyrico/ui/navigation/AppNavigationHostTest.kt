@@ -57,6 +57,10 @@ class AppNavigationHostTest {
 
     @Test
     fun savedStackRestoresTheSearchAndTheOpeningEditorsState() {
+        for (engine in UiEngine.entries) checkRestoredEditor(engine)
+    }
+
+    private fun checkRestoredEditor(engine: UiEngine) {
         val app = koinApplication { modules(module { viewModel { SavedEditor(get()) } }) }
         val editor = EditMetadataDestination("content://music/a%2Fb#1")
         val search = SearchCoverDestination("artist / album")
@@ -64,7 +68,7 @@ class AppNavigationHostTest {
         lateinit var navigator: AppNavigator
         lateinit var state: SavedEditor
         try {
-            withDialogs(UiEngine.SALT, content = {
+            withDialogs(engine, content = {
                 val active = registry ?: return@withDialogs
                 KoinIsolatedContext(app) {
                     CompositionLocalProvider(LocalSaveableStateRegistry provides active) {
@@ -99,53 +103,67 @@ class AppNavigationHostTest {
 
     @Test
     fun pushAndPopMoveTheCoveredPageOneQuarterAsFarInBothLayoutDirections() {
-        for (direction in LayoutDirection.entries) {
-            val sign = if (direction == LayoutDirection.Ltr) 1f else -1f
-            lateinit var home: AppNavigator
-            var homeX = 0f
-            var detailX = 0f
-            var width = 0f
-            withDialogs(UiEngine.SALT, content = {
-                CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                    AppNavigationHost(SettingsDestination) { destination, navigator ->
-                        val root = destination == SettingsDestination
-                        if (root) home = navigator
-                        Box(Modifier.fillMaxSize().onGloballyPositioned {
-                            width = it.size.width.toFloat()
-                            val x = sign * it.positionInRoot().x
-                            if (root) homeX = x else detailX = x
-                        })
-                    }
-                }
-            }) {
-                fun assertMoving() {
-                    assertTrue("detail x = $detailX", detailX > 0f && detailX < width)
-                    assertTrue("home x = $homeX", homeX < 0f && homeX > -width / 4)
-                    assertEquals(width - detailX, -4 * homeX, 3f)
-                }
-                home.navigate(SettingsAppearanceDestination())
-                frames(7)
-                assertMoving()
-                frames()
-                assertEquals(0f, detailX, 0f)
+        for (engine in UiEngine.entries) {
+            for (direction in LayoutDirection.entries) checkNavigationMotion(engine, direction)
+        }
+    }
 
-                val back = activity.onBackPressedDispatcher
-                val edge = if (direction == LayoutDirection.Ltr) BackEventCompat.EDGE_LEFT else BackEventCompat.EDGE_RIGHT
-                back.dispatchOnBackStarted(BackEventCompat(0f, 400f, 0f, edge))
-                back.dispatchOnBackProgressed(BackEventCompat(width / 2, 400f, 0.5f, edge))
-                frames(7)
-                assertMoving()
-                assertEquals(width / 2, detailX, 1f)
-                back.dispatchOnBackCancelled()
-                frames()
-                assertEquals(0f, detailX, 0f)
-
-                pressBack()
-                frames(7)
-                assertMoving()
-                frames()
-                assertEquals(0f, homeX, 0f)
+    private fun checkNavigationMotion(engine: UiEngine, direction: LayoutDirection) {
+        val sign = if (direction == LayoutDirection.Ltr) 1f else -1f
+        lateinit var home: AppNavigator
+        var homeX = 0f
+        var detailX = 0f
+        var width = 0f
+        withDialogs(engine, content = {
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                AppNavigationHost(SettingsDestination) { destination, navigator ->
+                    val root = destination == SettingsDestination
+                    if (root) home = navigator
+                    Box(Modifier.fillMaxSize().onGloballyPositioned {
+                        width = it.size.width.toFloat()
+                        val x = sign * it.positionInRoot().x
+                        if (root) homeX = x else detailX = x
+                    })
+                }
             }
+        }) {
+            fun assertMoving() {
+                assertTrue("detail x = $detailX", detailX > 0f && detailX < width)
+                assertTrue("home x = $homeX", homeX < 0f && homeX > -width / 4)
+                assertEquals(width - detailX, -4 * homeX, 3f)
+            }
+            home.navigate(SettingsAppearanceDestination())
+            frames(7)
+            assertMoving()
+            frames()
+            assertEquals(0f, detailX, 0f)
+
+            val back = activity.onBackPressedDispatcher
+            val edge = if (direction == LayoutDirection.Ltr) BackEventCompat.EDGE_LEFT else BackEventCompat.EDGE_RIGHT
+            back.dispatchOnBackStarted(BackEventCompat(0f, 400f, 0f, edge))
+            back.dispatchOnBackProgressed(BackEventCompat(width / 2, 400f, 0.5f, edge))
+            frames(7)
+            assertMoving()
+            assertEquals(width / 2, detailX, 1f)
+            back.dispatchOnBackCancelled()
+            frames()
+            assertEquals(0f, detailX, 0f)
+
+            pressBack()
+            frames(7)
+            assertMoving()
+            frames()
+            assertEquals(0f, homeX, 0f)
+
+            home.navigate(SettingsAppearanceDestination())
+            frames()
+            back.dispatchOnBackStarted(BackEventCompat(0f, 400f, 0f, edge))
+            back.dispatchOnBackProgressed(BackEventCompat(width / 2, 400f, 0.5f, edge))
+            frames(7)
+            assertMoving()
+            pressBack()
+            frames()
+            assertEquals(0f, homeX, 0f)
         }
     }
 
@@ -183,7 +201,8 @@ class AppNavigationHostTest {
                 }
                 frames()
                 assertEquals(1, taps)
-                assertFalse(homeVisible)
+                // Miuix retains the preceding page as the background for predictive Back.
+                assertEquals(engine == UiEngine.MIUIX, homeVisible)
             }
         }
     }

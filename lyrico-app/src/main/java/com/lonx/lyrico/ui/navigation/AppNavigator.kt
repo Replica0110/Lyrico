@@ -7,11 +7,12 @@ import androidx.navigation3.runtime.NavKey
 import com.lonx.lyrico.data.song.search.LyricsSearchResult
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
+import top.yukonga.miuix.kmp.nav.core.NavKey as MiuixNavKey
 import java.util.UUID
 
 // Identity is independent of the arguments so reopening a page never revives a departing editor.
 @Serializable
-internal data class AppPage(val destination: AppDestination, val id: String) : NavKey {
+internal data class AppPage(val destination: AppDestination, val id: String) : NavKey, MiuixNavKey {
     constructor(destination: AppDestination) : this(destination, UUID.randomUUID().toString())
 }
 

@@ -173,6 +173,8 @@ dependencies {
     implementation(libs.salt.ui)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.glass)
+    implementation(libs.miuix.icons.symbol.android)
+    implementation(libs.miuix.nav.android)
     // Project Modules
     implementation(project(":lyrico-audiotag"))
     implementation(project(":lyrico-phonetics"))

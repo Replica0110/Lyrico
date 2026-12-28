@@ -15,7 +15,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSerializable
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -24,8 +24,10 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.runtime.serialization.NavBackStackSerializer
 import androidx.navigation3.ui.NavDisplay
+import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.theme.LocalUiEngine
+import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
 import kotlin.math.PI
 
 // 以 miuix-nav 的响应周期和阻尼采样同一条曲线，前后页同步到达，避免位移不同导致弹簧先后停止。
@@ -49,12 +51,21 @@ internal fun AppNavigationHost(
     content: @Composable (AppDestination, AppNavigator) -> Unit,
 ) {
     key(start) {
-        val stack = rememberSerializable(serializer = NavBackStackSerializer(AppPage.serializer())) {
-            NavBackStack(AppPage(start))
-        }
+        val pages = rememberNavBackStack(remember { AppPage(start) })
+        // Both displays share one list. Only AppNavigator writes to it, always with AppPage keys.
+        @Suppress("UNCHECKED_CAST")
+        val stack = remember(pages) { NavBackStack(pages as SnapshotStateList<AppPage>) }
         val pendingResult = rememberSaveable { mutableStateOf<EditorResult?>(null) }
         // A new external edit request replaces the host and must release all previous page stores.
         CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
+            val render: @Composable (AppPage) -> Unit = { page ->
+                val navigator = remember(page) { AppNavigator(stack, page, pendingResult) }
+                content(page.destination, navigator)
+            }
+            if (LocalUiEngine.current == UiEngine.MIUIX) {
+                AppNavigationHostMiuix(pages, stack::popPage, render)
+                return@CompositionLocalProvider
+            }
             NavDisplay(
                 backStack = stack,
                 modifier = Modifier.fillMaxSize(),
@@ -71,8 +82,7 @@ internal fun AppNavigationHost(
                 predictivePopTransitionSpec = { slideBack(gestureSlide) },
             ) { page ->
                 NavEntry(page, contentKey = page.id) {
-                    val navigator = remember(page) { AppNavigator(stack, page, pendingResult) }
-                    content(page.destination, navigator)
+                    render(page)
                 }
             }
         }

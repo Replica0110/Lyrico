@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,7 +35,7 @@ internal fun ArtistPosterFoldersDialogsSalt(
         val folder = state.folder
     val file = state.file
         if (state.showDeleteFile && file != null) {
-            com.lonx.lyrico.ui.components.dialog.SaltConfirmDialog(
+            SaltConfirmDialog(
                 title = stringResource(R.string.dialog_delete_file_title),
                 summary = stringResource(R.string.dialog_delete_file_content, file.name),
                 onDismissRequest = { actions.onDismissDelete() },
@@ -42,46 +43,6 @@ internal fun ArtistPosterFoldersDialogsSalt(
                 cancelText = stringResource(R.string.cancel),
                 confirmText = stringResource(R.string.confirm),
             )
-        }
-        // 重命名需要固定扩展名、校验提示与禁用确认，Salt 的 InputDialog 没有这些槽位，走共享扩展弹窗。
-        val showRename = state.showRenameFile && file != null
-        SaltConfirmDialog(
-            show = showRename,
-            title = stringResource(R.string.dialog_rename_title),
-            confirmEnabled = state.proposedName != null && state.proposedName != file?.name && !state.isEditing,
-            onDismissRequest = { actions.onDismissRename() },
-            onConfirm = {
-                file?.let { target ->
-                    actions.onRename(target, state.renameStem) {}
-                }
-            },
-            cancelText = stringResource(R.string.cancel),
-            confirmText = stringResource(R.string.confirm),
-        ) {
-            RoundedColumn(paddingValues = PaddingValues(0.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        SaltTextInput(
-                            state = state.renameState,
-                            modifier = dialogInputFocusModifier(state.renameState, showRename),
-                        )
-                    }
-                    if (state.fileExtension.isNotEmpty()) Text(
-                        "." + state.fileExtension, style = SaltTheme.textStyles.main,
-                        color = SaltTheme.colors.subText,
-                        modifier = Modifier.padding(start = 8.dp))
-                }
-            }
-            Text(
-                stringResource(R.string.poster_rename_hint),
-                style = SaltTheme.textStyles.sub,
-                color = SaltTheme.colors.subText,
-                modifier = Modifier.padding(top = 8.dp))
-            if (state.proposedName == null) Text(
-                stringResource(R.string.poster_rename_invalid),
-                style = SaltTheme.textStyles.sub,
-                color = SaltTheme.colors.error,
-                modifier = Modifier.padding(top = 8.dp))
         }
         if (state.showHelp) {
             com.lonx.lyrico.ui.components.dialog.SaltBasicDialog(onDismissRequest = { actions.onDismissHelp() }) {
@@ -123,7 +84,7 @@ internal fun ArtistPosterFoldersDialogsSalt(
             }
         }
         if (state.showRemoveDialog && folder != null) {
-            com.lonx.lyrico.ui.components.dialog.SaltConfirmDialog(
+            SaltConfirmDialog(
                 title = stringResource(R.string.dialog_remove_folder_title),
                 summary = folder.path + "\n\n" + stringResource(R.string.artist_poster_folder_remove_tip),
                 onDismissRequest = { actions.onDismissRemove() },
@@ -133,4 +94,37 @@ internal fun ArtistPosterFoldersDialogsSalt(
             )
         }
 
+}
+
+@Composable
+internal fun ArtistPosterRenameContentSalt(
+    input: TextFieldState,
+    show: Boolean,
+    extension: String,
+    invalid: Boolean,
+) {
+    RoundedColumn(paddingValues = PaddingValues(0.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                SaltTextInput(
+                    state = input,
+                    modifier = dialogInputFocusModifier(input, show),
+                )
+            }
+            if (extension.isNotEmpty()) Text(
+                "." + extension, style = SaltTheme.textStyles.main,
+                color = SaltTheme.colors.subText,
+                modifier = Modifier.padding(start = 8.dp))
+        }
+    }
+    Text(
+        stringResource(R.string.poster_rename_hint),
+        style = SaltTheme.textStyles.sub,
+        color = SaltTheme.colors.subText,
+        modifier = Modifier.padding(top = 8.dp))
+    if (invalid) Text(
+        stringResource(R.string.poster_rename_invalid),
+        style = SaltTheme.textStyles.sub,
+        color = SaltTheme.colors.error,
+        modifier = Modifier.padding(top = 8.dp))
 }

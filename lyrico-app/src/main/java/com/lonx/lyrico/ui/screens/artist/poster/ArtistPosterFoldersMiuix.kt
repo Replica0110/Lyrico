@@ -29,7 +29,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 @Composable
 internal fun ArtistPosterFoldersPageMiuix(
     state: ArtistPosterFoldersUiState,
-    previewUri: String?,
     actions: ArtistPosterFoldersActions,
 ) {
     val scrollBehavior = rememberPageScrollBehavior()
@@ -81,12 +80,6 @@ internal fun ArtistPosterFoldersPageMiuix(
                     onChangeFolder = actions.onChangeFolder,
                     onRefresh = actions.onRefresh,
                     onFileMenu = actions.onFileMenu,
-                    onCrop = actions.onCrop,
-                    onRename = actions.onRename,
-                    onArtistDetails = actions.onArtistDetails,
-                    onPreviewSelection = actions.onPreviewSelection,
-                    previewUri = previewUri,
-                    onDismissPreview = actions.onDismissPreview,
                     padding = scaffoldContentPadding(padding, horizontalExtra = 12.dp, bottomExtra = 12.dp),
                     scrollBehavior = scrollBehavior,
                 )

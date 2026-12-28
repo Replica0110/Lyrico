@@ -3,7 +3,6 @@ package com.lonx.lyrico.ui.components.image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,8 +24,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.button.MiuixGlassIconButton
 import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
 import com.lonx.lyrico.ui.components.effect.LocalMiuixMenuWindowHost
+import com.lonx.lyrico.ui.components.effect.LocalMiuixPageBackdrop
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.input.MiuixMenuButton
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
@@ -35,6 +36,7 @@ import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -48,9 +50,9 @@ internal fun ImageViewerHeaderMiuix(
 ) {
     Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.8f), Color.Transparent)))
         .padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-            Icon(LucideIcons.ArrowLeft, stringResource(R.string.action_back), tint = Color.White)
-        }
+        val buttonTint = if (LocalMiuixPageBackdrop.current != null) MiuixTheme.colorScheme.onSurface else Color.White
+        PreviewActionMiuix(LucideIcons.ArrowLeft, stringResource(R.string.action_back), enabled = true,
+            background = Color.Transparent, tint = buttonTint, onClick = onDismiss)
         Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
             Text(title, color = Color.White,
                 fontSize = MiuixTheme.textStyles.body1.fontSize,
@@ -66,9 +68,12 @@ internal fun ImageViewerHeaderMiuix(
                     text = action.title, summary = action.summary, enabled = action.enabled,
                     onClick = action.onClick)
             })
-            MiuixMenuButton(entry = entry, enabled = enabled,
-                useWindowHost = true, minWidth = 48.dp, minHeight = 48.dp) {
-                Icon(LucideIcons.EllipsisVertical, stringResource(R.string.cd_more_actions), tint = Color.White)
+            MiuixMenuButton(
+                entry = entry, enabled = enabled, useWindowHost = true,
+                minWidth = 48.dp, minHeight = 48.dp,
+                buttonBackdrop = LocalMiuixPageBackdrop.current,
+            ) {
+                Icon(LucideIcons.EllipsisVertical, stringResource(R.string.cd_more_actions), tint = buttonTint)
             }
         }
     }
@@ -124,10 +129,21 @@ private fun InformationRowMiuix(label: String, value: String) {
     }
 }
 @Composable
-internal fun ImageViewerHostMiuix(content: @Composable () -> Unit) {
-    val backdrop = if (LocalMiuixBackdrop.current != null) rememberLayerBackdrop() else null
-    CompositionLocalProvider(LocalMiuixBackdrop provides backdrop, LocalMiuixMenuWindowHost provides true) {
-        Box(Modifier.fillMaxSize().then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)) { content() }
+internal fun ImageViewerHostMiuix(content: @Composable (Modifier) -> Unit) {
+    // 预览位于独立窗口，只记录图片与信息面板，避免把操作按钮录进自己的背景。
+    val backdrop = if (LocalMiuixBackdrop.current != null) rememberLayerBackdrop(backgroundColor = Color.Black) else null
+    CompositionLocalProvider(
+        LocalMiuixBackdrop provides backdrop,
+        LocalMiuixPageBackdrop provides backdrop,
+        LocalMiuixMenuWindowHost provides true,
+    ) {
+        if (backdrop != null) {
+            Scaffold(containerColor = Color.Transparent) {
+                content(Modifier.layerBackdrop(backdrop))
+            }
+        } else {
+            content(Modifier)
+        }
     }
 }
 @Composable
@@ -136,10 +152,17 @@ internal fun imageViewerPaletteMiuix() = ImageViewerPalette(MiuixTheme.colorSche
 @Composable
 internal fun PreviewActionMiuix(icon: ImageVector, label: String, enabled: Boolean,
     background: Color, tint: Color, wide: Boolean = false, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled,
-        modifier = Modifier.size(width = if (wide) 96.dp else 48.dp, height = 48.dp)
-            .clip(RoundedCornerShape(24.dp)).background(background)) {
-        Icon(icon, label, tint = tint.copy(alpha = if (enabled) 1f else 0.35f), modifier = Modifier.size(24.dp))
+    val backdrop = LocalMiuixPageBackdrop.current
+    val size = Modifier.size(width = if (wide) 96.dp else 48.dp, height = 48.dp)
+    if (backdrop != null) {
+        MiuixGlassIconButton(onClick, enabled, modifier = size, backdrop = backdrop, size = 48.dp) {
+            Icon(icon, label, tint = MiuixTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+        }
+    } else {
+        IconButton(onClick = onClick, enabled = enabled,
+            modifier = size.clip(RoundedCornerShape(24.dp)).background(background)) {
+            Icon(icon, label, tint = tint.copy(alpha = if (enabled) 1f else 0.35f), modifier = Modifier.size(24.dp))
+        }
     }
 }
 @Composable

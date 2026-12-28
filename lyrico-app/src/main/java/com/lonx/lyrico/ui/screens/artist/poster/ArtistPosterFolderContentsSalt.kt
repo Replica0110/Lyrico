@@ -39,11 +39,6 @@ import coil3.request.ImageRequest
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.ArtistPosterFile
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
-import com.lonx.lyrico.ui.components.image.ImageViewer
-import com.lonx.lyrico.ui.components.image.ImageViewerItem
-import com.lonx.lyrico.ui.components.image.ImageViewerMenuAction
-import com.lonx.lyrico.ui.components.image.ImageViewerSource
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.ArtistPosterIllustration
 import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
@@ -64,12 +59,6 @@ internal fun ArtistPosterFolderContentsSalt(
     onChangeFolder: () -> Unit,
     onRefresh: () -> Unit,
     onFileMenu: (ArtistPosterFile) -> Unit,
-    onCrop: (ArtistPosterFile, android.graphics.Bitmap) -> Unit,
-    onRename: (ArtistPosterFile) -> Unit,
-    onArtistDetails: (ArtistPosterFile) -> Unit,
-    onPreviewSelection: (String) -> Unit,
-    previewUri: String?,
-    onDismissPreview: () -> Unit,
     padding: PaddingValues,
     nestedScrollConnection: NestedScrollConnection?
 ) {
@@ -158,13 +147,6 @@ internal fun ArtistPosterFolderContentsSalt(
 
         }
     }
-    val previewIndex = files.indexOfFirst { it.uri == previewUri }
-    if (previewIndex >= 0) {
-        PosterPreview(files, previewIndex, revision,
-            onRename = onRename, onArtistDetails = onArtistDetails, onPreviewSelection = onPreviewSelection,
-            onCrop = onCrop, enabled = enabled,
-            onDismiss = onDismissPreview)
-    }
 }
 
 /** Salt 当前版本没有加载指示器组件，用已配置 Salt 颜色的回退控件。 */
@@ -219,38 +201,4 @@ private fun PosterImage(file: ArtistPosterFile, revision: Long, modifier: Modifi
                     style = SaltTheme.textStyles.main, color = SaltTheme.colors.text)
         }
     }
-}
-
-@Composable
-private fun PosterPreview(files: List<ArtistPosterFile>, initialPage: Int, revision: Long,
-    onRename: (ArtistPosterFile) -> Unit, onArtistDetails: (ArtistPosterFile) -> Unit,
-    onPreviewSelection: (String) -> Unit, onCrop: (ArtistPosterFile, android.graphics.Bitmap) -> Unit,
-    enabled: Boolean, onDismiss: () -> Unit) {
-    val renameLabel = stringResource(R.string.action_rename)
-    val detailsLabel = stringResource(R.string.poster_artist_details)
-    val unmatchedLabel = stringResource(R.string.poster_artist_unmatched)
-    ImageViewer(
-        items = remember(files, revision) { files.map { file ->
-            ImageViewerItem(file.uri, file.name,
-                ImageViewerSource.Location(file.uri),
-                isVideo = file.name.endsWith(".mp4", true), revision = revision + file.lastModified)
-        } }, initialPage = initialPage,
-        actionsEnabled = enabled,
-        cropTitle = stringResource(R.string.label_crop_artist_image),
-        onCrop = { index, bitmap -> onCrop(files[index], bitmap) },
-        menuActions = { index ->
-            val file = files[index]
-            listOf(
-                ImageViewerMenuAction(
-                    title = renameLabel, icon = LucideIcons.Pencil, tone = PreferenceIconTone.Appearance,
-                    enabled = enabled, onClick = { onRename(file) }),
-                ImageViewerMenuAction(
-                    title = detailsLabel, icon = LucideIcons.Users, tone = PreferenceIconTone.Tools,
-                    enabled = enabled && file.artistId != null,
-                    summary = if (file.artistId == null) unmatchedLabel else null,
-                    onClick = { onArtistDetails(file) }),
-            )
-        },
-        onCurrentChanged = { onPreviewSelection(files[it].uri) }, onDismiss = onDismiss
-    )
 }

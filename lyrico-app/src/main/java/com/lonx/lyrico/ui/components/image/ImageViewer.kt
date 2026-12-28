@@ -89,11 +89,13 @@ internal fun ImageViewer(
     actionsEnabled: Boolean = true,
     menuActions: ((Int) -> List<ImageViewerMenuAction>)? = null,
     onCurrentChanged: ((Int) -> Unit)? = null,
+    dialogs: @Composable () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     if (items.isEmpty()) return
-    // 其他海报补齐后选中图片的下标可能改变，页数和起点要一起更新。
-    val pager = key(items.size) {
+    // 补齐图片或按新文件名重排时，即使总数不变，选中图片的下标也可能改变。
+    val pageKeys = remember(items) { items.map { it.key } }
+    val pager = key(pageKeys) {
         rememberPagerState(initialPage = initialPage.coerceIn(items.indices), pageCount = { items.size })
     }
     val currentPage = pager.currentPage.coerceIn(items.indices)
@@ -153,7 +155,7 @@ internal fun ImageViewer(
     }
     Dialog(onDismissRequest = ::dismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         TopMessageDialogLayer()
-        ImageViewerHost {
+        ImageViewerHost { imageSource ->
             BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
                 val panelHeight = maxHeight * 0.48f
                 val panelPixels = with(androidx.compose.ui.platform.LocalDensity.current) { panelHeight.roundToPx().toFloat() }
@@ -181,7 +183,7 @@ internal fun ImageViewer(
                 val panelColor = palette.panel
                 val actionBackground = lerp(Color(0xFF202020), palette.actionBackground, progress)
                 val actionTint = lerp(Color.White.copy(alpha = 0.9f), palette.actionTint, progress)
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().then(imageSource)) {
                     Box(Modifier.fillMaxWidth().weight(1f).clipToBounds().then(verticalGesture)) {
                         HorizontalPager(pager, modifier = Modifier.fillMaxSize(), key = { items[it].key },
                             userScrollEnabled = dragEnabled) { page ->
@@ -265,15 +267,16 @@ internal fun ImageViewer(
                         else messages.show(context.getString(R.string.image_viewer_operation_failed), MessageKind.Error)
                         onDismiss()
                     }, onDismissRequest = { showCrop = false }, onDismissFinished = { if (!showCrop) crop = null })
+                dialogs()
             }
         }
     }
 }
 
 @Composable
-private fun ImageViewerHost(content: @Composable () -> Unit) {
+private fun ImageViewerHost(content: @Composable (Modifier) -> Unit) {
     when (LocalUiEngine.current) {
-        UiEngine.SALT -> ImageViewerHostSalt(content)
+        UiEngine.SALT -> ImageViewerHostSalt { content(Modifier) }
         UiEngine.MIUIX -> ImageViewerHostMiuix(content)
     }
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -41,30 +42,6 @@ internal fun ArtistPosterFoldersDialogsMiuix(
             summary = stringResource(R.string.dialog_delete_file_content, file?.name.orEmpty()),
             onDismissRequest = { actions.onDismissDelete() },
             onConfirm = { file?.let { actions.onDelete(it) } }
-        )
-        val showRename = state.showRenameFile && file != null
-        YesNoDialog(
-            show = showRename, title = stringResource(R.string.dialog_rename_title),
-            confirmEnabled = state.proposedName != null && state.proposedName != file?.name && !state.isEditing,
-            onDismissRequest = { actions.onDismissRename() },
-            onConfirm = { file?.let { target ->
-                actions.onRename(target, state.renameStem) {}
-            } },
-            content = {
-                MiuixDialogTextField(
-                    state = state.renameState,
-                    modifier = Modifier.fillMaxWidth().then(dialogInputFocusModifier(state.renameState, showRename)),
-                    trailingIcon = {
-                        Text("." + file?.name?.substringAfterLast('.').orEmpty(), modifier = Modifier.padding(horizontal = 12.dp))
-                    },
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                )
-                Text(stringResource(R.string.poster_rename_hint), style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(top = 8.dp))
-                if (state.proposedName == null) Text(stringResource(R.string.poster_rename_invalid),
-                    style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 8.dp))
-            }
         )
         MiuixDialog(
             title = stringResource(R.string.artist_poster_naming),
@@ -147,4 +124,26 @@ internal fun ArtistPosterFoldersDialogsMiuix(
             }
         }
 
+}
+
+@Composable
+internal fun ArtistPosterRenameContentMiuix(
+    input: TextFieldState,
+    show: Boolean,
+    extension: String,
+    invalid: Boolean,
+) {
+    MiuixDialogTextField(
+        state = input,
+        modifier = Modifier.fillMaxWidth().then(dialogInputFocusModifier(input, show)),
+        trailingIcon = {
+            Text("." + extension, modifier = Modifier.padding(horizontal = 12.dp))
+        },
+        lineLimits = TextFieldLineLimits.SingleLine,
+    )
+    Text(stringResource(R.string.poster_rename_hint), style = MiuixTheme.textStyles.footnote1,
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(top = 8.dp))
+    if (invalid) Text(stringResource(R.string.poster_rename_invalid),
+        style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.error,
+        modifier = Modifier.padding(top = 8.dp))
 }

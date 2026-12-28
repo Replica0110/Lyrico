@@ -67,6 +67,7 @@ internal fun MiuixBottomSheet(
         val nativeSurface = glassBottomSheetSurface(backdrop, material, stroke, containerColor)
         BottomSheetOverlayLayout(
             show = show,
+            renderInRootScaffold = !LocalMiuixMenuWindowHost.current,
             title = title?.takeIf { it.isNotBlank() },
             enableNestedScroll = enableNestedScroll,
             allowDismiss = allowDismiss,

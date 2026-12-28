@@ -34,6 +34,7 @@ internal fun MiuixDialog(
         val nativeSurface = glassDialogSurface(backdrop, material, stroke, containerColor)
         OverlayDialog(
             show = show,
+            renderInRootScaffold = !LocalMiuixMenuWindowHost.current,
             modifier = modifier,
             title = title,
             summary = summary,

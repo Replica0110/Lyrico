@@ -39,6 +39,22 @@ class LyricsPreviewTimelineTest {
     }
 
     @Test
+    fun `only the last voice to finish holds through a gap without stretching the words`() {
+        val timeline = LyricsPreviewTimeline.parse("""
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+              <body><div>
+                <p begin="1s" end="5s" ttm:agent="v1"><span begin="1s" end="5s">Long</span></p>
+                <p begin="2s" end="3s" ttm:agent="v2">Short</p>
+                <p begin="8s" end="9s" ttm:agent="v1">Next</p>
+              </div></body>
+            </tt>
+        """.trimIndent())
+        assertEquals(listOf(5_000L, 3_000L, 9_000L), timeline.lines.map { it.endMs })
+        assertEquals(5_000L, timeline.lines.first().words.single().endMs)
+        assertEquals(listOf(8_000L, 3_000L, 9_000L), timeline.lines.indices.map(timeline::highlightEndMs))
+    }
+
+    @Test
     fun `empty timestamps end repeated lines without stealing same time translations`() {
         val raw = """
             [offset:250]
@@ -52,6 +68,7 @@ class LyricsPreviewTimelineTest {
         assertEquals(listOf("A", "B", "A"), timeline.lines.map { it.text })
         assertEquals(listOf(750L, 5_750L, 8_750L), timeline.lines.map { it.startMs })
         assertEquals(3_750L, timeline.lines.first().endMs)
+        assertEquals(5_750L, timeline.highlightEndMs(0))
         assertEquals(0, timeline.lineIndex(4_000L))
         assertEquals(LyricsPreviewDetail(Translation, "乙", emptyList()), timeline.lines[1].details.single())
         assertTrue(timeline.lines.all { it.words.isEmpty() })

@@ -72,7 +72,20 @@ internal class LyricsPreviewTimeline private constructor(
     val isDuet = lines.any { !it.isBackground && it.voice == LyricsPreviewVoice.Second } &&
         lines.any { !it.isBackground && it.voice == LyricsPreviewVoice.Lead }
 
-    /** 前奏返回 -1，间奏保持上一行的滚动位置。各声部可按自身起止时间同时高亮。 */
+    // 只在两句之间有空档时延长显示。声部重叠时，保留最后唱完的那句，不改变行和字的原始时间。
+    private val highlightEnds = LongArray(lines.size) { lines[it].endMs }.also { ends ->
+        var lastToEnd = 0
+        for (index in 1 until lines.size) {
+            val next = lines[index]
+            val last = lines[lastToEnd]
+            if (next.startMs > last.endMs) ends[lastToEnd] = next.startMs
+            if (next.endMs > last.endMs) lastToEnd = index
+        }
+    }
+
+    fun highlightEndMs(index: Int): Long = highlightEnds[index]
+
+    /** 前奏返回 -1，间奏保持上一行的滚动位置。 */
     fun lineIndex(positionMs: Long): Int {
         if (!hasTiming) return -1
         var low = 0

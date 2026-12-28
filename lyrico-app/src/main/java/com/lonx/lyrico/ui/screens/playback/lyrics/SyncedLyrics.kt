@@ -74,7 +74,6 @@ internal fun SyncedLyrics(
     showRuby: Boolean = true,
     followRequest: Int = 0,
 ) {
-    // 间奏时保持上一句的位置。是否点亮由每句自己的起止时间决定，允许人声重叠。
     val timed = timeline.hasTiming
     val restingColor = if (timed) textColor.copy(alpha = textColor.alpha * INACTIVE_LYRIC_ALPHA) else textColor
     val clock by rememberUpdatedState(positionMs)
@@ -150,10 +149,11 @@ internal fun SyncedLyrics(
                     LyricsTrackType.Translation -> showTranslation
                     else -> true
                 }
-                val mainActive by remember(timed, line) {
-                    derivedStateOf { timed && clock() in line.startMs until line.endMs }
+                val highlightEnd = timeline.highlightEndMs(index)
+                val mainActive by remember(timeline, index) {
+                    derivedStateOf { timed && clock() in line.startMs until highlightEnd }
                 }
-                val active by remember(timed, line, showRomanization, showTranslation) {
+                val active by remember(timeline, index, showRomanization, showTranslation) {
                     val details = line.details.filter { visible(it.type) && it.startMs != null }
                     derivedStateOf { mainActive || details.any { it.isActive(clock()) } }
                 }
@@ -185,9 +185,13 @@ internal fun SyncedLyrics(
                     if (line.text.isNotBlank()) {
                         val body = if (line.isBackground) secondary else textStyle.copy(textAlign = paragraph)
                         val ruby = showRuby && line.ruby.isNotEmpty()
+                        // 空档里保持扫亮完成的画面，避免逐字绘制继续跟随每帧时钟。
+                        val holding = mainActive && highlightEnd > line.endMs &&
+                            remember(line) { derivedStateOf { clock() >= line.endMs } }.value
+                        val mainTime = if (holding) ({ line.endMs }) else positionMs
                         val main: @Composable (Boolean) -> Unit = { reading ->
                             SyncedLyricText(
-                                line.text, line.words, positionMs, mainEmphasis, body,
+                                line.text, line.words, mainTime, mainEmphasis, body,
                                 textColor = restingColor, activeColor = activeColor,
                                 active = mainActive, ruby = if (reading) line.ruby else emptyList(),
                                 liftWords = !reduceMotion,

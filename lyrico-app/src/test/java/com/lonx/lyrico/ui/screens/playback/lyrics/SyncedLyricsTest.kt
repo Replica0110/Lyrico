@@ -44,18 +44,46 @@ class SyncedLyricsTest {
     private var showRuby by mutableStateOf(true)
 
     @Test
-    fun sweepWrapsThenClearsDuringGapAndFollowsSeek() {
+    fun sweepWrapsThenStaysLitUntilTheNextLineAndFollowsSeek() {
         val firstLine = "[00:01.00]<00:01.00>${"Wide text ".repeat(8)}<00:05.00>"
         withLyrics("$firstLine\n${rows()}", 1_400L) {
             val first = redBounds()
             assertFalse(first.isEmpty)
             moveTo(4_700L, 4)
             assertTrue(redBounds().bottom > first.bottom)
-            moveTo(6_000L)
-            assertTrue(redBounds().isEmpty)
+            moveTo(5_000L)
+            val finished = redBounds()
+            assertFalse(finished.isEmpty)
+            moveTo(9_999L)
+            assertEquals(finished, redBounds())
+            moveTo(10_000L)
+            assertFalse(redBounds("Row 10").isEmpty)
             moveTo(45_200L)
             click("Row 45")
             assertEquals(45_000L, position)
+        }
+    }
+
+    @Test
+    fun seekingIntoAGapHoldsTheOriginalAndUntimedTranslationOnly() {
+        val lyrics = """
+            [00:01.00]<00:01.00>清清<00:02.00>小溪<00:03.00>
+            [00:01.00]<00:01.00>qing qing<00:02.00>xiao xi<00:03.00>
+            [00:01.00]A clear stream
+            [00:08.00]Next
+        """
+        withLyrics(lyrics, 500L, UiEngine.MIUIX) {
+            assertTrue(redBounds().isEmpty)
+            moveTo(8_000L)
+            assertTrue(redBounds("清清小溪").isEmpty)
+            assertFalse(redBounds("Next").isEmpty)
+            moveTo(6_000L)
+            assertFalse(redBounds("清清小溪").isEmpty)
+            assertFalse(redBounds("A clear stream").isEmpty)
+            assertTrue(redBounds("qing qing xiao xi").isEmpty)
+            assertTrue(redBounds("Next").isEmpty)
+            moveTo(13_000L)
+            assertTrue(redBounds().isEmpty)
         }
     }
 

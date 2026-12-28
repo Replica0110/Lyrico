@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.db.entity.ArtistEntity
+import com.lonx.lyrico.data.settings.ArtistPosterSettings
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.message.LocalTopMessages
 import com.lonx.lyrico.ui.components.message.MessageKind
@@ -32,16 +34,13 @@ import kotlinx.parcelize.Parcelize
 @Composable
 fun ArtistPosterAddHost(
     viewModel: ArtistDetailViewModel,
+    artist: ArtistEntity?,
     show: Boolean,
     onDismissRequest: () -> Unit,
     enabled: Boolean = true
 ) {
     val messages = LocalTopMessages.current
-    val artist by viewModel.artist.collectAsStateWithLifecycle()
-    val tracks by viewModel.tracks.collectAsStateWithLifecycle()
-    val songs = tracks?.songs.orEmpty()
-    val artistName = artist?.name.orEmpty()
-    val posterFolder by viewModel.artistPosterFolder.collectAsStateWithLifecycle()
+    val posterSettings by viewModel.artistPosterSettings.collectAsStateWithLifecycle()
     val artistPosterState by viewModel.artistPosterEmbedState.collectAsStateWithLifecycle()
 
     val message = stringResource(R.string.permission_denied_cannot_save)
@@ -65,12 +64,14 @@ fun ArtistPosterAddHost(
         requestPermission()
     }
 
+    // 列表和详情已有艺术家统计，只有真正写入内嵌海报时才需要查询全部曲目。
     ArtistPosterPickerHost(
         show = show,
-        artistName = artistName,
-        posterFolder = posterFolder,
+        artistName = artist?.name.orEmpty(),
+        posterSettings = posterSettings,
         onDismissRequest = onDismissRequest,
-        enabled = enabled && !artistPosterState.isRunning && artist != null && songs.isNotEmpty(),
+        enabled = enabled && !artistPosterState.isRunning,
+        canEmbed = artist != null && artist.songCount > 0,
         onSetPosterFolder = viewModel::setArtistPosterFolder,
         onImagePicked = viewModel::addArtistPoster,
     )
@@ -118,11 +119,12 @@ private data class ArtistPosterPickRequest(val artistName: String, val target: A
 internal fun ArtistPosterPickerHost(
     show: Boolean,
     artistName: String,
-    posterFolder: String?,
+    posterSettings: ArtistPosterSettings?,
     onDismissRequest: () -> Unit,
     onSetPosterFolder: (Uri, () -> Unit) -> Unit,
     onImagePicked: (String, ArtistPosterTarget, Uri) -> Unit,
     enabled: Boolean = true,
+    canEmbed: Boolean = true,
     embedSummary: String = stringResource(R.string.artist_poster_embed_summary),
 ) {
     val context = LocalContext.current
@@ -157,9 +159,11 @@ internal fun ArtistPosterPickerHost(
         enableNestedScroll = false,
         onDismissRequest = onDismissRequest,
     ) {
+        val canPick = enabled && artistName.isNotBlank()
         ArtistPosterDestinationPreferences(
-            hasPosterFolder = posterFolder != null,
-            enabled = enabled && artistName.isNotBlank(),
+            hasPosterFolder = posterSettings?.folder != null,
+            embedEnabled = canPick && canEmbed,
+            saveToFolderEnabled = canPick && posterSettings != null,
             embedSummary = embedSummary,
             onEmbedToSongs = {
                 val request = ArtistPosterPickRequest(artistName, ArtistPosterTarget.EmbedIntoSongs)
@@ -169,7 +173,7 @@ internal fun ArtistPosterPickerHost(
             onSaveToFolder = {
                 val request = ArtistPosterPickRequest(artistName, ArtistPosterTarget.SaveToFolder)
                 onDismissRequest()
-                if (posterFolder == null) {
+                if (posterSettings?.folder == null) {
                     pendingRequest = request
                     folderPicker.launch(null)
                 } else launchImagePicker(request)

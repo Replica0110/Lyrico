@@ -195,6 +195,7 @@ internal fun ArtistDetailScreen(
         }
         com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterAddHost(
             viewModel = viewModel,
+            artist = artist,
             show = showArtistPosterDestination,
             onDismissRequest = { showArtistPosterDestination = false },
             enabled = !removalState.isRunning

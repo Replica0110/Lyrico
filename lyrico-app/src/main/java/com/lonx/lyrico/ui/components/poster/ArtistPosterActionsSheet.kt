@@ -82,7 +82,8 @@ fun ArtistPosterActionsSheet(
 @Composable
 fun ArtistPosterDestinationPreferences(
     hasPosterFolder: Boolean,
-    enabled: Boolean,
+    embedEnabled: Boolean,
+    saveToFolderEnabled: Boolean,
     onEmbedToSongs: () -> Unit,
     onSaveToFolder: () -> Unit,
     embedSummary: String = stringResource(R.string.artist_poster_embed_summary),
@@ -92,14 +93,14 @@ fun ArtistPosterDestinationPreferences(
         tone = PreferenceIconTone.Lyrics,
         title = stringResource(R.string.label_artist_poster_embed_to_songs),
         summary = embedSummary,
-        enabled = enabled,
+        enabled = embedEnabled,
         onClick = onEmbedToSongs,
     )
     ItemMenuAction(
         icon = LucideIcons.FolderPlus,
         tone = PreferenceIconTone.Pink,
         title = stringResource(R.string.label_artist_poster_add_to_folder),
-        enabled = enabled,
+        enabled = saveToFolderEnabled,
         summary = stringResource(
             if (hasPosterFolder) R.string.artist_poster_save_folder_summary
             else R.string.artist_poster_select_folder_summary,

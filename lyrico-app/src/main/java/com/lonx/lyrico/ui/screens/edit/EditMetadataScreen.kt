@@ -365,7 +365,7 @@ internal fun EditMetadataScreen(
     com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterPickerHost(
         show = addPosterArtistName != null,
         artistName = addPosterArtistName.orEmpty(),
-        posterFolder = artistPosterSource?.folder,
+        posterSettings = artistPosterSource,
         onDismissRequest = { addPosterArtistName = null },
         embedSummary = stringResource(R.string.artist_poster_embed_current_song_summary),
         enabled = !uiState.isSaving && !uiState.isSavingArtistPoster,

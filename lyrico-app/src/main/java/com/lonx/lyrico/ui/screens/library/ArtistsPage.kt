@@ -349,6 +349,7 @@ internal fun ArtistsPage(
         key(addPosterArtistId) {
             ArtistPosterAddHost(
                 viewModel = addViewModel,
+                artist = remember(artists, addPosterArtistId) { artists.firstOrNull { it.id == addPosterArtistId } },
                 show = showAddPoster,
                 onDismissRequest = { showAddPoster = false },
                 enabled = !removalState.isRunning

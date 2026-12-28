@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -120,13 +119,7 @@ class ArtistDetailViewModel(
             null
         )
 
-    /** 已配置的艺术家海报文件夹；界面用它决定「存进文件夹」是否已有去处。 */
-    val artistPosterFolder: StateFlow<String?> = settingsRepository.artistPosterFolder
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            null
-        )
+    val artistPosterSettings = settingsRepository.artistPosterSettings
 
     /** 海报描述要与艺术家字段的拆分规则对齐，所以读同一份配置。 */
     private val artistSplitConfig = settingsRepository.artistSplitConfigFlow
@@ -187,8 +180,21 @@ class ArtistDetailViewModel(
                 return@launch
             }
             when (target) {
-                ArtistPosterTarget.EmbedIntoSongs ->
-                    embedArtistImageForAllSongs(name, tracks.filterNotNull().first().songs, source)
+                ArtistPosterTarget.EmbedIntoSongs -> {
+                    // 列表入口不订阅详情页的曲目缓存。每次新任务查询当前归属，授权重试沿用本次结果。
+                    val songs = try {
+                        libraryIndexRepository.observeSongsByArtistId(artistId).first()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e(TAG, "读取艺术家曲目失败", e)
+                        _artistPosterEmbedState.value = ArtistPosterEmbedUiState(
+                            message = resolvedMessage(R.string.msg_artist_poster_embed_failed)
+                        )
+                        return@launch
+                    }
+                    embedArtistImageForAllSongs(name, songs, source)
+                }
                 ArtistPosterTarget.SaveToFolder -> saveArtistImageToFolder(name, source)
             }
         }

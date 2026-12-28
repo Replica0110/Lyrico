@@ -56,6 +56,7 @@ import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.tabs.SourcePillTab
 import com.lonx.lyrico.ui.components.tabs.SourcePillTabRow
 import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.playback.LocalPlayMusic
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -75,8 +76,10 @@ internal fun SearchResultsScreen(
     val showLyricRenderConfigBottomSheet = remember { mutableStateOf(false) }
     val lyricConfig by viewModel.lyricConfigFlow.collectAsStateWithLifecycle()
     val keyboardController = LocalSoftwareKeyboardController.current
-    var pendingApplySong by remember { mutableStateOf<SongSearchResult?>(null) }
-    var showApplyBottomSheet by remember { mutableStateOf(false) }
+    val details = viewModel.candidatePreview
+    val pendingApplySong = details.selected
+    val audio = navigator.searchAudio
+    val playMusic = LocalPlayMusic.current
     val songSearchState = rememberTextFieldState(initialText = keyword ?: uiState.searchKeyword)
     val pagerState = rememberPagerState { uiState.availableSources.size + 1 }
     val salt = LocalUiEngine.current == UiEngine.SALT
@@ -110,8 +113,7 @@ internal fun SearchResultsScreen(
         uiState.availableSources.getOrNull(pagerState.currentPage - 1)?.supportsLyrics == true
     }
     val onSongClick: (SongSearchResult) -> Unit = { song ->
-        pendingApplySong = song
-        showApplyBottomSheet = true
+        details.open(song)
     }
 
     val topAppBarScrollBehavior = rememberPageScrollBehavior()
@@ -187,24 +189,37 @@ internal fun SearchResultsScreen(
     val supportsLyrics = visibleResultTargets?.contains(MetadataFieldTarget.LYRICS) == true &&
         (!pendingApplySong?.fields?.get("lyrics").isNullOrBlank() ||
             uiState.availableSources.any { it.id == pendingApplySong?.pluginId && it.supportsLyrics })
+    val config = lyricConfig
+    val preview = details.preview(uiState.lyricsState.forCandidate(pendingApplySong, supportsLyrics), config)
     SearchResultApplyBottomSheet(
         visibleTargets = visibleResultTargets.orEmpty(),
         uncheckedTargets = uncheckedResultFields,
         onSelectionChange = viewModel::setResultFieldSelection,
-        show = showApplyBottomSheet && visibleResultTargets != null,
+        show = details.visible && visibleResultTargets != null,
+        listening = details.listening,
+        onListen = if (audio != null && pendingApplySong != null && !preview.content.isNullOrBlank() && config != null) {
+            {
+                val session = details.prepareAudition(
+                    pendingApplySong, preview.content, config, uiState.availableSources,
+                )
+                playMusic(audio.copy(audition = session))
+            }
+        } else null,
         song = pendingApplySong,
         supportsLyrics = supportsLyrics,
-        preview = rememberLyricsPreview(uiState.lyricsState.forCandidate(pendingApplySong, supportsLyrics), lyricConfig),
+        preview = preview,
         showAllFields = uiState.showAllSearchResultFields,
         onLoadLyrics = { viewModel.loadLyrics(it, songLanguage) },
         onOpenLyricsConfig = { showLyricRenderConfigBottomSheet.value = true },
-        onDismissRequest = { showApplyBottomSheet = false },
+        onDismissRequest = { details.visible = false },
         onDismissFinished = {
-            pendingApplySong = null
-            viewModel.clearLyrics()
+            if (!details.visible) {
+                details.clear()
+                viewModel.clearLyrics()
+            }
         },
         onApply = { result ->
-            showApplyBottomSheet = false
+            details.visible = false
             navigator.returnMetadata(result)
         }
     )
@@ -324,7 +339,7 @@ private fun PaginatedSearchResultList(
 ) {
     val listState = rememberLazyListState()
     BindMiuixTopBarScrollState(scrollBehavior, active) { listState.canScrollBackward }
-    val firstResultKey = results.firstOrNull()?.let { it.pluginId to it.id }
+    val firstResultKey = results.firstOrNull()?.resultKey
     var previousFirstResultKey by remember(searchKeyword) { mutableStateOf(firstResultKey) }
     val keepAtTop = previousFirstResultKey != firstResultKey && !listState.canScrollBackward
     SideEffect {
@@ -339,7 +354,7 @@ private fun PaginatedSearchResultList(
         contentPadding = scaffoldContentPadding(contentPadding, bottomExtra = 12.dp, horizontalExtra = 12.dp),
         modifier = Modifier.fillMaxSize().pageScroll(scrollBehavior, active)
     ) {
-        items(results, key = { "${it.pluginId.length}:${it.pluginId}${it.id}" }) { song ->
+        items(results, key = SongSearchResult::resultKey) { song ->
             SearchResultItem(song = song, onClick = { onSongClick(song) })
         }
         when {
@@ -438,7 +453,7 @@ internal fun searchResultDisplay(
     val artistAlbum = buildList {
         if (song.artist.isNotBlank()) add(song.artist)
         if (song.album.isNotBlank()) add(song.album)
-    }.joinToString(" • ")
+    }.joinToString("  ")
     return SearchResultDisplay(
         title = song.title,
         pluginName = song.pluginName.ifBlank { song.pluginId },
@@ -447,7 +462,7 @@ internal fun searchResultDisplay(
         extraInfo = buildList {
             if (song.date.isNotBlank()) add(song.date)
             if (showExtendedMetadata && trackInfo.isNotBlank()) add(trackInfo)
-        }.joinToString(" • "),
+        }.joinToString("  "),
         lyricist = if (showExtendedMetadata) fields["lyricist"].orEmpty() else "",
         composer = if (showExtendedMetadata) fields["composer"].orEmpty() else "",
         comment = if (showExtendedMetadata) fields["comment"].orEmpty() else "",

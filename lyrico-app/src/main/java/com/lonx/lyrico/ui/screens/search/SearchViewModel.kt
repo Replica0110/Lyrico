@@ -119,6 +119,7 @@ class SearchViewModel(
     private val appScope: CoroutineScope,
     editFieldConfigRepository: EditFieldConfigRepository,
 ) : ViewModel() {
+    internal val candidatePreview = CandidatePreview(viewModelScope)
 
     val visibleResultTargets: StateFlow<Set<MetadataFieldTarget>?> =
         editFieldConfigRepository.configFlow.map { config ->

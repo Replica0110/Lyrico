@@ -19,8 +19,10 @@ import com.lonx.lyrico.data.lyrics.LyricsPayloadType
 import com.lonx.lyrico.data.lyrics.LyricsReadingProvider
 import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.lyrics.LyricsResult
+import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.settings.PlaybackLyricsStyle
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.data.song.search.LyricsSearchResult
 import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.data.text.ConversionMode
 import com.lonx.lyrico.domain.lyrics.LyricsPreviewTimeline
@@ -34,6 +36,8 @@ import com.lonx.lyrico.ui.screens.edit.LyricsOffsetSheet
 import com.lonx.lyrico.ui.screens.search.CandidatePreview
 import com.lonx.lyrico.ui.screens.search.CandidateSwitchEffect
 import com.lonx.lyrico.ui.screens.search.LyricsSearchCandidateUi
+import com.lonx.lyrico.ui.screens.search.LyricsUiState
+import com.lonx.lyrico.ui.screens.search.SearchResultApplyBottomSheet
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -313,6 +317,79 @@ class LyricsAuditionScreenTest {
                 assertEquals(raw, draft)
                 tap(R.string.playback_end)
                 assertFalse(editor.listening)
+            }
+        }
+    }
+
+    @Test
+    fun mainSearchCanListenFromBothTabsAndReturnsToTheSameFields() {
+        for (engine in listOf(UiEngine.MIUIX, UiEngine.SALT)) {
+            val result = SongSearchResult("1", "a", "歌词源 A", song.title, song.artist, song.album, date = "2025")
+            val targets = setOf(
+                MetadataFieldTarget.TITLE, MetadataFieldTarget.ARTIST, MetadataFieldTarget.ALBUM,
+                MetadataFieldTarget.DATE, MetadataFieldTarget.LYRICS,
+            )
+            var unchecked by mutableStateOf(emptySet<MetadataFieldTarget>())
+            val session = LyricsAudition.Candidate(result, raw, choices = null)
+            val playback = LyricsPreviewPlayback(song.uri, song.durationMs) { error("Unexpected playback") }
+            var requests = 0
+            var applied: LyricsSearchResult? = null
+            withDialogs(engine, content = {
+                CompositionLocalProvider(LocalTopMessages provides remember { TopMessageState() }) {
+                    SearchResultApplyBottomSheet(
+                        show = true, listening = session.listening, onListen = session::start,
+                        song = result, supportsLyrics = true, preview = LyricsUiState(result, content = session.lyrics.text),
+                        showAllFields = false, visibleTargets = targets, uncheckedTargets = unchecked,
+                        onSelectionChange = { unchecked = targets - it }, onLoadLyrics = { requests++ },
+                        onOpenLyricsConfig = {}, onDismissRequest = {}, onDismissFinished = {}, onApply = { applied = it },
+                    )
+                    if (session.listening) {
+                        MusicPreviewScreen(
+                            song.copy(audition = session), null, playback, session.lyrics.timeline ?: timeline,
+                            false, PlaybackLyricsStyle(), {}, session::close,
+                        )
+                    }
+                }
+            }) {
+                fun tap(id: Int) {
+                    click(activity.getString(id))
+                    frames()
+                }
+                assertTrue(song.album in texts())
+                click(song.album)
+                frames()
+                assertEquals(setOf(MetadataFieldTarget.ALBUM), unchecked)
+                tap(R.string.audition_listen)
+                assertTrue(session.listening)
+                tap(R.string.playback_end)
+                assertTrue(song.album in texts())
+                tap(R.string.label_lyrics)
+                assertTrue(texts().toString(), texts().any { it.contains("水面映着晚霞") })
+                tap(R.string.audition_listen)
+                assertTrue(session.listening)
+                tap(R.string.offset_adjust_hint)
+                val readout = findLabel("0ms")
+                assertFalse(generateSequence(readout) { it.parent }.any { SemanticsActions.OnClick in it.config })
+                click(activity.getString(R.string.audition_later, 100))
+                frames()
+                assertTrue("+100ms" in texts())
+                tap(R.string.action_reset)
+                assertTrue("0ms" in texts())
+                click(activity.getString(R.string.audition_earlier, 100))
+                frames()
+                tap(R.string.audition_done)
+                val deadline = System.nanoTime() + 5_000_000_000L
+                while (session.lyrics.offsetMs == 0L && System.nanoTime() < deadline) frames(2)
+                assertEquals(-100L, session.lyrics.offsetMs)
+                frames()
+                tap(R.string.playback_end)
+                assertTrue(texts().toString(), texts().any { it.contains("[00:05.900]") })
+                assertEquals(1, requests)
+                assertEquals(setOf(MetadataFieldTarget.ALBUM), unchecked)
+                assertEquals(null, applied)
+                tap(R.string.apply_action)
+                assertEquals(targets - MetadataFieldTarget.ALBUM, applied?.applyTargets)
+                assertEquals(session.lyrics.text, applied?.lyrics)
             }
         }
     }

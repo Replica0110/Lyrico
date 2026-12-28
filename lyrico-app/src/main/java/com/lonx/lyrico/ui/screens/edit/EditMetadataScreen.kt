@@ -741,7 +741,10 @@ internal fun EditMetadataScreen(
                         } else {
                             uiState.songInfo?.tagData?.fileName?.substringBeforeLast(".") ?: ""
                         }
-                        navigator.navigate(SearchResultsDestination(keyword, songLanguage = editingTagData?.language))
+                        navigator.navigate(
+                            SearchResultsDestination(keyword, songLanguage = editingTagData?.language),
+                            searchSong = previewSong(),
+                        )
                     }
                 )
             }

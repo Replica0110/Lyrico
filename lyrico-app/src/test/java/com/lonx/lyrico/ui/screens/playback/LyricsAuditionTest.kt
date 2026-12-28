@@ -2,13 +2,16 @@ package com.lonx.lyrico.ui.screens.playback
 
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
+import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.settings.PlaybackLyricsStyle
 import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.domain.lyrics.LyricsPreviewTimeline
 import com.lonx.lyrico.ui.playback.LyricsAudition
 import com.lonx.lyrico.ui.playback.LyricsPreviewSnapshot
 import com.lonx.lyrico.ui.screens.search.CandidatePreview
+import com.lonx.lyrico.ui.screens.search.LyricsUiState
 import com.lonx.lyrico.ui.screens.search.SearchSourceUiModel
+import com.lonx.lyrico.ui.screens.search.applySelection
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -210,5 +213,19 @@ class LyricsAuditionTest {
         details.clear()
         assertNull(details.session)
         assertNull(details.selected)
+    }
+
+    @Test
+    fun combinedSearchRetainsFieldSelectionAndOnlyAppliesRenderedLyrics() = runBlocking {
+        val session = LyricsAudition.Candidate(first, raw, null)
+        session.start()
+        assertTrue(session.confirm(requireNotNull(session.lyrics.withOffset(350L))))
+        session.requestApplyLyrics()
+        assertFalse(session.applyRequested)
+        val preview = LyricsUiState(song = first, content = session.lyrics.text)
+        val lyrics = requireNotNull(first.applySelection(setOf(MetadataFieldTarget.LYRICS), preview))
+        assertEquals("[offset:+200]\n[00:02.350]Alpha\n[00:05.350]Beta", lyrics.lyrics)
+        val title = requireNotNull(first.applySelection(setOf(MetadataFieldTarget.TITLE), preview))
+        assertNull(title.lyrics)
     }
 }

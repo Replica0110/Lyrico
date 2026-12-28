@@ -1,20 +1,24 @@
 package com.lonx.lyrico.ui.screens.search
 
 import android.content.ClipData
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
@@ -25,6 +29,9 @@ import com.lonx.lyrico.data.metadata.StandardPluginField
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.song.search.LyricsSearchResult
 import com.lonx.lyrico.data.song.search.SongSearchResult
+import com.lonx.lyrico.ui.components.button.PillButton
+import com.lonx.lyrico.ui.components.button.PillButtonDefaults
+import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import kotlinx.coroutines.launch
@@ -39,7 +46,7 @@ internal data class SearchResultApplyOption(
 
 internal fun LyricsUiState.forCandidate(song: SongSearchResult?, supportsLyrics: Boolean): LyricsUiState = when {
     !supportsLyrics || song == null -> LyricsUiState()
-    this.song != null && this.song.id == song.id && this.song.pluginId == song.pluginId -> this
+    this.song?.resultKey == song.resultKey -> this
     // The sheet can open before the first loading state reaches the UI.
     else -> LyricsUiState(song = song, isLoading = true)
 }
@@ -74,6 +81,8 @@ internal fun SongSearchResult.applySelection(
 @Composable
 internal fun SearchResultApplyBottomSheet(
     show: Boolean,
+    listening: Boolean,
+    onListen: (() -> Unit)?,
     song: SongSearchResult?,
     supportsLyrics: Boolean,
     preview: LyricsUiState,
@@ -91,11 +100,11 @@ internal fun SearchResultApplyBottomSheet(
     val clipboardManager = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val applyPagerState = rememberPagerState { if (supportsLyrics) 2 else 1 }
-    val imageSize by rememberArtworkDimensions(
-        song?.picUrl.orEmpty(), enabled = show && MetadataFieldTarget.COVER in visibleTargets
-    )
-    LaunchedEffect(show, song?.id, song?.pluginId, supportsLyrics) {
-        if (!show) return@LaunchedEffect
+    val imageSize = if (MetadataFieldTarget.COVER in visibleTargets) {
+        rememberArtworkDimensions(song?.picUrl.orEmpty(), enabled = show).value
+    } else null
+    LaunchedEffect(show, song?.resultKey, supportsLyrics) {
+        if (!show || listening) return@LaunchedEffect
         val targetSong = song ?: return@LaunchedEffect
         applyPagerState.scrollToPage(0)
         if (supportsLyrics) onLoadLyrics(targetSong)
@@ -162,7 +171,7 @@ internal fun SearchResultApplyBottomSheet(
         }
     }
     ActionBottomSheet(
-        show = show && uncheckedTargets != null,
+        show = show && !listening && uncheckedTargets != null,
         title = song?.title,
         scrollContent = false,
         onDismissRequest = onDismissRequest,
@@ -196,12 +205,29 @@ internal fun SearchResultApplyBottomSheet(
         content = {
             Column(Modifier.fillMaxWidth()) {
                 if (supportsLyrics) {
-                    Box(if (salt) Modifier.padding(horizontal = 16.dp, vertical = 8.dp) else Modifier) {
-                        if (salt) ApplySheetPillTabsSalt(applyPagerState.targetPage) { index ->
-                            scope.launch { applyPagerState.animateScrollToPage(index) }
-                        } else ApplySheetPillTabsMiuix(applyPagerState.targetPage) { index ->
+                    Row(
+                        Modifier.fillMaxWidth().then(if (salt) Modifier.padding(horizontal = 16.dp, vertical = 8.dp) else Modifier),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val selectTab: (Int) -> Unit = { index ->
                             scope.launch { applyPagerState.animateScrollToPage(index) }
                         }
+                        if (salt) ApplySheetPillTabsSalt(applyPagerState.targetPage, selectTab)
+                        else ApplySheetPillTabsMiuix(applyPagerState.targetPage, selectTab)
+                        val colors = PillButtonDefaults.plainColors()
+                        PillButton(
+                            text = stringResource(R.string.audition_listen),
+                            onClick = { onListen?.invoke() },
+                            enabled = onListen != null,
+                            colors = colors,
+                            leading = {
+                                Image(
+                                    LucideIcons.Play, null, Modifier.size(16.dp),
+                                    colorFilter = ColorFilter.tint(colors.contentColor(false, onListen != null)),
+                                )
+                            },
+                        )
                     }
                 }
                 HorizontalPager(

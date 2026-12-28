@@ -24,4 +24,6 @@
     <string name="playback_keep_awake">Keep screen on</string>
     <string name="playback_allow_sleep">Allow screen to sleep</string>
     <string name="playback_end">End preview</string>
+    <string name="playback_gain_off">Original volume</string>
+    <string name="playback_gain_limited">%1$s (limited to %2$s)</string>
 </resources>

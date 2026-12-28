@@ -21,7 +21,7 @@ Whether imported from a local ZIP or downloaded via subscription, packages are e
 - **Execution format**: When `scriptType` is `module`, the plugin must declare `minHostApiVersion >= 5` and `includeDirs` must be empty.
 - **Path safety**: No empty names, `\0`, absolute paths, backslashes `\`, `..` traversal, or symlink escapes; `entry` must exist and be `.js` for `script`, `.js`/`.mjs` for `module`.
 - **Size & count limits**:
-  - Unzipped archive ≤ `30 MB`, max `20` plugins, `1000` files, path depth ≤ `16`
+  - Unzipped archive ≤ `30 MB`, max `100` plugins, `1000` files, path depth ≤ `16`
   - Single plugin ≤ `5 MB`, `manifest.json` ≤ `128 KB`, entry script and each module file ≤ `1 MB`
 - **Version check**: Compares `versionCode` against any installed version (install, update, overwrite, or downgrade).
 

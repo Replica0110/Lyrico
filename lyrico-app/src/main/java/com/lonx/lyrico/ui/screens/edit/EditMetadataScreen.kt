@@ -56,6 +56,7 @@ import com.lonx.lyrico.domain.artist.ArtistNameSplitter
 import com.lonx.lyrico.domain.poster.ArtistPosterGrouping
 import com.lonx.lyrico.domain.poster.ArtistPosterPages
 import com.lonx.lyrico.domain.poster.ResolvedArtistPoster
+import com.lonx.lyrico.platform.audio.PlaybackGain
 import com.lonx.lyrico.plugin.source.SearchSourceProvider
 import com.lonx.lyrico.ui.UiMessage
 import com.lonx.lyrico.ui.components.cover.rememberArtistPosterSource
@@ -837,6 +838,7 @@ internal fun EditMetadataScreen(
                         durationMs = originalTagData?.durationMilliseconds?.toLong() ?: 0L,
                         cover = uiState.coverUri,
                         draftLyrics = editingTagData?.lyrics.orEmpty(),
+                        gain = PlaybackGain(editingTagData),
                     )
                 )
             }

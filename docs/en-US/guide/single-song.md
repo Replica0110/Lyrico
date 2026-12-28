@@ -58,7 +58,9 @@ Open **Play Music** from the floating menu to hear the track and read your lyric
 
 Tap a lyric line to hear it again. Tap the progress bar to jump to a specific time, or drag anywhere on it to move backward or forward from the current position. The elapsed time and lyrics update as you drag. Release to seek. After you browse other lines, the preview returns to the current line after about three seconds of inactivity during playback.
 
-Each line follows its own timing. Original lyrics, romanization, and translations light up word by word when word timings are available. Lines with a single timestamp light up as a whole. TTML `ttm:agent` attributes and enhanced LRC `v1:` and `v2:` prefixes place duet parts on opposite sides, with group vocals in the center. Overlapping parts light up independently.
+During a pause between lines, the previous line stays highlighted until the next one starts. The highlight fades when the last line ends. Romanization and translations follow their own timestamps when available.
+
+Original lyrics, romanization, and translations light up word by word when word timings are available. Lines with a single timestamp light up as a whole. TTML `ttm:agent` attributes and enhanced LRC `v1:` and `v2:` prefixes place duet parts on opposite sides, with group vocals in the center. Overlapping parts light up independently.
 
 The cover, title, and artist appear at the top. After scrolling away, choose **⋮ → Go to current line** to return without seeking. Choose **Keep screen on** to prevent the screen from sleeping during this preview. Closing the preview restores the previous setting.
 

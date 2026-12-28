@@ -23,4 +23,6 @@
     <string name="playback_keep_awake">保持屏幕常亮</string>
     <string name="playback_allow_sleep">取消屏幕常亮</string>
     <string name="playback_end">结束试听</string>
+    <string name="playback_gain_off">原始音量</string>
+    <string name="playback_gain_limited">%1$s（实际增益 %2$s）</string>
 </resources>

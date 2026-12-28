@@ -63,17 +63,77 @@ internal class LyricSweep(layout: TextLayoutResult, words: List<LyricsPreviewWor
                 val after = speeds[i + 1]
                 speeds[i] = if (before > 0f && after > 0f) 2f * before * after / (before + after) else 0f
             }
-            // 上浮与扫色共用原时标，却不跟随扫色的边缘加速或字间微小停顿。
-            // 按每个字形占用的实际宽度分配时间，相邻窗口重叠，短音也能自然承接。
-            for (glyph in glyphs) {
-                val start = timeAt(glyph.distance, entering = true)
-                val end = timeAt(glyph.limit, entering = false)
-                val duration = (end - start).coerceAtLeast(1L)
-                val lead = (duration * 0.4).roundToLong().coerceIn(56L, 240L)
-                val tail = (duration * 0.23).roundToLong().coerceIn(32L, 135L)
-                liftStarts[glyph.index] = maxOf(times[0], start - lead)
-                liftEnds[glyph.index] = minOf(times[size - 1], end + tail)
+            prepareLifts(layout.layoutInput.text.text, offsets)
+        }
+    }
+
+    // 只共享上浮窗口。扫色保留每个音节的时标和字形位置，自动折行也不会拆开单词。
+    private fun prepareLifts(text: String, offsets: FloatArray) {
+        // 空格可以随前词或后词计时。两侧各取靠近自己的时标，保留单独计时的空白停顿。
+        fun liftTime(from: Int, to: Int, entering: Boolean): Long {
+            if (from == to) return timeAt(offsets[from], entering)
+            val gap = if (entering) to downTo from else from..to
+            val offset = gap.firstOrNull { distances.binarySearch(offsets[it], toIndex = size) >= 0 } ?: from
+            return timeAt(offsets[offset], entering)
+        }
+
+        val units = ArrayList<LiftUnit>()
+        var first = 0
+        var previousEnd = 0
+        while (first < glyphs.size) {
+            val end = liftEndIndex(text, first)
+            // 行尾空格可能并入前一个字形，按原文索引确定可见文字的两端。
+            val limit = glyphs[end - 1].end
+            var visibleStart = previousEnd
+            while (visibleStart < limit && text[visibleStart].isLiftSpace()) visibleStart++
+            var visibleEnd = limit
+            while (visibleEnd > visibleStart && text[visibleEnd - 1].isLiftSpace()) visibleEnd--
+            units.add(LiftUnit(
+                first, end,
+                liftTime(previousEnd, visibleStart, entering = true),
+                liftTime(visibleEnd, limit, entering = false),
+            ))
+            first = end
+            previousEnd = visibleEnd
+        }
+        var lead = 0L
+        for ((index, unit) in units.withIndex()) {
+            val tail = if (index == units.lastIndex) 0L else unit.overlap(units[index + 1])
+            liftStarts.fill(unit.startMs - lead, unit.first, unit.end)
+            liftEnds.fill(unit.endMs + tail, unit.first, unit.end)
+            lead = tail
+        }
+    }
+
+    private fun liftEndIndex(text: String, first: Int): Int {
+        fun isWordLetter(index: Int): Boolean {
+            val code = text.codePointAt(glyphs[index].start)
+            return Character.UnicodeScript.of(code) == Character.UnicodeScript.LATIN || Character.isDigit(code)
+        }
+        var start = first
+        while (start < glyphs.lastIndex && text[glyphs[start].start].isLiftSpace()) start++
+        var end = start + 1
+        if (isWordLetter(start)) {
+            while (end < glyphs.size && !text[glyphs[end - 1].end - 1].isLiftSpace()) {
+                when {
+                    isWordLetter(end) -> end++
+                    text[glyphs[end].start] in "'’‐‑-" && end + 1 < glyphs.size && isWordLetter(end + 1) -> end += 2
+                    else -> break
+                }
             }
+        }
+        while (end < glyphs.size && text[glyphs[end].start].isLiftSpace()) end++
+        return end
+    }
+
+    private fun Char.isLiftSpace() = isWhitespace() || this == '\u200B'
+
+    private class LiftUnit(val first: Int, val end: Int, val startMs: Long, val endMs: Long) {
+        fun overlap(next: LiftUnit): Long {
+            if (next.startMs - endMs > 120L) return 0L
+            // 两侧共用较短音的时长，避免长音把紧随其后的短音提前抬完。
+            val duration = minOf(endMs - startMs, next.endMs - next.startMs)
+            return (duration * 0.9).roundToLong().coerceIn(0L, 420L)
         }
     }
 

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.domain.lyrics.LyricsPreviewLine
 import com.lonx.lyrico.domain.lyrics.LyricsPreviewRuby
+import com.lonx.lyrico.domain.lyrics.LyricsPreviewTimeline
 import com.lonx.lyrico.domain.lyrics.LyricsPreviewWord
 import com.lonx.lyrico.ui.components.dialog.withDialogs
 import org.junit.Assert.assertEquals
@@ -243,6 +244,114 @@ class SyncedLyricTextTest {
                 assertEquals(plain.lineCount, current.lineCount)
             }
         }
+    }
+
+    @Test
+    @Config(sdk = [28, 35])
+    fun wrappedEnglishWordLiftsTogetherWhileTheSweepKeepsItsSyllableTimes() {
+        withDialogs(UiEngine.SALT, content = {
+            val text = "我beautiful你"
+            val words = listOf(
+                LyricsPreviewWord(0, 300, 0, 1),
+                LyricsPreviewWord(300, 600, 1, 5),
+                LyricsPreviewWord(600, 800, 5, 7),
+                LyricsPreviewWord(800, 1200, 7, 10),
+                LyricsPreviewWord(1200, 1500, 10, 11),
+            )
+            val layout = rememberTextMeasurer().measure(text, style, constraints = Constraints(maxWidth = 100))
+            val sweep = LyricSweep(layout, words, 32f)
+            val word = sweep.glyphs.filter { it.start in 1..9 }
+            assertTrue(word.first().bounds.top < word.last().bounds.top)
+            for (now in listOf(300L, 600L, 800L, 1200L)) {
+                val lift = sweep.liftAt(now, word.first())
+                assertTrue(lift in 0.01f..0.99f)
+                for (glyph in word) assertEquals(lift, sweep.liftAt(now, glyph), 0f)
+            }
+            assertEquals(word.first { it.start == 5 }.distance, sweep.distanceAt(600), 0.001f)
+            assertEquals(word.first { it.start == 7 }.distance, sweep.distanceAt(800), 0.001f)
+            assertEquals(1f, sweep.liftAt(750, sweep.glyphs.first()), 0f)
+            assertEquals(0f, sweep.liftAt(750, sweep.glyphs.last()), 0f)
+        }) {}
+    }
+
+    @Test
+    fun neighboringWordsAndCjkGlyphsRiseInSequenceAcrossLanguages() {
+        withDialogs(UiEngine.MIUIX, content = {
+            val measurer = rememberTextMeasurer()
+            for (units in listOf(
+                listOf("I ", "don't ", "think ", "we’re ", "late"),
+                listOf("天", "边", "的", "白", "云"),
+                listOf("君", "の", "名", "前", "が"),
+                listOf("하", "늘", "아", "래", "서"),
+            )) {
+                val text = units.joinToString("")
+                val offsets = units.runningFold(0) { offset, unit -> offset + unit.length }
+                val words = units.indices.map { i ->
+                    LyricsPreviewWord(i * 300L, (i + 1) * 300L, offsets[i], offsets[i + 1])
+                }
+                val sweep = LyricSweep(measurer.measure(text, style), words, 32f)
+                val progress = listOf(1f, 0.95f, 0.5f, 0.05f, 0f)
+                for (i in units.indices) {
+                    val group = sweep.glyphs.filter { it.start in offsets[i] until offsets[i + 1] }
+                    for (glyph in group) assertEquals(text, progress[i], sweep.liftAt(750, glyph), 0.01f)
+                }
+            }
+        }) {}
+    }
+
+    @Test
+    fun whitespaceRespectsTimedBreaksAndSeparatesWrappedWords() {
+        withDialogs(UiEngine.SALT, content = {
+            val measurer = rememberTextMeasurer()
+            for (separator in listOf(" ", "\u200B")) {
+                val text = "go${separator}on"
+                val layout = measurer.measure(text, style, constraints = Constraints(maxWidth = 55))
+                assertEquals(2, layout.lineCount)
+                for (split in 2..3) {
+                    val words = listOf(LyricsPreviewWord(0, 400, 0, split), LyricsPreviewWord(800, 1200, split, 5))
+                    val sweep = LyricSweep(layout, words, 32f)
+                    assertEquals(1f, sweep.liftAt(400, sweep.glyphs.first()), 0f)
+                    assertEquals(0f, sweep.liftAt(800, sweep.glyphs.last()), 0f)
+                }
+            }
+        }) {}
+    }
+
+    @Test
+    fun independentlyTimedSpacesDoNotExtendWordLifts() {
+        val line = LyricsPreviewTimeline.parse(
+            "[00:00.00]<00:00.00> <00:01.00>go<00:01.40> <00:02.40>on<00:02.80> <00:03.80>",
+        ).lines.single()
+        withDialogs(UiEngine.SALT, content = {
+            val layout = rememberTextMeasurer().measure(line.text, style)
+            val sweep = LyricSweep(layout, line.words, 32f)
+            val go = sweep.glyphs.first { line.text[it.start] == 'g' }
+            val on = sweep.glyphs.first { line.text[it.start] == 'n' }
+            assertEquals(0f, sweep.liftAt(1000, go), 0f)
+            assertEquals(1f, sweep.liftAt(1400, go), 0f)
+            assertEquals(0f, sweep.liftAt(2400, on), 0f)
+            assertEquals(1f, sweep.liftAt(2800, on), 0f)
+        }) {}
+    }
+
+    @Test
+    fun shortWordsStayNearTheirBeatAndRestsStopTheLift() {
+        withDialogs(UiEngine.SALT, content = {
+            val layout = rememberTextMeasurer().measure("I go now", style)
+            val sweep = LyricSweep(layout, listOf(
+                LyricsPreviewWord(0, 2000, 0, 2),
+                LyricsPreviewWord(2000, 2100, 2, 5),
+                LyricsPreviewWord(2400, 2700, 5, 8),
+            ), 32f)
+            val first = sweep.glyphs.first()
+            val go = sweep.glyphs.first { it.start == 2 }
+            val last = sweep.glyphs.last()
+            assertEquals(0f, sweep.liftAt(1800, go), 0f)
+            assertTrue(sweep.liftAt(2000, go) in 0.01f..0.5f)
+            assertTrue(sweep.liftAt(2000, first) < 1f)
+            assertEquals(1f, sweep.liftAt(2100, go), 0f)
+            assertEquals(0f, sweep.liftAt(2400, last), 0f)
+        }) {}
     }
 
     @Test

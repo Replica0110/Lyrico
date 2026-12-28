@@ -171,8 +171,17 @@ internal fun EditMetadataScreen(
     val artistPages = remember(pictures, originalPictures, artistNames) {
         ArtistPosterPages.build(pictures, originalPictures, artistNames)
     }
+    fun previewSong() = PreviewSong(
+        uri = songFileUri,
+        title = editingTagData?.title?.takeIf { it.isNotBlank() } ?: uiState.fileName.orEmpty(),
+        artist = editingTagData?.artist.orEmpty(),
+        album = editingTagData?.album.orEmpty(),
+        durationMs = originalTagData?.durationMilliseconds?.toLong() ?: 0L,
+        cover = uiState.coverUri,
+        gain = PlaybackGain(editingTagData),
+    )
+
     // BottomSheet 状态
-    var showOffsetSheet by remember { mutableStateOf(false) }
     var showCoverOptionsSheet by remember { mutableStateOf(false) }
     var showLyricsActionBottomSheet by remember { mutableStateOf(false) }
     var showLyricsExportDestinationSheet by remember { mutableStateOf(false) }
@@ -191,7 +200,6 @@ internal fun EditMetadataScreen(
     // 艺术家海报的菜单与选择面板由组件自己管理
     val artistPosterMenu = rememberArtistPosterMenuState()
     var addPosterArtistName by remember { mutableStateOf<String?>(null) }
-    val currentShiftOffset by viewModel.currentShiftOffset.collectAsState()
 
     val clipboardManager = LocalClipboard.current
 
@@ -828,18 +836,10 @@ internal fun EditMetadataScreen(
             iconTint = FabIconColors.amber,
             onClick = {
                 isFabMenuExpanded = false
-                playMusic(
-                    PreviewSong(
-                        uri = songFileUri,
-                        title = editingTagData?.title?.takeIf { it.isNotBlank() } ?: uiState.fileName.orEmpty(),
-                        artist = editingTagData?.artist.orEmpty(),
-                        album = editingTagData?.album.orEmpty(),
-                        durationMs = originalTagData?.durationMilliseconds?.toLong() ?: 0L,
-                        cover = uiState.coverUri,
-                        draftLyrics = editingTagData?.lyrics.orEmpty(),
-                        gain = PlaybackGain(editingTagData),
-                    )
-                )
+                playMusic(previewSong().copy(
+                    draftLyrics = editingTagData?.lyrics.orEmpty(),
+                    audition = viewModel.lyricsAudition(fromSheet = false),
+                ))
             }
         )
 
@@ -900,11 +900,10 @@ internal fun EditMetadataScreen(
             showLyricsActionBottomSheet = false
             viewModel.convertLyrics(ConversionMode.TRADITIONAL_TO_SIMPLIFIED)
         },
-        onAdjustOffset = {
+        onAdjustOffset = if (editorFields.canEditLyrics && uiState.canAdjustLyrics) ({
             showLyricsActionBottomSheet = false
-            viewModel.prepareLyricsOffset()
-            showOffsetSheet = true
-        },
+            viewModel.offsetEditor = viewModel.lyricsAudition(fromSheet = true)
+        }) else null,
         onConvertFormat = {
             showLyricsActionBottomSheet = false
             lyricsOperation = LyricsOperation.CONVERT
@@ -1059,11 +1058,9 @@ internal fun EditMetadataScreen(
     )
     // 偏移调整 BottomSheet
     LyricsOffsetSheet(
-        show = showOffsetSheet,
-        onDismissRequest = { showOffsetSheet = false },
-        lyricsText = editingTagData?.lyrics.orEmpty(),
-        currentOffset = currentShiftOffset,
-        onOffsetChange = { viewModel.applyLyricsOffset(it) }
+        editor = viewModel.offsetEditor,
+        onDismiss = { viewModel.offsetEditor = null },
+        onListen = { playMusic(previewSong().copy(audition = it)) },
     )
     // 目标艺术家已有海报：交换归属，还是把原来那张替换掉
     ArtistImageConflictDialog(

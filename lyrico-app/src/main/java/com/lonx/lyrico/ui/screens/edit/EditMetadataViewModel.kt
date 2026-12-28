@@ -7,6 +7,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -51,6 +54,8 @@ import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsResult
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsUseCase
 import com.lonx.lyrico.platform.audio.ReplayGainScanner
 import com.lonx.lyrico.ui.UiMessage
+import com.lonx.lyrico.ui.playback.LyricsAudition
+import com.lonx.lyrico.ui.playback.LyricsPreviewSnapshot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -65,6 +70,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Call
@@ -113,7 +119,9 @@ data class EditMetadataUiState(
      * 同专辑封面加载结果消息
      */
     val sameAlbumCoverMessage: UiMessage? = null
-)
+) {
+    val canAdjustLyrics get() = !isSaving && saveSuccess != true && !editingTagData?.lyrics.isNullOrBlank()
+}
 
 class EditMetadataViewModel(
     private val songLibraryRepository: SongLibraryRepository,
@@ -145,8 +153,9 @@ class EditMetadataViewModel(
     private var currentSongUri: String? = null
     private var loadedSongUri: String? = null
 
-    /** 打开偏移面板时的歌词快照；偏移始终相对它计算，避免逐次累积误差。 */
-    private var preOffsetLyrics: String? = null
+    private var adjustedLyrics: LyricsPreviewSnapshot? = null
+    private var lyricsEditVersion = 0L
+    internal var offsetEditor by mutableStateOf<LyricsAudition.Editor?>(null)
 
     private val replayGainScan = ReplayGainScanController(
         scanner = replayGainScanner,
@@ -154,8 +163,6 @@ class EditMetadataViewModel(
         scope = viewModelScope,
     )
 
-    private val _currentShiftOffset = MutableStateFlow(0L)
-    val currentShiftOffset: StateFlow<Long> = _currentShiftOffset.asStateFlow()
     private val _uiState = MutableStateFlow(EditMetadataUiState())
     val uiState: StateFlow<EditMetadataUiState> = _uiState.asStateFlow()
 
@@ -187,7 +194,9 @@ class EditMetadataViewModel(
     internal data class EditorFields(
         val visible: List<EditFieldDefinition> = emptyList(),
         val collapsed: Set<String> = emptySet(),
-    )
+    ) {
+        val canEditLyrics = visible.any { it.target == MetadataFieldTarget.LYRICS }
+    }
 
     internal val editorFields = editFieldConfigRepository.configFlow
         .map { EditorFields(it.visibleFieldsForScene(EditFieldScene.SingleEdit), it.collapsedFields) }
@@ -205,6 +214,9 @@ class EditMetadataViewModel(
         currentSongUri = uriString
         if (changedSong) {
             pendingWritePermissionUri = null
+            adjustedLyrics = null
+            lyricsEditVersion++
+            offsetEditor = null
             lyricsProcessingJob?.cancel()
             loadedSongUri = null
             currentSong = null
@@ -271,6 +283,11 @@ class EditMetadataViewModel(
                 isEditing = true
             )
         }
+        clearReplacedLyrics()
+    }
+
+    private fun clearReplacedLyrics() {
+        if (adjustedLyrics?.text != uiState.value.editingTagData?.lyrics) adjustedLyrics = null
     }
 
     fun updateCustomFieldValue(key: String, value: String) {
@@ -339,32 +356,26 @@ class EditMetadataViewModel(
     }
 
     private fun normalizeCustomTagKey(input: String): String? = CustomTagKey.normalize(input)
-    /**
-     * 打开弹窗前准备：拍快照，并重置累计偏移量
-     */
-    fun prepareLyricsOffset() {
-        preOffsetLyrics = _uiState.value.editingTagData?.lyrics
-        _currentShiftOffset.value = 0L
-    }
 
-    /**
-     * 应用绝对偏移量（相对于快照）
-     */
-    fun applyLyricsOffset(totalOffset: Long) {
-        val originalLyrics = preOffsetLyrics ?: return
-
-        _currentShiftOffset.value = totalOffset
-
-        // 始终基于 originalLyrics 快照偏移，避免来回计算导致精度丢失或触底失真
-        val shiftedLyrics = LyricsTextTransform.shiftOffset(originalLyrics, totalOffset)
-
-        _uiState.update { state ->
-            state.copy(
-                editingTagData = state.editingTagData?.copy(lyrics = shiftedLyrics),
-                isEditing = true
-            )
+    internal fun lyricsAudition(fromSheet: Boolean): LyricsAudition.Editor? {
+        val uri = loadedSongUri ?: return null
+        val version = lyricsEditVersion
+        fun canEdit() = version == lyricsEditVersion && uri == currentSongUri && viewModelScope.isActive &&
+            editorFields.value.canEditLyrics && uiState.value.canAdjustLyrics
+        if (!canEdit()) return null
+        val draft = uiState.value.editingTagData?.lyrics.orEmpty()
+        val initial = adjustedLyrics?.takeIf { it.text == draft } ?: LyricsPreviewSnapshot(draft)
+        return LyricsAudition.Editor(initial, fromSheet, isCurrent = { canEdit() }) { expected, result ->
+            if (uiState.value.editingTagData?.lyrics != expected) {
+                false
+            } else {
+                if (result.text != expected) updateTag { copy(lyrics = result.text) }
+                adjustedLyrics = result.takeUnless { it.offsetMs == 0L }
+                true
+            }
         }
     }
+
     fun updateMetadataFromSearchResult(result: LyricsSearchResult) {
         val fields = result.normalizedFields()
         val appliesCover = result.applyTargets.isEmpty() || MetadataFieldTarget.COVER in result.applyTargets
@@ -401,6 +412,7 @@ class EditMetadataViewModel(
                 coverUri = nextCoverUri
             )
         }
+        clearReplacedLyrics()
     }
     /**
      * 保存元数据
@@ -433,22 +445,24 @@ class EditMetadataViewModel(
         val original = state.originalTagData ?: return
         val editingTagData = state.editingTagData ?: return
 
-        if (_uiState.value.isSaving) return
+        if (state.isSaving) return
         if (saveAttemptUri != uriString) saveAttempt = 0
         saveAttemptUri = uriString
         val attempt = ++saveAttempt
 
+        // 保存已截取草稿。即使回读的歌词未变，之前的试听也不能再回填。
+        lyricsEditVersion++
+        offsetEditor = null
+        _uiState.update {
+            it.copy(
+                isSaving = true,
+                saveSuccess = null,
+                permissionIntentSender = null,
+                saveFailureMessage = null,
+                saveFailureLogText = null
+            )
+        }
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isSaving = true,
-                    saveSuccess = null,
-                    permissionIntentSender = null,
-                    saveFailureMessage = null,
-                    saveFailureLogText = null
-                )
-            }
-
             try {
                 appLogRepository.recordOperation(AppLogType.METADATA, TAG, "Editor save attempt",
                     "uri=$uriString\nattempt=$attempt\nafterPermission=$afterPermission", uriString)
@@ -462,6 +476,7 @@ class EditMetadataViewModel(
                 when (saveResult) {
                     is SaveAudioTagsResult.Success -> {
                         saveAttempt = 0
+                        adjustedLyrics = null
                         val savedTagData = saveResult.tagData
                         val savedDisplayPicture = savedTagData.pictures.frontCoverOrFallback()
                         val savedDisplayCover = savedDisplayPicture?.data

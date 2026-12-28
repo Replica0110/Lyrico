@@ -30,6 +30,7 @@ import com.lonx.lyrico.ui.components.message.TopMessageState
 import com.lonx.lyrico.ui.playback.LyricsAudition
 import com.lonx.lyrico.ui.playback.LyricsPreviewSnapshot
 import com.lonx.lyrico.ui.playback.PreviewSong
+import com.lonx.lyrico.ui.screens.edit.LyricsOffsetSheet
 import com.lonx.lyrico.ui.screens.search.CandidatePreview
 import com.lonx.lyrico.ui.screens.search.CandidateSwitchEffect
 import com.lonx.lyrico.ui.screens.search.LyricsSearchCandidateUi
@@ -129,6 +130,190 @@ class LyricsAuditionScreenTest {
                 assertFalse(session.applyRequested)
             }
             playback.onStop()
+        }
+    }
+
+    @Test
+    fun untimedLyricsShowOneExplanationAndPendingStepsSurviveInitialParsing() {
+        for (engine in listOf(UiEngine.MIUIX, UiEngine.SALT)) {
+            fun editor(text: String) = LyricsAudition.Editor(LyricsPreviewSnapshot(text), true) { _, _ ->
+                error("Unexpected draft change")
+            }
+            val messages = TopMessageState()
+            var sheet by mutableStateOf<LyricsAudition.Editor?>(editor("没有时间戳的歌词"))
+            withDialogs(engine, content = {
+                CompositionLocalProvider(LocalTopMessages provides messages) {
+                    LyricsOffsetSheet(sheet, { sheet = null }, { error("Unexpected playback") })
+                }
+            }) {
+                fun awaitText(text: String) {
+                    val deadline = System.nanoTime() + 5_000_000_000L
+                    while (texts().none { it.contains(text) }) {
+                        check(System.nanoTime() < deadline) { texts().toString() }
+                        frames(2)
+                    }
+                    frames()
+                }
+                awaitText(activity.getString(R.string.audition_no_timestamps))
+                assertTrue(messages.visible.isEmpty())
+                assertFalse("+100ms" in texts() || "-100ms" in texts())
+                assertFalse(activity.getString(R.string.audition_listen) in texts())
+                assertFalse(activity.getString(R.string.apply_action) in texts())
+                click(activity.getString(R.string.cancel))
+                frames()
+                assertEquals(null, sheet)
+
+                sheet = editor(raw).apply { manualOffset = 300L }
+                awaitText("[00:01.300]")
+                assertEquals(300L, sheet?.manualOffset)
+                assertTrue(messages.visible.isEmpty())
+                assertTrue(activity.getString(R.string.audition_listen) in texts())
+            }
+        }
+    }
+
+    @Test
+    fun manualSheetHandsOffAPendingOffsetAndOnlyConfirmChangesTheDraft() {
+        for (engine in listOf(UiEngine.MIUIX, UiEngine.SALT)) {
+            var draft = raw
+            val editor = LyricsAudition.Editor(LyricsPreviewSnapshot(raw), true) { expected, result ->
+                assertEquals(draft, expected)
+                draft = result.text
+                true
+            }
+            var sheet by mutableStateOf<LyricsAudition.Editor?>(editor)
+            val playback = LyricsPreviewPlayback(song.uri, song.durationMs) { error("Unexpected playback") }
+            playback.onStart()
+            withDialogs(engine, content = {
+                CompositionLocalProvider(LocalTopMessages provides remember { TopMessageState() }) {
+                    LyricsOffsetSheet(sheet, { sheet = null }, { it.start() })
+                    val active = sheet
+                    if (active != null && active.listening) {
+                        MusicPreviewScreen(
+                            song.copy(audition = active), null, playback, active.lyrics.timeline ?: timeline,
+                            false, PlaybackLyricsStyle(), {}, active::close,
+                        )
+                    }
+                }
+            }) {
+                fun tap(label: String) {
+                    click(label)
+                    frames()
+                }
+                fun waitForPreview() {
+                    val deadline = System.nanoTime() + 5_000_000_000L
+                    while (texts().none { it.contains("[00:01.100]") }) {
+                        check(System.nanoTime() < deadline) { texts().toString() }
+                        frames(2)
+                    }
+                    frames()
+                }
+                tap("+100ms")
+                waitForPreview()
+                assertEquals(raw, draft)
+                tap(activity.getString(R.string.audition_listen))
+                assertTrue(editor.listening)
+                tap(activity.getString(R.string.audition_later, 100))
+                assertTrue("+200ms" in texts())
+                tap(activity.getString(R.string.cancel))
+                assertFalse(editor.listening)
+                waitForPreview()
+                assertEquals(100L, editor.manualOffset)
+                assertEquals(raw, draft)
+                tap(activity.getString(R.string.apply_action))
+                assertTrue(draft.contains("[00:01.100]"))
+                assertEquals(null, sheet)
+
+                // 再次从面板进入试听，播放器确认后直接回编辑页，面板不再重复应用。
+                val next = LyricsAudition.Editor(editor.lyrics, true) { expected, result ->
+                    assertEquals(draft, expected)
+                    draft = result.text
+                    true
+                }
+                sheet = next
+                frames()
+                tap(activity.getString(R.string.audition_listen))
+                assertTrue(next.listening)
+                tap(activity.getString(R.string.audition_later, 100))
+                assertTrue("+200ms" in texts())
+                tap(activity.getString(R.string.apply_action))
+                val deadline = System.nanoTime() + 5_000_000_000L
+                while (sheet != null && System.nanoTime() < deadline) frames(2)
+                assertEquals(null, sheet)
+                assertFalse(next.listening)
+                assertTrue(draft.contains("[00:01.200]"))
+            }
+        }
+    }
+
+    @Test
+    fun editorCanAdjustFromPlaybackAndReopenAtTheLastConfirmedOffset() {
+        for (engine in listOf(UiEngine.MIUIX, UiEngine.SALT)) {
+            var draft = raw
+            val editor = LyricsAudition.Editor(LyricsPreviewSnapshot(raw), fromSheet = false) { expected, result ->
+                assertEquals(draft, expected)
+                draft = result.text
+                true
+            }
+            val playback = LyricsPreviewPlayback(song.uri, song.durationMs) { error("Unexpected playback") }
+            playback.onStart()
+            playback.seekTo(16_000L)
+            editor.start()
+            withDialogs(engine, content = {
+                CompositionLocalProvider(LocalTopMessages provides remember { TopMessageState() }) {
+                    MusicPreviewScreen(
+                        song.copy(audition = editor), null, playback, editor.lyrics.timeline ?: timeline,
+                        false, PlaybackLyricsStyle(), {}, editor::close,
+                    )
+                }
+            }) {
+                fun tap(id: Int) {
+                    click(activity.getString(id))
+                    frames()
+                }
+                fun confirm(offset: Long) {
+                    tap(R.string.apply_action)
+                    val deadline = System.nanoTime() + 5_000_000_000L
+                    while (editor.lyrics.offsetMs != offset && System.nanoTime() < deadline) frames(2)
+                    frames()
+                    assertEquals(offset, editor.lyrics.offsetMs)
+                    assertTrue(editor.listening)
+                    assertEquals(16_000L, playback.positionMs)
+                }
+                val keys = listOf(
+                    R.string.offset_adjust_hint, R.string.playback_follow_line, R.string.menu_play_music,
+                    R.string.playback_lyrics_settings, R.string.playback_end,
+                ).map { findLabel(activity.getString(it)).boundsInRoot }
+                assertTrue(keys.zipWithNext().all { (a, b) -> a.right <= b.left && a.center.y == b.center.y })
+                tap(R.string.offset_adjust_hint)
+                click(activity.getString(R.string.audition_later, 100))
+                frames()
+                tap(R.string.playback_follow_line)
+                tap(R.string.playback_lyrics_settings)
+                assertTrue(activity.getString(R.string.playback_bold) in texts())
+                pressBack()
+                frames()
+                assertTrue("+100ms" in texts())
+                assertEquals(raw, draft)
+                confirm(100L)
+                assertTrue(draft.contains("[00:01.100]"))
+                tap(R.string.offset_adjust_hint)
+                assertTrue("+100ms" in texts())
+                click(activity.getString(R.string.audition_later, 100))
+                frames()
+                confirm(200L)
+                assertTrue(draft.contains("[00:01.200]"))
+                tap(R.string.offset_adjust_hint)
+                tap(R.string.action_reset)
+                tap(R.string.cancel)
+                assertTrue(draft.contains("[00:01.200]"))
+                tap(R.string.offset_adjust_hint)
+                tap(R.string.action_reset)
+                confirm(0L)
+                assertEquals(raw, draft)
+                tap(R.string.playback_end)
+                assertFalse(editor.listening)
+            }
         }
     }
 

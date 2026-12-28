@@ -1,6 +1,7 @@
 package com.lonx.lyrico.ui.screens.edit
 
 import android.app.Application
+import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.lonx.audiotag.model.AudioTagData
@@ -20,6 +21,7 @@ import com.lonx.lyrico.platform.audio.ReplayGainScanner
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -31,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.IOException
 import java.lang.reflect.Proxy
@@ -42,7 +45,9 @@ class EditMetadataReadTest {
     private var song: SongEntity? = null
     private val reads = mutableListOf<AudioTagReadOptions>()
     private var load: suspend () -> AudioTagData = { AudioTagData(title = "Read ${reads.size}") }
+    private var save: suspend () -> AudioTagWriteResult = { error("Unexpected tag write") }
     private lateinit var editor: EditMetadataViewModel
+    private lateinit var fields: EditFieldConfigRepository
 
     @Test
     fun unchangedLibraryEntryReusesTagsAndChangedEntryRefreshesWithoutDiscardingDraft() {
@@ -87,6 +92,125 @@ class EditMetadataReadTest {
         assertEquals(1, reads.size)
         editor.readMetadata("content://other/file")
         assertEquals(2, reads.size)
+    }
+
+    @Test
+    fun playbackAndManualOffsetShareOneDraftUntilLyricsOrSongChange() = runBlocking {
+        val raw = "[00:01.00]A\n[00:06.00]B"
+        load = { AudioTagData(lyrics = raw) }
+        editor.readMetadata(uri)
+        awaitLyricsField(visible = true)
+        val playback = requireNotNull(editor.lyricsAudition(fromSheet = false))
+        playback.start()
+        assertTrue(playback.confirm(requireNotNull(playback.lyrics.withOffset(-1_500L))))
+        playback.close()
+        assertTrue(editor.uiState.value.editingTagData!!.lyrics!!.startsWith("[00:00.000]"))
+        editor.updateTag { copy(title = "New title") }
+        val sheet = requireNotNull(editor.lyricsAudition(fromSheet = true))
+        assertEquals(-1_500L, sheet.manualOffset)
+        assertTrue(sheet.confirm(requireNotNull(sheet.lyrics.withOffset(200L))))
+        assertEquals("[00:01.200]A\n[00:06.200]B", editor.uiState.value.editingTagData?.lyrics)
+        assertEquals(raw, editor.uiState.value.originalTagData?.lyrics)
+
+        val again = requireNotNull(editor.lyricsAudition(fromSheet = false))
+        assertEquals(200L, again.lyrics.offsetMs)
+        assertTrue(again.confirm(requireNotNull(again.lyrics.withOffset(0L))))
+        assertEquals(raw, editor.uiState.value.editingTagData?.lyrics)
+        assertTrue(again.confirm(requireNotNull(again.lyrics.withOffset(100L))))
+        editor.updateTag { copy(lyrics = "[00:03.00]C") }
+        assertFalse(again.confirm(requireNotNull(again.lyrics.withOffset(0L))))
+        val replacement = requireNotNull(editor.lyricsAudition(fromSheet = true))
+        assertEquals(0L, replacement.manualOffset)
+        assertTrue(replacement.confirm(requireNotNull(replacement.lyrics.withOffset(300L))))
+        load = { AudioTagData(lyrics = replacement.lyrics.text) }
+        editor.readMetadata("content://other/file")
+        assertFalse(replacement.confirm(requireNotNull(replacement.lyrics.withOffset(0L))))
+        assertEquals(0L, requireNotNull(editor.lyricsAudition(fromSheet = true)).manualOffset)
+    }
+
+    @Test
+    fun hiddenLyricsKeepTheDraftReadableButRejectNewAndPendingOffsetEdits() = runBlocking {
+        val raw = "[00:01.00]A"
+        load = { AudioTagData(lyrics = raw) }
+        editor.readMetadata(uri)
+        awaitLyricsField(visible = true)
+        val pending = requireNotNull(editor.lyricsAudition(fromSheet = false))
+        pending.start()
+        val proposal = requireNotNull(pending.lyrics.withOffset(100L))
+        try {
+            fields.setEnabled("lyrics", false)
+            awaitLyricsField(visible = false)
+            assertNull(editor.lyricsAudition(fromSheet = false))
+            assertNull(editor.lyricsAudition(fromSheet = true))
+            assertFalse(pending.confirm(proposal))
+            assertEquals(raw, editor.uiState.value.editingTagData?.lyrics)
+            assertFalse(editor.uiState.value.isEditing)
+        } finally {
+            fields.setEnabled("lyrics", true)
+        }
+        awaitLyricsField(visible = true)
+        val sheet = requireNotNull(editor.lyricsAudition(fromSheet = true))
+        assertTrue(sheet.confirm(proposal))
+        assertEquals("[00:01.100]A", editor.uiState.value.editingTagData?.lyrics)
+    }
+
+    @Test
+    fun savingRejectsNewAndPendingOffsetEditsEvenAfterTheSaveResultIsConsumed() = runBlocking {
+        val original = AudioTagData(title = "Original", lyrics = "[00:02.00]A")
+        val result = CompletableDeferred<AudioTagWriteResult>()
+        var writing = false
+        load = { original }
+        save = {
+            writing = true
+            result.await()
+        }
+        editor.readMetadata(uri)
+        awaitLyricsField(visible = true)
+        editor.updateTag { copy(title = "Draft") }
+        val pending = requireNotNull(editor.lyricsAudition(fromSheet = false))
+        val proposal = requireNotNull(pending.lyrics.withOffset(300L))
+        editor.saveMetadata()
+        awaitEditor { writing }
+        assertTrue(editor.uiState.value.isSaving)
+        assertNull(editor.lyricsAudition(fromSheet = true))
+        assertNull(editor.lyricsAudition(fromSheet = false))
+        assertFalse(pending.confirm(proposal))
+        result.complete(AudioTagWriteResult.Success(original.copy(title = "Draft")))
+        awaitEditor { !editor.uiState.value.isSaving }
+        assertEquals(true, editor.uiState.value.saveSuccess)
+        assertNull(editor.lyricsAudition(fromSheet = false))
+        editor.clearSaveStatus()
+        assertFalse(pending.confirm(proposal))
+        assertEquals(original.lyrics, editor.uiState.value.editingTagData?.lyrics)
+        assertFalse(editor.uiState.value.isEditing)
+    }
+
+    @Test
+    fun failedSaveAllowsFreshOffsetEditsUntilTheEditorIsCleared() = runBlocking {
+        load = { AudioTagData(lyrics = "[00:02.00]A") }
+        save = { AudioTagWriteResult.Failed(IOException("Unavailable")) }
+        editor.readMetadata(uri)
+        awaitLyricsField(visible = true)
+        editor.updateTag { copy(title = "Draft") }
+        editor.saveMetadata()
+        awaitEditor { !editor.uiState.value.isSaving }
+        assertEquals(false, editor.uiState.value.saveSuccess)
+        val fresh = requireNotNull(editor.lyricsAudition(fromSheet = true))
+        assertTrue(fresh.confirm(requireNotNull(fresh.lyrics.withOffset(200L))))
+        editor.viewModelScope.cancel()
+        assertFalse(fresh.confirm(requireNotNull(fresh.lyrics.withOffset(300L))))
+        assertEquals("[00:02.200]A", editor.uiState.value.editingTagData?.lyrics)
+    }
+
+    private fun awaitLyricsField(visible: Boolean) = awaitEditor { editor.editorFields.value.canEditLyrics == visible }
+
+    private fun awaitEditor(ready: () -> Boolean) {
+        val deadline = System.nanoTime() + 5_000_000_000L
+        while (!ready()) {
+            check(System.nanoTime() < deadline) { "Editor state did not settle" }
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.yield()
+        }
     }
 
     @Test
@@ -159,10 +283,10 @@ class EditMetadataReadTest {
         val context = RuntimeEnvironment.getApplication()
         val settings = stub<SettingsRepository> { emptyFlow<Nothing>() }
         val library = stub<SongLibraryRepository> { name ->
-            check(name == "getSongByUri")
+            check(name == "getSongByUri" || name == "synchronizeSavedTags")
             song
         }
-        val log = stub<AppLogRepository> { name -> check(name == "logException") }
+        val log = stub<AppLogRepository> { name -> check(name == "logException" || name == "log") }
         val tags = object : AudioTagRepository {
             override suspend fun read(uri: String, options: AudioTagReadOptions): AudioTagData {
                 reads += options
@@ -171,8 +295,9 @@ class EditMetadataReadTest {
 
             override suspend fun write(
                 uri: String, mutation: AudioTagMutation, readBackPictures: Boolean,
-            ): AudioTagWriteResult = error("Unexpected tag write")
+            ): AudioTagWriteResult = save()
         }
+        fields = EditFieldConfigRepository(context)
         editor = EditMetadataViewModel(
             songLibraryRepository = library,
             readAudioTagsUseCase = ReadAudioTagsUseCase(tags),
@@ -180,7 +305,7 @@ class EditMetadataReadTest {
             settingsRepository = settings,
             replayGainScanner = ReplayGainScanner(context),
             appLogRepository = log,
-            editFieldConfigRepository = EditFieldConfigRepository(context),
+            editFieldConfigRepository = fields,
             calls = OkHttpClient(),
             readings = { _, _, _ -> emptyList() },
             savedStateHandle = handle,

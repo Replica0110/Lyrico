@@ -27,7 +27,7 @@ internal fun LyricsActionSheet(
     onExportLyrics: () -> Unit,
     onConvertSimplifiedToTraditional: () -> Unit,
     onConvertTraditionalToSimplified: () -> Unit,
-    onAdjustOffset: () -> Unit,
+    onAdjustOffset: (() -> Unit)?,
     onConvertFormat: () -> Unit,
     onOrganizeLyrics: (LyricsOperation) -> Unit,
     onViewPlainLyrics: () -> Unit,
@@ -59,7 +59,7 @@ internal fun LyricsActionItems(
     onExportLyrics: () -> Unit,
     onConvertSimplifiedToTraditional: () -> Unit,
     onConvertTraditionalToSimplified: () -> Unit,
-    onAdjustOffset: () -> Unit,
+    onAdjustOffset: (() -> Unit)?,
     onConvertFormat: () -> Unit,
     onOrganizeLyrics: (LyricsOperation) -> Unit,
     onViewPlainLyrics: () -> Unit,
@@ -89,10 +89,12 @@ internal fun LyricsActionItems(
             title = stringResource(R.string.chinese_conversion_mode_traditional_to_simplified),
             onClick = onConvertTraditionalToSimplified,
         )
-        ItemMenuAction(
-            icon = LucideIcons.Timing, tone = PreferenceIconTone.Teal,
-            title = stringResource(R.string.offset_adjust_hint), onClick = onAdjustOffset,
-        )
+        if (onAdjustOffset != null) {
+            ItemMenuAction(
+                icon = LucideIcons.Timing, tone = PreferenceIconTone.Teal,
+                title = stringResource(R.string.offset_adjust_hint), onClick = onAdjustOffset,
+            )
+        }
         ItemMenuAction(
             icon = LucideIcons.Convert, tone = PreferenceIconTone.Orange,
             title = stringResource(R.string.lyrics_convert), onClick = onConvertFormat,

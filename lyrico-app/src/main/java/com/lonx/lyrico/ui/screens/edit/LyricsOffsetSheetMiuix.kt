@@ -1,11 +1,7 @@
 package com.lonx.lyrico.ui.screens.edit
 
-
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -28,19 +24,20 @@ internal fun LyricsOffsetContentMiuix(
     Column(
         modifier = Modifier.padding(bottom = 32.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
     ) {
-        Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
-            Box(
-                modifier = Modifier.heightIn(max = 300.dp).padding(horizontal = 8.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(text = lyricsText, style = MiuixTheme.textStyles.footnote1)
-                Spacer(modifier = Modifier.height(8.dp))
-            }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
+        ) {
+            Text(
+                text = lyricsText,
+                modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)
+                    .verticalScroll(rememberScrollState()).padding(16.dp),
+                style = MiuixTheme.textStyles.footnote1,
+            )
         }
         Card(
             colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         ) {
             LyricsOffsetField(
                 offset = currentOffset,

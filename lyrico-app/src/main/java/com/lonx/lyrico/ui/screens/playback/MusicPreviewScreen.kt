@@ -77,6 +77,7 @@ internal fun MusicPreviewScreen(
     var editedStyle by remember(song) { mutableStateOf<PlaybackLyricsStyle?>(null) }
     val style = editedStyle ?: initialStyle
     var showLyricsSettings by rememberSaveable(song.uri) { mutableStateOf(false) }
+    var showGainSettings by rememberSaveable(song.uri) { mutableStateOf(false) }
     val progress = remember(playback) { PlaybackProgress(playback) }
     val hasLyrics = timeline?.hasLyrics == true
     var followRequest by remember(timeline) { mutableIntStateOf(0) }
@@ -94,6 +95,7 @@ internal fun MusicPreviewScreen(
                 song = song, cover = cover, body = body, colors = colors, compact = compact,
                 onLyricsSettings = if (hasLyrics) ({ showLyricsSettings = true }) else null,
                 onFollow = if (timeline?.hasTiming == true) ({ followRequest++ }) else null,
+                onGainSettings = if (playback.gain != null) ({ showGainSettings = true }) else null,
                 onClose = onClose,
             )
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -107,6 +109,9 @@ internal fun MusicPreviewScreen(
             }
             PlaybackControls(playback, progress, colors, compact)
         }
+    }
+    playback.gain?.let { gain ->
+        PlaybackGainSheet(showGainSettings, gain, playback.selectedGain, playback::selectGain) { showGainSettings = false }
     }
     if (timeline != null && hasLyrics) {
         LyricsSettingsSheet(

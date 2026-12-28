@@ -91,6 +91,7 @@ internal fun MusicPreviewHost(externalEditRequestId: Long, content: @Composable 
                 }
                 val playback = rememberLyricsPreviewPlayback(
                     show = show, songFileUri = song.uri, durationMs = song.durationMs, metadata = metadata,
+                    gain = song.gain,
                 )
                 BackHandler(enabled = show, onBack = model::dismiss)
                 MusicPreviewScreen(

@@ -58,6 +58,7 @@ internal fun PlaybackHeader(
     compact: Boolean,
     onLyricsSettings: (() -> Unit)?,
     onFollow: (() -> Unit)?,
+    onGainSettings: (() -> Unit)?,
     onClose: () -> Unit,
 ) {
     val vertical = if (compact) 2.dp else 12.dp
@@ -99,7 +100,7 @@ internal fun PlaybackHeader(
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        PlaybackMenu(song.uri, onLyricsSettings, onFollow, onClose)
+        PlaybackMenu(song.uri, onLyricsSettings, onFollow, onGainSettings, onClose)
     }
 }
 
@@ -110,6 +111,7 @@ private fun PlaybackMenu(
     uri: String,
     onLyricsSettings: (() -> Unit)?,
     onFollow: (() -> Unit)?,
+    onGainSettings: (() -> Unit)?,
     onClose: () -> Unit,
 ) {
     var keepAwake by rememberSaveable(uri) { mutableStateOf(false) }
@@ -124,6 +126,7 @@ private fun PlaybackMenu(
     val actions = buildList {
         if (onLyricsSettings != null) add(PlaybackAction(stringResource(R.string.playback_lyrics_settings), onLyricsSettings))
         if (onFollow != null) add(PlaybackAction(stringResource(R.string.playback_follow_line), onFollow))
+        if (onGainSettings != null) add(PlaybackAction(stringResource(R.string.group_replay_gain), onGainSettings))
         val label = if (keepAwake) R.string.playback_allow_sleep else R.string.playback_keep_awake
         add(PlaybackAction(stringResource(label)) { keepAwake = !keepAwake })
         add(PlaybackAction(stringResource(R.string.playback_end), onClose))

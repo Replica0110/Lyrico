@@ -11,6 +11,7 @@ import com.lonx.lyrico.data.settings.PlaybackLyricsStyle
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
 import com.lonx.lyrico.domain.lyrics.LyricsPreviewTimeline
+import com.lonx.lyrico.platform.audio.PlaybackGain
 import com.lonx.lyrico.platform.player.ExternalPlayerLauncher
 import com.lonx.lyrico.ui.playback.PreviewSong
 import kotlinx.coroutines.CancellationException
@@ -36,7 +37,17 @@ internal class MusicPreviewViewModel(
         dismiss()
         opening = viewModelScope.launch {
             launcher.launch(context, request.uri.toUri(), onBuiltIn = {
-                song = request
+                // 首帧播放前确定增益，避免先按原音量播放再突然改变。
+                val gain = request.gain ?: try {
+                    library.getSongByUri(request.uri)?.run {
+                        PlaybackGain(replayGainTrackGain, replayGainTrackPeak, replayGainAlbumGain, replayGainAlbumPeak)
+                    }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    null
+                }
+                song = request.copy(gain = gain?.takeIf { it.available })
                 try {
                     val raw = request.draftLyrics ?: library.getLyrics(request.uri).orEmpty()
                     timeline = withContext(Dispatchers.Default) { LyricsPreviewTimeline.parse(raw) }

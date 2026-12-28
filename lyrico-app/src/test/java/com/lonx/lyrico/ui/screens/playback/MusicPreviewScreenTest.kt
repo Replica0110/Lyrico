@@ -21,11 +21,13 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.core.view.descendants
+import com.lonx.audiotag.model.AudioTagData
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.PlaybackLyricsFont
 import com.lonx.lyrico.data.settings.PlaybackLyricsStyle
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.domain.lyrics.LyricsPreviewTimeline
+import com.lonx.lyrico.platform.audio.PlaybackGain
 import com.lonx.lyrico.ui.components.dialog.DialogTestHost
 import com.lonx.lyrico.ui.components.dialog.withDialogs
 import com.lonx.lyrico.ui.playback.PreviewSong
@@ -43,9 +45,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MusicPreviewScreenTest {
     private val song = PreviewSong("content://media/audio/12", "Tides", "North Shore", "Dawn", 12_000, null)
-    private val playback = LyricsPreviewPlayback(song.uri, song.durationMs) {
+    private fun preview(gain: PlaybackGain? = null) = LyricsPreviewPlayback(song.uri, song.durationMs, gain) {
         error("A scrub must not start playback")
     }.apply { onStart() }
+    private var playback = preview()
 
     private val timed = LyricsPreviewTimeline.parse("""
         [00:01.00]First line
@@ -58,6 +61,59 @@ class MusicPreviewScreenTest {
     private var timeline by mutableStateOf(timed)
     private var style by mutableStateOf(PlaybackLyricsStyle())
     private var closed by mutableStateOf(false)
+
+    @Test
+    fun gainCanBeComparedWithoutLyricsInBothThemes() {
+        timeline = LyricsPreviewTimeline.parse("")
+        val gain = PlaybackGain(AudioTagData(
+            replayGainTrackGain = "-6.00 dB", replayGainAlbumGain = "+3.00 dB", replayGainAlbumPeak = "0.8",
+        ))
+        for (engine in listOf(UiEngine.MIUIX, UiEngine.SALT)) {
+            playback = preview(gain)
+            withPreview(engine) {
+                playback.seekTo(4_000L)
+                openMore()
+                choose(R.string.group_replay_gain)
+                assertTrue("-6.00 dB" in texts())
+                assertTrue(activity.getString(R.string.playback_gain_limited, "+3.00 dB", "+1.94 dB") in texts())
+                click(activity.getString(R.string.label_replaygain_album_gain))
+                frames()
+                assertEquals(gain.album, playback.selectedGain)
+                click(activity.getString(R.string.playback_gain_off))
+                frames()
+                assertEquals(null, playback.selectedGain)
+                assertEquals(4_000L, playback.positionMs)
+            }
+        }
+    }
+
+    @Test
+    fun missingGainIsDisabledInBothThemes() {
+        val track = R.string.label_replaygain_track_gain
+        val album = R.string.label_replaygain_album_gain
+        for (engine in listOf(UiEngine.MIUIX, UiEngine.SALT)) {
+            for (missing in listOf(track, album)) {
+                val gain = PlaybackGain(AudioTagData(
+                    replayGainTrackGain = if (missing == track) "" else "-6 dB",
+                    replayGainAlbumGain = if (missing == album) null else "0 dB",
+                ))
+                playback = preview(gain)
+                withPreview(engine) {
+                    openMore()
+                    choose(R.string.group_replay_gain)
+                    val label = findLabel(activity.getString(missing))
+                    // Miuix 禁用行会移除点击动作，Salt 保留动作并标记 Disabled。排除整个弹层的关闭动作。
+                    val row = generateSequence(label) { it.parent }
+                        .takeWhile { SemanticsProperties.VerticalScrollAxisRange !in it.config }
+                        .firstOrNull { SemanticsActions.OnClick in it.config }
+                    assertTrue(row == null || SemanticsProperties.Disabled in row.config)
+                    click(activity.getString(if (missing == track) album else track))
+                    row?.config?.getOrNull(SemanticsActions.OnClick)?.action?.invoke()
+                    assertEquals(gain.track ?: gain.album, playback.selectedGain)
+                }
+            }
+        }
+    }
 
     @Test
     @Config(sdk = [28, 35])
@@ -138,6 +194,7 @@ class MusicPreviewScreenTest {
         }.map { it.text }
         assertFalse(activity.getString(R.string.playback_lyrics_settings) in options)
         assertFalse(activity.getString(R.string.playback_follow_line) in options)
+        assertFalse(activity.getString(R.string.group_replay_gain) in options)
         assertFalse(root.descendants.any { it.keepScreenOn })
         choose(R.string.playback_keep_awake)
         assertTrue(root.descendants.any { it.keepScreenOn })

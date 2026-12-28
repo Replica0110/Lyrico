@@ -14,7 +14,9 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
@@ -86,9 +88,16 @@ class PreviewPlaybackService : MediaSessionService() {
     }
 
     internal inner class LocalBinder : Binder() {
-        fun open(activity: ComponentName, disconnected: () -> Unit): ExoPlayer {
+        fun open(
+            activity: ComponentName,
+            gain: ReplayGainAudioProcessor? = null,
+            disconnected: () -> Unit,
+        ): ExoPlayer {
             releaseSession()
             val player = ExoPlayer.Builder(this@PreviewPlaybackService)
+                .apply {
+                    if (gain != null) setRenderersFactory(PreviewRenderers(this@PreviewPlaybackService, gain))
+                }
                 .setAudioAttributes(AudioAttributes.DEFAULT, true)
                 .setHandleAudioBecomingNoisy(true)
                 .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -150,7 +159,17 @@ class PreviewPlaybackService : MediaSessionService() {
     }
 }
 
+private class PreviewRenderers(context: Context, private val gain: ReplayGainAudioProcessor) :
+    DefaultRenderersFactory(context) {
+    override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enablePlaybackParams: Boolean) =
+        DefaultAudioSink.Builder(context)
+            .setEnableAudioOutputPlaybackParameters(enablePlaybackParams)
+            .setAudioProcessors(arrayOf(gain))
+            .build()
+}
+
 internal interface PreviewSession : AutoCloseable {
+    fun setGain(factor: Float)
     fun connect(onReady: (Player) -> Unit, onDisconnected: () -> Unit)
     fun load(item: MediaItem, positionMs: Long, useFfmpeg: Boolean)
 }
@@ -165,6 +184,12 @@ internal class PreviewServiceConnection(
     private var player: ExoPlayer? = null
     private var ready: ((Player) -> Unit)? = null
     private var disconnected: (() -> Unit)? = null
+    private var gain: ReplayGainAudioProcessor? = null
+
+    override fun setGain(factor: Float) {
+        val processor = gain ?: ReplayGainAudioProcessor().also { gain = it }
+        processor.target = factor
+    }
 
     override fun connect(onReady: (Player) -> Unit, onDisconnected: () -> Unit) {
         ready = onReady
@@ -180,7 +205,7 @@ internal class PreviewServiceConnection(
         if (!needsUnbind) return
         val local = service as PreviewPlaybackService.LocalBinder
         val current = try {
-            local.open(activity) { disconnected?.invoke() }
+            local.open(activity, gain) { disconnected?.invoke() }
         } catch (_: RuntimeException) {
             disconnected?.invoke()
             return

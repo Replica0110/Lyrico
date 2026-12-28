@@ -26,6 +26,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import com.lonx.lyrico.MainActivity
+import com.lonx.lyrico.platform.audio.PlaybackGain
 import com.lonx.lyrico.platform.audio.PreviewServiceConnection
 import com.lonx.lyrico.platform.audio.PreviewSession
 
@@ -35,6 +36,7 @@ internal fun rememberLyricsPreviewPlayback(
     songFileUri: String,
     durationMs: Long,
     metadata: MediaMetadata,
+    gain: PlaybackGain?,
 ): LyricsPreviewPlayback {
     val context = LocalContext.current.applicationContext
     val activity = LocalActivity.current
@@ -42,7 +44,7 @@ internal fun rememberLyricsPreviewPlayback(
     val playback = remember(holder, show, songFileUri) {
         val component = activity?.componentName ?: ComponentName(context, MainActivity::class.java)
         holder.current?.takeIf { show && it.songFileUri == songFileUri }
-            ?: LyricsPreviewPlayback(songFileUri, durationMs) { PreviewServiceConnection(context, component) }
+            ?: LyricsPreviewPlayback(songFileUri, durationMs, gain) { PreviewServiceConnection(context, component) }
     }
     DisposableEffect(show, playback) {
         if (show) holder.open(playback) else holder.close()
@@ -88,6 +90,7 @@ internal class PreviewPlaybackViewModel : ViewModel() {
 internal class LyricsPreviewPlayback(
     val songFileUri: String,
     durationMs: Long,
+    val gain: PlaybackGain? = null,
     private val createSession: () -> PreviewSession,
 ) {
     var positionMs by mutableLongStateOf(0L)
@@ -127,6 +130,14 @@ internal class LyricsPreviewPlayback(
         active = false
         updatePosition()
         release()
+    }
+
+    var selectedGain by mutableStateOf(gain?.track)
+        private set
+
+    fun selectGain(level: PlaybackGain.Level?) {
+        selectedGain = level
+        session?.setGain(level?.factor ?: 1f)
     }
 
     fun updateMetadata(metadata: MediaMetadata) {
@@ -179,6 +190,7 @@ internal class LyricsPreviewPlayback(
         val connection = createSession()
         session = connection
         try {
+            if (gain != null) connection.setGain(selectedGain?.factor ?: 1f)
             connection.connect(
                 onReady = { current ->
                     if (session === connection) {

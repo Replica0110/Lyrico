@@ -12,6 +12,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import com.lonx.audiotag.model.AudioTagData
+import com.lonx.lyrico.platform.audio.PlaybackGain
 import com.lonx.lyrico.platform.audio.PreviewSession
 import com.lonx.lyrico.platform.audio.previewPlayerCommands
 import org.junit.Assert.assertEquals
@@ -32,6 +34,28 @@ class LyricsPreviewPlaybackTest {
     private val playback = LyricsPreviewPlayback(uri, 30_000L) {
         TestPlayer().also(players::add)
     }.apply { onStart() }
+
+    @Test
+    fun gainChangesPreservePositionAndSurviveFallbackAndReplay() {
+        val gain = PlaybackGain(AudioTagData(replayGainTrackGain = "-6 dB", replayGainAlbumGain = "3 dB"))
+        val preview = LyricsPreviewPlayback(uri, 30_000L, gain) { TestPlayer().also(players::add) }
+        preview.onStart()
+        preview.playFrom(2_000)
+        val audio = players.single()
+        assertEquals(gain.track!!.factor, audio.factor)
+        audio.dispatch(Player.STATE_READY)
+        preview.selectGain(null)
+        assertEquals(1f, audio.factor)
+        assertEquals(1, audio.loadCount)
+        assertEquals(2_000L, audio.position)
+        preview.selectGain(gain.album)
+        audio.fail(PlaybackException.ERROR_CODE_DECODING_FAILED)
+        assertTrue(audio.ffmpeg)
+        assertEquals(gain.album!!.factor, audio.factor)
+        audio.dispatch(Player.STATE_ENDED)
+        preview.togglePlayback()
+        assertEquals(gain.album.factor, players.last().factor)
+    }
 
     @Test
     fun scrubBeforePlayDefersOpeningAndFollowsTheAudioClockAfterBuffering() {
@@ -313,6 +337,9 @@ class LyricsPreviewPlaybackTest {
     }
 
     private class TestPlayer(private val defer: Boolean = false) : PreviewSession {
+        var factor: Float? = null
+        override fun setGain(factor: Float) { this.factor = factor }
+
         var ffmpeg = false
         var loadCount = 0
         private lateinit var connected: (Player) -> Unit

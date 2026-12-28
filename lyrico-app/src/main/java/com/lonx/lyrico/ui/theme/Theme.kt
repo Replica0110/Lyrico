@@ -34,9 +34,10 @@ fun LyricoTheme(
         LocalUiAppearance provides appearance.forPlatform(Build.VERSION.SDK_INT),
     ) {
         LyricoMiuixTheme(colorMode, keyColor, monetEnabled) {
+            val feedback = if (uiEngine == UiEngine.MIUIX) LocalIndication.current else indication
             LyricoSaltTheme(colorMode, MiuixTheme.colorScheme.primary, monetEnabled, indication) {
                 CompositionLocalProvider(
-                    LocalIndication provides indication,
+                    LocalIndication provides feedback,
                     content = content,
                 )
             }

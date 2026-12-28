@@ -1,11 +1,15 @@
 package com.lonx.lyrico.ui.components.effect
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,11 +37,19 @@ internal val LocalMiuixMenuWindowHost = staticCompositionLocalOf { false }
 @Composable
 internal fun MiuixBackdropContent(content: @Composable () -> Unit) {
     val backdrop = LocalMiuixBackdrop.current
-    Box(
-        Modifier.fillMaxSize().then(if (backdrop is LayerBackdrop) Modifier.layerBackdrop(backdrop) else Modifier),
-    ) {
-        content()
+    val menus = remember { mutableStateListOf<@Composable BoxScope.() -> Unit>() }
+    Box(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalGlassMenus provides menus) {
+            Box(Modifier.fillMaxSize().then(if (backdrop is LayerBackdrop) Modifier.layerBackdrop(backdrop) else Modifier)) {
+                content()
+            }
+        }
+        menus.forEach { menu -> key(menu) { menu() } }
     }
+}
+
+internal val LocalGlassMenus = staticCompositionLocalOf<MutableList<@Composable BoxScope.() -> Unit>?> {
+    null
 }
 
 @Composable

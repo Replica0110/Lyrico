@@ -2,11 +2,18 @@ package com.lonx.lyrico.ui.components.effect
 
 import android.os.Build
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.lonx.lyrico.data.settings.BottomBarStyle
 import com.lonx.lyrico.data.settings.MiuixFloatingBarEffect
 import com.lonx.lyrico.data.settings.MiuixTopBarEffect
 import com.lonx.lyrico.data.settings.SaltFloatingBarEffect
 import com.lonx.lyrico.data.settings.SaltTopBarEffect
 import com.lonx.lyrico.data.settings.UiAppearanceSettings
+import com.lonx.lyrico.data.settings.UiEngine
+
+/** Only navigation follows the floating bar preference. */
+internal fun UiAppearanceSettings.usesGlassNavigation(engine: UiEngine): Boolean =
+    engine == UiEngine.MIUIX &&
+        miuixBottomBar == BottomBarStyle.FLOATING && miuixFloatingBar == MiuixFloatingBarEffect.GLASS
 
 internal val LocalUiAppearance = staticCompositionLocalOf { UiAppearanceSettings() }
 

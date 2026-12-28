@@ -1,5 +1,6 @@
 package com.lonx.lyrico.ui.theme
 
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -39,7 +40,7 @@ internal fun LyricoMiuixTheme(
             }
         }
     MiuixTheme(controller = controller) {
-        val backdrop = if (LocalUiEngine.current == UiEngine.MIUIX && android.os.Build.VERSION.SDK_INT >= 33) {
+        val backdrop = if (LocalUiEngine.current == UiEngine.MIUIX && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.background)
         } else {
             null

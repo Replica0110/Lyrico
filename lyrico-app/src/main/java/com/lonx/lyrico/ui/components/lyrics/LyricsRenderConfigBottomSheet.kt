@@ -47,6 +47,7 @@ fun LyricsRenderConfigBottomSheet(
         title = stringResource(R.string.lyric_line_order),
         onDismissRequest = { showLineOrder = false },
         scrollContent = false,
+        contentHandlesBottomInsets = true,
         content = {
             config?.let { lyricConfig ->
                 LyricsLineOrderBottomSheetContent(

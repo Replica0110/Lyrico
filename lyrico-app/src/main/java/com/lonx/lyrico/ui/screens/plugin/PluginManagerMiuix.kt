@@ -21,19 +21,18 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogButton
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogTextField
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
-import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.plugin.PluginImportMenu
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldHorizontalBottomPadding
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -81,7 +80,7 @@ internal fun PluginManagerTopBarMiuix(compactMode: Boolean, isBusy: Boolean, tog
         navigationIcon = {
             IconButton(onClick = { onBack() }) {
                 Icon(
-                    imageVector = LucideIcons.ArrowLeft,
+                    imageVector = TopBarIcons.ArrowLeft,
                     contentDescription = stringResource(R.string.action_back)
                 )
             }
@@ -92,9 +91,9 @@ internal fun PluginManagerTopBarMiuix(compactMode: Boolean, isBusy: Boolean, tog
             ) {
                 Icon(
                     imageVector = if (compactMode) {
-                        LucideIcons.LayoutGrid
+                        TopBarIcons.LayoutGrid
                     } else {
-                        LucideIcons.List
+                        TopBarIcons.List
                     },
                     contentDescription = stringResource(
                         if (compactMode) {
@@ -133,14 +132,14 @@ internal fun PluginManagerRenameDialogMiuix(show: Boolean, state: TextFieldState
         onDismissRequest = onDismiss, onDismissFinished = onDismissFinished) {
         val inputModifier = dialogInputFocusModifier(state, show)
         Column {
-            TextField(modifier = Modifier.fillMaxWidth().then(inputModifier), state = state, label = hint,
+            MiuixDialogTextField(modifier = Modifier.fillMaxWidth().then(inputModifier), state = state, label = hint,
                 useLabelAsPlaceholder = true, lineLimits = TextFieldLineLimits.SingleLine)
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(text = stringResource(R.string.cancel), onClick = onDismiss, modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(20.dp))
-                TextButton(text = stringResource(R.string.confirm), onClick = onConfirm,
-                    modifier = Modifier.weight(1f), colors = ButtonDefaults.textButtonColorsPrimary())
+                MiuixDialogButton(text = stringResource(R.string.cancel), onClick = onDismiss, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(12.dp))
+                MiuixDialogButton(text = stringResource(R.string.confirm), onClick = onConfirm,
+                    modifier = Modifier.weight(1f), primary = true)
             }
         }
     }

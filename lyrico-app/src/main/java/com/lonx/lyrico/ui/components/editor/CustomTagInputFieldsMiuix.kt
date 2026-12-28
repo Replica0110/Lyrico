@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
-import top.yukonga.miuix.kmp.basic.TextField
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogTextField
 
 @Composable
 internal fun CustomTagInputFieldsMiuix(
@@ -19,7 +19,7 @@ internal fun CustomTagInputFieldsMiuix(
     valueState: TextFieldState,
     nameModifier: Modifier,
 ) {
-    TextField(
+    MiuixDialogTextField(
         state = nameState,
         label = stringResource(R.string.custom_tag_display_name),
         useLabelAsPlaceholder = true,
@@ -27,7 +27,7 @@ internal fun CustomTagInputFieldsMiuix(
         lineLimits = TextFieldLineLimits.SingleLine,
     )
     Spacer(modifier = Modifier.height(12.dp))
-    TextField(
+    MiuixDialogTextField(
         state = keyState,
         label = stringResource(R.string.custom_tag_key),
         useLabelAsPlaceholder = true,
@@ -35,7 +35,7 @@ internal fun CustomTagInputFieldsMiuix(
         lineLimits = TextFieldLineLimits.SingleLine,
     )
     Spacer(modifier = Modifier.height(12.dp))
-    TextField(
+    MiuixDialogTextField(
         state = valueState,
         label = stringResource(R.string.label_custom_tag_value),
         useLabelAsPlaceholder = true,

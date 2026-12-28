@@ -1,24 +1,18 @@
 package com.lonx.lyrico.ui.components.button
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -101,69 +95,51 @@ internal fun PillButtonMiuix(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
-    val containerColor = colors.containerColor(
-        selected = selected,
-        enabled = enabled
-    )
-
-    val contentColor = colors.contentColor(
-        selected = selected,
-        enabled = enabled
-    )
-
     val hasText = showText && text.isNotBlank()
     val hasLeading = leading != null
     val hasTrailing = trailing != null
     val iconOnly = !hasText && (hasLeading || hasTrailing)
 
-    Box(
-        modifier = modifier
-            .height(style.height)
-            .clip(style.shape)
-            .background(containerColor)
-            .clickable(
-                enabled = enabled,
-                onClick = onClick
-            )
-            .padding(
-                if (iconOnly) {
-                    style.iconOnlyPadding
-                } else {
-                    style.contentPadding
-                }
-            ),
-        contentAlignment = Alignment.Center
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(style.height),
+        enabled = enabled,
+        cornerRadius = style.height / 2,
+        minWidth = 0.dp,
+        minHeight = style.height,
+        insideMargin = if (iconOnly) style.iconOnlyPadding else style.contentPadding,
+        colors = ButtonDefaults.buttonColors(
+            color = colors.containerColor(selected, enabled = true),
+            contentColor = colors.contentColor(selected, enabled = true),
+            disabledColor = colors.disabledContainerColor,
+            disabledContentColor = colors.disabledContentColor,
+        ),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            if (leading != null) {
-                leading()
-            }
+        if (leading != null) {
+            leading()
+        }
 
-            if (leading != null && hasText) {
-                Spacer(modifier = Modifier.width(style.spacing))
-            }
+        if (leading != null && hasText) {
+            Spacer(modifier = Modifier.width(style.spacing))
+        }
 
-            if (hasText) {
-                val textStyle = if (selected) style.selectedTextStyle else style.textStyle
-                Text(
-                    text = text,
-                    style = textStyle,
-                    color = contentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+        if (hasText) {
+            val textStyle = if (selected) style.selectedTextStyle else style.textStyle
+            Text(
+                text = text,
+                style = textStyle,
+                color = colors.contentColor(selected, enabled),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
 
-            if (trailing != null && hasText) {
-                Spacer(modifier = Modifier.width(style.spacing))
-            }
+        if (trailing != null && hasText) {
+            Spacer(modifier = Modifier.width(style.spacing))
+        }
 
-            if (trailing != null) {
-                trailing()
-            }
+        if (trailing != null) {
+            trailing()
         }
     }
 }

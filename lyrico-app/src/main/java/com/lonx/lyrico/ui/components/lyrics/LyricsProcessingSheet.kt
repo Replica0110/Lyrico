@@ -3,6 +3,7 @@ package com.lonx.lyrico.ui.components.lyrics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -21,6 +22,7 @@ import com.lonx.lyrico.data.lyrics.LyricsOperation
 import com.lonx.lyrico.data.lyrics.LyricsProcessingOptions
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
+import com.lonx.lyrico.ui.components.sheet.LocalSheetHeaderPadding
 import com.lonx.lyrico.ui.components.sheet.SheetConfirmActions
 import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
 import com.lonx.lyrico.ui.lyrics.AnnotationDraft
@@ -223,7 +225,7 @@ internal fun LyricsProcessingSheet(
             )
         },
         content = {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(LocalSheetHeaderPadding.current)) {
                 when (operation) {
                     LyricsOperation.SORT -> LyricsColumnOrderSettings(
                         twoColumnMapping, threeColumnMapping, { twoColumnMapping = it }, { threeColumnMapping = it },

@@ -37,6 +37,7 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.editor.rememberEditorTextFieldState
 import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.PluginConfigIllustration
@@ -80,12 +81,12 @@ internal fun PluginConfigMiuix(
                 title = title,
                 navigationIcon = {
                     MiuixTopBarIconButton(onClick = onBack) {
-                        Icon(LucideIcons.ArrowLeft, stringResource(R.string.action_back))
+                        Icon(TopBarIcons.ArrowLeft, stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     MiuixTopBarIconButton(onClick = onSave) {
-                        Icon(LucideIcons.Check, stringResource(R.string.source_config_save))
+                        Icon(TopBarIcons.Check, stringResource(R.string.source_config_save))
                     }
                 },
                 scrollBehavior = topAppBarScrollBehavior

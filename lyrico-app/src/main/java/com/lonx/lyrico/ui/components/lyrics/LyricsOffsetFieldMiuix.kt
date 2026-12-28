@@ -40,11 +40,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogButton
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogTextField
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -214,7 +214,7 @@ internal fun LyricsOffsetInputDialogMiuix(
                     )
                 }
                 Spacer(modifier = Modifier.width(10.dp))
-                TextField(
+                MiuixDialogTextField(
                     state = magnitudeState,
                     modifier = Modifier.weight(1f).then(inputModifier),
                     label = stringResource(R.string.label_lyrics_offset),
@@ -234,18 +234,18 @@ internal fun LyricsOffsetInputDialogMiuix(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(
+                MiuixDialogButton(
                     text = stringResource(R.string.cancel),
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                TextButton(
+                MiuixDialogButton(
                     text = stringResource(R.string.confirm),
                     onClick = { onConfirm() },
                     modifier = Modifier.weight(1f),
                     enabled = isValid,
-                    colors = ButtonDefaults.textButtonColorsPrimary()
+                    primary = true
                 )
             }
         }

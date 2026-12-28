@@ -17,6 +17,7 @@ internal fun LyricsOffsetSheet(
     onOffsetChange: (Long) -> Unit,
 ) {
     EditorSheet(
+        contentHandlesBottomInsets = true,
         show = show,
         enableNestedScroll = false,
         title = stringResource(R.string.offset_adjust_hint),

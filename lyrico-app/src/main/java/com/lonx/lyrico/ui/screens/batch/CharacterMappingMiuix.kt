@@ -19,7 +19,7 @@ import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
-import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import top.yukonga.miuix.kmp.basic.Card
@@ -38,7 +38,7 @@ internal fun CharacterMappingTopBar(
         title = stringResource(R.string.configure_character_mapping),
         navigationIcon = {
             MiuixTopBarIconButton(onClick = onBack) {
-                Icon(LucideIcons.ArrowLeft, contentDescription = stringResource(R.string.action_back))
+                Icon(TopBarIcons.ArrowLeft, contentDescription = stringResource(R.string.action_back))
             }
         },
         scrollBehavior = scrollBehavior

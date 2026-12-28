@@ -142,6 +142,7 @@ internal fun TagEditingSettingsScreen(navigator: AppNavigator, target: String? =
         title = stringResource(Setting.LineOrder.title),
         onDismissRequest = { showLyricLineOrderSheet = false },
         scrollContent = false,
+        contentHandlesBottomInsets = true,
         content = {
             LyricsLineOrderBottomSheetContent(
                 lineOrder = settingsUiState.lyricLineOrder,

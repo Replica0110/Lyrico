@@ -2,6 +2,7 @@ package com.lonx.lyrico.ui.screens.batch
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -17,6 +18,7 @@ import com.lonx.lyrico.ui.components.lyrics.LyricsColumnOrderSettings
 import com.lonx.lyrico.ui.components.lyrics.LyricsConcurrency
 import com.lonx.lyrico.ui.components.lyrics.LyricsOperationContent
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
+import com.lonx.lyrico.ui.components.sheet.LocalSheetHeaderPadding
 import com.lonx.lyrico.ui.components.sheet.SheetConfirmActions
 import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
 import com.lonx.lyrico.ui.lyrics.AnnotationDraft
@@ -50,7 +52,7 @@ internal fun BatchLyricsFormatConfigBottomSheet(
         onDismissRequest = onDismiss,
         content = {
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(LocalSheetHeaderPadding.current)
             ) {
                 when (state.operation) {
                     LyricsOperation.SORT -> LyricsColumnOrderSettings(

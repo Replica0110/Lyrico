@@ -38,9 +38,8 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.bar.SongSelectionTopAppBar
-import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
-import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
 import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
 import com.lonx.lyrico.ui.components.library.illustration.SongsIllustration
@@ -65,7 +64,6 @@ internal fun FieldSongsMiuix(
     pagerState: PagerState,
     scrollBehavior: PageScrollBehavior,
 ) {
-    val backdrop = rememberMiuixTopBarBackdrop()
     PageScaffold(
         title = state.title,
         onBack = actions.onBack,
@@ -103,7 +101,7 @@ internal fun FieldSongsMiuix(
                             scrollBehavior = scrollBehavior,
                             navigationIcon = {
                                 MiuixTopBarIconButton(onClick = actions.onBack) {
-                                    Icon(LucideIcons.ArrowLeft, stringResource(R.string.action_back))
+                                    Icon(TopBarIcons.ArrowLeft, stringResource(R.string.action_back))
                                 }
                             },
                         )
@@ -129,7 +127,7 @@ internal fun FieldSongsMiuix(
     ) { padding ->
         FieldSongsPager(
             pagerState = pagerState,
-            modifier = Modifier.fillMaxSize().miuixTopBarSource(backdrop),
+            modifier = Modifier.fillMaxSize(),
         ) { page ->
             FieldSongsPageContentMiuix(
                 active = page == pagerState.currentPage,

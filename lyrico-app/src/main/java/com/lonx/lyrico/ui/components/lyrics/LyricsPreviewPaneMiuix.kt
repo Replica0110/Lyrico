@@ -18,8 +18,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.ui.UiMessage
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.library.illustration.LyricsIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
+import com.lonx.lyrico.ui.components.library.illustration.LyricsIllustration
+import com.lonx.lyrico.ui.components.sheet.LocalSheetHeaderPadding
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -44,7 +45,7 @@ internal fun LyricsPreviewPaneMiuix(
     contentPadding: PaddingValues = PaddingValues(12.dp),
 ) {
     Box(modifier = modifier.fillMaxWidth()) {
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = LocalSheetHeaderPadding.current) {
             when {
                 isLoading -> item("loading") {
                     Box(
@@ -98,7 +99,7 @@ internal fun LyricsPreviewPaneMiuix(
             IconButton(
                 onClick = onCopyLyrics,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
+                    .align(Alignment.TopEnd).padding(top = LocalSheetHeaderPadding.current.calculateTopPadding())
                     .padding(8.dp)
                     .background(
                         color = MiuixTheme.colorScheme.surface.copy(alpha = 0.7f),

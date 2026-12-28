@@ -91,7 +91,6 @@ class SettingsNavigationTest {
                     frames()
                     assertTrue(cacheCreated)
                     assertTrue(storage in texts())
-                    assertFalse(export in texts())
 
                     val cache = app.koin.get<CacheManager>()
                     fun refresh() {
@@ -117,6 +116,7 @@ class SettingsNavigationTest {
                     pressBack()
                     frames()
                     assertTrue(export in texts())
+                    assertFalse(activity.getString(R.string.storage_cache_clear_selected) in texts())
                 }
             } finally {
                 app.koin.get<CoroutineScope>().cancel()

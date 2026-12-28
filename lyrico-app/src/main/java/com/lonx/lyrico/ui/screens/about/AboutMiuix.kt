@@ -41,6 +41,7 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.ContributorsIllustration
 import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
@@ -92,7 +93,7 @@ internal fun AboutPageMiuix(
                 navigationIcon = {
                     MiuixTopBarIconButton(onClick = onBack) {
                         Icon(
-                            LucideIcons.ArrowLeft,
+                            TopBarIcons.ArrowLeft,
                             contentDescription = stringResource(R.string.action_back)
                         )
                     }

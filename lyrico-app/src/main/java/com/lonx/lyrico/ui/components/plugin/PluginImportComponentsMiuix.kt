@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.plugin.install.PluginInstallFailed
 import com.lonx.lyrico.plugin.install.PluginVersionConflict
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -93,7 +94,7 @@ internal fun PluginImportEntryMiuix(
             }
         }
     }
-    Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) { content() }
+    MiuixSheetCard { content() }
 }
 
 @Composable

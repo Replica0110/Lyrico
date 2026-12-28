@@ -19,7 +19,7 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBar
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
-import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
@@ -47,7 +47,7 @@ internal fun OpenSourceLicencePageMiuix(
                 navigationIcon = {
                     MiuixTopBarIconButton(onClick = onBack) {
                         Icon(
-                            imageVector = LucideIcons.ArrowLeft,
+                            imageVector = TopBarIcons.ArrowLeft,
                             contentDescription = null
                         )
                     }

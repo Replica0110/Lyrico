@@ -19,13 +19,12 @@ import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.DialogWithValue
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogButton
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogTextField
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import dev.jeziellago.compose.markdowntext.MarkdownText
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
@@ -52,7 +51,7 @@ internal fun ArtistPosterFoldersDialogsMiuix(
                 actions.onRename(target, state.renameStem) {}
             } },
             content = {
-                TextField(
+                MiuixDialogTextField(
                     state = state.renameState,
                     modifier = Modifier.fillMaxWidth().then(dialogInputFocusModifier(state.renameState, showRename)),
                     trailingIcon = {
@@ -126,13 +125,13 @@ internal fun ArtistPosterFoldersDialogsMiuix(
                     )
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(
+                        MiuixDialogButton(
                             text = stringResource(R.string.cancel),
                             onClick = actions.onDismissRemove,
                             modifier = Modifier.weight(1f)
                         )
-                        Spacer(Modifier.width(20.dp))
-                        TextButton(
+                        Spacer(Modifier.width(12.dp))
+                        MiuixDialogButton(
                             text = stringResource(R.string.confirm),
                             onClick = {
                                 if (show) {
@@ -141,7 +140,7 @@ internal fun ArtistPosterFoldersDialogsMiuix(
                                 }
                             },
                             modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.textButtonColorsPrimary()
+                            primary = true
                         )
                     }
                 }

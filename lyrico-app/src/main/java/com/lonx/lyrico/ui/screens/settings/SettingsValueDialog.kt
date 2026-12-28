@@ -33,18 +33,16 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.DialogWithValue
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogButton
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogTextField
 import com.lonx.lyrico.ui.components.dialog.SaltInputDialog
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text as SaltText
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.moriafly.salt.ui.Text as SaltText
 
 @Composable
 internal fun <T : Any> SettingsValueDialog(
@@ -96,13 +94,11 @@ internal fun <T : Any> SettingsValueDialog(
                 onDismissFinished = finish,
             ) {
                 Column {
-                    TextField(
+                    MiuixDialogTextField(
                         state = state,
                         label = hint,
                         useLabelAsPlaceholder = true,
-                        colors = TextFieldDefaults.textFieldColors(
-                            borderColor = if (showError) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
-                        ),
+                        borderColor = if (showError) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
                         keyboardOptions = keyboard,
                         lineLimits = TextFieldLineLimits.SingleLine,
                         modifier = Modifier.fillMaxWidth().then(dialogInputFocusModifier(state, visible)),
@@ -110,14 +106,14 @@ internal fun <T : Any> SettingsValueDialog(
                     InputWarning(showError, invalidMessage)
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
+                        MiuixDialogButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
                         Spacer(Modifier.width(12.dp))
-                        TextButton(
+                        MiuixDialogButton(
                             stringResource(R.string.confirm),
                             onConfirm,
                             Modifier.weight(1f),
                             enabled = value != null,
-                            colors = ButtonDefaults.textButtonColorsPrimary(),
+                            primary = true,
                         )
                     }
                 }

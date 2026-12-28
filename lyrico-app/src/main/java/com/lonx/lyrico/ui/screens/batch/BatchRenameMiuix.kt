@@ -37,11 +37,12 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.editor.rememberEditorTextFieldState
-import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.input.MiuixListPopup
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.EditPreviewIllustration
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
+import com.lonx.lyrico.ui.components.sheet.LocalSheetHeaderPadding
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
 import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -77,7 +78,7 @@ internal fun BatchRenameTopBar(
         title = stringResource(R.string.batch_rename_title),
         navigationIcon = {
             MiuixTopBarIconButton(onClick = onBack) {
-                Icon(LucideIcons.ArrowLeft, contentDescription = stringResource(R.string.action_back))
+                Icon(TopBarIcons.ArrowLeft, contentDescription = stringResource(R.string.action_back))
             }
         },
         actions = { BatchRenameMiuixAction(enabled, onCharacterMapping) },
@@ -88,7 +89,7 @@ internal fun BatchRenameTopBar(
 @Composable
 private fun BatchRenameMiuixAction(enabled: Boolean, onClick: () -> Unit) {
     MiuixTopBarIconButton(onClick = onClick, enabled = enabled) {
-        Icon(LucideIcons.List, contentDescription = null)
+        Icon(TopBarIcons.List, contentDescription = null)
     }
 }
 
@@ -147,7 +148,7 @@ internal fun BatchRenameConfigTab(
                                 modifier = Modifier.padding(end = 12.dp),
                                 onClick = { onDropdownVisibleChange(true) }
                             ) {
-                                Icon(LucideIcons.FileMusic, contentDescription = null)
+                                Icon(TopBarIcons.FileMusic, contentDescription = null)
                             }
                             MiuixListPopup(
                                 show = showDropdowns,
@@ -322,7 +323,7 @@ internal fun BatchRenameProgressSheet(
         }
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(LocalSheetHeaderPadding.current)
         ) {
             BatchRenameMiuixProgressContent(state)
         }

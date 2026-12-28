@@ -1,13 +1,30 @@
 package com.lonx.lyrico.ui.components.dialog
 
 import android.app.Application
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.settings.MiuixTopBarEffect
+import com.lonx.lyrico.data.settings.UiAppearanceSettings
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.editor.CustomTagInputDialog
+import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
+import com.lonx.lyrico.ui.components.fab.ExpandableFabMenu
+import com.lonx.lyrico.ui.components.fab.FabIconColors
+import com.lonx.lyrico.ui.components.fab.FabMenuItem
+import com.lonx.lyrico.ui.components.fab.GlassFabBackdrop
+import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
+import com.lonx.lyrico.ui.components.input.MiuixMenuButton
 import com.lonx.lyrico.ui.components.lyrics.LyricsOffsetInputDialog
+import com.lonx.lyrico.ui.components.scaffold.PageScaffoldMiuix
 import com.lonx.lyrico.ui.screens.settings.editing.CleanupRuleInputDialog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,11 +35,136 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28, 35], application = Application::class, qualifiers = "w360dp-h800dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DialogDismissalTest {
+    @Test
+    @Config(sdk = [35])
+    fun originalTopBarKeepsOrdinaryMenuAndPageKeepsGlass() {
+        var selected = false
+        withDialogs(UiEngine.MIUIX, content = {
+            PageScaffoldMiuix(topBar = {
+                MiuixTopAppBar(title = "Library", actions = {
+                    assertNull(LocalMiuixBackdrop.current)
+                    val item = DropdownItem(text = "By name", onClick = { selected = true })
+                    MiuixMenuButton(entry = DropdownEntry(listOf(item))) {
+                        Icon(LucideIcons.Sort, "Sort")
+                    }
+                })
+            }) {
+                assertTrue(LocalMiuixBackdrop.current != null)
+            }
+        }) {
+            assertEquals(24f, findLabel("Sort").boundsInRoot.width, 0.5f)
+            click("Sort")
+            frames()
+            click("By name")
+            frames()
+            assertTrue(selected)
+            assertFalse("By name" in texts())
+        }
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun glassFabOpensUpwardAndCanDismissAndReopen() {
+        var expanded by mutableStateOf(false)
+        var menuItemsBottom = 0f
+        var selections = 0
+        withDialogs(UiEngine.MIUIX, content = {
+            GlassFabBackdrop(background = {}, overlay = {
+                ExpandableFabMenu(
+                    visible = true,
+                    expanded = expanded,
+                    enabled = true,
+                    itemCount = 1,
+                    modifier = Modifier.padding(bottom = 160.dp),
+                    openUpward = true,
+                    onExpandedChange = { expanded = it },
+                ) {
+                    FabMenuItem(
+                        modifier = Modifier.onGloballyPositioned { menuItemsBottom = it.boundsInRoot().bottom },
+                        label = "Rename",
+                        icon = LucideIcons.Search,
+                        iconTint = FabIconColors.indigo,
+                    ) {
+                        selections++
+                        expanded = false
+                    }
+                }
+            })
+        }) {
+            val trigger = findLabel("Actions").boundsInRoot
+            click("Actions")
+            frames()
+            val buttonBottom = trigger.center.y + 28f
+            assertEquals(buttonBottom, menuItemsBottom + GlassPopupDefaults.ContentPaddingVertical.value, 1f)
+            pressBack()
+            frames()
+            assertFalse(expanded)
+            click("Actions")
+            frames()
+            click("Rename")
+            frames()
+            assertEquals(1, selections)
+            assertFalse("Rename" in texts())
+        }
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun glassPreferenceSelectsOnceAndDismisses() {
+        var selected by mutableStateOf(0)
+        var calls = 0
+        withDialogs(UiEngine.MIUIX, content = {
+            MiuixDropdownPreference("Choice", listOf("First", "Second"), selected, {
+                calls++
+                selected = it
+            })
+        }) {
+            click("Choice")
+            frames()
+            click("Second")
+            frames()
+            assertEquals(1, selected)
+            assertEquals(1, calls)
+            assertFalse("First" in texts())
+        }
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun glassMenuClosesAfterSelectionAndCanReopen() {
+        var selections = 0
+        val appearance = UiAppearanceSettings(miuixTopBar = MiuixTopBarEffect.GLASS_BLUR)
+        withDialogs(UiEngine.MIUIX, appearance = appearance, content = {
+            PageScaffoldMiuix(topBar = {
+                MiuixTopAppBar(title = "Library", actions = {
+                    val item = DropdownItem(text = "By name", onClick = { selections++ })
+                    MiuixMenuButton(entry = DropdownEntry(listOf(item))) {
+                        Icon(LucideIcons.Sort, "Sort")
+                    }
+                })
+            }) {}
+        }) {
+            assertEquals(28f, findLabel("Sort").boundsInRoot.width, 0.5f)
+            repeat(2) {
+                click("Sort")
+                frames()
+                click("By name")
+                frames()
+                assertFalse("By name" in texts())
+                assertEquals(it + 1, selections)
+            }
+        }
+    }
+
     @Test
     fun miuixEditorDrafts() = checkEditorDrafts(UiEngine.MIUIX)
 
@@ -30,10 +172,14 @@ class DialogDismissalTest {
     @Config(sdk = [35])
     fun saltEditorDrafts() = checkEditorDrafts(UiEngine.SALT)
 
-    private fun checkEditorDrafts(engine: UiEngine) {
+    @Test
+    @Config(sdk = [35])
+    fun glassEditorDrafts() = checkEditorDrafts(UiEngine.MIUIX, UiAppearanceSettings(miuixTopBar = MiuixTopBarEffect.GLASS))
+
+    private fun checkEditorDrafts(engine: UiEngine, appearance: UiAppearanceSettings = UiAppearanceSettings()) {
         var showTag by mutableStateOf(false)
         var showOffset by mutableStateOf(false)
-        withDialogs(engine, content = {
+        withDialogs(engine, appearance = appearance, content = {
             CustomTagInputDialog(
                 show = showTag,
                 onDismissRequest = { showTag = false },

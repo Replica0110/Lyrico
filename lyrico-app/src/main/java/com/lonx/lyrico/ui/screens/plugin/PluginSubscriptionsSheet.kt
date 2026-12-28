@@ -13,7 +13,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -60,6 +59,7 @@ import com.lonx.lyrico.ui.components.plugin.PluginImportSectionTitle
 import com.lonx.lyrico.ui.components.plugin.PluginSheetError
 import com.lonx.lyrico.ui.components.progress.AppLinearProgressIndicator
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
+import com.lonx.lyrico.ui.components.sheet.LocalSheetHeaderPadding
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 
 internal data class SubscriptionActionItem(
@@ -79,8 +79,7 @@ internal fun PluginSubscriptionsSheet(
     val online = viewModel.online
     val salt = LocalUiEngine.current == UiEngine.SALT
     // RoundedColumn and ItemOuterTitle already provide Salt's outer spacing.
-    val listPadding = if (salt) PaddingValues(0.dp) else PaddingValues(vertical = 4.dp)
-    val listArrangement = if (salt) Arrangement.Top else Arrangement.spacedBy(8.dp)
+    val listArrangement = if (salt) Arrangement.Top else Arrangement.spacedBy(12.dp)
     val sources by online.catalogs.subscriptions.collectAsState()
     val snapshots by online.catalogs.snapshots.collectAsState()
     val refreshing by online.catalogs.refreshing.collectAsState()
@@ -143,6 +142,11 @@ internal fun PluginSubscriptionsSheet(
         onDismissRequest = onDismiss,
         onDismissFinished = { selectedId = null },
         scrollContent = false,
+        contentHandlesBottomInsets = true,
+        scrollOffset = {
+            val state = if (selectedId == null) listState else catalogListState
+            if (state.firstVisibleItemIndex > 0) 1f else state.firstVisibleItemScrollOffset.toFloat()
+        },
         tools = {
             val inDetail = selectedId != null
             val isRefreshing = if (inDetail) selectedSource?.url in refreshing else refreshing.isNotEmpty()
@@ -195,6 +199,7 @@ internal fun PluginSubscriptionsSheet(
             BackHandler(enabled = show && selectedId != null && !showEditor && !showDelete) {
                 selectedId = null
             }
+            val sheetPadding = LocalSheetHeaderPadding.current
             // 恢复订阅编辑状态时，让 Salt 的编辑框在 Sheet 窗口建立后再打开。
             if (salt) editorDialog()
             AnimatedContent(
@@ -211,7 +216,7 @@ internal fun PluginSubscriptionsSheet(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxWidth(),
-                        contentPadding = listPadding,
+                        contentPadding = sheetPadding,
                         verticalArrangement = listArrangement
                     ) {
                         if (sources.isEmpty()) {
@@ -277,7 +282,7 @@ internal fun PluginSubscriptionsSheet(
                         LazyColumn(
                             state = catalogListState,
                             modifier = Modifier.fillMaxWidth(),
-                            contentPadding = listPadding,
+                            contentPadding = sheetPadding,
                             verticalArrangement = listArrangement
                         ) {
                             item("summary") {

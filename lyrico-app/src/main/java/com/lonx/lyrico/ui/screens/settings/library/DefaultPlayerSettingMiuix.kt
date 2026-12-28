@@ -23,9 +23,9 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+import com.lonx.lyrico.ui.components.sheet.LocalSheetHeaderPadding
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -39,15 +39,13 @@ internal fun DefaultPlayerSettingMiuix(
     onSelect: (String?) -> Unit,
 ) {
     LazyColumn(
+        contentPadding = LocalSheetHeaderPadding.current,
         modifier = Modifier.fillMaxWidth().heightIn(max = maxListHeight),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         overscrollEffect = null,
     ) {
         items(choices, key = { it.component ?: "built-in" }) { choice ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
-            ) {
+            MiuixSheetCard(modifier = Modifier.fillMaxWidth()) {
                 PlayerChoiceItemMiuix(choice, selected = selected == choice.component) { onSelect(choice.component) }
             }
         }

@@ -20,11 +20,11 @@ import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.lyrics.LyricsLineTrack
 import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.sheet.LocalSheetHeaderPadding
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -39,8 +39,7 @@ internal fun LyricsLineOrderBottomSheetContentMiuix(
 ) {
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp)
+            .fillMaxWidth().padding(top = LocalSheetHeaderPadding.current.calculateTopPadding())
     ) {
         Text(
             text = stringResource(R.string.lyric_line_order_hint),
@@ -53,8 +52,8 @@ internal fun LyricsLineOrderBottomSheetContentMiuix(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp),
-            contentPadding = PaddingValues(horizontal = 0.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = LocalSheetHeaderPadding.current.calculateBottomPadding()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             overscrollEffect = null,
         ) {
             items(
@@ -73,10 +72,7 @@ internal fun LyricsLineOrderBottomSheetContentMiuix(
                         onDragStopped = onDragStopped,
                         interactionSource = interactionSource,
                     )
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
-                    ) {
+                    MiuixSheetCard(modifier = Modifier.fillMaxWidth()) {
                         BasicComponent(
                             modifier = dragModifier,
                             title = stringResource(track.labelRes),

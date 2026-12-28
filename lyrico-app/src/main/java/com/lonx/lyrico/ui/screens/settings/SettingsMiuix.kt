@@ -25,6 +25,7 @@ import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
 import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import top.yukonga.miuix.kmp.basic.Button
@@ -58,7 +59,7 @@ internal fun SettingsPageMiuix(
                     navigationIcon = {
                         com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton(onClick = onBack) {
                             Icon(
-                                LucideIcons.ArrowLeft,
+                                TopBarIcons.ArrowLeft,
                                 stringResource(R.string.action_back),
                             )
                         }

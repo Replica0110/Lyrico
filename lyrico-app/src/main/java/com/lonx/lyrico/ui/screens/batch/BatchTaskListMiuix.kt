@@ -29,6 +29,7 @@ import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
 import com.lonx.lyrico.ui.components.library.illustration.TasksIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
@@ -56,13 +57,13 @@ internal fun BatchTaskListTopBar(
         title = stringResource(R.string.batch_task_list_title),
         navigationIcon = {
             MiuixTopBarIconButton(onClick = onBack) {
-                Icon(LucideIcons.ArrowLeft, contentDescription = stringResource(R.string.action_back))
+                Icon(TopBarIcons.ArrowLeft, contentDescription = stringResource(R.string.action_back))
             }
         },
         actions = {
             MiuixTopBarIconButton(enabled = enabled, onClick = onClear) {
                 Icon(
-                    LucideIcons.Trash,
+                    TopBarIcons.Trash,
                     contentDescription = stringResource(R.string.batch_task_clear_title),
                     tint = if (enabled) MiuixTheme.colorScheme.error
                     else MiuixTheme.colorScheme.onSurfaceVariantActions

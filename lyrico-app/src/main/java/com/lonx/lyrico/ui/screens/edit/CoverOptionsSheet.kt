@@ -2,6 +2,7 @@ package com.lonx.lyrico.ui.screens.edit
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -12,6 +13,7 @@ import com.lonx.lyrico.ui.components.editor.EditorSheet
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
+import com.lonx.lyrico.ui.components.sheet.LocalSheetHeaderPadding
 
 
 @Composable
@@ -28,6 +30,7 @@ internal fun CoverOptionsSheet(
     onCropCover: () -> Unit,
 ) {
     EditorSheet(
+        contentHandlesBottomInsets = true,
         show = show,
         enableNestedScroll = false,
         title = stringResource(R.string.label_cover_options),
@@ -36,7 +39,7 @@ internal fun CoverOptionsSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState()).padding(LocalSheetHeaderPadding.current),
         ) {
             EditorMenuGroup {
                 if (hasCoverSearchSources) {

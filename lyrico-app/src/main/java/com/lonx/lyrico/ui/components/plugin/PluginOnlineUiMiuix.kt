@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
-import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.input.MiuixMenuButton
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownEntry
@@ -34,7 +34,7 @@ internal fun PluginImportMenuMiuix(
         ),
         enabled = enabled,
     ) {
-        Icon(LucideIcons.Plus, label, modifier = androidx.compose.ui.Modifier.size(24.dp))
+        Icon(TopBarIcons.Plus, label, modifier = androidx.compose.ui.Modifier.size(24.dp))
     }
 }
 

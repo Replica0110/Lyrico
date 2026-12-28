@@ -35,12 +35,11 @@ import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
-import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
-import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.pro.SponsorMethod
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
@@ -69,7 +68,6 @@ internal fun ProPageMiuix(
     val selected = Setting.Pro.child(target)?.takeIf { activated }
     ScrollToSetting(topBarListState, selected?.name, 2)
     val behavior = rememberPageScrollBehavior { topBarListState.canScrollBackward }
-    val backdrop = rememberMiuixTopBarBackdrop()
     PageScaffold(
         title = stringResource(Setting.Pro.title),
         onBack = onBack,
@@ -80,7 +78,7 @@ internal fun ProPageMiuix(
                 defaultWindowInsetsPadding = false,
                 navigationIcon = {
                     MiuixTopBarIconButton(onClick = onBack) {
-                        Icon(LucideIcons.ArrowLeft, stringResource(R.string.action_back))
+                        Icon(TopBarIcons.ArrowLeft, stringResource(R.string.action_back))
                     }
                 },
                 scrollBehavior = behavior,
@@ -89,7 +87,7 @@ internal fun ProPageMiuix(
     ) { padding ->
         LazyColumn(
             state = topBarListState,
-            modifier = Modifier.fillMaxSize().miuixTopBarSource(backdrop).pageScroll(behavior),
+            modifier = Modifier.fillMaxSize().pageScroll(behavior),
             contentPadding = scaffoldContentPadding(padding, bottomExtra = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             overscrollEffect = null,

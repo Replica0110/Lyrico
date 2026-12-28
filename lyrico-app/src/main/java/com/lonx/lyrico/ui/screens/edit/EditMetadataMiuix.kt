@@ -36,7 +36,7 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.fab.GlassFabBackdrop
-import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
@@ -79,13 +79,16 @@ internal fun EditMetadataPageMiuix(
                         defaultWindowInsetsPadding = false,
                         navigationIcon = {
                             MiuixTopBarIconButton(onClick = onBack) {
-                                Icon(imageVector = LucideIcons.ArrowLeft, contentDescription = null)
+                                Icon(imageVector = TopBarIcons.ArrowLeft, contentDescription = null)
                             }
                         },
                         actions = {
-                            MiuixTopBarIconButton(onClick = onSave, enabled = !uiState.isSaving) {
-                                if (uiState.isSaving) CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                                else Icon(imageVector = LucideIcons.Check, contentDescription = null)
+                            MiuixTopBarIconButton(
+                                onClick = onSave,
+                                enabled = !uiState.isSaving,
+                                indicator = if (uiState.isSaving) ({ CircularProgressIndicator(Modifier.size(24.dp)) }) else null,
+                            ) {
+                                Icon(imageVector = TopBarIcons.Check, contentDescription = null)
                             }
                         },
                         scrollBehavior = topAppBarScrollBehavior,

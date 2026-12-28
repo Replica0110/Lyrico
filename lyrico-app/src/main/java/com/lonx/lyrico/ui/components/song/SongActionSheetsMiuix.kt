@@ -7,8 +7,8 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogTextField
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -18,7 +18,7 @@ internal fun RenameSongInputMiuix(
     extensionDot: String,
     modifier: Modifier = Modifier,
 ) {
-    TextField(
+    MiuixDialogTextField(
         state = nameState,
         modifier = modifier.fillMaxWidth(),
         trailingIcon = {

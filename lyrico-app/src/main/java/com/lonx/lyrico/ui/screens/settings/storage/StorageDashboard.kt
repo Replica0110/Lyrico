@@ -61,7 +61,7 @@ import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.button.PillButtonSize
-import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.progress.AppLinearProgressIndicator
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
@@ -108,7 +108,7 @@ internal fun StorageDashboard(
                 defaultWindowInsetsPadding = false,
                 navigationIcon = {
                     MiuixTopBarIconButton(onClick = onBack) {
-                        Icon(LucideIcons.ArrowLeft, stringResource(R.string.action_back))
+                        Icon(TopBarIcons.ArrowLeft, stringResource(R.string.action_back))
                     }
                 },
                 scrollBehavior = behavior,

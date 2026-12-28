@@ -23,6 +23,7 @@ fun YesNoBottomSheet(
     cancelEnabled: Boolean = true,
     groupContent: Boolean = false,
     scrollContent: Boolean = true,
+    tools: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ActionBottomSheet(
@@ -34,6 +35,7 @@ fun YesNoBottomSheet(
         onDismissFinished = onDismissFinished,
         groupContent = groupContent,
         scrollContent = scrollContent,
+        tools = tools,
         footer = {
             SheetConfirmActions(cancelText, confirmText, onCancel, onConfirm, confirmEnabled, cancelEnabled)
         },

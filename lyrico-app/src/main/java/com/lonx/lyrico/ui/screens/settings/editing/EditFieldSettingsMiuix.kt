@@ -19,7 +19,7 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
-import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import top.yukonga.miuix.kmp.basic.Icon
@@ -80,15 +80,15 @@ internal fun EditFieldSettingsMiuixTopBar(
         defaultWindowInsetsPadding = false,
         navigationIcon = {
             MiuixTopBarIconButton(onClick = onBack) {
-                Icon(LucideIcons.ArrowLeft, stringResource(R.string.action_back))
+                Icon(TopBarIcons.ArrowLeft, stringResource(R.string.action_back))
             }
         },
         actions = {
             MiuixTopBarIconButton(onClick = onReset) {
-                Icon(LucideIcons.RotateCcw, stringResource(R.string.reset_to_default))
+                Icon(TopBarIcons.RotateCcw, stringResource(R.string.reset_to_default))
             }
             MiuixTopBarIconButton(onClick = onAdd) {
-                Icon(LucideIcons.Plus, contentDescription = stringResource(R.string.custom_tag_add_key))
+                Icon(TopBarIcons.Plus, contentDescription = stringResource(R.string.custom_tag_add_key))
             }
         },
         scrollBehavior = scrollBehavior,

@@ -3,11 +3,9 @@ package com.lonx.lyrico.ui.components.lyrics
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
@@ -17,11 +15,9 @@ import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun LyricsRenderConfigBottomSheetMiuix(
@@ -45,14 +41,7 @@ internal fun LyricsRenderConfigBottomSheetMiuix(
         onDismissRequest = onDismissRequest
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Card(
-                modifier = Modifier
-                    .padding(bottom = 12.dp)
-                    .fillMaxWidth(),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.secondaryContainer
-                )
-            ) {
+            MiuixSheetCard(modifier = Modifier.fillMaxWidth()) {
                 config?.let { lyricConfig ->
                     val lyricFormatItems = LyricsFormat.entries.map {
                         stringResource(it.labelRes)

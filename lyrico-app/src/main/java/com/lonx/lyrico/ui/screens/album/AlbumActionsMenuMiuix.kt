@@ -3,7 +3,7 @@ package com.lonx.lyrico.ui.screens.album
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
-import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.input.MiuixMenuButton
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
@@ -22,7 +22,7 @@ internal fun AlbumActionsMenuMiuix(
         )
     ) {
         Icon(
-            imageVector = LucideIcons.EllipsisVertical,
+            imageVector = TopBarIcons.EllipsisVertical,
             contentDescription = stringResource(R.string.album_action_more)
         )
     }

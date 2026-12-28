@@ -8,6 +8,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,6 +27,8 @@ import com.lonx.lyrico.data.batch.BatchMatchConfig
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.metadata.MetadataWriteMode
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.ui.components.sheet.LocalSheetHeaderPadding
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetTabs
 import com.lonx.lyrico.ui.components.sheet.YesNoBottomSheet
 import com.lonx.lyrico.ui.components.tabs.AppTabs
 import com.lonx.lyrico.ui.theme.LocalUiEngine
@@ -90,6 +93,12 @@ fun BatchMatchConfigBottomSheet(
         config = config.copy(preferFileName = checked, targetModes = updatedTargetModes)
     }
 
+    val salt = LocalUiEngine.current == UiEngine.SALT
+    var selectedTab by remember(matchType) { mutableIntStateOf(0) }
+    val labels = listOf(
+        stringResource(R.string.batch_match_options),
+        stringResource(R.string.batch_match_sources),
+    )
     YesNoBottomSheet(
         show = show,
         title = stringResource(
@@ -102,18 +111,19 @@ fun BatchMatchConfigBottomSheet(
         enableNestedScroll = false,
         scrollContent = false,
         confirmEnabled = config.selectSourceIds(sources.map { it.id }, matchType.sourceType).isNotEmpty(),
+        tools = if (salt) null else {
+            { MiuixSheetTabs(labels, selectedTab) { selectedTab = it } }
+        },
         content = {
-            var selectedTab by remember(matchType) { mutableIntStateOf(0) }
             Column(Modifier.fillMaxWidth()) {
-                AppTabs(
-                    tabs = listOf(
-                        stringResource(R.string.batch_match_options),
-                        stringResource(R.string.batch_match_sources)
-                    ),
-                    outerPadding = if (LocalUiEngine.current== UiEngine.MIUIX) PaddingValues(bottom = 8.dp) else PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                    selectedIndex = selectedTab,
-                    onSelected = { selectedTab = it }
-                )
+                if (salt) {
+                    AppTabs(
+                        tabs = labels,
+                        outerPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                        selectedIndex = selectedTab,
+                        onSelected = { selectedTab = it },
+                    )
+                }
                 AnimatedContent(
                     targetState = selectedTab,
                     transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
@@ -121,7 +131,11 @@ fun BatchMatchConfigBottomSheet(
                 ) { tab ->
                     pageStateHolder.SaveableStateProvider(tab) {
                         if (tab == 1) {
-                            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                            Column(
+                                Modifier.fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(LocalSheetHeaderPadding.current),
+                            ) {
                                 BatchMatchSourceOptions(config, matchType.sourceType, sources) { config = it }
                             }
                         } else when (LocalUiEngine.current) {
@@ -146,6 +160,7 @@ fun BatchMatchConfigBottomSheet(
                 }
             }
         },
+        onDismissFinished = { selectedTab = 0 },
         onDismissRequest = { onDismissRequest(config) },
         onConfirm = {
             onConfirm(config)

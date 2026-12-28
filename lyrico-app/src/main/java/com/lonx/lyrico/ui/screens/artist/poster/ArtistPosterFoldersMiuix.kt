@@ -14,6 +14,7 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.input.MiuixMenuButton
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.ArtistPosterFolderIllustration
@@ -44,7 +45,7 @@ internal fun ArtistPosterFoldersPageMiuix(
                 defaultWindowInsetsPadding = false,
                 navigationIcon = {
                     MiuixTopBarIconButton(onClick = actions.onBack) {
-                        Icon(LucideIcons.ArrowLeft, stringResource(R.string.artist_poster_back))
+                        Icon(TopBarIcons.ArrowLeft, stringResource(R.string.artist_poster_back))
                     }
                 },
                 actions = {
@@ -62,7 +63,7 @@ internal fun ArtistPosterFoldersPageMiuix(
                         ),
                         enabled = menuEnabled,
                     ) {
-                        Icon(LucideIcons.EllipsisVertical, stringResource(R.string.cd_more_actions))
+                        Icon(TopBarIcons.EllipsisVertical, stringResource(R.string.cd_more_actions))
                     }
                 },
                 scrollBehavior = scrollBehavior,

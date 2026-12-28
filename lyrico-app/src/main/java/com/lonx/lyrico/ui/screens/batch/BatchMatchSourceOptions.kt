@@ -27,13 +27,11 @@ import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
 import com.lonx.lyrico.ui.components.input.SaltDropdownRow
 import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.ItemCheck
 import com.moriafly.salt.ui.RoundedColumn
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun BatchMatchSourceOptions(
@@ -142,10 +140,7 @@ internal fun BatchMatchSourceOptions(
     if (LocalUiEngine.current == UiEngine.SALT) {
         RoundedColumn { content() }
     } else {
-        Card(
-            modifier = Modifier.padding(top = 12.dp),
-            colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)
-        ) { content() }
+        MiuixSheetCard(modifier = Modifier.padding(top = 12.dp)) { content() }
     }
 }
 

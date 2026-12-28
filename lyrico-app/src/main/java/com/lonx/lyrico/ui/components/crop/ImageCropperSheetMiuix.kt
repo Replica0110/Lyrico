@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.sheet.LocalSheetHeaderPadding
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
 import com.lonx.lyrico.ui.components.sheet.SheetConfirmActions
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
@@ -44,7 +46,7 @@ internal fun ImageCropperSheetMiuix(
             )
         },
     ) {
-        Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(LocalSheetHeaderPadding.current)) {
             if (state != null) {
                 ImageCropper(state, Modifier.fillMaxWidth())
             } else {

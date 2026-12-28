@@ -21,6 +21,7 @@ internal fun EditorSheet(
     onDismissRequest: () -> Unit,
     enableNestedScroll: Boolean = false,
     tools: (@Composable () -> Unit)? = null,
+    contentHandlesBottomInsets: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (LocalUiEngine.current == UiEngine.SALT)
@@ -45,7 +46,8 @@ internal fun EditorSheet(
             title = title,
             enableNestedScroll = enableNestedScroll,
             onDismissRequest = onDismissRequest,
-            tools = tools,
+            endAction = tools,
+            contentHandlesBottomInsets = contentHandlesBottomInsets,
             content = content,
         )
 }

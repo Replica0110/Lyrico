@@ -34,16 +34,15 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopBarTabs
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.bar.SongSelectionTopAppBar
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
-import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogButton
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.input.MiuixMenuButton
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldHorizontalBottomPadding
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
@@ -130,7 +129,7 @@ internal fun FolderManagerMiuix(
                         navigationIcon = {
                             MiuixTopBarIconButton(onClick = onBack) {
                                 Icon(
-                                    imageVector = LucideIcons.ArrowLeft,
+                                    imageVector = TopBarIcons.ArrowLeft,
                                     contentDescription = null,
                                 )
                             }
@@ -139,7 +138,7 @@ internal fun FolderManagerMiuix(
                             if (state.isRoot) {
                                 MiuixTopBarIconButton(onClick = onAddFolder) {
                                     Icon(
-                                        imageVector = LucideIcons.FolderPlus,
+                                        imageVector = TopBarIcons.FolderPlus,
                                         contentDescription = stringResource(R.string.action_add_folder),
                                     )
                                 }
@@ -166,7 +165,7 @@ internal fun FolderManagerMiuix(
                                     ),
                                 ) {
                                     Icon(
-                                        imageVector = LucideIcons.Sort,
+                                        imageVector = TopBarIcons.Sort,
                                         contentDescription = stringResource(R.string.cd_sort),
                                     )
                                 }
@@ -237,19 +236,19 @@ private fun RemoveFolderDialogMiuix(
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(
+                MiuixDialogButton(
                     text = stringResource(R.string.cancel),
                     onClick = onDismissRequest,
                     modifier = Modifier.weight(1f),
                 )
 
-                Spacer(Modifier.width(20.dp))
+                Spacer(Modifier.width(12.dp))
 
-                TextButton(
+                MiuixDialogButton(
                     text = stringResource(R.string.confirm),
                     onClick = onConfirm,
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    primary = true,
                 )
             }
         }

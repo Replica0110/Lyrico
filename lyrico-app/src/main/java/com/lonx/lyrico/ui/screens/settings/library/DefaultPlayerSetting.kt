@@ -84,6 +84,7 @@ internal fun SettingsItemsScope.DefaultPlayerSetting(
         onDismissRequest = { showPicker = false },
         groupContent = false,
         scrollContent = false,
+        contentHandlesBottomInsets = true,
         content = {
             val choices = playerChoices(players)
             if (salt) DefaultPlayerSettingSalt(choices, selected, maxListHeight, ::save)

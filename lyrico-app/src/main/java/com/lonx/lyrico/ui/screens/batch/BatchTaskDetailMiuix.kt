@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -28,9 +29,11 @@ import com.lonx.lyrico.data.db.entity.BatchTaskItemEntity
 import com.lonx.lyrico.data.lyrics.LyricsOperation
 import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
+import com.lonx.lyrico.ui.components.bar.LocalGlassTopBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
-import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.GlassIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.ListIllustration
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
@@ -55,14 +58,15 @@ internal fun BatchTaskDetailTopBar(
         title = stringResource(R.string.batch_task_detail_title),
         navigationIcon = {
             MiuixTopBarIconButton(onClick = onBack) {
-                Icon(LucideIcons.ArrowLeft, contentDescription = stringResource(R.string.action_back))
+                Icon(TopBarIcons.ArrowLeft, contentDescription = stringResource(R.string.action_back))
             }
         },
         actions = {
             if (task != null && (task.status == BatchTaskStatus.RUNNING || task.status == BatchTaskStatus.QUEUED)) {
                 MiuixTopBarIconButton(onClick = onCancel) {
                     Icon(
-                        painter = painterResource(android.R.drawable.ic_menu_close_clear_cancel),
+                        painter = if (LocalGlassTopBar.current) rememberVectorPainter(GlassIcons.Close1)
+                        else painterResource(android.R.drawable.ic_menu_close_clear_cancel),
                         contentDescription = stringResource(R.string.action_close),
                         tint = MiuixTheme.colorScheme.error
                     )

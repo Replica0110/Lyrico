@@ -2,9 +2,6 @@ package com.lonx.lyrico.ui.components.sheet
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** The existing song item menu layout, shared by artist and poster file menus. */
 @Composable
@@ -30,7 +27,7 @@ fun ItemMenuBottomSheet(
         enableNestedScroll = enableNestedScroll,
         scrollContent = true,
         onDismissRequest = onDismissRequest, onDismissFinished = onDismissFinished) {
-        Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+        MiuixSheetCard {
             content()
         }
     }

@@ -13,7 +13,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -26,13 +25,12 @@ import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarTransition
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
-import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.scaffold.PageScaffoldMiuix
 import com.lonx.lyrico.ui.components.scaffold.pageScrollMiuix
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.TopAppBarState
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
@@ -49,9 +47,8 @@ internal fun LibraryDetailScaffoldMiuix(
     val scope = rememberCoroutineScope()
     val scrollBehavior = rememberPageScrollBehavior()
     // 紧凑顶栏固定高度，单独按封面的实测高度折叠。切换标签共用这个进度。
-    val headerScroll = MiuixScrollBehavior()
-    val showTitle by remember(headerScroll) {
-        derivedStateOf { headerScroll.state.collapsedFraction >= 1f / 3f }
+    val showTitle by remember(scrollBehavior) {
+        derivedStateOf { scrollBehavior.state.collapsedFraction >= 1f / 3f }
     }
     PageScaffoldMiuix(
         topBar = {
@@ -64,7 +61,7 @@ internal fun LibraryDetailScaffoldMiuix(
                 actions = actions,
             ) {
                 Column {
-                    Box(Modifier.fillMaxWidth().collapseHeader(headerScroll.state)) { header() }
+                    Box(Modifier.fillMaxWidth().collapseHeader(scrollBehavior.state)) { header() }
                     val backdrop = LocalTopBarBackdrop.current
                     GlassSegmentedTabRow(
                         tabs = detail.tabs,
@@ -85,15 +82,14 @@ internal fun LibraryDetailScaffoldMiuix(
         detail.Pages(
             padding = padding,
             onThumbScroll = { offset ->
-                val state = headerScroll.state
+                val state = scrollBehavior.state
                 state.heightOffset = if (offset > 0) state.heightOffsetLimit else 0f
             },
         ) { grid, active ->
             BindMiuixTopBarScrollState(scrollBehavior, active) {
                 grid.canScrollBackward || scrollBehavior.state.overscrollOffset < -1f
             }
-            val modifier = Modifier.pageScrollMiuix(scrollBehavior, active)
-            if (active) modifier.nestedScroll(headerScroll.nestedScrollConnection) else modifier
+            Modifier.pageScrollMiuix(scrollBehavior, active)
         }
     }
 }
@@ -114,28 +110,29 @@ private fun LibraryDetailTopBarMiuix(
         titleAlpha = { if (selection != null) 1f else titleAlpha },
         // 封面在顶栏内随滚动收起，不能用初始展开高度作为最小高度。
         retainHeight = false,
+        contentOwnsCollapse = true,
         scrollBehavior = scrollBehavior,
         navigationIcon = {
-            SelectionTopBarTransition(selection, Alignment.CenterStart) { selected ->
+            SelectionTopBarTransition(selection, Alignment.CenterStart, GlassTopAppBarDefaults.ButtonSize) { selected ->
                 if (selected == null) {
                     MiuixTopBarIconButton(onClick = onBack) {
-                        Icon(LucideIcons.ArrowLeft, stringResource(R.string.action_back))
+                        Icon(TopBarIcons.ArrowLeft, stringResource(R.string.action_back))
                     }
                 } else {
                     MiuixTopBarIconButton(onClick = selected.onClose) {
-                        Icon(LucideIcons.Close, stringResource(R.string.action_close))
+                        Icon(TopBarIcons.Close, stringResource(R.string.action_close))
                     }
                 }
             }
         },
         actions = {
-            SelectionTopBarTransition(selection, Alignment.CenterEnd) { selected ->
+            SelectionTopBarTransition(selection, Alignment.CenterEnd, GlassTopAppBarDefaults.ButtonSize) { selected ->
                 if (selected == null) {
                     actions()
                 } else {
                     MiuixTopBarIconButton(onClick = selected.onToggleAll) {
                         Icon(
-                            LucideIcons.ListChecks,
+                            TopBarIcons.ListChecks,
                             stringResource(if (selected.allSelected) R.string.action_deselect_all else R.string.action_select_all),
                         )
                     }

@@ -35,14 +35,15 @@ import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
-import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.LogsIllustration
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
+import com.lonx.lyrico.ui.components.sheet.LocalSheetHeaderPadding
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.TargetRow
@@ -91,7 +92,7 @@ internal fun AppLogPageMiuix(
                 navigationIcon = {
                     MiuixTopBarIconButton(onClick = onBack) {
                         Icon(
-                            imageVector = LucideIcons.ArrowLeft,
+                            imageVector = TopBarIcons.ArrowLeft,
                             contentDescription = stringResource(R.string.action_back)
                         )
                     }
@@ -102,7 +103,7 @@ internal fun AppLogPageMiuix(
                         onClick = onExport
                     ) {
                         Icon(
-                            imageVector = LucideIcons.Share2,
+                            imageVector = TopBarIcons.Share2,
                             contentDescription = stringResource(R.string.action_export_logs)
                         )
                     }
@@ -111,7 +112,7 @@ internal fun AppLogPageMiuix(
                         onClick = onDelete
                     ) {
                         Icon(
-                            imageVector = LucideIcons.Trash,
+                            imageVector = TopBarIcons.Trash,
                             contentDescription = stringResource(R.string.action_delete),
                             tint = MiuixTheme.colorScheme.error
                         )
@@ -295,14 +296,15 @@ private fun AppLogDetailSheet(
     onCopy: (AppLogEntity) -> Unit
 ) {
     MiuixBottomSheet(
+        contentHandlesBottomInsets = true,
         show = show,
         enableNestedScroll = false,
         title = stringResource(R.string.app_log_detail_title),
-        tools = log?.let { current ->
+        endAction = log?.let { current ->
             {
                 MiuixTopBarIconButton(onClick = { onCopy(current) }) {
                     Icon(
-                        imageVector = LucideIcons.Copy,
+                        imageVector = TopBarIcons.Copy,
                         contentDescription = stringResource(R.string.action_copy_log)
                     )
                 }
@@ -315,7 +317,7 @@ private fun AppLogDetailSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()).padding(LocalSheetHeaderPadding.current)
         ) {
             AppLogDetailContent(current)
         }

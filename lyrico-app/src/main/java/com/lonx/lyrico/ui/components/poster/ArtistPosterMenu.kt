@@ -2,6 +2,7 @@ package com.lonx.lyrico.ui.components.poster
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -21,12 +22,11 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
 import com.lonx.lyrico.ui.components.sheet.ItemMenuBottomSheet
+import com.lonx.lyrico.ui.components.sheet.LocalSheetHeaderPadding
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
 /**
@@ -287,6 +287,7 @@ fun ArtistPosterMenu(
     val pickerRequest = state.pickerRequest
     MiuixBottomSheet(
         show = pickerRequest != null,
+        contentHandlesBottomInsets = true,
         enableNestedScroll = false,
         title = stringResource(
             if (pickerRequest?.picksArtist == true) R.string.label_select_artist
@@ -297,11 +298,9 @@ fun ArtistPosterMenu(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState()).padding(LocalSheetHeaderPadding.current),
         ) {
-            Card(
-                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)
-            ) {
+            MiuixSheetCard {
                 if (pickerRequest?.picksArtist == true) {
                     artists.forEach { artistName ->
                         // 一个艺术家只有一张海报，所以这里要回答的是「选了它会替换还是新增」，

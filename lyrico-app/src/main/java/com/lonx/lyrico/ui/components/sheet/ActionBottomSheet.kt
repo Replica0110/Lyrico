@@ -43,6 +43,8 @@ fun ActionBottomSheet(
     /** 正文滚动出口：内容自带 LazyColumn/verticalScroll 时置 false，避免嵌套滚动。 */
     scrollContent: Boolean = true,
     saltFooter: (@Composable () -> Unit)? = null,
+    scrollOffset: (() -> Float)? = null,
+    contentHandlesBottomInsets: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (LocalUiEngine.current == UiEngine.SALT) {
@@ -82,6 +84,8 @@ fun ActionBottomSheet(
         tools = tools,
         footer = footer,
         scrollContent = scrollContent,
+        contentHandlesBottomInsets = contentHandlesBottomInsets,
+        scrollOffset = scrollOffset,
         content = content,
     )
 }

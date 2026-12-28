@@ -23,9 +23,9 @@ import com.lonx.lyrico.data.artwork.CoverRequest
 import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.image.PreviewableImage
+import com.lonx.lyrico.ui.components.sheet.LocalSheetHeaderPadding
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -44,6 +44,7 @@ internal fun SongDetailBottomSheetMiuix(
 
 
     MiuixBottomSheet(
+        contentHandlesBottomInsets = true,
         show = show,
         enableNestedScroll = false,
         onDismissRequest = {
@@ -53,7 +54,7 @@ internal fun SongDetailBottomSheetMiuix(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState()).padding(LocalSheetHeaderPadding.current),
         ) {
             Row(
                 modifier = Modifier
@@ -90,12 +91,7 @@ internal fun SongDetailBottomSheetMiuix(
                 }
             }
 
-            Card(
-                modifier = Modifier.padding(bottom = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.secondaryContainer,
-                )
-            ) {
+            MiuixSheetCard {
                 rows.forEach { (label, value) ->
                     SongDetailItemMiuix(label = label, value = value, onCopy = onCopy)
                 }

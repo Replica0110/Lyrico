@@ -136,7 +136,7 @@ private fun CompactPluginListItemSalt(
     onCheckChanged: (Boolean) -> Unit, onConfig: () -> Unit, modifier: Modifier = Modifier
 ) {
     val pluginName = plugin.displayName
-    val versionText = if (update?.isDownloading == true) "${plugin.versionName} · ${update.percent}%" else plugin.versionName
+    val versionText = if (update?.isDownloading == true) "${plugin.versionName}  ${update.percent}%" else plugin.versionName
     val pluginTypeText = plugin.displaySourceTypes.map { stringResource(it.labelRes()) }.joinToString(" / ")
     val actionStyle = PillButtonDefaults.style(PillButtonSize.Small).copy(
         height = 30.dp, iconOnlyPadding = PaddingValues(6.dp)

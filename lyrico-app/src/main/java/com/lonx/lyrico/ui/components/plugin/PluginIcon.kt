@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +46,7 @@ internal fun PluginIconFrame(
     placeholder: @Composable () -> Unit,
 ) {
     val iconFile = iconPath?.takeIf { it.isNotBlank() }?.let(::File)
+    var failed by remember(iconFile) { mutableStateOf(false) }
     Box(
         modifier = modifier
             .size(size)
@@ -49,9 +54,10 @@ internal fun PluginIconFrame(
             .background(background),
         contentAlignment = Alignment.Center,
     ) {
-        if (iconFile != null) {
+        if (iconFile != null && !failed) {
             AsyncImage(
                 model = iconFile,
+                onError = { failed = true },
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(size),

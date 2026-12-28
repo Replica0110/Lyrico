@@ -280,6 +280,7 @@ private fun StepperSideButton(
     Box(
         modifier = Modifier
             .width(STEPPER_BUTTON_WIDTH)
+            .repeatOffset(enabled, onClick)
             .fillMaxHeight()
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center

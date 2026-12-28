@@ -87,6 +87,16 @@ internal class DialogTestHost(
         assertTrue(button.config[SemanticsActions.OnClick].action!!.invoke())
     }
 
+    fun <T> hold(label: String, whilePressed: DialogTestHost.() -> T): T {
+        val center = findLabel(label).boundsInRoot.center
+        host.touch(MotionEvent.ACTION_DOWN, center.x, center.y)
+        return try {
+            whilePressed()
+        } finally {
+            host.touch(MotionEvent.ACTION_UP, center.x, center.y)
+        }
+    }
+
     fun swipe(start: Float, end: Float, y: Float) {
         host.touch(MotionEvent.ACTION_DOWN, start, y)
         repeat(10) { host.touch(MotionEvent.ACTION_MOVE, start + (end - start) * (it + 1) / 10f, y) }

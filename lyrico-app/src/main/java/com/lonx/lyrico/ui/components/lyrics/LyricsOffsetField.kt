@@ -1,13 +1,19 @@
 package com.lonx.lyrico.ui.components.lyrics
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
@@ -164,6 +170,31 @@ fun LyricsOffsetInputDialog(
                 onConfirm = { if (visible) value?.let(onConfirm) },
                 modifier = modifier,
             )
+        }
+    }
+}
+
+/** 短按交给主题按钮，开始连调后消费抬手事件，避免松开时再走一步。 */
+@Composable
+internal fun Modifier.repeatOffset(enabled: Boolean, onStep: () -> Unit): Modifier {
+    val step by rememberUpdatedState(onStep)
+    if (!enabled) return this
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var timeout = viewConfiguration.longPressTimeoutMillis
+            var repeating = false
+            while (true) {
+                val finished = withTimeoutOrNull(timeout) {
+                    val up = waitForUpOrCancellation(PointerEventPass.Initial)
+                    if (repeating) up?.consume()
+                    true
+                }
+                if (finished == true) break
+                step()
+                repeating = true
+                timeout = 110L
+            }
         }
     }
 }

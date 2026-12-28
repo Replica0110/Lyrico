@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.LocalTopBarBackdrop
+import com.lonx.lyrico.ui.components.bar.MiuixSelectAllButton
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
@@ -140,12 +141,7 @@ private fun LibraryDetailTopBarMiuix(
                 if (selected == null) {
                     actions()
                 } else {
-                    MiuixTopBarIconButton(onClick = selected.onToggleAll) {
-                        Icon(
-                            LucideIcons.ListChecks,
-                            stringResource(if (selected.allSelected) R.string.action_deselect_all else R.string.action_select_all),
-                        )
-                    }
+                    MiuixSelectAllButton(selected.allSelected, selected.onToggleAll)
                 }
             }
         },

@@ -46,6 +46,7 @@ import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetIconButton
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.TargetRow
 import com.lonx.lyrico.ui.screens.settings.rememberListFocus
@@ -301,7 +302,7 @@ private fun AppLogDetailSheet(
         title = stringResource(R.string.app_log_detail_title),
         tools = log?.let { current ->
             {
-                MiuixTopBarIconButton(onClick = { onCopy(current) }) {
+                MiuixSheetIconButton(onClick = { onCopy(current) }) {
                     Icon(
                         imageVector = LucideIcons.Copy,
                         contentDescription = stringResource(R.string.action_copy_log)

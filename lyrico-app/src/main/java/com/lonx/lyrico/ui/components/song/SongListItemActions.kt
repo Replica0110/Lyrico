@@ -1,7 +1,9 @@
 package com.lonx.lyrico.ui.components.song
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
+import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
@@ -26,12 +28,10 @@ fun SongListItemActions(
             onClick = onToggleSelection
         )
     } else {
-        IconButton(
-            onClick = onShowMenu
-        ) {
+        IconButton(onClick = onShowMenu) {
             Icon(
                 imageVector = LucideIcons.EllipsisVertical,
-                contentDescription = "More"
+                contentDescription = stringResource(R.string.cd_more_actions)
             )
         }
     }

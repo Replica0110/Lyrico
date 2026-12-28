@@ -53,12 +53,13 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -138,17 +139,17 @@ internal fun BatchRenameConfigTab(
         item {
             SmallTitle(text = stringResource(R.string.rename_format))
             MiuixPageCard(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                TextField(
+                GlassTextField(
                     modifier = Modifier.padding(12.dp),
                     state = formatState,
                     colors = miuixPageTextFieldColors(),
                     trailingIcon = {
                         Box {
-                            MiuixTopBarIconButton(
+                            IconButton(
                                 modifier = Modifier.padding(end = 12.dp),
                                 onClick = { onDropdownVisibleChange(true) }
                             ) {
-                                Icon(LucideIcons.FileMusic, contentDescription = null)
+                                Icon(LucideIcons.FileMusic, contentDescription = stringResource(R.string.rename_format))
                             }
                             MiuixListPopup(
                                 show = showDropdowns,

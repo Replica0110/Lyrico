@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -94,6 +95,12 @@ internal fun pillButtonColorsMiuix(): PillButtonColors {
         disabledContainerColor = fill,
         disabledContentColor = scheme.disabledOnSurface,
     )
+}
+
+@Composable
+internal fun PillButtonColors.inlineIconOnGlass(): PillButtonColors {
+    if (LocalMiuixBackdrop.current == null) return this
+    return copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
 }
 
 @Composable

@@ -34,6 +34,7 @@ import com.lonx.lyrico.plugin.distribution.PluginUpdateState
 import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.button.PillButtonSize
+import com.lonx.lyrico.ui.components.button.inlineIconOnGlass
 import com.lonx.lyrico.ui.components.card.MiuixListCard
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.plugin.PluginIcon
@@ -155,8 +156,10 @@ private fun CompactPluginListItemMiuix(
     val actionColors = PillButtonDefaults.colors(
         contentColor = colorScheme.onSurface.copy(alpha = if (isDarkTheme) 0.7f else 0.9f),
         containerColor = colorScheme.secondaryContainer.copy(alpha = 0.8f)
-    )
-    val dangerColors = PillButtonDefaults.colors(contentColor = colorScheme.error, containerColor = colorScheme.errorContainer.copy(alpha = 0.45f))
+    ).inlineIconOnGlass()
+    val dangerColors = PillButtonDefaults.colors(
+        contentColor = colorScheme.error, containerColor = colorScheme.errorContainer.copy(alpha = 0.45f),
+    ).inlineIconOnGlass()
     MiuixListCard(modifier = modifier, insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             PluginIcon(plugin.iconPath, pluginName, size = 36.dp)

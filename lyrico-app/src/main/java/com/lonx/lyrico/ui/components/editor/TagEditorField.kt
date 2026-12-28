@@ -46,6 +46,7 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.button.PillButtonSize
+import com.lonx.lyrico.ui.components.button.inlineIconOnGlass
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.SaltTheme
@@ -185,7 +186,7 @@ internal fun EditorIconAction(
             containerColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
             disabledContainerColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.03f),
             contentColor = MiuixTheme.colorScheme.onSurface,
-        )
+        ).inlineIconOnGlass()
     }
     PillButton(
         text = label,

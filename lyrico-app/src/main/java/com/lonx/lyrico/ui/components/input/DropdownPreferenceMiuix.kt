@@ -1,5 +1,6 @@
 package com.lonx.lyrico.ui.components.input
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +23,8 @@ import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Standard preference row and native popup share the app's interface material. */
@@ -41,7 +44,7 @@ internal fun MiuixDropdownPreference(
     startAction: (@Composable () -> Unit)? = null,
 ) {
     val backdrop = LocalMiuixBackdrop.current
-    if (backdrop != null && !useWindowHost && valueText == null && selectedIndex in items.indices) {
+    if (backdrop != null && valueText == null) {
         GlassDropdownPreference(
             title = title,
             items = items,
@@ -52,7 +55,7 @@ internal fun MiuixDropdownPreference(
             enabled = enabled,
             showValue = showValue,
             startAction = startAction,
-            renderInRootScaffold = renderInRootScaffold,
+            renderInRootScaffold = renderInRootScaffold && !useWindowHost,
             backdrop = backdrop,
         )
         return
@@ -96,8 +99,9 @@ internal fun MiuixDropdownPreference(
     valueText: String? = null,
     startAction: (@Composable () -> Unit)? = null,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var holdDown by remember { mutableStateOf(false) }
+    val backdrop = LocalMiuixBackdrop.current
+    var expanded by remember(backdrop, useWindowHost) { mutableStateOf(false) }
+    var holdDown by remember(backdrop, useWindowHost) { mutableStateOf(false) }
     val actualEnabled = enabled && entry.enabled && entry.items.isNotEmpty()
     LaunchedEffect(actualEnabled) {
         if (!actualEnabled) expanded = false
@@ -111,17 +115,23 @@ internal fun MiuixDropdownPreference(
         summary = summary,
         startAction = startAction,
         endActions = {
+            val anchor = if (backdrop != null) rememberGlassPopupAnchor() else null
             val value = valueText ?: entry.items.firstOrNull { it.selected }?.text
-            if (showValue && !value.isNullOrEmpty()) {
-                Text(
-                    text = value,
-                    modifier = Modifier.padding(end = 8.dp).align(Alignment.CenterVertically).weight(1f, fill = false),
-                    fontSize = MiuixTheme.textStyles.body2.fontSize,
-                    color = actionColor,
-                    textAlign = TextAlign.End,
-                )
+            Row(
+                modifier = if (anchor != null) Modifier.glassPopupAnchorValue(anchor) else Modifier,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (showValue && !value.isNullOrEmpty()) {
+                    Text(
+                        text = value,
+                        modifier = Modifier.padding(end = 8.dp).weight(1f, fill = false),
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = actionColor,
+                        textAlign = TextAlign.End,
+                    )
+                }
+                DropdownArrowEndAction(actionColor = actionColor)
             }
-            DropdownArrowEndAction(actionColor = actionColor)
             MiuixListPopup(
                 show = expanded && actualEnabled,
                 items = entry.items,
@@ -130,6 +140,7 @@ internal fun MiuixDropdownPreference(
                 renderInRootScaffold = renderInRootScaffold,
                 useWindowHost = useWindowHost,
                 collapseOnSelection = collapseOnSelection,
+                valueAnchor = anchor,
             )
         },
         enabled = actualEnabled,

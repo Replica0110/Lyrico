@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -47,6 +48,7 @@ import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -68,10 +70,6 @@ internal fun LyricsOffsetFieldMiuix(
     val glass = LocalMiuixBackdrop.current != null
     val track = if (glass) GlassTextFieldDefaults.textFieldColors().backgroundColor else scheme.secondaryContainer
     val valueFill = if (glass) scheme.surface.copy(alpha = 0.78f) else scheme.surface
-    val actions = if (glass) ButtonDefaults.textButtonColors(
-        color = track,
-        disabledColor = track.copy(alpha = track.alpha * 0.5f),
-    ) else ButtonDefaults.textButtonColors()
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // 分段步进器：一个容器里放两侧按钮与中间数值，避免三个控件各自为政。
         Row(
@@ -167,23 +165,38 @@ internal fun LyricsOffsetFieldMiuix(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            TextButton(
+            OffsetActionButton(
                 text = stringResource(R.string.action_reset),
-                colors = actions,
-                onClick = { onReset() },
+                onClick = onReset,
                 modifier = Modifier.weight(1f),
                 enabled = enabled && safeOffset != 0L
             )
-            TextButton(
+            OffsetActionButton(
                 text = stringResource(R.string.action_manual_input),
-                colors = actions,
-                onClick = { onInput() },
+                onClick = onInput,
                 modifier = Modifier.weight(1f),
                 enabled = enabled
             )
         }
     }
+}
 
+@Composable
+private fun OffsetActionButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean) {
+    // 单曲调整在面板中，批量编辑在页面中，两处都保留原按钮的布局。
+    if (LocalMiuixBackdrop.current != null) {
+        GlassDialogButton(
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            minHeight = ButtonDefaults.MinHeight,
+            insideMargin = ButtonDefaults.InsideMargin,
+        ) {
+            Text(text, style = MiuixTheme.textStyles.button)
+        }
+    } else {
+        TextButton(text = text, onClick = onClick, modifier = modifier, enabled = enabled)
+    }
 }
 
 @Composable
@@ -209,23 +222,7 @@ internal fun LyricsOffsetInputDialogMiuix(
         val inputModifier = dialogInputFocusModifier(magnitudeState, show)
         Column(modifier = modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MiuixTheme.colorScheme.secondaryContainer)
-                        .clickable { onToggleSign() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (negative) "−" else "+",
-                        style = MiuixTheme.textStyles.body1.copy(
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = MiuixTheme.colorScheme.onSecondaryContainer
-                    )
-                }
+                OffsetSignButton(negative, onToggleSign)
                 Spacer(modifier = Modifier.width(10.dp))
                 MiuixDialogTextField(
                     state = magnitudeState,
@@ -265,6 +262,32 @@ internal fun LyricsOffsetInputDialogMiuix(
     }
 }
 
+@Composable
+private fun OffsetSignButton(negative: Boolean, onToggleSign: () -> Unit) {
+    val sign = if (negative) "−" else "+"
+    val style = MiuixTheme.textStyles.body1.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+    val modifier = Modifier.size(44.dp)
+    if (LocalMiuixBackdrop.current != null) {
+        GlassDialogButton(
+            onClick = onToggleSign,
+            modifier = modifier,
+            cornerRadius = 12.dp,
+            insideMargin = PaddingValues(0.dp),
+        ) {
+            Text(sign, style = style)
+        }
+    } else {
+        Box(
+            modifier = modifier.clip(RoundedCornerShape(12.dp))
+                .background(MiuixTheme.colorScheme.secondaryContainer)
+                .clickable(onClick = onToggleSign),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(sign, style = style, color = MiuixTheme.colorScheme.onSecondaryContainer)
+        }
+    }
+}
+
 /** 步进器高度。 */
 private val STEPPER_HEIGHT = 40.dp
 
@@ -273,15 +296,6 @@ private val STEPPER_BUTTON_WIDTH = 74.dp
 
 /** 中间数值胶囊宽度：固定宽度，避免位数变化导致整个控件抖动。 */
 private val STEPPER_VALUE_WIDTH = 86.dp
-
-/**
- * 禁用态底色的不透明度（相对主题主色）。
- *
- * Miuix 自带的禁用色不可用：浅色主题 `OnSecondaryContainer`(#A9A9A9) 配 `SecondaryContainer`(#F0F0F0)
- * 只有 2.06:1，启用态就已经发灰；主题的 `DisabledPrimary`(#C2D9FF) 与 `DisabledOnPrimary`(#F3F8FF)
- * 更是只有 1.34:1。因此禁用态只把主色压到 [DISABLED_FILL_ALPHA] 不透明度，文字保持实心 `onPrimary`。
- */
-private const val DISABLED_FILL_ALPHA = 0.75f
 
 /** 步进器两侧的增减按钮。 */
 @Composable

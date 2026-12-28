@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -27,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.CoverRequest
+import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
+import com.lonx.lyrico.ui.components.effect.MiuixPanelBackdrop
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
@@ -39,6 +42,7 @@ import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import com.lonx.lyrico.ui.theme.LyricoColors
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -137,17 +141,11 @@ internal fun BatchEditCoverMiuixPicker(
             }
             if (!loading && covers.isNotEmpty()) {
                 gridItems(items = covers, key = { "${it.sourceUri}\n${it.fileLastModified}" }) { option ->
-                    Column(
-                        modifier = Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(MiuixTheme.colorScheme.secondaryContainer)
-                            .clickable { onPick(option) }
-                            .padding(6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
+                    val selectCover = { onPick(option) }
+                    CoverOptionCard(onClick = selectCover) {
                         PreviewableImage(
                             model = CoverRequest(option.previewUri.toUri(), option.fileLastModified),
-                            onClick = { onPick(option) },
+                            onClick = selectCover,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxWidth().aspectRatio(1f)
@@ -157,13 +155,50 @@ internal fun BatchEditCoverMiuixPicker(
                             error = rememberTintedPainter(painterResource(R.drawable.ic_album_24dp), LyricoColors.coverPlaceholderIcon)
                         )
                         Spacer(Modifier.height(5.dp))
-                        Text(option.title, style = MiuixTheme.textStyles.footnote1, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val labelModifier = Modifier.align(Alignment.CenterHorizontally)
+                        Text(
+                            option.title,
+                            modifier = labelModifier,
+                            style = MiuixTheme.textStyles.footnote1,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         if (option.summary.isNotBlank()) {
-                            Text(option.summary, style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                option.summary,
+                                modifier = labelModifier,
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CoverOptionCard(onClick: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    if (LocalMiuixBackdrop.current is MiuixPanelBackdrop) {
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = 6.dp,
+            insideMargin = PaddingValues(6.dp),
+            showIndication = true,
+            onClick = onClick,
+            content = content,
+        )
+    } else {
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(6.dp))
+                .background(MiuixTheme.colorScheme.secondaryContainer)
+                .clickable(onClick = onClick)
+                .padding(6.dp),
+            content = content,
+        )
     }
 }

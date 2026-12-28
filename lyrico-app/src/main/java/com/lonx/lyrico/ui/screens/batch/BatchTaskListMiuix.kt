@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
@@ -37,6 +36,7 @@ import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -164,20 +164,12 @@ private fun BatchTaskMiuixCard(
             onClick = onClick,
             insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             endActions = {
-                MiuixTopBarIconButton(onClick = if (isRunning) onCancelClick else onDeleteClick) {
-                    if (isRunning) {
-                        Icon(
-                            painter = painterResource(android.R.drawable.ic_menu_close_clear_cancel),
-                            contentDescription = stringResource(R.string.action_close),
-                            tint = MiuixTheme.colorScheme.error
-                        )
-                    } else {
-                        Icon(
-                            LucideIcons.Trash,
-                            contentDescription = stringResource(R.string.common_delete),
-                            tint = MiuixTheme.colorScheme.error
-                        )
-                    }
+                IconButton(onClick = if (isRunning) onCancelClick else onDeleteClick) {
+                    Icon(
+                        if (isRunning) LucideIcons.Close else LucideIcons.Trash,
+                        contentDescription = stringResource(if (isRunning) R.string.cancel else R.string.common_delete),
+                        tint = MiuixTheme.colorScheme.error
+                    )
                 }
             }
         ) {

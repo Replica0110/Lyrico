@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.lonx.lyrico.ui.components.button.MiuixGlassIconButton
 import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
 import com.lonx.lyrico.ui.components.effect.MiuixPanelBackdrop
 import top.yukonga.miuix.kmp.basic.Card
@@ -11,7 +12,6 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.IconButtonDefaults
 import top.yukonga.miuix.kmp.glass.GlassCard
-import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -40,11 +40,10 @@ internal fun MiuixSheetIconButton(
 ) {
     val panel = LocalMiuixBackdrop.current as? MiuixPanelBackdrop
     if (panel != null) {
-        GlassIconButton(
+        MiuixGlassIconButton(
             onClick = onClick,
             modifier = modifier,
             backdrop = panel.parent,
-            inheritTopBarMaterial = false,
             size = IconButtonDefaults.MinHeight,
             content = content,
         )

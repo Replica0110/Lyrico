@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -65,12 +64,7 @@ import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.material.GlassEffect
 import com.moriafly.salt.ui.material.glass
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.glass.GlassFloatingActionButtonDefaults
-import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
-import top.yukonga.miuix.kmp.glass.glassPanel
-import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassShadows
-import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.moriafly.salt.ui.Icon as SaltIcon
 
@@ -96,11 +90,14 @@ fun BoxScope.ExpandableFabMenu(
     menuContent: @Composable ColumnScope.() -> Unit
 ) {
     val effectiveExpanded = visible && expanded && enabled
+    val backdrop = if (LocalUiEngine.current == UiEngine.MIUIX) LocalGlassFabSurfaceMiuix.current else null
 
-    BackHandler(enabled = effectiveExpanded) {
+    // GlassTransformPopup 自行处理返回手势。
+    BackHandler(enabled = effectiveExpanded && backdrop == null) {
         onExpandedChange(false)
     }
 
+    // 页面边缘和底栏预留区在弹出区域外，保留全屏遮罩以接收这些位置的点击。
     AnimatedVisibility(
         visible = effectiveExpanded,
         enter = fadeIn(animationSpec = tween(200)),
@@ -112,6 +109,7 @@ fun BoxScope.ExpandableFabMenu(
                 .fillMaxSize()
                 .background(style.scrimColor)
                 .clickable(
+                    enabled = effectiveExpanded,
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) {
@@ -120,35 +118,57 @@ fun BoxScope.ExpandableFabMenu(
         )
     }
 
-    val baseModifier = modifier
-        .align(position.alignment)
-        .then(
-            position.windowInsets?.let { Modifier.windowInsetsPadding(it) } ?: Modifier
-        )
-        .padding(position.edgePadding)
-
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(animationSpec = tween(180)) + scaleIn(
-            initialScale = 0.85f,
-            transformOrigin = position.transformOrigin,
-            animationSpec = spring(dampingRatio = 0.78f, stiffness = 500f)
-        ),
-        exit = fadeOut(animationSpec = tween(140)) + scaleOut(
-            targetScale = 0.85f,
-            transformOrigin = position.transformOrigin
-        ),
-        modifier = baseModifier
+    val anchor = if (backdrop != null) rememberGlassPopupAnchor() else null
+    // 让弹出区域与按钮共用页面预留的底部空间，搜索菜单向上展开时不会遮住下方的加号。
+    Box(
+        modifier = modifier.matchParentSize()
+            .then(position.windowInsets?.let { Modifier.windowInsetsPadding(it) } ?: Modifier)
     ) {
-        MorphExpandableFabMenu(
-            expanded = effectiveExpanded,
-            enabled = enabled,
-            position = position,
-            style = style,
-            onExpandedChange = onExpandedChange,
-            menuContent = menuContent,
-            itemCount = itemCount
-        )
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(animationSpec = tween(180)) + scaleIn(
+                initialScale = 0.85f,
+                transformOrigin = position.transformOrigin,
+                animationSpec = spring(dampingRatio = 0.78f, stiffness = 500f)
+            ),
+            exit = fadeOut(animationSpec = tween(140)) + scaleOut(
+                targetScale = 0.85f,
+                transformOrigin = position.transformOrigin
+            ),
+            modifier = Modifier.align(position.alignment).padding(position.edgePadding)
+        ) {
+            if (backdrop != null && anchor != null) {
+                GlassFabButtonMiuix(
+                    anchor = anchor,
+                    backdrop = backdrop,
+                    style = style,
+                    enabled = visible && enabled,
+                    expanded = effectiveExpanded,
+                    onExpand = { onExpandedChange(true) },
+                )
+            } else {
+                MorphExpandableFabMenu(
+                    expanded = effectiveExpanded,
+                    enabled = visible && enabled,
+                    position = position,
+                    style = style,
+                    onExpandedChange = onExpandedChange,
+                    menuContent = menuContent,
+                    itemCount = itemCount
+                )
+            }
+        }
+        if (backdrop != null && anchor != null) {
+            GlassFabPopupMiuix(
+                anchor = anchor,
+                backdrop = backdrop,
+                style = style,
+                expanded = effectiveExpanded,
+                horizontalAlignment = position.horizontalContentAlignment,
+                onDismiss = { if (effectiveExpanded) onExpandedChange(false) },
+                menuContent = menuContent,
+            )
+        }
     }
 }
 
@@ -238,11 +258,6 @@ private fun MorphExpandableFabMenu(
         )
     }
 
-    val miuixBackdrop = if (LocalUiEngine.current == UiEngine.MIUIX) {
-        LocalGlassFabSurfaceMiuix.current
-    } else {
-        null
-    }
     val saltGlassSurface = if (LocalUiEngine.current == UiEngine.SALT) {
         LocalGlassFabSurfaceSalt.current
     } else {
@@ -263,49 +278,23 @@ private fun MorphExpandableFabMenu(
 
     val usesRealSaltGlass = expanded && saltGlassSurface != null && saltGlassSurface.effect !is GlassEffect.Solid
 
-    val containerModifier = when {
-        miuixBackdrop != null -> {
-            val glassShape = GlassShape(
-                CornerSize(cornerRadius),
-                CornerSize(cornerRadius),
-                CornerSize(cornerRadius),
-                CornerSize(cornerRadius)
+    val containerModifier = if (usesRealSaltGlass) {
+        Modifier
+            .shadow(
+                elevation = shadowElevation,
+                shape = shape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = 0.18f),
+                spotColor = Color.Black.copy(alpha = 0.22f)
             )
-            Modifier
-                .glassPanel(
-                    backdrop = miuixBackdrop,
-                    shape = glassShape,
-                    style = GlassDefaults.style(isDark),
-                    material = if (expanded) GlassPopupDefaults.material() else GlassFloatingActionButtonDefaults.material(),
-                    stroke = if (expanded) GlassPopupDefaults.stroke() else GlassFloatingActionButtonDefaults.stroke(),
-                    shadow = GlassShadows.Float,
-                    shading = true,
-                    fallback = fallbackSurfaceModifier,
-                )
-                .then(
-                    if (expanded) Modifier.background(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.62f), shape)
-                    else Modifier,
-                )
-        }
-        usesRealSaltGlass -> {
-            Modifier
-                .shadow(
-                    elevation = shadowElevation,
-                    shape = shape,
-                    clip = false,
-                    ambientColor = Color.Black.copy(alpha = 0.18f),
-                    spotColor = Color.Black.copy(alpha = 0.22f)
-                )
-                .glass(
-                    source = saltGlassSurface.source,
-                    shape = shape,
-                    effect = saltGlassSurface.effect,
-                )
-                .background(SaltTheme.colors.popup.copy(alpha = 0.68f), shape)
-                .border(width = 1.dp, color = SaltTheme.colors.stroke, shape = shape)
-        }
-        else -> fallbackSurfaceModifier
-    }
+            .glass(
+                source = saltGlassSurface.source,
+                shape = shape,
+                effect = saltGlassSurface.effect,
+            )
+            .background(SaltTheme.colors.popup.copy(alpha = 0.68f), shape)
+            .border(width = 1.dp, color = SaltTheme.colors.stroke, shape = shape)
+    } else fallbackSurfaceModifier
 
     Box(
         modifier = Modifier
@@ -326,7 +315,7 @@ private fun MorphExpandableFabMenu(
             },
         contentAlignment = position.contentAlignment
     ) {
-        if (expanded && miuixBackdrop == null && !usesRealSaltGlass) {
+        if (expanded && !usesRealSaltGlass) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -390,15 +379,16 @@ private fun MorphExpandableFabMenu(
 }
 
 @Composable
-private fun CollapsedFabIcon(
-    style: ExpandableFabMenuStyle
+internal fun CollapsedFabIcon(
+    style: ExpandableFabMenuStyle,
+    modifier: Modifier = Modifier,
 ) {
     if (LocalUiEngine.current == UiEngine.SALT) {
         SaltIcon(
             painter = rememberVectorPainter(style.mainIcon),
             contentDescription = stringResource(R.string.cd_more_actions),
             tint = style.mainContentColor,
-            modifier = Modifier.size(style.mainIconSize),
+            modifier = modifier.size(style.mainIconSize),
         )
         return
     }
@@ -406,8 +396,7 @@ private fun CollapsedFabIcon(
         imageVector = style.mainIcon,
         contentDescription = stringResource(R.string.cd_more_actions),
         tint = style.mainContentColor,
-        modifier = Modifier
-            .size(style.mainIconSize)
+        modifier = modifier.size(style.mainIconSize)
     )
 }
 

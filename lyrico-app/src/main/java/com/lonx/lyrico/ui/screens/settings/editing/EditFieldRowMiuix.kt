@@ -25,6 +25,7 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.button.PillButtonSize
+import com.lonx.lyrico.ui.components.button.inlineIconOnGlass
 import com.lonx.lyrico.ui.components.card.MiuixListCard
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
@@ -71,6 +72,7 @@ internal fun EditFieldRowMiuix(
                     text = stringResource(R.string.cd_more_actions),
                     showText = false,
                     style = PillButtonDefaults.style(PillButtonSize.Small),
+                    colors = PillButtonDefaults.colors().inlineIconOnGlass(),
                     onClick = { showMenu = true },
                     leading = {
                         Icon(

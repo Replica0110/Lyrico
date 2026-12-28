@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,8 @@ import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.plugin.install.PluginInstallFailed
 import com.lonx.lyrico.plugin.install.PluginVersionConflict
+import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
+import com.lonx.lyrico.ui.components.effect.MiuixPanelBackdrop
 import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -36,6 +39,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
@@ -122,8 +126,19 @@ internal fun ImportStatusBadgeMiuix(text: String, color: Color) {
 }
 
 @Composable
+private fun PluginErrorCard(content: @Composable ColumnScope.() -> Unit) {
+    // 保留错误提示的背景和文字对比度，避免与面板内普通选项混淆。
+    val colors = CardDefaults.defaultColors(color = colorScheme.errorContainer, contentColor = colorScheme.onErrorContainer)
+    if (LocalMiuixBackdrop.current is MiuixPanelBackdrop) {
+        GlassCard(colors = colors, content = content)
+    } else {
+        Card(colors = colors, content = content)
+    }
+}
+
+@Composable
 internal fun PluginSheetErrorMiuix(message: String) {
-    Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.errorContainer)) {
+    PluginErrorCard {
         Text(message, modifier = Modifier.padding(12.dp), color = MiuixTheme.colorScheme.onErrorContainer,
             fontSize = MiuixTheme.textStyles.body2.fontSize)
     }
@@ -139,11 +154,7 @@ internal fun PluginImportFailedItemMiuix(
     onToggleExpanded: () -> Unit,
 ) {
 
-    Card(
-        colors = CardDefaults.defaultColors(
-            color = colorScheme.errorContainer
-        )
-    ) {
+    PluginErrorCard {
         BasicComponent(
             onClick = {
                 onToggleExpanded()

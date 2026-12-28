@@ -364,7 +364,7 @@ val appModule = module {
     }
     viewModel {
         val sources = get<SearchSourceProvider>().observeSources(PluginSourceType.LYRICS)
-        LyricsSearchViewModel(sources, get(), get())
+        LyricsSearchViewModel(sources, get(), get(), get())
     }
     viewModel { CoverSearchViewModel(get(), get(), get(), get()) }
     viewModel { SearchSourceConfigViewModel(get(), get(), get()) }

@@ -3,6 +3,7 @@ package com.lonx.lyrico.ui.screens.search
 import android.app.Application
 import android.os.Looper
 import androidx.lifecycle.viewModelScope
+import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsRenderConfig
 import com.lonx.lyrico.data.plugin.PluginCapability
@@ -26,6 +27,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
@@ -125,6 +127,7 @@ class LyricsSearchViewModelTest {
         } as SettingsRepository
         val viewModel = LyricsSearchViewModel(
             flowOf(sources.toList()), settings, SearchSourceConfigApplier(settings),
+            EditFieldConfigRepository(RuntimeEnvironment.getApplication()),
         )
         try {
             viewModel.uiState.launchIn(viewModel.viewModelScope)

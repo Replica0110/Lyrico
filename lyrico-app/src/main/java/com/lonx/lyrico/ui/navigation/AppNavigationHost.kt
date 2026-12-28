@@ -11,6 +11,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
@@ -55,6 +57,10 @@ internal fun AppNavigationHost(
         val pendingResult = rememberSaveable { mutableStateOf<EditorResult?>(null) }
         // A new external edit request replaces the host and must release all previous page stores.
         CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
+            val audio = viewModel { SearchAudio() }
+            LaunchedEffect(stack.lastOrNull()?.id) {
+                if (stack.none { it.id == audio.pageId }) audio.song = null
+            }
             NavDisplay(
                 backStack = stack,
                 modifier = Modifier.fillMaxSize(),
@@ -71,7 +77,7 @@ internal fun AppNavigationHost(
                 predictivePopTransitionSpec = { slideBack(gestureSlide) },
             ) { page ->
                 NavEntry(page, contentKey = page.id) {
-                    val navigator = remember(page) { AppNavigator(stack, page, pendingResult) }
+                    val navigator = remember(page) { AppNavigator(stack, page, pendingResult, audio) }
                     content(page.destination, navigator)
                 }
             }

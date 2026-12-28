@@ -3,8 +3,11 @@ package com.lonx.lyrico.ui.navigation
 import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavBackStack
 import com.lonx.lyrico.data.song.search.LyricsSearchResult
+import com.lonx.lyrico.platform.audio.PlaybackGain
+import com.lonx.lyrico.ui.playback.PreviewSong
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -14,7 +17,73 @@ class AppNavigatorTest {
     private val stack = NavBackStack(root)
     private val pending = mutableStateOf<EditorResult?>(null)
 
-    private fun current() = AppNavigator(stack, stack.last(), pending)
+    private val audio = SearchAudio()
+    private fun current() = AppNavigator(stack, stack.last(), pending, audio)
+
+    @Test
+    fun searchAudioBelongsOnlyToTheOpeningPageAndNeverCarriesEditorLyrics() {
+        val song = PreviewSong("content://local/1", "Draft", "Singer", "Album", 1200, null, "Unsaved")
+        current().navigate(EditMetadataDestination(song.uri))
+        current().navigate(SearchResultsDestination("Draft"), song)
+        val first = current()
+        assertEquals(song.copy(draftLyrics = null), first.searchAudio)
+        first.back()
+        current().navigate(SearchLyricsDestination("Draft", "", "", ""), song.copy(uri = "other"))
+        assertNull(first.searchAudio)
+        assertNull(current().searchAudio)
+    }
+
+    @Test
+    fun bothSearchModesRestorePlaybackWithoutSerializingArtworkOrLyrics() {
+        val song = PreviewSong(
+            uri = "content://music/a%2Fb#1", title = "Draft", artist = "Singer", album = "Album",
+            durationMs = 123_456L, cover = "unsaved-cover", draftLyrics = "unsaved-lyrics",
+            gain = PlaybackGain("-5 dB", null, null, null),
+        )
+        current().navigate(EditMetadataDestination(song.uri))
+        for (route in listOf(SearchResultsDestination("keyword"), SearchLyricsDestination("Draft", "", "", ""))) {
+            current().navigate(route, song)
+            val encoded = Json.encodeToString(stack)
+            assertFalse(encoded.contains("unsaved-cover"))
+            assertFalse(encoded.contains("unsaved-lyrics"))
+            val restored = Json.decodeFromString<NavBackStack<AppPage>>(encoded)
+            val rotated = AppNavigator(restored, restored.last(), pending, audio)
+            assertEquals(song.copy(draftLyrics = null), rotated.searchAudio)
+            val restarted = AppNavigator(restored, restored.last(), pending, SearchAudio())
+            assertEquals(song.copy(cover = null, draftLyrics = null, gain = null), restarted.searchAudio)
+            restarted.back()
+            assertNull(restarted.searchAudio)
+            current().back()
+        }
+    }
+
+    @Test
+    fun restoredSearchRequiresMatchingAudioAndTheOriginalEditor() {
+        val song = PreviewSong("content://music/1", "Title", "Singer", "Album", 1234L, null)
+        val editor = EditMetadataDestination(song.uri)
+        current().navigate(editor)
+        val search = SearchResultsDestination("Title")
+        fun restore(): NavBackStack<AppPage> = Json.decodeFromString(Json.encodeToString(stack))
+        fun restoredAudio(restored: NavBackStack<AppPage>) =
+            AppNavigator(restored, restored.last(), pending, SearchAudio()).searchAudio
+
+        current().navigate(search)
+        assertNull(restoredAudio(restore()))
+        current().back()
+        current().navigate(search, song.copy(uri = "content://music/2"))
+        assertNull(restoredAudio(restore()))
+        current().back()
+        current().navigate(SearchCoverDestination("Title"), song)
+        assertNull(restoredAudio(restore()))
+        current().back()
+        current().navigate(search, song)
+        val restored = restore()
+        val index = restored.lastIndex - 1
+        restored[index] = restored[index].copy(destination = EditMetadataDestination("content://music/2"))
+        assertNull(restoredAudio(restored))
+        restored[index] = AppPage(editor)
+        assertNull(restoredAudio(restored))
+    }
 
     @Test
     fun artistAlbumRoundTripRestoresTheSameEntryAndIgnoresStaleCallbacks() {

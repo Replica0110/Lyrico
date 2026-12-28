@@ -3,6 +3,9 @@ package com.lonx.lyrico.ui.screens.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
+import com.lonx.lyrico.data.editfield.EditFieldRegistry
+import com.lonx.lyrico.data.editfield.EditFieldScene
 import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsLineTrack
 import com.lonx.lyrico.data.lyrics.LyricsResult
@@ -79,7 +82,10 @@ class LyricsSearchViewModel(
     private val observedSources: Flow<List<SearchSource>>,
     private val settingsRepository: SettingsRepository,
     searchSourceConfigApplier: SearchSourceConfigApplier,
+    editFieldConfigRepository: EditFieldConfigRepository,
 ) : ViewModel() {
+    internal val candidatePreview = CandidatePreview(viewModelScope, canEditLyrics = false)
+
     private val state = MutableStateFlow(LyricsSearchState())
     private val resultCache =
         mutableMapOf<String, MutableMap<String, CachedLyricsSearchResults>>()
@@ -147,6 +153,12 @@ class LyricsSearchViewModel(
 
     init {
         searchSourceConfigApplier.observeIn(viewModelScope, sourceFlow)
+        viewModelScope.launch {
+            val lyrics = EditFieldRegistry.fieldMap.getValue("lyrics")
+            editFieldConfigRepository.configFlow.collect { config ->
+                candidatePreview.canEditLyrics = config.isVisibleInScene(lyrics, EditFieldScene.SingleEdit)
+            }
+        }
     }
 
     fun initialize(title: String, artist: String, album: String, date: String, songLanguage: String?) {
@@ -258,6 +270,17 @@ class LyricsSearchViewModel(
             }
             searchSources(keyword, targets, forceRefresh = true)
         }
+    }
+
+    internal suspend fun loadForAudition(song: SongSearchResult): LyricsSearchCandidateUi? {
+        fun find() = state.value.results[song.pluginId]?.firstOrNull { it.song.id == song.id }
+        val candidate = find() ?: return null
+        if (candidate.lyrics == null) {
+            val key = song.resultKey
+            if (candidateJobs[key]?.isActive != true) loadLyrics(song.pluginId, candidate)
+            candidateJobs[key]?.join()
+        }
+        return find()
     }
 
     fun loadLyrics(sourceId: String, candidate: LyricsSearchCandidateUi) {

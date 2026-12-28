@@ -181,6 +181,19 @@ internal fun EditMetadataScreen(
         gain = PlaybackGain(editingTagData),
     )
 
+    fun searchLyrics() {
+        navigator.navigate(
+            SearchLyricsDestination(
+                title = editingTagData?.title.orEmpty(),
+                artist = editingTagData?.artist.orEmpty(),
+                album = editingTagData?.album.orEmpty(),
+                date = editingTagData?.date.orEmpty(),
+                songLanguage = editingTagData?.language,
+            ),
+            searchSong = previewSong(),
+        )
+    }
+
     // BottomSheet 状态
     var showCoverOptionsSheet by remember { mutableStateOf(false) }
     var showLyricsActionBottomSheet by remember { mutableStateOf(false) }
@@ -739,15 +752,7 @@ internal fun EditMetadataScreen(
                     iconTint = FabIconColors.cyan,
                     onClick = {
                         isSearchFabMenuExpanded = false
-                        navigator.navigate(
-                            SearchLyricsDestination(
-                                title = editingTagData?.title.orEmpty(),
-                                artist = editingTagData?.artist.orEmpty(),
-                                album = editingTagData?.album.orEmpty(),
-                                date = editingTagData?.date.orEmpty(),
-                                songLanguage = editingTagData?.language
-                            )
-                        )
+                        searchLyrics()
                     }
                 )
             }
@@ -873,15 +878,7 @@ internal fun EditMetadataScreen(
         hasLyricsSearchSources = PluginSourceType.LYRICS in searchTypes,
         onSearchLyrics = {
             showLyricsActionBottomSheet = false
-            navigator.navigate(
-                SearchLyricsDestination(
-                    title = editingTagData?.title.orEmpty(),
-                    artist = editingTagData?.artist.orEmpty(),
-                    album = editingTagData?.album.orEmpty(),
-                    date = editingTagData?.date.orEmpty(),
-                    songLanguage = editingTagData?.language
-                )
-            )
+            searchLyrics()
         },
         onImportLyrics = {
             showLyricsActionBottomSheet = false

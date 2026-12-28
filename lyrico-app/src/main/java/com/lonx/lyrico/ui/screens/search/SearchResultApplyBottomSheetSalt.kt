@@ -87,17 +87,6 @@ internal fun SearchResultApplyActionsSalt(
 }
 
 @Composable
-internal fun ApplySheetPillTabsSalt(selectedTabIndex: Int, onTabSelected: (Int) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf(stringResource(R.string.search_apply_tab_metadata), stringResource(R.string.label_lyrics))
-            .forEachIndexed { index, label ->
-                PillButton(label, selected = index == selectedTabIndex, onClick = { onTabSelected(index) },
-                    style = PillButtonDefaults.style(PillButtonSize.Medium))
-            }
-    }
-}
-
-@Composable
 internal fun SearchResultApplyDataPageSalt(
     options: List<SearchResultApplyOption>,
     selectedTargets: Set<MetadataFieldTarget>,

@@ -35,6 +35,10 @@ import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
 import top.yukonga.miuix.kmp.glass.GlassTabRowDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+private val SourceTabHeight = GlassTabRowDefaults.NeutralHeight
+private val SourceTabGap = 8.dp
+private val SourceTabMinWidth = 64.dp
+
 @Composable
 internal fun SourcePillTabRowMiuix(
     tabs: List<SourcePillTab>,
@@ -59,6 +63,9 @@ internal fun SourcePillTabRowMiuix(
                     onSelect = onTabSelected,
                     backdrop = backdrop,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    height = SourceTabHeight,
+                    tabGap = SourceTabGap,
+                    minTabWidth = SourceTabMinWidth,
                     surfaceAlpha = if (surface.raised) 1f else 0f,
                 )
             } else {
@@ -78,8 +85,9 @@ private fun labelsFit(labels: List<String>, width: Dp): Boolean {
     val body = MiuixTheme.textStyles.body2
     return remember(labels, width, measurer, density, subtitle, body) {
         with(density) {
-            val minimum = GlassTabRowDefaults.MinTabWidth.roundToPx()
-            val gap = GlassTabRowDefaults.TabGap.roundToPx()
+            val minimum = SourceTabMinWidth.roundToPx()
+            val gap = SourceTabGap.roundToPx()
+            // 官方纯文字标签的内部留白固定，宽度预估需与它保持一致。
             val padding = GlassTabRowDefaults.TabPaddingHorizontal.roundToPx() * 2
             var space = width.roundToPx() - 12.dp.roundToPx() * 2 - gap * (labels.size - 1)
             labels.all { label ->
@@ -109,12 +117,9 @@ private fun SourcePillsMiuix(
     val baseStyle = PillButtonDefaults.style(PillButtonSize.Medium)
     val style = if (glass) {
         baseStyle.copy(
-            height = GlassTabRowDefaults.Height,
-            shape = GlassTabRowDefaults.shape(),
-            contentPadding = PaddingValues(
-                horizontal = GlassTabRowDefaults.TabPaddingHorizontal,
-                vertical = GlassTabRowDefaults.TabPaddingVertical,
-            ),
+            height = SourceTabHeight,
+            shape = GlassTabRowDefaults.shape(SourceTabHeight),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             textStyle = MiuixTheme.textStyles.body2,
             selectedTextStyle = MiuixTheme.textStyles.subtitle,
         )
@@ -134,7 +139,7 @@ private fun SourcePillsMiuix(
             .fillMaxWidth()
             .horizontalScroll(scrollState, enabled = enabled)
             .padding(horizontal = 12.dp, vertical = if (floatingSurface != null) 6.dp else 0.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (glass) GlassTabRowDefaults.TabGap else 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (glass) SourceTabGap else 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         tabs.forEachIndexed { index, tab ->
@@ -151,7 +156,7 @@ private fun SourcePillsMiuix(
                 showText = showText,
                 style = style,
                 modifier = Modifier.bringIntoViewRequester(bringIntoViewRequesters[index])
-                    .then(if (glass && showText) Modifier.widthIn(min = GlassTabRowDefaults.MinTabWidth) else Modifier)
+                    .then(if (glass) Modifier.widthIn(min = if (showText) SourceTabMinWidth else SourceTabHeight) else Modifier)
                     .then(if (floatingSurface != null) Modifier.floatingSearchSurfaceMiuix(floatingSurface, selected) else Modifier),
                 colors = if (floatingSurface != null) PillButtonDefaults.colors(
                     selectedContainerColor = Color.Transparent,

@@ -33,20 +33,18 @@ import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.button.PillButtonSize
-import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.image.PreviewableImage
 import com.lonx.lyrico.ui.components.image.rememberTintedPainter
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.TagsIllustration
 import com.lonx.lyrico.ui.components.lyrics.LyricsPreviewPane
-import com.lonx.lyrico.ui.components.sheet.MiuixSheetIconButton
 import com.lonx.lyrico.ui.components.sheet.SheetActionBar
-import com.lonx.lyrico.ui.components.tabs.AppTabsMiuix
 import com.lonx.lyrico.ui.theme.LyricoColors
 import com.lonx.lyrico.ui.theme.isDarkTheme
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -85,26 +83,6 @@ internal fun SearchResultApplyActionsMiuix(
                 onClick = onApply, style = style)
         }
     )
-}
-
-@Composable
-internal fun ApplySheetTabsMiuix(selectedTabIndex: Int, onTabSelected: (Int) -> Unit, modifier: Modifier) {
-    val tabs = listOf(stringResource(R.string.search_apply_tab_metadata), stringResource(R.string.label_lyrics))
-    if (LocalMiuixBackdrop.current != null) {
-        AppTabsMiuix(tabs, selectedTabIndex, onTabSelected, modifier.padding(end = 8.dp))
-        return
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        tabs.forEachIndexed { index, label ->
-            PillButton(
-                text = label, selected = index == selectedTabIndex, onClick = { onTabSelected(index) },
-                style = PillButtonDefaults.style(PillButtonSize.Medium).copy(
-                    textStyle = MiuixTheme.textStyles.body2.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium),
-                    selectedTextStyle = MiuixTheme.textStyles.body2.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                )
-            )
-        }
-    }
 }
 
 @Composable
@@ -147,7 +125,7 @@ internal fun SearchResultApplyLyricsPageMiuix(
                 Text(option?.value ?: stringResource(R.string.lyrics_empty), style = MiuixTheme.textStyles.footnote2,
                     color = MiuixTheme.colorScheme.onSurfaceContainerVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            MiuixSheetIconButton(onClick = onOpenLyricsConfig) {
+            IconButton(onClick = onOpenLyricsConfig) {
                 Icon(LucideIcons.Settings, stringResource(R.string.search_settings))
             }
             Checkbox(state = if (selected && option?.enabled == true) ToggleableState.On else ToggleableState.Off,

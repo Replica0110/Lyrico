@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceMiuix
+import com.lonx.lyrico.ui.components.effect.LocalMiuixPageBackdrop
 import com.lonx.lyrico.ui.components.effect.floatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
@@ -86,14 +87,20 @@ internal fun InputFieldMiuix(
         }
     }
 
-    if (floatingSurface?.backdrop != null) {
+    val floatingGlass = floatingSurface?.backdrop != null
+    val height = if (floatingGlass) GlassSearchOverlayDefaults.BarHeight else 45.dp
+    if (floatingGlass || (floatingSurface == null && LocalMiuixPageBackdrop.current != null)) {
         GlassTextField(
             state = state,
-            modifier = modifier.heightIn(min = GlassSearchOverlayDefaults.BarHeight)
-                .floatingSearchSurfaceMiuix(floatingSurface),
+            modifier = modifier.heightIn(min = height)
+                .then(if (floatingSurface != null) Modifier.floatingSearchSurfaceMiuix(floatingSurface) else Modifier),
             insideMargin = DpSize(16.dp, 0.dp),
-            cornerRadius = GlassSearchOverlayDefaults.BarHeight / 2,
-            colors = GlassTextFieldDefaults.textFieldColors(backgroundColor = Color.Transparent),
+            cornerRadius = height / 2,
+            colors = if (floatingSurface != null) {
+                GlassTextFieldDefaults.textFieldColors(backgroundColor = Color.Transparent)
+            } else {
+                GlassTextFieldDefaults.textFieldColors()
+            },
             label = placeholder,
             useLabelAsPlaceholder = true,
             enabled = enabled,
@@ -144,7 +151,7 @@ internal fun InputFieldMiuix(
                     Box(
                         modifier = Modifier
                             .weight(1f, fill = true)
-                            .heightIn(min = 45.dp),
+                            .heightIn(min = height),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         if (state.text.isEmpty() && placeholder.isNotEmpty()) {

@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.view.ViewGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,8 +18,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import com.lonx.lyrico.data.settings.UiAppearanceSettings
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.withDialogs
+import com.lonx.lyrico.ui.components.icons.LucideIcons
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,6 +41,47 @@ class PlaybackButtonTest {
 
     @Test
     fun compactButton() = checkButton(UiEngine.SALT, compact = true)
+
+    @Test
+    fun playbackControlsStayUnfilledWhenGlassIsEnabled() {
+        val background = Color(0xFF426089)
+        var playing by mutableStateOf(false)
+        var compact by mutableStateOf(false)
+        withDialogs(UiEngine.MIUIX, appearance = UiAppearanceSettings(miuixGlass = true), content = {
+            Row(Modifier.background(background), verticalAlignment = Alignment.CenterVertically) {
+                PlaybackIconButton(LucideIcons.LocateFixed, "Follow", Color.White, onClick = {})
+                PlaybackButton(
+                    playing = playing, label = if (playing) "Pause" else "Play",
+                    tint = Color.White, compact = compact, onClick = { playing = !playing },
+                )
+            }
+        }) {
+            val root = activity.requireViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+            fun checkControl(label: String, size: Int) {
+                val node = generateSequence(findLabel(label)) { it.parent }
+                    .first { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
+                assertEquals(size, node.size.width)
+                assertEquals(size, node.size.height)
+                val bounds = node.boundsInRoot
+                val sample = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(sample)
+                canvas.translate(-bounds.center.x, -bounds.top - 3f)
+                root.draw(canvas)
+                assertEquals(label, background.toArgb(), sample.getPixel(0, 0))
+                sample.recycle()
+            }
+            checkControl("Follow", 48)
+            checkControl("Play", 72)
+            click("Play")
+            frames()
+            assertTrue(playing)
+            compact = true
+            frames()
+            checkControl("Pause", 48)
+            click("Pause")
+            assertFalse(playing)
+        }
+    }
 
     private fun checkButton(engine: UiEngine, compact: Boolean) {
         var playing by mutableStateOf(false)

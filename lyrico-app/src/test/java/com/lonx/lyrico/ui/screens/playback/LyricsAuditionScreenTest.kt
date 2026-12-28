@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -355,6 +356,20 @@ class LyricsAuditionScreenTest {
                     click(activity.getString(id))
                     frames()
                 }
+                fun assertCompactTabs(selectedIndex: Int) {
+                    val tabs = nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
+                        .sortedBy { it.boundsInRoot.left }
+                    assertEquals(2, tabs.size)
+                    tabs.forEachIndexed { index, tab ->
+                        assertEquals(index == selectedIndex, tab.config[SemanticsProperties.Selected])
+                    }
+                    val data = tabs.first().boundsInRoot
+                    val lyrics = tabs.last().boundsInRoot
+                    assertEquals(6f, lyrics.left - data.right, 1f)
+                    assertTrue(lyrics.right - data.left < 180f)
+                    if (engine == UiEngine.MIUIX) assertEquals(32f, data.height, 1f)
+                }
+                assertCompactTabs(0)
                 assertTrue(song.album in texts())
                 click(song.album)
                 frames()
@@ -364,6 +379,7 @@ class LyricsAuditionScreenTest {
                 tap(R.string.playback_end)
                 assertTrue(song.album in texts())
                 tap(R.string.label_lyrics)
+                assertCompactTabs(1)
                 assertTrue(texts().toString(), texts().any { it.contains("水面映着晚霞") })
                 tap(R.string.audition_listen)
                 assertTrue(session.listening)

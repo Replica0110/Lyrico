@@ -22,7 +22,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,8 +35,8 @@ import com.lonx.lyrico.ui.components.bar.SearchBar
 import com.lonx.lyrico.ui.components.bar.SongSelectionTopAppBar
 import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
 import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
-import com.lonx.lyrico.ui.components.effect.FloatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceMiuix
+import com.lonx.lyrico.ui.components.effect.rememberFloatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.screens.library.SongSelectionViewModel
 import top.yukonga.miuix.kmp.basic.Icon
@@ -61,9 +60,7 @@ internal fun LocalSearchMiuixShell(
     pages: @Composable (PaddingValues) -> Unit,
 ) {
     val topBarBackdrop = rememberMiuixTopBarBackdrop(enabled = true)
-    val searchSurface = remember(topBarBackdrop, topAppBarScrollBehavior) {
-        FloatingSearchSurfaceMiuix(topBarBackdrop?.miuix, topAppBarScrollBehavior)
-    }
+    val searchSurface = rememberFloatingSearchSurfaceMiuix(topBarBackdrop?.miuix, topAppBarScrollBehavior)
     Scaffold(
         topBar = {
             MiuixTopBarContainer(topBarBackdrop) {

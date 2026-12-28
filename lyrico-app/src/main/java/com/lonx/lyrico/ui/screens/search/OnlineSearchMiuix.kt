@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -20,14 +19,14 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
 import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
-import com.lonx.lyrico.ui.components.effect.FloatingSearchSurfaceMiuix
+import com.lonx.lyrico.ui.components.button.MiuixGlassIconButton
 import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceMiuix
+import com.lonx.lyrico.ui.components.effect.rememberFloatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.components.effect.floatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -37,7 +36,7 @@ internal fun SearchSubmitButtonMiuix(onSubmit: () -> Unit) {
         Icon(LucideIcons.Search, stringResource(R.string.action_search), tint = MiuixTheme.colorScheme.primary)
     }
     if (surface.backdrop != null) {
-        GlassIconButton(onClick = onSubmit, backdrop = surface.backdrop, content = icon)
+        MiuixGlassIconButton(onClick = onSubmit, backdrop = surface.backdrop, content = icon)
     } else {
         IconButton(
             onClick = onSubmit,
@@ -59,7 +58,7 @@ internal fun OnlineSearchMiuix(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val backdrop = rememberMiuixTopBarBackdrop(enabled = true)
-    val surface = remember(backdrop, scrollBehavior) { FloatingSearchSurfaceMiuix(backdrop?.miuix, scrollBehavior) }
+    val surface = rememberFloatingSearchSurfaceMiuix(backdrop?.miuix, scrollBehavior)
     Scaffold(
         topBar = {
             MiuixTopBarContainer(backdrop) {

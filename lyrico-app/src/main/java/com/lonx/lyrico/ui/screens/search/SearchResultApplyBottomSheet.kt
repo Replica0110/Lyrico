@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -22,6 +23,10 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
@@ -210,11 +215,11 @@ internal fun SearchResultApplyBottomSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val selectTab: (Int) -> Unit = { index ->
-                            scope.launch { applyPagerState.animateScrollToPage(index) }
-                        }
-                        if (salt) ApplySheetPillTabsSalt(applyPagerState.targetPage, selectTab)
-                        else ApplySheetTabsMiuix(applyPagerState.targetPage, selectTab, Modifier.weight(1f))
+                        ApplySheetPillTabs(
+                            selectedTabIndex = applyPagerState.targetPage,
+                            onTabSelected = { index -> scope.launch { applyPagerState.animateScrollToPage(index) } },
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
                         val colors = PillButtonDefaults.plainColors()
                         PillButton(
                             text = stringResource(R.string.audition_listen),
@@ -264,4 +269,27 @@ internal fun SearchResultApplyBottomSheet(
             }
         }
     )
+}
+
+@Composable
+private fun ApplySheetPillTabs(
+    selectedTabIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tabs = listOf(stringResource(R.string.search_apply_tab_metadata), stringResource(R.string.label_lyrics))
+    Row(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        tabs.forEachIndexed { index, label ->
+            val isSelected = index == selectedTabIndex
+            PillButton(
+                text = label,
+                onClick = { onTabSelected(index) },
+                selected = isSelected,
+                modifier = Modifier.semantics {
+                    role = Role.Tab
+                    selected = isSelected
+                },
+            )
+        }
+    }
 }

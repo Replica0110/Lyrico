@@ -3,9 +3,11 @@ package com.lonx.lyrico.ui.screens.playback
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.RenderNode
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -124,6 +126,50 @@ class MusicPreviewScreenTest {
 
     @Test
     @Config(sdk = [28, 35])
+    fun miuixProgressPixelsAndScrubbing() = withPreview(UiEngine.MIUIX) {
+        checkPlaybackProgress(activity.requireViewById(android.R.id.content), nodes())
+    }
+
+    @Test
+    fun saltProgressPixelsAndScrubbing() = withPreview(UiEngine.SALT) {
+        checkPlaybackProgress(activity.requireViewById(android.R.id.content), nodes())
+    }
+
+    @Test
+    fun backClosesGlassMenuBeforePreview() = withPreview(UiEngine.MIUIX) {
+        val root = activity.requireViewById<ViewGroup>(android.R.id.content)
+        val more = findLabel(activity.getString(R.string.cd_more_actions))
+        val bounds = generateSequence(more) { it.parent }.first { SemanticsActions.OnClick in it.config }.boundsInRoot
+        assertEquals(48f, bounds.width, 0.5f)
+        assertEquals(48f, bounds.height, 0.5f)
+        // 在三点图标旁取样，与按钮外的页面底色比较。
+        val strip = Bitmap.createBitmap(56, 1, Bitmap.Config.ARGB_8888)
+        val sample = Canvas(strip)
+        sample.translate(-bounds.left, -bounds.center.y)
+        root.getChildAt(0).draw(sample)
+        assertEquals(strip.getPixel(54, 0), strip.getPixel(12, 0))
+        strip.recycle()
+
+        openMore()
+        val layer = RenderNode("PlaybackMenu")
+        val canvas = layer.beginRecording(root.width, root.height)
+        try {
+            root.draw(canvas)
+        } finally {
+            layer.endRecording()
+        }
+        val keepAwake = activity.getString(R.string.playback_keep_awake)
+        assertTrue(keepAwake in texts())
+        pressBack()
+        frames()
+        assertFalse(keepAwake in texts())
+        assertFalse(closed)
+        pressBack()
+        assertTrue(closed)
+    }
+
+    @Test
+    @Config(sdk = [28, 35])
     fun miuixLyricsSettings() = checkLyricsSettings(UiEngine.MIUIX)
 
     @Test
@@ -147,6 +193,7 @@ class MusicPreviewScreenTest {
         val cover = ImageBitmap(24, 24)
         withDialogs(engine, content = {
             if (!closed) {
+                BackHandler { closed = true }
                 MusicPreviewScreen(
                     song = song,
                     cover = cover,
@@ -181,7 +228,6 @@ class MusicPreviewScreenTest {
         assertTrue(title.right <= bounds(activity.getString(R.string.cd_more_actions)).left)
         assertFalse(activity.getString(R.string.action_copy_lyrics) in labels())
         assertEquals(1, labels().count { it == activity.getString(R.string.menu_play_music) })
-        checkPlaybackProgress(root, nodes())
         playback.seekTo(6_000L)
         frames()
         assertEquals(track.left, bounds("Second line").left, 0.5f)

@@ -104,6 +104,7 @@ class PluginLyricsPipelineTest {
 
         assertTrue(parser.parseLyricsCandidates(raw, "plugin", "Plugin", song, enforceApi4Contract = true).isEmpty())
         val legacy = parser.parseLyricsCandidates(raw, "plugin", "Plugin", song).single()
+        assertEquals(song.id, legacy.song.id)
         assertEquals("Requested", legacy.song.title)
         assertTrue(LyricsRenderer.render(legacy.lyrics, config()).contains("歌词"))
 
@@ -113,7 +114,9 @@ class PluginLyricsPipelineTest {
             "tags" to JsonObject(mapOf("ti" to JsonPrimitive("Title"), "ar" to JsonPrimitive("Artist"),
                 "al" to JsonPrimitive("Album"), "date" to JsonPrimitive("2026")))
         ))
-        assertEquals("Title", parser.parseLyricsCandidates("[$declared]", "plugin", "Plugin", song, true).single().song.title)
+        val loaded = parser.parseLyricsCandidates("[$declared]", "plugin", "Plugin", song, true).single()
+        assertEquals(song.id, loaded.song.id)
+        assertEquals("Title", loaded.song.title)
     }
 
     @Test

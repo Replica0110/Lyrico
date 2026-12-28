@@ -26,6 +26,10 @@ data class SongSearchResult(
     // 插件私有上下文
     val internal: Map<String, String> = emptyMap()
 ) : Parcelable {
+    /** 同一来源内按歌曲 ID 识别结果。长度前缀保留两个 ID 的边界。 */
+    internal val resultKey: String
+        get() = "${pluginId.length}:$pluginId$id"
+
     fun normalizedFields(): Map<String, String> {
         return buildMap {
             putAll(fields.sanitizeStandardFields())

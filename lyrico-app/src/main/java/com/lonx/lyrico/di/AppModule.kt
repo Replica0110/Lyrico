@@ -23,6 +23,7 @@ import com.lonx.lyrico.data.lyrics.BuiltInReadings
 import com.lonx.lyrico.data.lyrics.LyricsReadingProvider
 import com.lonx.lyrico.data.network.NetworkCallFactory
 import com.lonx.lyrico.data.network.NetworkLoggingInterceptor
+import com.lonx.lyrico.data.plugin.PluginSourceType
 import com.lonx.lyrico.data.plugin.SourcePluginRepository
 import com.lonx.lyrico.data.plugin.SourcePluginRepositoryImpl
 import com.lonx.lyrico.data.settings.SettingsRepository
@@ -358,7 +359,10 @@ val appModule = module {
     viewModel { SettingsViewModel(get(), get(), androidContext(), inject(), get()) }
     viewModel { DiagnosticsSettingsViewModel(get(), get(), get()) }
     viewModel { SearchViewModel(get(), get(), get(), get(), get(), get()) }
-    viewModel { LyricsSearchViewModel(get(), get(), get()) }
+    viewModel {
+        val sources = get<SearchSourceProvider>().observeSources(PluginSourceType.LYRICS)
+        LyricsSearchViewModel(sources, get(), get())
+    }
     viewModel { CoverSearchViewModel(get(), get(), get(), get()) }
     viewModel { SearchSourceConfigViewModel(get(), get(), get()) }
     viewModel { EditMetadataViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }

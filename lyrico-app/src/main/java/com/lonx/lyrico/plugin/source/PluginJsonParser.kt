@@ -14,8 +14,10 @@ import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.data.song.search.sanitizePluginInternal
 import com.lonx.lyrico.data.song.search.sanitizeStandardFields
 import com.lonx.lyrico.domain.lyrics.document.TtmlTime
+import java.security.MessageDigest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -142,11 +144,16 @@ class PluginJsonParser(
                     return@mapIndexedNotNull null
                 }
             }
-            val lyrics = parseLyrics(element.toString()) ?: return@mapIndexedNotNull null
-            val candidateId = if (candidateElements.size == 1) {
-                fallbackSong.id
-            } else {
-                "${fallbackSong.id}:lyrics:$index"
+            val lyrics = parseLyrics(element) ?: return@mapIndexedNotNull null
+            val candidateId = when {
+                // 独立搜词的本地歌曲没有来源 ID。插件未提供候选 ID，按内容识别跨页重复项。
+                enforceApi4Contract && fallbackSong.pluginId.isEmpty() -> {
+                    val digest = MessageDigest.getInstance("SHA-256")
+                        .digest(element.sortedKeys().toString().encodeToByteArray())
+                    "${fallbackSong.id}:lyrics:${digest.toHexString()}"
+                }
+                candidateElements.size == 1 -> fallbackSong.id
+                else -> "${fallbackSong.id}:lyrics:$index"
             }
 
             LyricsCandidateResult(
@@ -169,8 +176,9 @@ class PluginJsonParser(
         }
     }
 
-    fun parseLyrics(rawJson: String): LyricsResult? {
-        val root = json.parseToJsonElement(rawJson)
+    fun parseLyrics(rawJson: String): LyricsResult? = parseLyrics(json.parseToJsonElement(rawJson))
+
+    private fun parseLyrics(root: JsonElement): LyricsResult? {
         if (root is JsonNull) return null
 
         if (root is JsonPrimitive) {
@@ -290,6 +298,12 @@ class PluginJsonParser(
             rawPlainLrc = this
         )
     }
+}
+
+private fun JsonElement.sortedKeys(): JsonElement = when (this) {
+    is JsonObject -> JsonObject(toSortedMap().mapValues { it.value.sortedKeys() })
+    is JsonArray -> JsonArray(map { it.sortedKeys() })
+    is JsonPrimitive -> this
 }
 
 private fun JsonObject.toRawLyricsResult(

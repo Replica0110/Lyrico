@@ -104,9 +104,7 @@ internal fun SearchLyricsScreen(
         val songId = pendingSongId ?: return@remember null
         uiState.results[sourceId].orEmpty().firstOrNull { it.song.id == songId }
     }
-    val selectedCandidateKey = selectedCandidate?.let { candidate ->
-        viewModel.candidateKey(pendingSourceId.orEmpty(), candidate.song.id)
-    }
+    val selectedCandidateKey = selectedCandidate?.song?.resultKey
     val input = selectedCandidate?.takeIf { it.lyrics != null }?.let {
         LyricsUiState(song = it.song, lyricsResult = it.lyrics, songLanguage = songLanguage)
     }
@@ -396,7 +394,7 @@ private fun LyricsSearchResultList(
 ) {
     val listState = rememberLazyListState()
     BindMiuixTopBarScrollState(scrollBehavior, active) { listState.canScrollBackward }
-    val firstResultKey = results.firstOrNull()?.let { it.song.pluginId to it.song.id }
+    val firstResultKey = results.firstOrNull()?.song?.resultKey
     var previousFirstResultKey by remember(searchKeyword) { mutableStateOf(firstResultKey) }
     val keepAtTop = previousFirstResultKey != firstResultKey && !listState.canScrollBackward
     SideEffect {
@@ -412,7 +410,7 @@ private fun LyricsSearchResultList(
         contentPadding = scaffoldContentPadding(contentPadding, topExtra = 2.dp, bottomExtra = 2.dp, horizontalExtra = 12.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)
     ) {
-        items(results, key = { "${it.song.pluginId}\u0000${it.song.id}" }) { candidate ->
+        items(results, key = { it.song.resultKey }) { candidate ->
             SearchResultItem(candidate.song, showCover = false, showExtendedMetadata = false, onClick = { onCandidateClick(candidate) })
         }
         when {

@@ -7,17 +7,17 @@ import com.lonx.lyrico.data.lyrics.LyricsFormat
 import com.lonx.lyrico.data.lyrics.LyricsLineTrack
 import com.lonx.lyrico.data.lyrics.LyricsResult
 import com.lonx.lyrico.data.plugin.PluginCapability
-import com.lonx.lyrico.data.plugin.PluginSourceType
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.search.SearchSource
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.data.text.ConversionMode
 import com.lonx.lyrico.plugin.source.SearchSourceConfigApplier
-import com.lonx.lyrico.plugin.source.SearchSourceProvider
 import com.lonx.lyrico.ui.UiMessage
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.coroutines.cancellation.CancellationException
 
 
 internal fun Set<PluginCapability>.usesSongSearchForLyricsCandidates(): Boolean =
@@ -76,18 +75,8 @@ private data class CachedLyricsSearchResults(
     val hasMore: Boolean
 )
 
-private data class LyricsSearchPage(
-    val results: List<LyricsSearchCandidateUi>,
-    val hasMore: Boolean
-)
-
-private data class MergedLyricsSearchPage(
-    val results: List<LyricsSearchCandidateUi>,
-    val hasMore: Boolean
-)
-
 class LyricsSearchViewModel(
-    private val searchSourceProvider: SearchSourceProvider,
+    private val observedSources: Flow<List<SearchSource>>,
     private val settingsRepository: SettingsRepository,
     searchSourceConfigApplier: SearchSourceConfigApplier,
 ) : ViewModel() {
@@ -103,9 +92,6 @@ class LyricsSearchViewModel(
     private var searchCoordinatorJob: Job? = null
     private var requestKey: String? = null
     private var activeSearchKeyword = ""
-
-    private val observedSources = searchSourceProvider
-        .observeSources(PluginSourceType.LYRICS)
 
     private val sourceFlow = observedSources
         .stateIn(
@@ -278,7 +264,7 @@ class LyricsSearchViewModel(
         if (candidate.lyrics != null) return
         val source = sourceFlow.value.firstOrNull { it.id == sourceId } ?: return
         val keyword = state.value.searchKeyword.trim()
-        val candidateKey = candidateKey(sourceId, candidate.song.id)
+        val candidateKey = candidate.song.resultKey
 
         candidateJobs[candidateKey]?.cancel()
         val requestToken = Any()
@@ -293,6 +279,7 @@ class LyricsSearchViewModel(
             try {
                 val loaded = source.getLyricsCandidates(candidate.song).firstOrNull() ?: return@launch
 
+                if (candidateTokens[candidateKey] !== requestToken) return@launch
                 updateCandidate(keyword, sourceId, candidate.song.id) {
                     LyricsSearchCandidateUi(
                         song = loaded.song.copy(
@@ -305,6 +292,7 @@ class LyricsSearchViewModel(
                 }
             } catch (throwable: Exception) {
                 if (throwable is CancellationException) throw throwable
+                if (candidateTokens[candidateKey] !== requestToken) return@launch
                 state.update {
                     it.copy(
                         candidateErrors = it.candidateErrors + (
@@ -323,9 +311,6 @@ class LyricsSearchViewModel(
             }
         }
     }
-
-    fun candidateKey(sourceId: String, songId: String): String =
-        "$sourceId\u0000$songId"
 
     fun loadNextPage(sourceId: String? = null) {
         val keyword = activeSearchKeyword
@@ -362,14 +347,9 @@ class LyricsSearchViewModel(
         loadMoreTokens[sourceId] = requestToken
         loadMoreJobs[sourceId] = viewModelScope.launch {
             try {
-                val page = searchSource(source, requestSongFor(keyword), page = nextPage)
+                val merged = searchSource(source, requestSongFor(keyword), page = nextPage)
                 if (activeSearchKeyword != keyword) return@launch
 
-                val merged = mergeLyricsSearchPage(
-                    existing = state.value.results[sourceId].orEmpty(),
-                    incoming = page.results,
-                    sourceMayHaveMore = page.hasMore
-                )
                 cacheResults(
                     keyword = keyword,
                     sourceId = sourceId,
@@ -486,39 +466,29 @@ class LyricsSearchViewModel(
         source: SearchSource,
         requestSong: SongSearchResult,
         page: Int
-    ): LyricsSearchPage {
-        if (source.capabilities.usesSongSearchForLyricsCandidates()) {
+    ): SearchPageMergeResult<LyricsSearchCandidateUi> {
+        val pageSize = settingsRepository.searchPageSize.first()
+        val incoming = if (source.capabilities.usesSongSearchForLyricsCandidates()) {
             val keyword = listOf(requestSong.title, requestSong.artist)
                 .filter { it.isNotBlank() }
                 .joinToString(" ")
-            val songs = source.searchSongs(
+            source.searchSongs(
                 keyword = keyword,
                 page = page,
                 separator = settingsRepository.separator.first(),
-                pageSize = settingsRepository.searchPageSize.first()
-            )
-            return LyricsSearchPage(
-                results = songs.map { LyricsSearchCandidateUi(song = it) },
-                // 插件协议没有总数或 hasNext；空页或重复页会终止分页。
-                hasMore = songs.isNotEmpty()
-            )
+                pageSize = pageSize
+            ).map { LyricsSearchCandidateUi(song = it) }
+        } else {
+            source.getLyricsCandidates(requestSong, page, pageSize).map {
+                LyricsSearchCandidateUi(song = it.song, lyrics = it.lyrics)
+            }
         }
 
-        val candidates = source.getLyricsCandidates(
-            song = requestSong,
-            page = page,
-            pageSize = settingsRepository.searchPageSize.first()
-        )
-        return LyricsSearchPage(
-            results = candidates.map { result ->
-                LyricsSearchCandidateUi(
-                    song = result.song,
-                    lyrics = result.lyrics
-                )
-            },
-            // API1-3 插件会忽略页码并重复返回第一页，合并时会在重复页自动终止。
-            hasMore = candidates.isNotEmpty()
-        )
+        // 插件没有总数或 hasNext。首屏也要去重，后续空页或重复页终止分页。
+        val existing = if (page == 1) emptyList() else state.value.results[source.id].orEmpty()
+        return mergeSearchPage(existing, incoming, sourceMayHaveMore = incoming.isNotEmpty()) {
+            it.song.resultKey
+        }
     }
 
     private fun requestSongFor(keyword: String): SongSearchResult {
@@ -570,22 +540,6 @@ class LyricsSearchViewModel(
         keywordCache.remove(sourceId)
         if (keywordCache.isEmpty()) resultCache.remove(keyword)
     }
-
-    private fun mergeLyricsSearchPage(
-        existing: List<LyricsSearchCandidateUi>,
-        incoming: List<LyricsSearchCandidateUi>,
-        sourceMayHaveMore: Boolean
-    ): MergedLyricsSearchPage {
-        val seen = existing.mapTo(mutableSetOf()) { it.song.resultIdentity() }
-        val uniqueIncoming = incoming.filter { seen.add(it.song.resultIdentity()) }
-        return MergedLyricsSearchPage(
-            results = existing + uniqueIncoming,
-            hasMore = sourceMayHaveMore && uniqueIncoming.isNotEmpty()
-        )
-    }
-
-    private fun SongSearchResult.resultIdentity(): String =
-        "$pluginId\u0000$id"
 
     private fun updateCandidate(
         keyword: String,

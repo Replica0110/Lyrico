@@ -71,6 +71,10 @@ internal fun BatchEditUiState.withDraftValue(
     BatchEditField.COVER, BatchEditField.RATING -> this
 }
 
+/** 保存开始到控件禁用之间，长按可能再触发一次步进。此时保留提交时的偏移。 */
+internal fun BatchEditUiState.withLyricsOffset(offsetMs: Long): BatchEditUiState =
+    if (isSaving) this else copy(lyricsOffset = offsetMs)
+
 /** 歌曲当前值，用于预览和从已选歌曲取值。歌词正文仅在单曲查询时可用。 */
 internal fun BatchEditField.readSongValue(row: SongMetadataRow, lyrics: String? = null): String = when (this) {
     BatchEditField.TITLE -> row.song.title

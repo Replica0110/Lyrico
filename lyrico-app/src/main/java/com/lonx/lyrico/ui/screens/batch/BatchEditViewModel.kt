@@ -24,6 +24,7 @@ import com.lonx.lyrico.ui.SharedSelectionManager
 import com.lonx.lyrico.ui.UiMessage
 import com.lonx.lyrico.worker.BatchTaskScheduler
 import com.lonx.lyrico.worker.processor.EditTagsTaskConfig
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -205,6 +208,7 @@ class BatchEditViewModel(
         viewModelScope.launch {
             val runningTask = batchTaskRepository.getRunningTaskByType(BatchTaskType.EDIT_TAGS)
             if (runningTask != null) {
+                startSaving(runningTask.total)
                 resumeObservingTask(runningTask.taskId)
             }
         }
@@ -225,10 +229,8 @@ class BatchEditViewModel(
         _uiState.update { it.copy(rating = 0, ratingModified = false) }
     }
 
-    // ── 回放增益 ──────────────────────────────────────────
-
-    fun updateLyricsOffset(value: Long) {
-        _uiState.update { it.copy(lyricsOffset = value) }
+    fun updateLyricsOffset(offsetMs: Long) {
+        _uiState.update { it.withLyricsOffset(offsetMs) }
     }
 
     // ── 自定义标签 ──────────────────────────────────────────
@@ -387,9 +389,10 @@ class BatchEditViewModel(
             if (count == 0) return@mapNotNull null
             val customValues = customTagPreviewValues[song.uri].orEmpty()
             BatchEditPreview(song.uri, song.fileName, count) {
-                if (row.hasLyrics && edits.needsLyrics) {
+                if (edits.needsLyrics) {
                     withContext(Dispatchers.IO) {
-                        edits.previewChanges(row, customValues, songLibraryRepository.getLyrics(song.uri))
+                        val lyrics = if (row.hasLyrics) songLibraryRepository.getLyrics(song.uri) else null
+                        edits.previewChanges(row, customValues, lyrics)
                     }
                 } else {
                     edits.previewChanges(row, customValues)
@@ -403,62 +406,45 @@ class BatchEditViewModel(
     fun saveBatchEdit() {
         if (_uiState.value.isSaving || saveJob?.isActive == true || selectedUris.isEmpty()) return
 
+        // 读取字段配置可能挂起，先固定本次提交的草稿并停止长按步进。
+        val draft = startSaving(selectedUris.size)
         saveJob = viewModelScope.launch {
-            val visibleFieldCodes = editFieldConfigRepository.configFlow.first()
-                .visibleFieldCodesForScene(EditFieldScene.BatchEdit)
-            val edits = BatchEditChanges(_uiState.value, visibleFieldCodes)
-            val state = edits.state
-            _uiState.update {
-                state.copy(
-                    isSaving = true,
-                    saveProgressBottomSheet = true,
-                    saveProgress = 0,
-                    saveTotal = selectedUris.size,
-                    currentFile = "",
-                    successCount = 0,
-                    skippedCount = 0,
-                    failureCount = 0,
-                    saveTimeMillis = 0,
-                    saveSuccess = null,
-                    saveResultMessage = null,
-                    errorMessage = null
-                )
-            }
-
-            val songs = songLibraryRepository.getBatchTaskSongs(selectedUris)
-            if (songs.isEmpty()) {
-                _uiState.update {
-                    it.copy(
-                        isSaving = false,
-                        saveProgressBottomSheet = false,
-                        errorMessage = UiMessage.StringResource(R.string.no_song_selected)
-                    )
+            try {
+                val visibleFieldCodes = editFieldConfigRepository.configFlow.first()
+                    .visibleFieldCodesForScene(EditFieldScene.BatchEdit)
+                val songs = songLibraryRepository.getBatchTaskSongs(selectedUris)
+                if (songs.isEmpty()) {
+                    saveFailed(UiMessage.StringResource(R.string.no_song_selected))
+                    return@launch
                 }
-                return@launch
-            }
 
-            val configJson = Json.encodeToString(
-                EditTagsTaskConfig.serializer(),
-                edits.toTaskConfig()
-            )
-            val taskId = batchTaskScheduler.schedule(
-                type = BatchTaskType.EDIT_TAGS,
-                songs = songs,
-                configJson = configJson
-            )
-            resumeObservingTask(taskId)
+                val config = BatchEditChanges(draft, visibleFieldCodes).taskConfig
+                val taskId = batchTaskScheduler.schedule(
+                    type = BatchTaskType.EDIT_TAGS,
+                    songs = songs,
+                    configJson = Json.encodeToString(EditTagsTaskConfig.serializer(), config)
+                )
+                resumeObservingTask(taskId)
+            } catch (e: CancellationException) {
+                if (isActive) closeSaveBottomSheet()
+                throw e
+            } catch (e: Exception) {
+                if (!isActive) return@launch
+                Log.e(TAG, "Failed to schedule batch edit", e)
+                saveFailed(e.localizedMessage?.let {
+                    UiMessage.StringResource(R.string.msg_save_failed_with_reason, it)
+                } ?: UiMessage.StringResource(R.string.batch_task_status_failed))
+            }
         }
     }
 
-    private fun resumeObservingTask(taskId: String) {
-        observeJob?.cancel()
-        currentTaskId = taskId
-        _uiState.update {
+    private fun startSaving(total: Int): BatchEditUiState =
+        _uiState.updateAndGet {
             it.copy(
                 isSaving = true,
                 saveProgressBottomSheet = true,
                 saveProgress = 0,
-                saveTotal = 0,
+                saveTotal = total,
                 currentFile = "",
                 successCount = 0,
                 skippedCount = 0,
@@ -469,6 +455,16 @@ class BatchEditViewModel(
                 errorMessage = null
             )
         }
+
+    private fun saveFailed(message: UiMessage) {
+        _uiState.update {
+            it.copy(isSaving = false, saveProgressBottomSheet = false, errorMessage = message)
+        }
+    }
+
+    private fun resumeObservingTask(taskId: String) {
+        observeJob?.cancel()
+        currentTaskId = taskId
         observeJob = viewModelScope.launch {
             batchTaskRepository.observeTask(taskId).collect { task ->
                 if (task == null) return@collect
@@ -514,6 +510,10 @@ class BatchEditViewModel(
 
     // ── 状态清理 ──────────────────────────────────────────
 
+    fun clearErrorMessage() {
+        _uiState.update { it.copy(errorMessage = null) }
+    }
+
     /**
      * 关闭保存进度对话框
      */
@@ -536,6 +536,8 @@ class BatchEditViewModel(
      */
     fun abortSave() {
         val taskId = currentTaskId
+        currentTaskId = null
+        observeJob?.cancel()
         if (taskId != null) {
             batchTaskScheduler.cancel(taskId)
             viewModelScope.launch {
@@ -544,17 +546,7 @@ class BatchEditViewModel(
         }
         saveJob?.cancel()
         saveJob = null
-        _uiState.update {
-            it.copy(
-                isSaving = false,
-                saveProgressBottomSheet = false,
-                currentFile = "",
-                saveTimeMillis = 0,
-                successCount = 0,
-                skippedCount = 0,
-                failureCount = 0
-            )
-        }
+        closeSaveBottomSheet()
     }
 
     /** 获取同专辑歌曲封面，优先同专辑且同歌手的结果。 */

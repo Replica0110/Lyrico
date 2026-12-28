@@ -43,7 +43,7 @@ class BatchEditChangesTest {
         assertEquals("番号", change.customLabel)
         assertEquals("OLD-123", change.oldValue)
         assertEquals("NEW-123", change.newValue)
-        assertEquals(listOf(EditTagsCustomField(key, "NEW-123")), edits.toTaskConfig().customFields)
+        assertEquals(listOf(EditTagsCustomField(key, "NEW-123")), edits.taskConfig.customFields)
     }
 
     @Test
@@ -64,7 +64,7 @@ class BatchEditChangesTest {
         )
 
         assertTrue(edits.previewChanges(song, emptyMap(), lyrics).isEmpty())
-        val config = edits.toTaskConfig()
+        val config = edits.taskConfig
         assertEquals(EditTagsTaskConfig(), config)
         val json = Json.encodeToString(EditTagsTaskConfig.serializer(), config)
         assertEquals(EditTagsTaskConfig(), Json.decodeFromString<EditTagsTaskConfig>(json))
@@ -90,7 +90,7 @@ class BatchEditChangesTest {
             replayGainAlbumGain = "-6 dB", replayGainAlbumPeak = "0.9", replayGainReferenceLoudness = "89 dB",
         )
 
-        assertEquals(expected, edits.toTaskConfig())
+        assertEquals(expected, edits.taskConfig)
         assertEquals(
             listOf("title", "artist", "album artist", "album", "2026", "eng", "genre", "2/10", "3",
                 "composer", "lyricist", "copyright", "comment", "lyrics", "-5 dB", "0.8", "-6 dB", "0.9", "89 dB"),
@@ -108,7 +108,7 @@ class BatchEditChangesTest {
         val preview = edits.previewChanges(song, emptyMap(), lyrics)
         assertEquals(listOf(BatchEditField.TITLE.labelResId, BatchEditField.RATING.labelResId), preview.map { it.labelResId })
         assertEquals(listOf("", "0"), preview.map { it.newValue })
-        val config = edits.toTaskConfig()
+        val config = edits.taskConfig
         assertEquals("", config.title)
         assertEquals(EditTagsTaskConfig.KEEP_VALUE, config.artist)
         assertEquals(0, config.rating)
@@ -121,10 +121,10 @@ class BatchEditChangesTest {
         val edits = BatchEditChanges(draft, setOf("picture"))
 
         assertEquals("<remove_cover>", edits.previewChanges(song, emptyMap(), lyrics).single().newValue)
-        assertEquals("content://cover", edits.toTaskConfig().coverUri)
-        assertTrue(edits.toTaskConfig().removeCover)
+        assertEquals("content://cover", edits.taskConfig.coverUri)
+        assertTrue(edits.taskConfig.removeCover)
 
-        val hidden = BatchEditChanges(draft, emptySet()).toTaskConfig()
+        val hidden = BatchEditChanges(draft, emptySet()).taskConfig
         assertNull(hidden.coverUri)
         assertFalse(hidden.removeCover)
         val selection = BatchEditChanges(draft.copy(removeCover = false), setOf("picture"))
@@ -132,16 +132,81 @@ class BatchEditChangesTest {
     }
 
     @Test
+    fun lateOffsetStepCannotChangeTheDraftDuringSave() {
+        val draft = BatchEditUiState().withLyricsOffset(300L)
+        val edits = BatchEditChanges(draft, setOf("lyrics_offset"))
+        val saving = edits.state.copy(isSaving = true)
+        val afterStep = saving.withLyricsOffset(400L)
+
+        assertEquals("300", edits.taskConfig.lyricsOffset)
+        assertEquals(saving, afterStep)
+        assertEquals(400L, afterStep.copy(isSaving = false).withLyricsOffset(400L).lyricsOffset)
+    }
+
+    @Test
     fun offsetKeepsTaskStringContractAndOnlyPreviewsSongsWithLyrics() {
         val edits = BatchEditChanges(BatchEditUiState(lyricsOffset = 1000), setOf("lyrics_offset"))
 
-        assertEquals("1000", edits.toTaskConfig().lyricsOffset)
+        assertEquals("1000", edits.taskConfig.lyricsOffset)
         val preview = edits.previewChanges(song, emptyMap(), lyrics).single()
         assertEquals(R.string.label_lyrics_offset, preview.labelResId)
         assertEquals("[00:02.000]Line", preview.newValue)
         assertTrue(edits.previewChanges(song.copy(hasLyrics = false), emptyMap()).isEmpty())
-        assertEquals("", BatchEditChanges(BatchEditUiState(), setOf("lyrics_offset")).toTaskConfig().lyricsOffset)
-        assertEquals("", BatchEditChanges(BatchEditUiState(lyricsOffset = -1000), emptySet()).toTaskConfig().lyricsOffset)
+        assertEquals("", BatchEditChanges(BatchEditUiState(), setOf("lyrics_offset")).taskConfig.lyricsOffset)
+        assertEquals("", BatchEditChanges(BatchEditUiState(lyricsOffset = -1000), emptySet()).taskConfig.lyricsOffset)
+    }
+
+    @Test
+    fun offsetFollowsTheReplacementEvenWhenTheSongHasNoLyrics() {
+        val replacement = "[00:05.00]New"
+        val edits = BatchEditChanges(
+            BatchEditUiState(lyrics = replacement, lyricsOffset = -500),
+            setOf("lyrics", "lyrics_offset"),
+        )
+        val config = Json.decodeFromString<EditTagsTaskConfig>(Json.encodeToString(edits.taskConfig))
+        for (original in listOf(lyrics, "", null)) {
+            val row = song.copy(hasLyrics = original != null)
+            val preview = edits.previewChanges(row, emptyMap(), original)
+            assertEquals(2, edits.previewChangeCount(row.hasLyrics))
+            assertEquals(
+                listOf(
+                    BatchEditPreviewChange(BatchEditField.LYRICS.labelResId, null, original.orEmpty(), replacement),
+                    BatchEditPreviewChange(R.string.label_lyrics_offset, null, replacement, "[00:04.500]New"),
+                ),
+                preview,
+            )
+            assertEquals(preview.last().newValue, config.lyricsEdit.applyTo(original))
+        }
+    }
+
+    @Test
+    fun clearingLyricsLeavesNothingToShift() {
+        val edits = BatchEditChanges(
+            BatchEditUiState(lyrics = "", lyricsOffset = 1000),
+            setOf("lyrics", "lyrics_offset"),
+        )
+        assertEquals(1, edits.previewChangeCount(song.hasLyrics))
+        val clear = edits.previewChanges(song, emptyMap(), lyrics).single()
+        assertEquals(BatchEditPreviewChange(BatchEditField.LYRICS.labelResId, null, lyrics, ""), clear)
+        assertEquals("", edits.taskConfig.lyricsEdit.applyTo(lyrics))
+    }
+
+    @Test
+    fun hiddenLyricsAndOffsetAreFilteredIndependentlyBeforePreviewAndSave() {
+        val draft = BatchEditUiState(lyrics = "[00:05.00]New", lyricsOffset = 1000)
+        val offsetOnly = BatchEditChanges(draft, setOf("lyrics_offset"))
+        assertEquals(0, offsetOnly.previewChangeCount(hasLyrics = false))
+        assertNull(offsetOnly.taskConfig.lyricsEdit.applyTo(null))
+        assertEquals(1, offsetOnly.previewChangeCount(song.hasLyrics))
+        val shifted = offsetOnly.previewChanges(song, emptyMap(), lyrics).single()
+        assertEquals(BatchEditPreviewChange(R.string.label_lyrics_offset, null, lyrics, "[00:02.000]Line"), shifted)
+        assertEquals(shifted.newValue, offsetOnly.taskConfig.lyricsEdit.applyTo(lyrics))
+
+        val replaceOnly = BatchEditChanges(draft, setOf("lyrics"))
+        assertEquals(1, replaceOnly.previewChangeCount(song.hasLyrics))
+        val replaced = replaceOnly.previewChanges(song, emptyMap(), lyrics).single()
+        assertEquals(BatchEditPreviewChange(BatchEditField.LYRICS.labelResId, null, lyrics, draft.lyrics), replaced)
+        assertEquals(replaced.newValue, replaceOnly.taskConfig.lyricsEdit.applyTo(lyrics))
     }
 
     @Test
@@ -161,7 +226,7 @@ class BatchEditChangesTest {
         )
 
         val expected = listOf(EditTagsCustomField("MOOD", ""), EditTagsCustomField("mood", "Distinct raw key"))
-        assertEquals(expected, edits.toTaskConfig().customFields)
+        assertEquals(expected, edits.taskConfig.customFields)
         val preview = edits.previewChanges(song, mapOf("MOOD" to "Calm"))
         assertEquals(expected.map { it.key }, preview.map { it.customLabel })
         assertEquals(expected.map { it.value }, preview.map { it.newValue })
@@ -174,9 +239,9 @@ class BatchEditChangesTest {
         val hidden = BatchEditChanges(draft, emptySet())
         val visible = BatchEditChanges(draft, setOf("title", "track_gain"))
 
-        assertEquals(EditTagsTaskConfig.KEEP_VALUE, hidden.toTaskConfig().title)
-        assertEquals("New title", visible.toTaskConfig().title)
-        assertEquals("", visible.toTaskConfig().replayGainTrackGain)
+        assertEquals(EditTagsTaskConfig.KEEP_VALUE, hidden.taskConfig.title)
+        assertEquals("New title", visible.taskConfig.title)
+        assertEquals("", visible.taskConfig.replayGainTrackGain)
         assertEquals("New title", draft.title)
         assertEquals("", draft.replayGainTrackGain)
     }

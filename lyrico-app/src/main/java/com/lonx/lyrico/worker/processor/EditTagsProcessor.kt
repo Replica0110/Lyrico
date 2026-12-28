@@ -9,7 +9,7 @@ import com.lonx.lyrico.data.song.library.SongLibraryRepository
 import com.lonx.lyrico.data.song.tag.AudioTagMutationFactory
 import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
 import com.lonx.lyrico.data.song.tag.AudioTagRepository
-import com.lonx.lyrico.domain.lyrics.LyricsTextTransform
+import com.lonx.lyrico.domain.lyrics.BatchLyricsEdit
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsResult
 import com.lonx.lyrico.domain.song.usecase.SaveAudioTagsUseCase
 import kotlinx.serialization.Serializable
@@ -45,6 +45,12 @@ data class EditTagsTaskConfig(
     val customFields: List<EditTagsCustomField> = emptyList(),
     val concurrency: Int = 3
 ) {
+    internal val lyricsEdit: BatchLyricsEdit
+        get() = BatchLyricsEdit(
+            replacement = lyrics.takeUnless { it == KEEP_VALUE },
+            offsetMs = lyricsOffset.trim().toIntOrNull()?.toLong() ?: 0L,
+        )
+
     companion object {
         const val KEEP_VALUE = "<keep>"
     }
@@ -114,7 +120,8 @@ class EditTagsProcessor(
         if (config.lyricist != keep) tag = tag.copy(lyricist = config.lyricist)
         if (config.copyright != keep) tag = tag.copy(copyright = config.copyright)
         if (config.comment != keep) tag = tag.copy(comment = config.comment)
-        if (config.lyrics != keep) tag = tag.copy(lyrics = config.lyrics)
+        val lyrics = config.lyricsEdit.applyTo(original.lyrics)
+        if (lyrics != original.lyrics) tag = tag.copy(lyrics = lyrics)
 
         if (config.replayGainTrackGain != keep) {
             tag = tag.copy(replayGainTrackGain = config.replayGainTrackGain)
@@ -140,15 +147,6 @@ class EditTagsProcessor(
             else -> tag
         }
 
-        if (config.lyricsOffset.isNotBlank() && tag.lyrics != null) {
-            val offsetValue = parseLyricsOffset(config.lyricsOffset)
-            if (offsetValue != 0) {
-                tag = tag.copy(
-                    lyrics = LyricsTextTransform.shiftOffset(tag.lyrics!!, offsetValue.toLong())
-                )
-            }
-        }
-
         if (config.customFields.isNotEmpty()) {
             tag = tag.copy(customFields = tag.customFields.toMutableList().apply {
                 config.customFields.forEach { newField ->
@@ -160,10 +158,6 @@ class EditTagsProcessor(
         }
 
         return tag
-    }
-
-    private fun parseLyricsOffset(input: String): Int {
-        return input.trim().toIntOrNull() ?: 0
     }
 
     private fun normalizeCustomTagKey(input: String): String? {

@@ -117,6 +117,12 @@ internal fun BatchEditScreen(navigator: AppNavigator) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val messages = LocalTopMessages.current
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let { error ->
+            error.asString(context)?.let { messages.show(it, MessageKind.Error) }
+            viewModel.clearErrorMessage()
+        }
+    }
     val onLoadFailed: () -> Unit = remember(context, messages) {
         { messages.show(context.getString(R.string.load_failed), MessageKind.Error) }
     }
@@ -137,7 +143,7 @@ internal fun BatchEditScreen(navigator: AppNavigator) {
     val edits = remember(uiState, visibleFields) { BatchEditChanges(uiState, visibleFieldCodes, customTagNames) }
     // 保存进度不影响编辑内容，避免进度更新使展开的预览重新读取已写入的歌词。
     val editPreviews = remember(
-        edits.toTaskConfig(), visibleFields, uiState.selectedSongsVersion, uiState.customTagPreviewVersion
+        edits.taskConfig, visibleFields, uiState.selectedSongsVersion, uiState.customTagPreviewVersion
     ) { viewModel.buildEditPreviews(edits) }
     val visibleCustomKeys = remember(customTagNames) { customTagNames.keys.toList() }
     LaunchedEffect(visibleCustomKeys) {

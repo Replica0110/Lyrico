@@ -4,7 +4,6 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.dao.SongMetadataRow
 import com.lonx.lyrico.data.editfield.CustomTagKey
 import com.lonx.lyrico.data.editfield.EditFieldRegistry
-import com.lonx.lyrico.domain.lyrics.LyricsTextTransform
 import com.lonx.lyrico.worker.processor.EditTagsCustomField
 import com.lonx.lyrico.worker.processor.EditTagsTaskConfig
 import java.util.Locale
@@ -18,18 +17,20 @@ internal class BatchEditChanges(
 ) {
     val state: BatchEditUiState = draft.filterHiddenEditFields(visibleFieldCodes)
     private val customFields = state.customFields.filter { it.key.isNotBlank() }
+    val taskConfig = buildTaskConfig()
 
     private val textChanges = BatchEditField.entries.filter {
         it.isText && it.readDraftValue(state) != EditTagsTaskConfig.KEEP_VALUE
     }
     private val coverChanged = state.removeCover || state.coverUri != null
+    private val lyricsEdit = taskConfig.lyricsEdit
     val needsLyrics = BatchEditField.LYRICS in textChanges || state.lyricsOffset != 0L
 
     fun previewChangeCount(hasLyrics: Boolean): Int {
         var count = textChanges.size + customFields.size
         if (state.ratingModified) count++
         if (coverChanged) count++
-        if (state.lyricsOffset != 0L && hasLyrics) count++
+        if (lyricsEdit.hasOffset(hasLyrics)) count++
         return count
     }
 
@@ -72,13 +73,13 @@ internal class BatchEditChanges(
                 )
             }
 
-            if (state.lyricsOffset != 0L && lyrics != null) {
+            if (lyricsEdit.hasOffset(lyrics != null)) {
                 add(
                     BatchEditPreviewChange(
                         labelResId = R.string.label_lyrics_offset,
                         customLabel = null,
-                        oldValue = lyrics,
-                        newValue = LyricsTextTransform.shiftOffset(lyrics, state.lyricsOffset)
+                        oldValue = lyricsEdit.beforeOffset(lyrics).orEmpty(),
+                        newValue = lyricsEdit.applyTo(lyrics).orEmpty()
                     )
                 )
             }
@@ -96,7 +97,7 @@ internal class BatchEditChanges(
         }
     }
 
-    fun toTaskConfig(): EditTagsTaskConfig = with(state) {
+    private fun buildTaskConfig(): EditTagsTaskConfig = with(state) {
         EditTagsTaskConfig(
             title = title,
             artist = artist,

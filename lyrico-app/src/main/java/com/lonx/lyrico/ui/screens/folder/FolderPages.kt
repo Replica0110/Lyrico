@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.dao.SongListRow
@@ -48,6 +49,7 @@ internal fun FolderChildrenPage(
     onIgnoredChange: (FolderEntity, Boolean) -> Unit,
     modifier: Modifier = Modifier,
     active: Boolean = true,
+    topPadding: Dp = 0.dp,
 ) {
     val listState = rememberLazyListState()
     BindMiuixTopBarScrollState(topAppBarScrollBehavior, active) { listState.canScrollBackward }
@@ -56,7 +58,7 @@ internal fun FolderChildrenPage(
         modifier = modifier
             .pageScroll(topAppBarScrollBehavior, active)
             .fillMaxHeight(),
-        contentPadding = PaddingValues(bottom = 12.dp),
+        contentPadding = PaddingValues(top = topPadding, bottom = 12.dp),
         overscrollEffect = if (LocalUiEngine.current == UiEngine.SALT) rememberOverscrollEffect() else null,
     ) {
         if (folders.isEmpty()) {
@@ -103,6 +105,7 @@ internal fun FolderSongsPage(
     onShowSongMenu: (SongListRow) -> Unit,
     modifier: Modifier = Modifier,
     active: Boolean = true,
+    topPadding: Dp = 0.dp,
 ) {
     val listState = rememberLazyListState()
     BindMiuixTopBarScrollState(topAppBarScrollBehavior, active) { listState.canScrollBackward }
@@ -113,7 +116,7 @@ internal fun FolderSongsPage(
             .pageScroll(topAppBarScrollBehavior, active)
             .fillMaxHeight(),
         state = listState,
-        contentPadding = PaddingValues(bottom = 12.dp),
+        contentPadding = PaddingValues(top = topPadding, bottom = 12.dp),
         overscrollEffect = if (salt) rememberOverscrollEffect() else null,
     ) {
         if (songs.isEmpty()) {

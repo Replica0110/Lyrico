@@ -43,6 +43,7 @@ import com.lonx.lyrico.domain.match.MusicMatchUtils
 import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.bar.SearchBar
+import com.lonx.lyrico.ui.components.bar.SearchSubmitButtonMiuix
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
@@ -107,7 +108,7 @@ internal fun SearchCoverScreen(
             actions = {
                 Spacer(Modifier.width(8.dp))
                 if (salt) SearchCoverActionsSalt(submitSearch)
-                else SearchCoverActionsMiuix(submitSearch)
+                else SearchSubmitButtonMiuix(submitSearch)
             },
         )
     }

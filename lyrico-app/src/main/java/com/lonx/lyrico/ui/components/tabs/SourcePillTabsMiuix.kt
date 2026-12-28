@@ -21,7 +21,7 @@ import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.button.PillButtonSize
 import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceMiuix
-import com.lonx.lyrico.ui.components.effect.floatingSearchSurfaceMiuix
+import com.lonx.lyrico.ui.components.effect.originalSearchSurface
 import com.lonx.lyrico.ui.components.plugin.PluginIcon
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -37,6 +37,10 @@ internal fun SourcePillTabRowMiuix(
 ) {
     val scrollState = rememberScrollState()
     val floatingSurface = LocalFloatingSearchSurfaceMiuix.current
+    if (floatingSurface?.backdrop != null) {
+        GlassSourceTabs(tabs, selectedTabIndex, tabStyle, onTabSelected, modifier, enabled, floatingSurface.backdrop, floatingSurface.raised)
+        return
+    }
     val bringIntoViewRequesters = remember(tabs.size) {
         List(tabs.size) { BringIntoViewRequester() }
     }
@@ -67,7 +71,7 @@ internal fun SourcePillTabRowMiuix(
                 showText = showText,
                 style = PillButtonDefaults.style(PillButtonSize.Medium),
                 modifier = Modifier.bringIntoViewRequester(bringIntoViewRequesters[index]).then(
-                    if (floatingSurface != null) Modifier.floatingSearchSurfaceMiuix(floatingSurface, selected) else Modifier,
+                    if (floatingSurface != null) Modifier.originalSearchSurface(selected) else Modifier,
                 ),
                 colors = if (floatingSurface != null) PillButtonDefaults.colors(
                     selectedContainerColor = Color.Transparent,
@@ -88,7 +92,7 @@ internal fun SourcePillTabRowMiuix(
 }
 
 @Composable
-private fun SourcePillTabIconMiuix(
+internal fun SourcePillTabIconMiuix(
     tab: SourcePillTab,
     tint: Color,
 ) {

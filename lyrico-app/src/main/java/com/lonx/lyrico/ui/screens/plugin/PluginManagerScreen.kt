@@ -48,6 +48,7 @@ import com.lonx.lyrico.data.plugin.supportsSourceType
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.plugin.distribution.PluginUpdateState
 import com.lonx.lyrico.ui.components.ItemOrderState
+import com.lonx.lyrico.ui.components.bar.MiuixTopBarTabs
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
@@ -172,6 +173,11 @@ internal fun PluginManagerScreen(
         ).edit().putBoolean(KEY_COMPACT_MODE, compactMode).apply()
     }
 
+    val typeTabs = PluginTypeTab.entries.map { stringResource(it.setting.title) }
+    val onTypeTabSelected: (Int) -> Unit = { index ->
+        selectedTypeTab = PluginTypeTab.entries[index]
+    }
+
     PageScaffold(
         title = stringResource(id = R.string.plugin_manager_title),
         onBack = { navigator.back() },
@@ -187,7 +193,12 @@ internal fun PluginManagerScreen(
         miuixTopBar = {
             PluginManagerTopBarMiuix(compactMode, uiState.isBusy, toggleCompactMode,
                 { navigator.back() }, { importLauncher.launch(arrayOf("*/*")) }, { showOnline = true },
-                viewModel::checkPluginUpdates, topAppBarScrollBehavior)
+                viewModel::checkPluginUpdates, topAppBarScrollBehavior) {
+                MiuixTopBarTabs(
+                    typeTabs, selectedTypeTab.ordinal, onTypeTabSelected, topAppBarScrollBehavior,
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
         }
     ) { paddingValues ->
         Column(
@@ -195,19 +206,18 @@ internal fun PluginManagerScreen(
                 .fillMaxSize()
                 .padding(visuals.contentPadding(paddingValues))
         ) {
-            val typeTabs = PluginTypeTab.entries.map { stringResource(it.setting.title) }
-            val onTypeTabSelected: (Int) -> Unit = { index ->
-                selectedTypeTab = PluginTypeTab.entries[index]
-            }
-
             val tabContent: @Composable () -> Unit = {
             LazyColumn(
                 state = lazyListState,
                 modifier = visuals.listModifier
                     .fillMaxHeight(),
-                contentPadding = PaddingValues(bottom = 12.dp),
+                contentPadding = PaddingValues(
+                    top = if (salt) 0.dp else paddingValues.calculateTopPadding(),
+                    bottom = 12.dp,
+                ),
                 overscrollEffect = visuals.overscroll,
             ) {
+                if (!salt) item("priority-tip") { PluginManagerPriorityTipMiuix() }
                 if (currentList.isEmpty()) {
                     item("empty") {
                         IllustratedEmptyState(
@@ -292,7 +302,7 @@ internal fun PluginManagerScreen(
             }
             }
             if (salt) PluginManagerTypeTabsSalt(typeTabs, selectedTypeTab.ordinal, onTypeTabSelected, tabContent)
-            else PluginManagerTypeTabsMiuix(typeTabs, selectedTypeTab.ordinal, onTypeTabSelected, tabContent)
+            else tabContent()
         }
     }
 

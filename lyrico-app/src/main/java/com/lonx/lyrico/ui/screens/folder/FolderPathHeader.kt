@@ -16,6 +16,6 @@ internal fun FolderPathHeader(
 ) {
     when (LocalUiEngine.current) {
         UiEngine.SALT -> SaltFolderPathHeader(breadcrumbs, folderCount, songCount, onBreadcrumbClick)
-        UiEngine.MIUIX -> MiuixFolderPathHeader(breadcrumbs, folderCount, songCount, onBreadcrumbClick)
+        UiEngine.MIUIX -> MiuixFolderPathHeader(breadcrumbs, onBreadcrumbClick)
     }
 }

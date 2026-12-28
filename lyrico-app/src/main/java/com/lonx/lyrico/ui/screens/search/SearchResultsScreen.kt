@@ -44,6 +44,7 @@ import com.lonx.lyrico.ui.UiMessage
 import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.bar.SearchBar
+import com.lonx.lyrico.ui.components.bar.SearchSubmitButtonMiuix
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
@@ -124,7 +125,7 @@ internal fun SearchResultsScreen(
             actions = {
                 Spacer(Modifier.width(8.dp))
                 if (salt) SearchResultsActionsSalt(submitSearch)
-                else SearchResultsActionsMiuix(submitSearch)
+                else SearchSubmitButtonMiuix(submitSearch)
             },
         )
     }

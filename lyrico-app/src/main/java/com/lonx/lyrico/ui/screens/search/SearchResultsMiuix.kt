@@ -1,7 +1,6 @@
 package com.lonx.lyrico.ui.screens.search
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,34 +39,20 @@ import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
 import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
 import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
-import com.lonx.lyrico.ui.components.effect.FloatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceMiuix
-import com.lonx.lyrico.ui.components.effect.floatingSearchSurfaceMiuix
+import com.lonx.lyrico.ui.components.effect.floatingSearchSurface
 import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.image.PreviewableImage
 import com.lonx.lyrico.ui.components.image.rememberTintedPainter
 import com.lonx.lyrico.ui.theme.LyricoColors
 import com.lonx.lyrico.ui.theme.isDarkTheme
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-@Composable
-internal fun SearchResultsActionsMiuix(onSubmit: () -> Unit) {
-    val surface = checkNotNull(LocalFloatingSearchSurfaceMiuix.current)
-    IconButton(
-        onClick = onSubmit,
-        modifier = Modifier.size(44.dp).floatingSearchSurfaceMiuix(surface),
-        cornerRadius = 22.dp,
-    ) {
-        Icon(LucideIcons.Search, stringResource(R.string.action_search), tint = MiuixTheme.colorScheme.primary)
-    }
-}
 
 @Composable
 internal fun SearchResultsMiuixShell(
@@ -81,7 +65,15 @@ internal fun SearchResultsMiuixShell(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val backdrop = rememberMiuixTopBarBackdrop()
-    val surface = remember(backdrop) { FloatingSearchSurfaceMiuix(backdrop?.miuix) }
+    val surface = floatingSearchSurface(backdrop?.miuix, scrollBehavior)
+    val searchControls: @Composable () -> Unit = {
+        Column {
+            CompositionLocalProvider(LocalFloatingSearchSurfaceMiuix provides surface) {
+                searchField(Modifier.fillMaxWidth().padding(surface.inputPadding))
+                sourceTabs()
+            }
+        }
+    }
     Scaffold(
         topBar = {
             MiuixTopBarContainer(backdrop) {
@@ -89,23 +81,22 @@ internal fun SearchResultsMiuixShell(
                     MiuixTopAppBar(
                         title = title,
                         scrollBehavior = scrollBehavior,
+                        retainHeight = backdrop?.miuix == null,
+                        bottomContent = { if (backdrop?.miuix != null) searchControls() },
                         navigationIcon = {
                             MiuixTopBarIconButton(onClick = onBack) {
-                                Icon(LucideIcons.ArrowLeft, stringResource(R.string.action_back))
+                                Icon(TopBarIcons.ArrowLeft, stringResource(R.string.action_back))
                             }
                         },
                         actions = {
                             if (onOpenLyricsSettings != null) {
                                 MiuixTopBarIconButton(onClick = onOpenLyricsSettings) {
-                                    Icon(LucideIcons.Settings, stringResource(R.string.search_settings))
+                                    Icon(TopBarIcons.Settings, stringResource(R.string.search_settings))
                                 }
                             }
                         },
                     )
-                    CompositionLocalProvider(LocalFloatingSearchSurfaceMiuix provides surface) {
-                        searchField(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp))
-                        sourceTabs()
-                    }
+                    if (backdrop?.miuix == null) searchControls()
                 }
             }
         },
@@ -147,9 +138,9 @@ internal fun SearchResultItemMiuix(
     val imageSize by rememberArtworkDimensions(song.picUrl, enabled = showCover)
     val display = searchResultDisplay(song, showCover, showExtendedMetadata, imageSize)
     Card(
-        modifier = Modifier.padding(bottom = 6.dp)
-            .clip(RoundedCornerShape(CardDefaults.CornerRadius))
-            .clickable(onClick = onClick)
+        modifier = Modifier.padding(bottom = 6.dp),
+        onClick = onClick,
+        showIndication = true,
     ) {
         Box(Modifier.fillMaxWidth().padding(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {

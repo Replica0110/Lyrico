@@ -35,13 +35,14 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,22 +54,28 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.material.GlassEffect
 import com.moriafly.salt.ui.material.glass
+import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
-import top.yukonga.miuix.kmp.glass.glassPanel
-import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassShadows
-import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.moriafly.salt.ui.Icon as SaltIcon
 
@@ -90,10 +97,82 @@ fun BoxScope.ExpandableFabMenu(
     modifier: Modifier = Modifier,
     style: ExpandableFabMenuStyle = ExpandableFabMenuStyle.default(),
     position: ExpandableFabMenuPosition = ExpandableFabMenuPosition.BottomEnd,
+    openUpward: Boolean = false,
     onExpandedChange: (Boolean) -> Unit,
     menuContent: @Composable ColumnScope.() -> Unit
 ) {
     val effectiveExpanded = visible && expanded && enabled
+
+    val baseModifier = modifier
+        .align(position.alignment)
+        .then(position.windowInsets?.let { Modifier.windowInsetsPadding(it) } ?: Modifier)
+        .padding(position.edgePadding)
+    val backdrop = LocalGlassFabSurfaceMiuix.current
+    if (LocalUiEngine.current == UiEngine.MIUIX && backdrop != null) {
+        val anchor = rememberGlassPopupAnchor()
+        var anchorBottom by remember { mutableFloatStateOf(Float.NaN) }
+        var hostTop by remember { mutableFloatStateOf(0f) }
+        val haptic = LocalHapticFeedback.current
+        AnimatedVisibility(
+            visible = visible,
+            modifier = baseModifier,
+            enter = fadeIn() + scaleIn(initialScale = 0.85f),
+            exit = fadeOut() + scaleOut(targetScale = 0.85f),
+        ) {
+            GlassFloatingActionButton(
+                onClick = {
+                    if (enabled && !effectiveExpanded) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onExpandedChange(true)
+                    }
+                },
+                modifier = Modifier.glassPopupAnchor(anchor, style.mainFabSize / 2, floating = true)
+                    .then(if (openUpward) Modifier.onGloballyPositioned { anchorBottom = it.positionInWindow().y + it.size.height } else Modifier)
+                    .semantics { if (!enabled) disabled() },
+                backdrop = backdrop,
+                size = style.mainFabSize,
+            ) {
+                Box(Modifier.glassPopupAnchorContent(anchor)) { CollapsedFabIcon(style) }
+            }
+        }
+        val popup: @Composable BoxScope.() -> Unit = {
+            GlassTransformPopup(
+                show = effectiveExpanded,
+                onDismissRequest = { onExpandedChange(false) },
+                anchor = anchor,
+                backdrop = backdrop,
+                anchorContent = { CollapsedFabIcon(style) },
+                horizontalAlignment = position.horizontalContentAlignment,
+                content = menuContent,
+            )
+        }
+        if (openUpward) {
+            if (effectiveExpanded) {
+                Box(
+                    Modifier.matchParentSize().clickable(interactionSource = null, indication = null) {
+                        onExpandedChange(false)
+                    },
+                )
+            }
+            // Leave RC06's edge margin after the anchor bottom. This rules out opening below
+            // while preserving RC06's native bottom-to-bottom alignment.
+            Box(
+                Modifier.matchParentSize()
+                    .onGloballyPositioned { hostTop = it.positionInWindow().y }
+                    .layout { measurable, constraints ->
+                        val height = if (anchorBottom.isFinite()) {
+                            (anchorBottom - hostTop + GlassPopupDefaults.SafeMargin.toPx()).roundToInt().coerceIn(0, constraints.maxHeight)
+                        } else constraints.maxHeight
+                        val panel = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+                        layout(constraints.maxWidth, constraints.maxHeight) { panel.place(0, 0) }
+                    },
+                content = popup,
+            )
+        } else {
+            popup()
+        }
+        return
+    }
 
     BackHandler(enabled = effectiveExpanded) {
         onExpandedChange(false)
@@ -117,13 +196,6 @@ fun BoxScope.ExpandableFabMenu(
                 }
         )
     }
-
-    val baseModifier = modifier
-        .align(position.alignment)
-        .then(
-            position.windowInsets?.let { Modifier.windowInsetsPadding(it) } ?: Modifier
-        )
-        .padding(position.edgePadding)
 
     AnimatedVisibility(
         visible = visible,
@@ -236,11 +308,6 @@ private fun MorphExpandableFabMenu(
         )
     }
 
-    val miuixBackdrop = if (LocalUiEngine.current == UiEngine.MIUIX) {
-        LocalGlassFabSurfaceMiuix.current ?: LocalFloatingSearchSurfaceMiuix.current?.backdrop
-    } else {
-        null
-    }
     val saltGlassSurface = if (LocalUiEngine.current == UiEngine.SALT) {
         LocalGlassFabSurfaceSalt.current
     } else {
@@ -259,30 +326,9 @@ private fun MorphExpandableFabMenu(
         .background(containerColor)
         .border(width = 1.dp, brush = edgeStrokeBrush, shape = shape)
 
-    val usesRealMiuixGlass = expanded && miuixBackdrop != null
     val usesRealSaltGlass = expanded && saltGlassSurface != null && saltGlassSurface.effect !is GlassEffect.Solid
 
     val containerModifier = when {
-        usesRealMiuixGlass -> {
-            val glassShape = GlassShape(
-                CornerSize(cornerRadius),
-                CornerSize(cornerRadius),
-                CornerSize(cornerRadius),
-                CornerSize(cornerRadius)
-            )
-            Modifier
-                .glassPanel(
-                    backdrop = miuixBackdrop,
-                    shape = glassShape,
-                    style = GlassDefaults.style(isDark),
-                    material = GlassPopupDefaults.material(),
-                    stroke = GlassPopupDefaults.stroke(),
-                    shadow = GlassShadows.Float,
-                    shading = true,
-                    fallback = fallbackSurfaceModifier,
-                )
-                .background(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.62f), shape)
-        }
         usesRealSaltGlass -> {
             Modifier
                 .shadow(
@@ -322,7 +368,7 @@ private fun MorphExpandableFabMenu(
             },
         contentAlignment = position.contentAlignment
     ) {
-        if (expanded && !usesRealMiuixGlass && !usesRealSaltGlass) {
+        if (expanded && !usesRealSaltGlass) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()

@@ -1,6 +1,7 @@
 package com.lonx.lyrico.ui.screens.search
 
 import android.content.ClipData
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,7 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.song.search.LyricsSearchResult
 import com.lonx.lyrico.data.song.search.SongSearchResult
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
+import com.lonx.lyrico.ui.components.sheet.LocalSheetHeaderPadding
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import kotlinx.coroutines.launch
 
@@ -165,6 +167,7 @@ internal fun SearchResultApplyBottomSheet(
         show = show && uncheckedTargets != null,
         title = song?.title,
         scrollContent = false,
+        contentHandlesBottomInsets = true,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
         enableNestedScroll = false,
@@ -181,25 +184,30 @@ internal fun SearchResultApplyBottomSheet(
                     onApply = applySelection
                 )
             } else {
-                SearchResultApplyActionsMiuix(
-                    allSelected = allSelected,
-                    supportsLyrics = supportsLyrics,
-                    loading = preview.isLoading,
-                    hasSong = song != null,
-                    canApply = result != null,
-                    onToggleAll = toggleAll,
-                    onApplyLyrics = applyLyricsOnly,
-                    onApply = applySelection
-                )
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SearchResultApplyActionsMiuix(
+                        allSelected = allSelected,
+                        supportsLyrics = supportsLyrics,
+                        loading = preview.isLoading,
+                        hasSong = song != null,
+                        canApply = result != null,
+                        onToggleAll = toggleAll,
+                        onApplyLyrics = applyLyricsOnly,
+                        onApply = applySelection
+                    )
+                    if (supportsLyrics) {
+                        ApplySheetTabsMiuix(applyPagerState.targetPage) { index ->
+                            scope.launch { applyPagerState.animateScrollToPage(index) }
+                        }
+                    }
+                }
             }
         },
         content = {
             Column(Modifier.fillMaxWidth()) {
-                if (supportsLyrics) {
-                    Box(if (salt) Modifier.padding(horizontal = 16.dp, vertical = 8.dp) else Modifier) {
-                        if (salt) ApplySheetPillTabsSalt(applyPagerState.targetPage) { index ->
-                            scope.launch { applyPagerState.animateScrollToPage(index) }
-                        } else ApplySheetPillTabsMiuix(applyPagerState.targetPage) { index ->
+                if (salt && supportsLyrics) {
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        ApplySheetPillTabsSalt(applyPagerState.targetPage) { index ->
                             scope.launch { applyPagerState.animateScrollToPage(index) }
                         }
                     }
@@ -207,7 +215,7 @@ internal fun SearchResultApplyBottomSheet(
                 HorizontalPager(
                     state = applyPagerState,
                     modifier = Modifier.fillMaxWidth().then(
-                        if (salt) Modifier.weight(1f, fill = false).heightIn(max = 420.dp) else Modifier.height(420.dp)
+                        if (salt) Modifier.weight(1f, fill = false).heightIn(max = 420.dp) else Modifier.height(420.dp + LocalSheetHeaderPadding.current.calculateBottomPadding())
                     )
                 ) { page ->
                     when (page) {
@@ -233,7 +241,7 @@ internal fun SearchResultApplyBottomSheet(
                             )
                         }
                     }
-                    androidx.compose.foundation.layout.Spacer(Modifier.padding(vertical = 12.dp))
+                    if (salt) androidx.compose.foundation.layout.Spacer(Modifier.padding(vertical = 12.dp))
                 }
             }
         }

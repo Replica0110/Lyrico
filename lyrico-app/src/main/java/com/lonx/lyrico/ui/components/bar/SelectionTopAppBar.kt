@@ -23,7 +23,8 @@ internal fun SongSelectionTopAppBar(
     applyInsets: Boolean = true,
     onSelectAll: (List<SongListRow>) -> Unit,
     onDeselectAll: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    bottomContent: @Composable () -> Unit = {},
 ) {
     val allSelected = songs.isNotEmpty() && selectedSongUris.containsAll(songs.map { it.uri })
     SelectionTopAppBar(
@@ -31,7 +32,8 @@ internal fun SongSelectionTopAppBar(
         allSelected = allSelected,
         scrollBehavior = scrollBehavior, color = color, applyInsets = applyInsets,
         onToggleAll = { if (allSelected) onDeselectAll() else onSelectAll(songs) },
-        onClose = onClose
+        onClose = onClose,
+        bottomContent = bottomContent,
     )
 }
 
@@ -43,7 +45,8 @@ internal fun SelectionTopAppBar(
     color: Color = Color.Unspecified,
     applyInsets: Boolean = true,
     onToggleAll: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    bottomContent: @Composable () -> Unit = {},
 ) {
     BoxWithConstraints {
         val compactTopBar = maxWidth < 360.dp
@@ -58,6 +61,7 @@ internal fun SelectionTopAppBar(
             },
             scrollBehavior = scrollBehavior,
             defaultWindowInsetsPadding = false,
+            bottomContent = bottomContent,
             navigationIcon = {
                 Text(
                     text = stringResource(

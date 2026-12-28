@@ -21,6 +21,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
@@ -230,7 +232,7 @@ internal fun FolderManagerScreen(
         folderToRemove = folderToRemove,
         showRemoveFolderDialog = showRemoveFolderDialog,
     )
-    val folderContent: @Composable (Modifier) -> Unit = { modifier ->
+    val folderContent: @Composable (Modifier, Dp) -> Unit = { modifier, topPadding ->
         FolderContentPager(
             currentFolderId = currentFolderId,
             currentFolderSongs = currentSongs,
@@ -256,6 +258,7 @@ internal fun FolderManagerScreen(
                     onRefreshFolder = viewModel::refreshFolder,
                     onIgnoredChange = viewModel::setFolderIgnored,
                     modifier = layerModifier,
+                    topPadding = topPadding,
                 )
 
                 else -> FolderSongsPage(
@@ -280,6 +283,7 @@ internal fun FolderManagerScreen(
                         showMenuSheet = true
                     },
                     modifier = layerModifier,
+                    topPadding = topPadding,
                 )
             }
         }
@@ -321,7 +325,7 @@ internal fun FolderManagerScreen(
                     showRemoveFolderDialog = false
                     folderToRemove?.let(::removeFolder)
                 },
-                content = folderContent,
+                content = { folderContent(it, 0.dp) },
             )
 
             UiEngine.MIUIX -> FolderManagerMiuix(

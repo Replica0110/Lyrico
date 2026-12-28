@@ -1,7 +1,6 @@
 package com.lonx.lyrico.ui.screens.search
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,10 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -41,10 +38,10 @@ import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
 import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
 import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
-import com.lonx.lyrico.ui.components.effect.FloatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceMiuix
-import com.lonx.lyrico.ui.components.effect.floatingSearchSurfaceMiuix
+import com.lonx.lyrico.ui.components.effect.floatingSearchSurface
 import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.components.image.PreviewableImage
 import com.lonx.lyrico.ui.components.image.rememberTintedPainter
 import com.lonx.lyrico.ui.theme.LyricoColors
@@ -53,22 +50,9 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-@Composable
-internal fun SearchCoverActionsMiuix(onSubmit: () -> Unit) {
-    val surface = checkNotNull(LocalFloatingSearchSurfaceMiuix.current)
-    IconButton(
-        onClick = onSubmit,
-        modifier = Modifier.size(44.dp).floatingSearchSurfaceMiuix(surface),
-        cornerRadius = 22.dp,
-    ) {
-        Icon(LucideIcons.Search, stringResource(R.string.action_search), tint = MiuixTheme.colorScheme.primary)
-    }
-}
 
 @Composable
 internal fun SearchCoverMiuixShell(
@@ -80,7 +64,15 @@ internal fun SearchCoverMiuixShell(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val backdrop = rememberMiuixTopBarBackdrop()
-    val surface = remember(backdrop) { FloatingSearchSurfaceMiuix(backdrop?.miuix) }
+    val surface = floatingSearchSurface(backdrop?.miuix, scrollBehavior)
+    val searchControls: @Composable () -> Unit = {
+        Column {
+            CompositionLocalProvider(LocalFloatingSearchSurfaceMiuix provides surface) {
+                searchField(Modifier.fillMaxWidth().padding(surface.inputPadding))
+                sourceTabs()
+            }
+        }
+    }
     Scaffold(
         topBar = {
             MiuixTopBarContainer(backdrop) {
@@ -88,16 +80,15 @@ internal fun SearchCoverMiuixShell(
                     MiuixTopAppBar(
                         title = title,
                         scrollBehavior = scrollBehavior,
+                        retainHeight = backdrop?.miuix == null,
+                        bottomContent = { if (backdrop?.miuix != null) searchControls() },
                         navigationIcon = {
                             MiuixTopBarIconButton(onClick = onBack) {
-                                Icon(LucideIcons.ArrowLeft, stringResource(R.string.action_back))
+                                Icon(TopBarIcons.ArrowLeft, stringResource(R.string.action_back))
                             }
                         },
                     )
-                    CompositionLocalProvider(LocalFloatingSearchSurfaceMiuix provides surface) {
-                        searchField(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp))
-                        sourceTabs()
-                    }
+                    if (backdrop?.miuix == null) searchControls()
                 }
             }
         },
@@ -156,70 +147,69 @@ internal fun CoverGridItemMiuix(
     val notifyImageSizeLoaded by androidx.compose.runtime.rememberUpdatedState(onImageSizeLoaded)
     LaunchedEffect(cover.url, imageSize) { imageSize?.let { notifyImageSizeLoaded(cover.url, it) } }
     Card(
-        modifier = Modifier,
-        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)
+        onClick = onClick,
+        showIndication = true,
+        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
     ) {
-        Column(Modifier.clip(RoundedCornerShape(CardDefaults.CornerRadius)).clickable(onClick = onClick)) {
-            Box(Modifier.fillMaxWidth().aspectRatio(1f).background(LyricoColors.coverPlaceholder)) {
-                PreviewableImage(
-                    model = cover.url,
-                    onClick = onClick,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit,
-                    placeholder = rememberTintedPainter(
-                        painterResource(R.drawable.ic_album_24dp), LyricoColors.coverPlaceholderIcon
-                    ),
-                    error = rememberTintedPainter(
-                        painterResource(R.drawable.ic_album_24dp), LyricoColors.coverPlaceholderIcon
-                    )
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).background(LyricoColors.coverPlaceholder)) {
+            PreviewableImage(
+                model = cover.url,
+                onClick = onClick,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit,
+                placeholder = rememberTintedPainter(
+                    painterResource(R.drawable.ic_album_24dp), LyricoColors.coverPlaceholderIcon
+                ),
+                error = rememberTintedPainter(
+                    painterResource(R.drawable.ic_album_24dp), LyricoColors.coverPlaceholderIcon
                 )
-                val textColor = if (isDarkTheme) Color.Black else Color.White
+            )
+            val textColor = if (isDarkTheme) Color.Black else Color.White
+            Box(
+                Modifier.align(Alignment.TopStart).padding(4.dp)
+                    .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.8f), RoundedCornerShape(4.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = cover.source.labelRes?.let { stringResource(it) } ?: cover.source.name,
+                    color = textColor, fontSize = 9.sp, fontWeight = FontWeight.Bold
+                )
+            }
+            imageSize?.let {
                 Box(
-                    Modifier.align(Alignment.TopStart).padding(4.dp)
-                        .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.8f), RoundedCornerShape(4.dp))
+                    Modifier.align(Alignment.BottomEnd).padding(4.dp)
+                        .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = cover.source.labelRes?.let { stringResource(it) } ?: cover.source.name,
-                        color = textColor, fontSize = 9.sp, fontWeight = FontWeight.Bold
+                        text = "${it.first}×${it.second}", color = Color.White,
+                        fontSize = 9.sp, fontWeight = FontWeight.Bold
                     )
                 }
-                imageSize?.let {
-                    Box(
-                        Modifier.align(Alignment.BottomEnd).padding(4.dp)
-                            .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "${it.first}×${it.second}", color = Color.White,
-                            fontSize = 9.sp, fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
             }
-            Column(Modifier.fillMaxWidth().padding(8.dp)) {
-                Text(
-                    text = cover.title.ifBlank { stringResource(R.string.unknown_title) },
-                    style = MiuixTheme.textStyles.body2, fontWeight = FontWeight.Bold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = cover.artist.ifBlank { stringResource(R.string.unknown_artist) },
-                    style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = cover.album.ifBlank { stringResource(R.string.unknown_album) },
-                    style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = cover.date.ifBlank { stringResource(R.string.unknown_year) },
-                    style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-            }
+        }
+        Column(Modifier.fillMaxWidth().padding(8.dp)) {
+            Text(
+                text = cover.title.ifBlank { stringResource(R.string.unknown_title) },
+                style = MiuixTheme.textStyles.body2, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = cover.artist.ifBlank { stringResource(R.string.unknown_artist) },
+                style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = cover.album.ifBlank { stringResource(R.string.unknown_album) },
+                style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = cover.date.ifBlank { stringResource(R.string.unknown_year) },
+                style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

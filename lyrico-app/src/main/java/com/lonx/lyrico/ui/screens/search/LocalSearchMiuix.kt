@@ -22,7 +22,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,9 +35,9 @@ import com.lonx.lyrico.ui.components.bar.SearchBar
 import com.lonx.lyrico.ui.components.bar.SongSelectionTopAppBar
 import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
 import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
-import com.lonx.lyrico.ui.components.effect.FloatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceMiuix
-import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.effect.floatingSearchSurface
+import com.lonx.lyrico.ui.components.icons.TopBarIcons
 import com.lonx.lyrico.ui.screens.library.SongSelectionViewModel
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -61,7 +60,41 @@ internal fun LocalSearchMiuixShell(
     pages: @Composable (PaddingValues) -> Unit,
 ) {
     val topBarBackdrop = rememberMiuixTopBarBackdrop()
-    val searchSurface = remember(topBarBackdrop) { FloatingSearchSurfaceMiuix(topBarBackdrop?.miuix) }
+    val searchSurface = floatingSearchSurface(topBarBackdrop?.miuix, topAppBarScrollBehavior)
+    val searchControls: @Composable () -> Unit = {
+        AnimatedVisibility(
+            visible = !isSelectionMode,
+            enter = expandVertically(tween(300, easing = FastOutSlowInEasing)) +
+                slideInVertically(
+                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    initialOffsetY = { -it / 3 }
+                ) + fadeIn(tween(300)),
+            exit = shrinkVertically(tween(300, easing = FastOutSlowInEasing)) +
+                slideOutVertically(
+                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    targetOffsetY = { -it / 3 }
+                ) + fadeOut(tween(300))
+        ) {
+            CompositionLocalProvider(LocalFloatingSearchSurfaceMiuix provides searchSurface) {
+                Column {
+                    SearchBar(
+                        state = searchState,
+                        placeholder = stringResource(R.string.local_search_hint),
+                        onSearch = onSearch,
+                        autoFocus = true,
+                        modifier = Modifier.fillMaxWidth().padding(searchSurface.inputPadding)
+                    )
+                    LocalSearchPillTabRow(
+                        tabs = searchTabs,
+                        ready = tabsReady,
+                        selectedTabIndex = pagerState.targetPage,
+                        onTabSelected = onTabSelected,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
+            }
+        }
+    }
     Scaffold(
         topBar = {
             MiuixTopBarContainer(topBarBackdrop) {
@@ -96,45 +129,16 @@ internal fun LocalSearchMiuixShell(
                                 title = title,
                                 navigationIcon = {
                                     MiuixTopBarIconButton(onClick = onBack) {
-                                        Icon(LucideIcons.ArrowLeft, stringResource(R.string.action_back))
+                                        Icon(TopBarIcons.ArrowLeft, stringResource(R.string.action_back))
                                     }
                                 },
-                                scrollBehavior = topAppBarScrollBehavior
+                                scrollBehavior = topAppBarScrollBehavior,
+                                retainHeight = topBarBackdrop?.miuix == null,
+                                bottomContent = { if (topBarBackdrop?.miuix != null) searchControls() },
                             )
                         }
                     }
-                    AnimatedVisibility(
-                        visible = !isSelectionMode,
-                        enter = expandVertically(tween(300, easing = FastOutSlowInEasing)) +
-                            slideInVertically(
-                                animationSpec = tween(300, easing = FastOutSlowInEasing),
-                                initialOffsetY = { -it / 3 }
-                            ) + fadeIn(tween(300)),
-                        exit = shrinkVertically(tween(300, easing = FastOutSlowInEasing)) +
-                            slideOutVertically(
-                                animationSpec = tween(300, easing = FastOutSlowInEasing),
-                                targetOffsetY = { -it / 3 }
-                            ) + fadeOut(tween(300))
-                    ) {
-                        CompositionLocalProvider(LocalFloatingSearchSurfaceMiuix provides searchSurface) {
-                            Column {
-                                SearchBar(
-                                    state = searchState,
-                                    placeholder = stringResource(R.string.local_search_hint),
-                                    onSearch = onSearch,
-                                    autoFocus = true,
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
-                                )
-                                LocalSearchPillTabRow(
-                                    tabs = searchTabs,
-                                    ready = tabsReady,
-                                    selectedTabIndex = pagerState.targetPage,
-                                    onTabSelected = onTabSelected,
-                                    modifier = Modifier.padding(bottom = 8.dp)
-                                )
-                            }
-                        }
-                    }
+                    if (topBarBackdrop?.miuix == null) searchControls()
                 }
             }
         }

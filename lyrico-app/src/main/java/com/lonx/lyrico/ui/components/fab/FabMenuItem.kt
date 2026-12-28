@@ -22,6 +22,10 @@ fun FabMenuItem(
     style: ExpandableFabMenuStyle = ExpandableFabMenuStyle.default(),
     onClick: () -> Unit,
 ) {
+    if (LocalUiEngine.current == UiEngine.MIUIX && LocalGlassFabSurfaceMiuix.current != null) {
+        GlassFabMenuItemMiuix(modifier, label, icon, iconTint, enabled, onClick)
+        return
+    }
     val itemModifier = modifier
         .fillMaxWidth()
         .height(style.itemHeight)

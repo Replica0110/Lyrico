@@ -696,6 +696,7 @@ internal fun EditMetadataScreen(
     if (searchMenuItemCount > 0) {
         ExpandableFabMenu(
             modifier = Modifier.padding(bottom = searchFabBottomOffset),
+            openUpward = true,
             visible = isFloatingToolbarVisible,
             expanded = isSearchFabMenuExpanded,
             enabled = true,

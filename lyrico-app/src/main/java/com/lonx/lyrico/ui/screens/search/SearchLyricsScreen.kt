@@ -47,6 +47,7 @@ import com.lonx.lyrico.ui.UiMessage
 import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.bar.SearchBar
+import com.lonx.lyrico.ui.components.bar.SearchSubmitButtonMiuix
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
@@ -150,7 +151,7 @@ internal fun SearchLyricsScreen(
             actions = {
                 Spacer(Modifier.width(8.dp))
                 if (salt) SearchLyricsActionsSalt(submitSearch)
-                else SearchLyricsActionsMiuix(submitSearch)
+                else SearchSubmitButtonMiuix(submitSearch)
             },
         )
     }
@@ -225,6 +226,7 @@ internal fun SearchLyricsScreen(
         groupContent = true,
         // 歌词预览自带滚动（与 enableNestedScroll=false 一致），Salt 下不再叠加外壳滚动。
         scrollContent = false,
+        contentHandlesBottomInsets = true,
         onDismissRequest = { showLyricsSheet = false },
         onDismissFinished = { pendingSourceId = null; pendingSongId = null },
         tools = {

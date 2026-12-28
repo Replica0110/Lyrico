@@ -6,6 +6,7 @@ Gradle and Android dependencies are shown in the app's open-source licenses scre
 
 | Component | Usage | License | Notice |
 | --- | --- | --- | --- |
+| [Miuix Glass](https://github.com/compose-miuix-ui/miuix/tree/5c732e1181e5d7d1d19b36fcd1c93fdc6cc5014e/miuix-glass) | Search field, scrollable source tabs and FAB menu items adapted from GlassSearchOverlay.kt, GlassTabRow.kt and GlassPopup.kt | Apache-2.0 | Copyright 2026, compose-miuix-ui contributors. See [LICENSE](https://github.com/compose-miuix-ui/miuix/blob/5c732e1181e5d7d1d19b36fcd1c93fdc6cc5014e/LICENSE). |
 | [quickjs-ng](https://github.com/quickjs-ng/quickjs) | Embedded JavaScript runtime for source plugins | MIT | See [LICENSE](https://github.com/quickjs-ng/quickjs/blob/0fdea21ff1090084e91dad812b343d92e79ba9d9/LICENSE). |
 | [TagLib](https://github.com/taglib/taglib) | Native audio metadata reader/writer used by `lyrico-audiotag` | LGPL-2.1 or MPL-1.1 | See [COPYING.LGPL](https://github.com/taglib/taglib/blob/a27dca557e85db1e23de33d2118cde87c8f32770/COPYING.LGPL) and [COPYING.MPL](https://github.com/taglib/taglib/blob/a27dca557e85db1e23de33d2118cde87c8f32770/COPYING.MPL). |
 | [libebur128](https://github.com/jiixyj/libebur128) | EBU R128 loudness measurement | MIT | See [COPYING](https://github.com/jiixyj/libebur128/blob/v1.2.6/COPYING). |

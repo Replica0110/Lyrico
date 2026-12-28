@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +40,8 @@ import com.lonx.lyrico.ui.components.image.rememberTintedPainter
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.TagsIllustration
 import com.lonx.lyrico.ui.components.lyrics.LyricsPreviewPane
+import com.lonx.lyrico.ui.components.sheet.LocalSheetHeaderPadding
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetTabs
 import com.lonx.lyrico.ui.components.sheet.SheetActionBar
 import com.lonx.lyrico.ui.theme.LyricoColors
 import com.lonx.lyrico.ui.theme.isDarkTheme
@@ -86,19 +89,12 @@ internal fun SearchResultApplyActionsMiuix(
 }
 
 @Composable
-internal fun ApplySheetPillTabsMiuix(selectedTabIndex: Int, onTabSelected: (Int) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf(stringResource(R.string.search_apply_tab_metadata), stringResource(R.string.label_lyrics))
-            .forEachIndexed { index, label ->
-                PillButton(
-                    text = label, selected = index == selectedTabIndex, onClick = { onTabSelected(index) },
-                    style = PillButtonDefaults.style(PillButtonSize.Medium).copy(
-                        textStyle = MiuixTheme.textStyles.body2.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium),
-                        selectedTextStyle = MiuixTheme.textStyles.body2.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    )
-                )
-            }
-    }
+internal fun ApplySheetTabsMiuix(selectedTabIndex: Int, onTabSelected: (Int) -> Unit) {
+    MiuixSheetTabs(
+        labels = listOf(stringResource(R.string.search_apply_tab_metadata), stringResource(R.string.label_lyrics)),
+        selectedIndex = selectedTabIndex,
+        onSelect = onTabSelected,
+    )
 }
 
 @Composable
@@ -107,8 +103,11 @@ internal fun SearchResultApplyDataPageMiuix(
     selectedTargets: Set<MetadataFieldTarget>,
     onSelectedTargetsChange: (Set<MetadataFieldTarget>) -> Unit
 ) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = LocalSheetHeaderPadding.current,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         if (options.isEmpty()) item("empty") {
             IllustratedEmptyState(
                 illustration = { TagsIllustration(it) },
@@ -132,7 +131,8 @@ internal fun SearchResultApplyLyricsPageMiuix(
     loadingText: String, failedText: String, onSelectedChange: (Boolean) -> Unit,
     onOpenLyricsConfig: () -> Unit, onCopyLyrics: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize()) {
+    val sheetPadding = LocalSheetHeaderPadding.current
+    Column(Modifier.fillMaxSize().padding(top = sheetPadding.calculateTopPadding())) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
@@ -145,8 +145,10 @@ internal fun SearchResultApplyLyricsPageMiuix(
             Checkbox(state = if (selected && option?.enabled == true) ToggleableState.On else ToggleableState.Off,
                 onClick = { if (option?.enabled == true) onSelectedChange(!selected) })
         }
-        LyricsPreviewPane(lyricsText, lyricsState.isLoading, lyricsState.error, loadingText, failedText,
-            stringResource(R.string.lyrics_empty), onCopyLyrics, Modifier.weight(1f))
+        CompositionLocalProvider(LocalSheetHeaderPadding provides PaddingValues(bottom = sheetPadding.calculateBottomPadding())) {
+            LyricsPreviewPane(lyricsText, lyricsState.isLoading, lyricsState.error, loadingText, failedText,
+                stringResource(R.string.lyrics_empty), onCopyLyrics, Modifier.weight(1f))
+        }
     }
 }
 

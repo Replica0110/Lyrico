@@ -26,13 +26,11 @@ import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.plugin.PluginImportMenu
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
-import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
+import com.lonx.lyrico.ui.components.scaffold.scaffoldHorizontalBottomPadding
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -42,24 +40,13 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton as IconButton
 
 @Composable
-internal fun PluginManagerTypeTabsMiuix(
-    tabs: List<String>,
-    selectedIndex: Int,
-    onSelected: (Int) -> Unit,
-    content: @Composable () -> Unit
-) {
-    Column {
-        Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 8.dp)) {
-            TabRowWithContour(tabs = tabs, selectedTabIndex = selectedIndex, onTabSelected = onSelected)
-        }
-        Text(
-            text = stringResource(R.string.search_source_priority_tip),
-            fontSize = MiuixTheme.textStyles.footnote1.fontSize,
-            color = colorScheme.onSurfaceVariantActions,
-            modifier = Modifier.padding(12.dp)
-        )
-        content()
-    }
+internal fun PluginManagerPriorityTipMiuix() {
+    Text(
+        text = stringResource(R.string.search_source_priority_tip),
+        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+        color = colorScheme.onSurfaceVariantActions,
+        modifier = Modifier.padding(12.dp)
+    )
 }
 
 @Composable
@@ -88,7 +75,7 @@ internal fun PluginManagerUninstallDialogMiuix(
 
 @Composable
 internal fun PluginManagerTopBarMiuix(compactMode: Boolean, isBusy: Boolean, toggleCompactMode: () -> Unit,
-    onBack: () -> Unit, onLocal: () -> Unit, onOnline: () -> Unit, onCheckUpdates: () -> Unit, scrollBehavior: PageScrollBehavior) {
+    onBack: () -> Unit, onLocal: () -> Unit, onOnline: () -> Unit, onCheckUpdates: () -> Unit, scrollBehavior: PageScrollBehavior, bottomContent: @Composable () -> Unit) {
     MiuixTopAppBar(
         title = stringResource(id = R.string.plugin_manager_title),
         navigationIcon = {
@@ -126,13 +113,14 @@ internal fun PluginManagerTopBarMiuix(compactMode: Boolean, isBusy: Boolean, tog
                 onCheckUpdates = onCheckUpdates
             )
         },
-        scrollBehavior = scrollBehavior
+        scrollBehavior = scrollBehavior,
+        bottomContent = bottomContent,
     )
 }
 
 @Composable
 internal fun pluginManagerVisualsMiuix(behavior: PageScrollBehavior): PluginManagerVisuals = PluginManagerVisuals(
-    contentPadding = { scaffoldTopHorizontalPadding(it) },
+    contentPadding = { scaffoldHorizontalBottomPadding(it) },
     listModifier = Modifier.scrollEndHaptic().pageOverscrollMiuix(behavior).nestedScroll(behavior.nestedScrollConnection),
     overscroll = null,
     itemShape = RoundedCornerShape(CardDefaults.CornerRadius),

@@ -10,6 +10,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
@@ -19,12 +20,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.data.settings.BottomBarStyle
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.effect.LocalUiAppearance
+import com.lonx.lyrico.ui.components.effect.usesGlassNavigation
 import com.lonx.lyrico.ui.components.fab.GlassFabBackdrop
 import com.lonx.lyrico.ui.navigation.AppNavigator
+import com.lonx.lyrico.ui.navigation.LocalSearchDestination
 import com.lonx.lyrico.ui.screens.artist.ArtistBatchSelectionActions
 import com.lonx.lyrico.ui.screens.batch.SongBatchSelectionActions
 import com.lonx.lyrico.ui.theme.LocalUiEngine
@@ -32,7 +36,12 @@ import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.viewmodel.koinActivityViewModel
+import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
+
+internal fun useLibraryRail(width: Dp, height: Dp, engine: UiEngine): Boolean =
+    if (engine == UiEngine.MIUIX) width > height else height < 520.dp
 
 @SuppressLint("LocalContextGetResourceValueCall")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,7 +58,8 @@ internal fun LibraryHomeScreen(navigator: AppNavigator) {
     val artistSelectionMode by artistSelectionViewModel.isSelectionMode.collectAsState()
 
     val appearance = LocalUiAppearance.current
-    val floatingBottomBarEnabled = when (LocalUiEngine.current) {
+    val engine = LocalUiEngine.current
+    val floatingBottomBarEnabled = when (engine) {
         UiEngine.MIUIX -> appearance.miuixBottomBar
         UiEngine.SALT -> appearance.saltBottomBar
     } == BottomBarStyle.FLOATING
@@ -74,14 +84,20 @@ internal fun LibraryHomeScreen(navigator: AppNavigator) {
         }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useNavigationRail = maxHeight < 520.dp
+        val glassNavigation = appearance.usesGlassNavigation(engine)
+        val useNavigationRail = useLibraryRail(maxWidth, maxHeight, engine)
         val selectedTab = tabs[pagerState.targetPage]
+        val selecting = (isSelectionMode && selectedTab == LibraryTab.Songs) ||
+            (artistSelectionMode && selectedTab == LibraryTab.Artists)
+        val rail = if (useNavigationRail && glassNavigation) {
+            val expanded = maxWidth >= 1200.dp
+            val state = rememberGlassNavigationRailState(initialExpanded = expanded)
+            LaunchedEffect(expanded) { state.expanded = expanded }
+            state
+        } else null
 
         BackHandler(
-            enabled =
-                isFabMenuExpanded ||
-                    (isSelectionMode && selectedTab == LibraryTab.Songs) ||
-                    (artistSelectionMode && selectedTab == LibraryTab.Artists)
+            enabled = isFabMenuExpanded || selecting
         ) {
             if (isFabMenuExpanded) {
                 isFabMenuExpanded = false
@@ -97,7 +113,11 @@ internal fun LibraryHomeScreen(navigator: AppNavigator) {
                 selectionViewModel.exitSelectionMode()
                 artistSelectionViewModel.exitSelectionMode()
                 isFabMenuExpanded = false
-                pagerState.animateScrollToPage(tab.ordinal)
+                when {
+                    rail?.expanded == true -> pagerState.scrollToPage(tab.ordinal)
+                    engine == UiEngine.MIUIX -> pagerState.springAnimateToPage(tab.ordinal)
+                    else -> pagerState.animateScrollToPage(tab.ordinal)
+                }
             }
         }
 
@@ -107,8 +127,11 @@ internal fun LibraryHomeScreen(navigator: AppNavigator) {
                     tabs = tabs,
                     selectedTab = selectedTab,
                     useNavigationRail = useNavigationRail,
+                    glassRail = rail,
+                    selecting = selecting,
                     floatingBottomBarEnabled = floatingBottomBarEnabled,
                     onTabSelected = ::selectTab,
+                    onSearch = { navigator.navigate(LocalSearchDestination) },
                     onBottomPaddingChange = { bottomBarPadding = it },
                     content = pagerContent,
                 )
@@ -154,18 +177,20 @@ private fun LibraryHomePager(
         userScrollEnabled = false,
         modifier = modifier,
     ) { page ->
-        val pageOffset =
-            (pagerState.currentPage - page + pagerState.currentPageOffsetFraction).coerceIn(-1f, 1f)
-        val distance = pageOffset.absoluteValue
-        Box(
-            modifier =
-                Modifier.fillMaxSize().graphicsLayer {
-                    val scale = 1f - distance * 0.02f
-                    alpha = 1f - distance * 0.22f
-                    scaleX = scale
-                    scaleY = scale
-                }
-        ) {
+        val pageModifier = Modifier.fillMaxSize()
+        val animatedModifier = if (LocalUiEngine.current == UiEngine.SALT) {
+            pageModifier.graphicsLayer {
+                val distance = (pagerState.currentPage - page + pagerState.currentPageOffsetFraction)
+                    .absoluteValue.coerceAtMost(1f)
+                val scale = 1f - distance * 0.02f
+                alpha = 1f - distance * 0.22f
+                scaleX = scale
+                scaleY = scale
+            }
+        } else {
+            pageModifier
+        }
+        Box(animatedModifier) {
             when (tabs[page]) {
                 LibraryTab.Songs -> SongsPage(navigator = navigator)
                 LibraryTab.Artists ->

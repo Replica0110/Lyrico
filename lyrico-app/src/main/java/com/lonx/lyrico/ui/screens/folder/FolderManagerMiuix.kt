@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.dao.SongListRow
@@ -29,19 +30,18 @@ import com.lonx.lyrico.data.song.library.SongSortBy
 import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
+import com.lonx.lyrico.ui.components.bar.MiuixTopBarTabs
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.bar.SongSelectionTopAppBar
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.input.MiuixMenuButton
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
-import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
+import com.lonx.lyrico.ui.components.scaffold.scaffoldHorizontalBottomPadding
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -61,8 +61,29 @@ internal fun FolderManagerMiuix(
     onExitSelection: () -> Unit,
     onDismissRemove: () -> Unit,
     onConfirmRemove: () -> Unit,
-    content: @Composable (Modifier) -> Unit,
+    content: @Composable (Modifier, Dp) -> Unit,
 ) {
+    val header: @Composable () -> Unit = {
+        Column {
+            MiuixFolderPathHeader(state.breadcrumbs, onBreadcrumbClick)
+            MiuixTopBarTabs(
+                tabs = listOf("${state.foldersLabel} (${state.folderCount})", "${state.songsLabel} (${state.songCount})"),
+                selectedIndex = state.selectedTab,
+                onSelected = onTabSelected,
+                scrollBehavior = scrollBehavior,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+
+            state.error?.let { error ->
+                Text(
+                    text = stringResource(R.string.folder_operation_failed, error),
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = MiuixTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+        }
+    }
     PageScaffold(
         title = state.title,
         onBack = onBack,
@@ -101,6 +122,7 @@ internal fun FolderManagerMiuix(
                         onSelectAll = onSelectAll,
                         onDeselectAll = onDeselectAll,
                         onClose = onExitSelection,
+                        bottomContent = header,
                     )
                 } else {
                     MiuixTopAppBar(
@@ -151,6 +173,7 @@ internal fun FolderManagerMiuix(
                             }
                         },
                         scrollBehavior = scrollBehavior,
+                        bottomContent = header,
                     )
                 }
             }
@@ -159,34 +182,9 @@ internal fun FolderManagerMiuix(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(scaffoldTopHorizontalPadding(paddingValues))
+                .padding(scaffoldHorizontalBottomPadding(paddingValues))
         ) {
-            FolderPathHeader(
-                breadcrumbs = state.breadcrumbs,
-                folderCount = state.folderCount,
-                songCount = state.songCount,
-                onBreadcrumbClick = onBreadcrumbClick,
-            )
-
-            state.error?.let { error ->
-                Text(
-                    text = stringResource(R.string.folder_operation_failed, error),
-                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
-                    color = MiuixTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-            }
-
-            FolderTabsMiuix(
-                foldersLabel = state.foldersLabel,
-                songsLabel = state.songsLabel,
-                folderCount = state.folderCount,
-                songCount = state.songCount,
-                selectedIndex = state.selectedTab,
-                onSelected = onTabSelected,
-            )
-
-            content(Modifier.fillMaxWidth().weight(1f))
+            content(Modifier.fillMaxWidth().weight(1f), paddingValues.calculateTopPadding())
         }
     }
 
@@ -196,30 +194,6 @@ internal fun FolderManagerMiuix(
         onDismissRequest = onDismissRemove,
         onConfirm = onConfirmRemove,
     )
-}
-
-@Composable
-private fun FolderTabsMiuix(
-    foldersLabel: String,
-    songsLabel: String,
-    folderCount: Int,
-    songCount: Int,
-    selectedIndex: Int,
-    onSelected: (Int) -> Unit,
-) {
-    val labels = listOf("$foldersLabel ($folderCount)", "$songsLabel ($songCount)")
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 8.dp)
-    ) {
-        TabRowWithContour(
-            tabs = labels,
-            selectedTabIndex = selectedIndex,
-            onTabSelected = onSelected,
-        )
-    }
 }
 
 @Composable

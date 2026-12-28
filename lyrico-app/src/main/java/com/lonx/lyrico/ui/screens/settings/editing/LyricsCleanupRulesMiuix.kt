@@ -18,11 +18,10 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.ChipGrid
 import com.lonx.lyrico.ui.components.ManagedChip
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogButton
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogTextField
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
@@ -60,7 +59,7 @@ internal fun CleanupRuleInputDialogMiuix(
 ) {
     MiuixDialog(show = show, title = title, onDismissRequest = onDismiss, onDismissFinished = onDismissFinished) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            TextField(
+            MiuixDialogTextField(
                 state = inputState,
                 label = stringResource(R.string.non_lyrics_cleanup_rule_input_hint),
                 useLabelAsPlaceholder = true,
@@ -73,9 +72,9 @@ internal fun CleanupRuleInputDialogMiuix(
             }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
+                MiuixDialogButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
                 Spacer(Modifier.width(12.dp))
-                TextButton(stringResource(R.string.confirm), onSave, Modifier.weight(1f), colors = ButtonDefaults.textButtonColorsPrimary())
+                MiuixDialogButton(stringResource(R.string.confirm), onSave, Modifier.weight(1f), primary = true)
             }
         }
     }

@@ -2,7 +2,6 @@ package com.lonx.lyrico.ui.screens.field
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -22,6 +21,7 @@ import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
+import com.lonx.lyrico.ui.components.fab.GlassFabBackdropMiuix
 import com.lonx.lyrico.ui.components.library.SelectableLibraryItem
 import com.lonx.lyrico.ui.components.song.SongActionSheets
 import com.lonx.lyrico.ui.components.song.SongListItemActions
@@ -130,7 +130,7 @@ internal fun FieldSongsScreen(
         onTabSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
     )
 
-    Box(Modifier.fillMaxSize()) {
+    GlassFabBackdropMiuix(enabled = isSelectionMode, background = {
         when (LocalUiEngine.current) {
             UiEngine.SALT -> FieldSongsSalt(
                 state = presentationState,
@@ -145,7 +145,7 @@ internal fun FieldSongsScreen(
                 scrollBehavior = scrollBehavior,
             )
         }
-
+    }) {
         SongActionSheets(
             selectedSong = selectedSong,
             showMenuSheet = showMenu,

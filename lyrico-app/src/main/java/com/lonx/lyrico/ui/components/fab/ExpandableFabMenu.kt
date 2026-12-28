@@ -55,15 +55,17 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.material.GlassEffect
 import com.moriafly.salt.ui.material.glass
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.glass.GlassFloatingActionButtonDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
@@ -237,7 +239,7 @@ private fun MorphExpandableFabMenu(
     }
 
     val miuixBackdrop = if (LocalUiEngine.current == UiEngine.MIUIX) {
-        LocalGlassFabSurfaceMiuix.current ?: LocalFloatingSearchSurfaceMiuix.current?.backdrop
+        LocalGlassFabSurfaceMiuix.current
     } else {
         null
     }
@@ -259,11 +261,10 @@ private fun MorphExpandableFabMenu(
         .background(containerColor)
         .border(width = 1.dp, brush = edgeStrokeBrush, shape = shape)
 
-    val usesRealMiuixGlass = expanded && miuixBackdrop != null
     val usesRealSaltGlass = expanded && saltGlassSurface != null && saltGlassSurface.effect !is GlassEffect.Solid
 
     val containerModifier = when {
-        usesRealMiuixGlass -> {
+        miuixBackdrop != null -> {
             val glassShape = GlassShape(
                 CornerSize(cornerRadius),
                 CornerSize(cornerRadius),
@@ -275,13 +276,16 @@ private fun MorphExpandableFabMenu(
                     backdrop = miuixBackdrop,
                     shape = glassShape,
                     style = GlassDefaults.style(isDark),
-                    material = GlassPopupDefaults.material(),
-                    stroke = GlassPopupDefaults.stroke(),
+                    material = if (expanded) GlassPopupDefaults.material() else GlassFloatingActionButtonDefaults.material(),
+                    stroke = if (expanded) GlassPopupDefaults.stroke() else GlassFloatingActionButtonDefaults.stroke(),
                     shadow = GlassShadows.Float,
                     shading = true,
                     fallback = fallbackSurfaceModifier,
                 )
-                .background(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.62f), shape)
+                .then(
+                    if (expanded) Modifier.background(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.62f), shape)
+                    else Modifier,
+                )
         }
         usesRealSaltGlass -> {
             Modifier
@@ -322,7 +326,7 @@ private fun MorphExpandableFabMenu(
             },
         contentAlignment = position.contentAlignment
     ) {
-        if (expanded && !usesRealMiuixGlass && !usesRealSaltGlass) {
+        if (expanded && miuixBackdrop == null && !usesRealSaltGlass) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -392,7 +396,7 @@ private fun CollapsedFabIcon(
     if (LocalUiEngine.current == UiEngine.SALT) {
         SaltIcon(
             painter = rememberVectorPainter(style.mainIcon),
-            contentDescription = "Actions",
+            contentDescription = stringResource(R.string.cd_more_actions),
             tint = style.mainContentColor,
             modifier = Modifier.size(style.mainIconSize),
         )
@@ -400,7 +404,7 @@ private fun CollapsedFabIcon(
     }
     Icon(
         imageVector = style.mainIcon,
-        contentDescription = "Actions",
+        contentDescription = stringResource(R.string.cd_more_actions),
         tint = style.mainContentColor,
         modifier = Modifier
             .size(style.mainIconSize)

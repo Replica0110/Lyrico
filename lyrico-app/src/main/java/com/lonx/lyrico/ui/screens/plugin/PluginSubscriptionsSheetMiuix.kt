@@ -23,16 +23,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.entity.PluginSubscriptionEntity
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogTextField
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.input.MiuixMenuButton
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import com.lonx.lyrico.ui.theme.isDarkTheme
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -40,9 +39,8 @@ internal fun PluginSubscriptionItemMiuix(
     source: PluginSubscriptionEntity, status: String, actions: SubscriptionActions, onOpen: () -> Unit
 ) {
     val entry = DropdownEntry(items = actions.items.map { DropdownItem(text = it.text, summary = it.summary, onClick = it.onClick) })
-    Card(
+    MiuixSheetCard(
         Modifier.fillMaxWidth().then(if (!source.enabled) Modifier.alpha(0.6f) else Modifier),
-        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)
     ) {
         Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -63,7 +61,7 @@ internal fun PluginSubscriptionItemMiuix(
 
 @Composable
 internal fun SubscriptionDetailHeaderMiuix(source: PluginSubscriptionEntity, status: String) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+    MiuixSheetCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(source.url, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
             Text(status, style = MiuixTheme.textStyles.body1, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurface)
@@ -87,7 +85,7 @@ internal fun PluginCatalogActionIconMiuix(
 
 @Composable
 internal fun SubscriptionEditorFieldsMiuix(name: TextFieldState, url: TextFieldState, saving: Boolean, urlModifier: Modifier) {
-    TextField(
+    MiuixDialogTextField(
         state = name,
         label = stringResource(R.string.plugin_subscription_name),
         useLabelAsPlaceholder = true,
@@ -95,7 +93,7 @@ internal fun SubscriptionEditorFieldsMiuix(name: TextFieldState, url: TextFieldS
         lineLimits = TextFieldLineLimits.SingleLine,
         modifier = Modifier.fillMaxWidth()
     )
-    TextField(
+    MiuixDialogTextField(
         state = url,
         label = stringResource(R.string.plugin_online_url),
         useLabelAsPlaceholder = true,

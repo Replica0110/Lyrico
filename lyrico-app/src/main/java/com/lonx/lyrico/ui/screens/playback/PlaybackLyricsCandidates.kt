@@ -55,13 +55,12 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.lyrics.formatLyricsOffset
 import com.lonx.lyrico.ui.components.plugin.PluginIconFrame
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import com.lonx.lyrico.ui.playback.LyricsAudition
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.RoundedColumnType
 import com.moriafly.salt.ui.SaltTheme
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -210,10 +209,7 @@ private fun CandidateList(
                 if (salt) {
                     RoundedColumn(type = RoundedColumnType.InList) { row() }
                 } else {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
-                    ) { row() }
+                    MiuixSheetCard(Modifier.fillMaxWidth()) { row() }
                 }
             }
         }

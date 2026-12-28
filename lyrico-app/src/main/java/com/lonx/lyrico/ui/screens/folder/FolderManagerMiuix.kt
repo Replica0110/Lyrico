@@ -32,18 +32,16 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.bar.SongSelectionTopAppBar
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.input.MiuixMenuButton
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
+import com.lonx.lyrico.ui.components.tabs.AppTabsMiuix
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
@@ -207,19 +205,12 @@ private fun FolderTabsMiuix(
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
 ) {
-    val labels = listOf("$foldersLabel ($folderCount)", "$songsLabel ($songCount)")
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 8.dp)
-    ) {
-        TabRowWithContour(
-            tabs = labels,
-            selectedTabIndex = selectedIndex,
-            onTabSelected = onSelected,
-        )
-    }
+    AppTabsMiuix(
+        tabs = listOf("$foldersLabel ($folderCount)", "$songsLabel ($songCount)"),
+        selectedIndex = selectedIndex,
+        onSelected = onSelected,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp),
+    )
 }
 
 @Composable
@@ -263,7 +254,7 @@ private fun RemoveFolderDialogMiuix(
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(
+                MiuixDialogButton(
                     text = stringResource(R.string.cancel),
                     onClick = onDismissRequest,
                     modifier = Modifier.weight(1f),
@@ -271,11 +262,11 @@ private fun RemoveFolderDialogMiuix(
 
                 Spacer(Modifier.width(20.dp))
 
-                TextButton(
+                MiuixDialogButton(
                     text = stringResource(R.string.confirm),
                     onClick = onConfirm,
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    primary = true,
                 )
             }
         }

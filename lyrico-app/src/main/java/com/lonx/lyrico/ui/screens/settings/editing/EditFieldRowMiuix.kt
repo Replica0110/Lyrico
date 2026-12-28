@@ -25,11 +25,11 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.button.PillButtonSize
+import com.lonx.lyrico.ui.components.card.MiuixListCard
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.MiuixListPopup
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Switch
@@ -89,7 +89,7 @@ internal fun EditFieldRowMiuix(
             Switch(checked = checked, onCheckedChange = onCheckedChange)
         }
     }
-    if (inSheet) content() else Card(
+    if (inSheet) content() else MiuixListCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp),
         insideMargin = PaddingValues(0.dp),
     ) { content() }

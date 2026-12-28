@@ -26,6 +26,22 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 
 internal val LocalMiuixBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
+internal val LocalMiuixPageBackdrop = staticCompositionLocalOf<Backdrop?> { null }
+
+/** 页面卡片只采样主题底色，避免回采包含卡片自身的整页内容，也省去一张全屏图层。 */
+internal class MiuixPageBackdrop(private val background: Color) : Backdrop {
+    override val isCoordinatesDependent = false
+
+    override fun DrawScope.drawBackdrop(
+        density: Density,
+        coordinates: LayoutCoordinates?,
+        layerBlock: (GraphicsLayerScope.() -> Unit)?,
+        downscaleFactor: Float,
+    ) {
+        drawRect(background)
+    }
+}
+
 /** Window-based dialogs and sheets need menus in a window above their owner. */
 internal val LocalMiuixMenuWindowHost = staticCompositionLocalOf { false }
 
@@ -48,7 +64,7 @@ internal fun rememberMiuixPanelBackdrop(parent: Backdrop): MiuixPanelBackdrop {
 
 /** 内层菜单可以超出面板，采样边界沿用父层，面板只覆盖自己所在的区域。 */
 internal class MiuixPanelBackdrop(
-    private val parent: Backdrop,
+    val parent: Backdrop,
     private val panel: LayerBackdrop,
 ) : Backdrop by parent {
     private var scrim by mutableStateOf<State<Color>?>(null)

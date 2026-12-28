@@ -10,10 +10,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.card.MiuixListCard
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.input.MiuixMenuButton
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
@@ -24,7 +24,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun MiuixFolderItemRow(content: FolderItemContent) {
-    Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+    MiuixListCard(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
         BasicComponent(
             endActions = {
                 MiuixMenuButton(

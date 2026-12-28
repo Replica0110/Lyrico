@@ -23,11 +23,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
+import com.lonx.lyrico.ui.components.card.MiuixListCard
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.EditPreviewIllustration
 import com.lonx.lyrico.ui.components.scaffold.pageScrollMiuix
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -66,7 +66,7 @@ internal fun BatchEditPreviewTabMiuix(
                 items = previews,
                 key = { it.songUri }
             ) { preview ->
-                Card(
+                MiuixListCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 3.dp)

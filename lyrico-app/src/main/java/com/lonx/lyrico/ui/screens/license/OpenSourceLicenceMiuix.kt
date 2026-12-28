@@ -19,11 +19,11 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBar
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
+import com.lonx.lyrico.ui.components.card.MiuixListCard
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
@@ -67,7 +67,7 @@ internal fun OpenSourceLicencePageMiuix(
                 overscrollEffect = null,
             ) {
                 items(items, key = { it.uniqueId }) { item ->
-                    Card(
+                    MiuixListCard(
                         modifier = Modifier
                             .padding(horizontal = 12.dp)
                             .padding(top = 12.dp),

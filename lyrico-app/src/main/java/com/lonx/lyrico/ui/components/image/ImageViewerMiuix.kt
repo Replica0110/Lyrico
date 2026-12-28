@@ -1,6 +1,5 @@
 package com.lonx.lyrico.ui.components.image
 
-import android.os.Build
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -126,7 +125,7 @@ private fun InformationRowMiuix(label: String, value: String) {
 }
 @Composable
 internal fun ImageViewerHostMiuix(content: @Composable () -> Unit) {
-    val backdrop = if (Build.VERSION.SDK_INT >= 33) rememberLayerBackdrop() else null
+    val backdrop = if (LocalMiuixBackdrop.current != null) rememberLayerBackdrop() else null
     CompositionLocalProvider(LocalMiuixBackdrop provides backdrop, LocalMiuixMenuWindowHost provides true) {
         Box(Modifier.fillMaxSize().then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)) { content() }
     }

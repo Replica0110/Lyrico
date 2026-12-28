@@ -108,6 +108,7 @@ private fun LibraryDetailTopBarMiuix(
     actions: @Composable () -> Unit,
     bottomContent: @Composable () -> Unit,
 ) {
+    val buttonHeight = if (LocalTopBarBackdrop.current != null) GlassTopAppBarDefaults.ButtonSize else 40.dp
     val titleAlpha by animateFloatAsState(if (showTitle) 1f else 0f, label = "DetailTitle")
     MiuixTopAppBar(
         title = selection?.title ?: if (showTitle || titleAlpha > 0f) name else "",
@@ -116,7 +117,10 @@ private fun LibraryDetailTopBarMiuix(
         retainHeight = false,
         scrollBehavior = scrollBehavior,
         navigationIcon = {
-            SelectionTopBarTransition(selection, Alignment.CenterStart) { selected ->
+            SelectionTopBarTransition(
+                selection, Alignment.CenterStart,
+                height = buttonHeight,
+            ) { selected ->
                 if (selected == null) {
                     MiuixTopBarIconButton(onClick = onBack) {
                         Icon(LucideIcons.ArrowLeft, stringResource(R.string.action_back))
@@ -129,7 +133,10 @@ private fun LibraryDetailTopBarMiuix(
             }
         },
         actions = {
-            SelectionTopBarTransition(selection, Alignment.CenterEnd) { selected ->
+            SelectionTopBarTransition(
+                selection, Alignment.CenterEnd,
+                height = buttonHeight,
+            ) { selected ->
                 if (selected == null) {
                     actions()
                 } else {

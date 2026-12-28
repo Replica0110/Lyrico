@@ -6,10 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.lonx.lyrico.ui.components.card.MiuixPageCard
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -26,7 +26,7 @@ internal object SettingsItemsMiuix : SettingsItemPresentation {
 
     @Composable
     override fun Group(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
-        Card(
+        MiuixPageCard(
             modifier = modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
             content = content,
         )

@@ -22,11 +22,9 @@ import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
 import com.lonx.lyrico.ui.components.sheet.ItemMenuBottomSheet
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
 /**
@@ -299,9 +297,7 @@ fun ArtistPosterMenu(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
         ) {
-            Card(
-                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)
-            ) {
+            MiuixSheetCard {
                 if (pickerRequest?.picksArtist == true) {
                     artists.forEach { artistName ->
                         // 一个艺术家只有一张海报，所以这里要回答的是「选了它会替换还是新增」，

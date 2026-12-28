@@ -14,12 +14,14 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
 import com.lonx.lyrico.ui.components.effect.LocalMiuixMenuWindowHost
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Standard preference row and native popup share the app's interface material. */
@@ -38,6 +40,23 @@ internal fun MiuixDropdownPreference(
     valueText: String? = null,
     startAction: (@Composable () -> Unit)? = null,
 ) {
+    val backdrop = LocalMiuixBackdrop.current
+    if (backdrop != null && !useWindowHost && valueText == null && selectedIndex in items.indices) {
+        GlassDropdownPreference(
+            title = title,
+            items = items,
+            selectedIndex = selectedIndex,
+            onSelectedIndexChange = onSelectedIndexChange,
+            modifier = modifier,
+            summary = summary,
+            enabled = enabled,
+            showValue = showValue,
+            startAction = startAction,
+            renderInRootScaffold = renderInRootScaffold,
+            backdrop = backdrop,
+        )
+        return
+    }
     val haptic = LocalHapticFeedback.current
     MiuixDropdownPreference(
         title = title,

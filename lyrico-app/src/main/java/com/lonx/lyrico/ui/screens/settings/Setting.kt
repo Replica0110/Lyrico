@@ -133,6 +133,7 @@ internal enum class Setting(
     Monet(SettingsSection.Theme, R.string.monet, LucideIcons::Palette, PreferenceIconTone.Orange),
     KeyColor(SettingsSection.Theme, R.string.key_color, LucideIcons::Pipette, PreferenceIconTone.Appearance),
 
+    MiuixGlass(SettingsSection.Interface, R.string.miuix_glass, LucideIcons::PanelsTopLeft, PreferenceIconTone.Appearance),
     TopEffect(SettingsSection.Interface, R.string.top_bar_effect, LucideIcons::Blend, PreferenceIconTone.Lyrics),
     BottomStyle(SettingsSection.Interface, R.string.bottom_bar_style, LucideIcons::PanelBottom, PreferenceIconTone.Pink),
     FloatingEffect(

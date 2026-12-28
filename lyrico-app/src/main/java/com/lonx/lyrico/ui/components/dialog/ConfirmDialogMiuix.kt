@@ -11,8 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.TextButton
 
 private data class ConfirmationText(val title: String?, val summary: String?)
 
@@ -49,7 +47,7 @@ internal fun MiuixConfirmDialog(
                     Spacer(modifier = Modifier.height(12.dp))
                 }
                 Row {
-                    TextButton(
+                    MiuixDialogButton(
                         text = cancelText,
                         onClick = { if (visible) onDismissRequest() },
                         modifier = Modifier.weight(1f),
@@ -57,7 +55,7 @@ internal fun MiuixConfirmDialog(
 
                     Spacer(modifier = Modifier.width(20.dp))
 
-                    TextButton(
+                    MiuixDialogButton(
                         text = confirmText,
                         enabled = confirmEnabled,
                         onClick = {
@@ -67,7 +65,7 @@ internal fun MiuixConfirmDialog(
                             }
                         },
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                        primary = true,
                     )
                 }
             }

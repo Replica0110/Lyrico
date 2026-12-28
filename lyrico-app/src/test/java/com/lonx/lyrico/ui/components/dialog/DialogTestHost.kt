@@ -1,5 +1,6 @@
 package com.lonx.lyrico.ui.components.dialog
 
+import android.os.Build
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ViewGroup
@@ -17,9 +18,12 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import androidx.core.view.descendants
 import com.lonx.lyrico.data.settings.ThemeMode
+import com.lonx.lyrico.data.settings.UiAppearanceSettings
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.ComposeTestHost
+import com.lonx.lyrico.ui.components.effect.LocalUiAppearance
 import com.lonx.lyrico.ui.components.effect.MiuixBackdropContent
+import com.lonx.lyrico.ui.components.effect.forPlatform
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.lonx.lyrico.ui.theme.LyricoMiuixTheme
 import com.lonx.lyrico.ui.theme.LyricoSaltTheme
@@ -109,11 +113,15 @@ internal class DialogTestHost(
 
 internal fun withDialogs(
     engine: UiEngine,
+    appearance: UiAppearanceSettings = UiAppearanceSettings(),
     content: @Composable () -> Unit,
     test: DialogTestHost.() -> Unit,
 ) = withComposeHost(width = 360, height = 800, frameMillis = 32) {
     setContent {
-        CompositionLocalProvider(LocalUiEngine provides engine) {
+        CompositionLocalProvider(
+            LocalUiEngine provides engine,
+            LocalUiAppearance provides appearance.forPlatform(Build.VERSION.SDK_INT),
+        ) {
             when (engine) {
                 UiEngine.SALT -> LyricoSaltTheme(ThemeMode.DARK, Color.Blue, false, ripple(), content)
                 UiEngine.MIUIX -> LyricoMiuixTheme(ThemeMode.LIGHT, null, false) {

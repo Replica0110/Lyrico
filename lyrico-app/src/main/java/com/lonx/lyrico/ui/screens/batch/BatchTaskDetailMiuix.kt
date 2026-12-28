@@ -30,16 +30,17 @@ import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
+import com.lonx.lyrico.ui.components.card.MiuixListCard
+import com.lonx.lyrico.ui.components.card.MiuixPageCard
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.ListIllustration
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
+import com.lonx.lyrico.ui.components.tabs.AppTabsMiuix
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -100,7 +101,7 @@ internal fun BatchTaskDetailContentMiuix(
                     append(stringResource(R.string.batch_match_duration_format, (it.finishedAt - it.startedAt) / 1000.0))
                 }
             }
-            Card(
+            MiuixPageCard(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)
             ) {
                 BasicComponent(
@@ -109,15 +110,12 @@ internal fun BatchTaskDetailContentMiuix(
                 )
             }
         }
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)
-        ) {
-            TabRowWithContour(
-                tabs = tabLabels,
-                selectedTabIndex = pagerState.currentPage,
-                onTabSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } }
-            )
-        }
+        AppTabsMiuix(
+            tabs = tabLabels,
+            selectedIndex = pagerState.currentPage,
+            onSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp),
+        )
         HorizontalPager(
             state = pagerState,
             beyondViewportPageCount = 1,
@@ -152,7 +150,7 @@ internal fun BatchTaskDetailContentMiuix(
                     }
                 } else {
                     items(items = filteredItems, key = { it.itemId }) { item ->
-                        Card(modifier = Modifier.padding(horizontal = 12.dp)) {
+                        MiuixListCard(modifier = Modifier.padding(horizontal = 12.dp)) {
                             ArrowPreference(
                                 title = item.fileName,
                                 summary = item.detailSummary(LocalResources.current, lyricsOperation),

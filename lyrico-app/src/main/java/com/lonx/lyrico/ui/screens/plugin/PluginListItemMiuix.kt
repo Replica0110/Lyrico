@@ -34,11 +34,11 @@ import com.lonx.lyrico.plugin.distribution.PluginUpdateState
 import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.button.PillButtonSize
+import com.lonx.lyrico.ui.components.card.MiuixListCard
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.plugin.PluginIcon
 import com.lonx.lyrico.ui.components.plugin.labelRes
 import com.lonx.lyrico.ui.theme.isDarkTheme
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Switch
@@ -86,7 +86,7 @@ internal fun PluginListItemMiuix(
     val pluginTypeText = plugin.displaySourceTypes.map { stringResource(it.labelRes()) }.joinToString(" / ")
     val hasDescription = plugin.description.isNotBlank()
     var expanded by rememberSaveable(plugin.id) { mutableStateOf(false) }
-    Card(
+    MiuixListCard(
         modifier = modifier,
         insideMargin = PaddingValues(16.dp),
         onClick = { if (hasDescription) expanded = !expanded }
@@ -157,7 +157,7 @@ private fun CompactPluginListItemMiuix(
         containerColor = colorScheme.secondaryContainer.copy(alpha = 0.8f)
     )
     val dangerColors = PillButtonDefaults.colors(contentColor = colorScheme.error, containerColor = colorScheme.errorContainer.copy(alpha = 0.45f))
-    Card(modifier = modifier, insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
+    MiuixListCard(modifier = modifier, insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             PluginIcon(plugin.iconPath, pluginName, size = 36.dp)
             Column(Modifier.weight(1f)) {

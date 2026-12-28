@@ -26,6 +26,7 @@ import com.lonx.lyrico.phonetics.normalizeReading
 import com.lonx.lyrico.ui.components.ChipGrid
 import com.lonx.lyrico.ui.components.ManagedChip
 import com.lonx.lyrico.ui.components.dialog.DialogWithValue
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogTextField
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.input.SaltTextInput
@@ -33,7 +34,6 @@ import com.lonx.lyrico.ui.components.text.AppText
 import com.lonx.lyrico.ui.components.text.AppTextTone
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.RoundedColumn
-import top.yukonga.miuix.kmp.basic.TextField
 
 @Composable
 internal fun ReadingOverrides(
@@ -139,7 +139,7 @@ private fun ReadingField(state: TextFieldState, label: String, modifier: Modifie
         UiEngine.SALT -> RoundedColumn(paddingValues = PaddingValues(0.dp)) {
             SaltTextInput(state = state, hint = label, modifier = modifier)
         }
-        UiEngine.MIUIX -> TextField(
+        UiEngine.MIUIX -> MiuixDialogTextField(
             state = state,
             label = label,
             useLabelAsPlaceholder = true,

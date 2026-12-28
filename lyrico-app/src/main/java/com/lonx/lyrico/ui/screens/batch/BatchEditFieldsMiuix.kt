@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.card.MiuixListCard
 import com.lonx.lyrico.ui.components.editor.EditorFieldHeader
 import com.lonx.lyrico.ui.components.editor.EditorIconAction
 import com.lonx.lyrico.ui.components.editor.RatingStars
@@ -28,7 +29,6 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.image.PreviewableImage
 import com.lonx.lyrico.ui.components.image.rememberTintedPainter
 import com.lonx.lyrico.ui.theme.LyricoColors
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -114,7 +114,7 @@ internal fun BatchEditRatingItemMiuix(
 
 @Composable
 internal fun BatchEditorGroupMiuix(content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+    MiuixListCard(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
         Column(Modifier.padding(vertical = 6.dp), content = content)
     }
 }

@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
 import com.lonx.lyrico.ui.components.effect.LocalMiuixMenuWindowHost
+import com.lonx.lyrico.ui.components.effect.LocalMiuixPageBackdrop
 import com.lonx.lyrico.ui.components.effect.rememberMiuixPanelBackdrop
 import com.lonx.lyrico.ui.components.message.TopMessageDialogLayer
 import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
@@ -80,7 +81,11 @@ internal fun MiuixBottomSheet(
                 if (isOverscroll) surface else panelBackdrop.capture(scrimColor).then(surface)
             },
         ) {
-            CompositionLocalProvider(LocalMiuixBackdrop provides panelBackdrop) { body() }
+            CompositionLocalProvider(
+                LocalMiuixBackdrop provides panelBackdrop,
+                LocalMiuixPageBackdrop provides null,
+                content = body,
+            )
         }
     } else {
         WindowBottomSheet(
@@ -92,7 +97,11 @@ internal fun MiuixBottomSheet(
             onDismissFinished = onDismissFinished,
             content = {
                 TopMessageDialogLayer()
-                CompositionLocalProvider(LocalMiuixMenuWindowHost provides true, content = body)
+                CompositionLocalProvider(
+                    LocalMiuixMenuWindowHost provides true,
+                    LocalMiuixPageBackdrop provides null,
+                    content = body,
+                )
             },
         )
     }

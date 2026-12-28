@@ -36,6 +36,9 @@ internal fun Setting.resolveTarget(name: String?, state: SettingsUiState?, engin
             target == Setting.KeyColor && !state.monetEnable -> return SettingFocus(Setting.Monet, requiresChange = true)
             target == Setting.FloatingEffect && bottomStyle != BottomBarStyle.FLOATING ->
                 return SettingFocus(Setting.BottomStyle, requiresChange = true, option = R.string.bar_style_floating)
+            engine == UiEngine.MIUIX && !state.uiAppearance.miuixGlass &&
+                (target == Setting.TopEffect || target == Setting.FloatingEffect) ->
+                return SettingFocus(Setting.MiuixGlass, requiresChange = true)
             target == Setting.OnlyTranslation && !state.translationEnabled ->
                 return SettingFocus(Setting.Translation, requiresChange = true)
             (target == Setting.ProxyType || target == Setting.ProxyAddress) &&

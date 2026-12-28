@@ -36,6 +36,8 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.artwork.ArtistPosterFile
 import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
+import com.lonx.lyrico.ui.components.card.MiuixListCard
+import com.lonx.lyrico.ui.components.card.MiuixPageCard
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.image.ImageViewer
@@ -46,7 +48,6 @@ import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.ArtistPosterIllustration
 import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
@@ -151,7 +152,7 @@ internal fun ArtistPosterFolderContentsMiuix(
             }
         }
         items(files, key = { it.uri }) { file ->
-                            Card(
+                MiuixListCard(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = if (enabled && !isLoading) { { onFileMenu(file) } } else null,
                     showIndication = true
@@ -197,7 +198,7 @@ private fun ArtistPosterDirectoryCardMiuix(
     folder: ArtistPosterFolder,
     modifier: Modifier = Modifier
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    MiuixPageCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
         ) {

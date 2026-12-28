@@ -16,12 +16,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogButton
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogTextField
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.screens.settings.CustomTagKeyError
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
@@ -45,7 +44,7 @@ internal fun AddCustomTagDialogMiuix(
                 Text(key, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = MiuixTheme.textStyles.footnote1.fontSize)
                 Spacer(Modifier.height(12.dp))
             }
-            TextField(
+            MiuixDialogTextField(
                 state = nameState,
                 label = stringResource(R.string.custom_tag_display_name),
                 useLabelAsPlaceholder = true,
@@ -58,7 +57,7 @@ internal fun AddCustomTagDialogMiuix(
                     inputState.setTextAndPlaceCursorAtEnd(key)
                     onClearInputError()
                 }
-                TextField(
+                MiuixDialogTextField(
                     state = inputState,
                     label = stringResource(R.string.custom_tag_key_hint),
                     useLabelAsPlaceholder = true,
@@ -80,13 +79,13 @@ internal fun AddCustomTagDialogMiuix(
             }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
+                MiuixDialogButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
                 Spacer(Modifier.width(20.dp))
-                TextButton(
+                MiuixDialogButton(
                     text = stringResource(R.string.confirm),
                     onClick = { onConfirm(editingKey ?: inputState.text.toString(), nameState.text.toString()) },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    primary = true,
                 )
             }
         }

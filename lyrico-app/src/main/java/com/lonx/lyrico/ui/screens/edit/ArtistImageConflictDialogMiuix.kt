@@ -15,9 +15,8 @@ import com.lonx.audiotag.model.AudioPicture
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.DialogWithValue
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
@@ -49,17 +48,17 @@ internal fun ArtistImageConflictDialogMiuix(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(
+                    MiuixDialogButton(
                         text = stringResource(R.string.label_artist_image_swap),
                         onClick = { resolve(onSwap) },
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(20.dp))
-                    TextButton(
+                    MiuixDialogButton(
                         text = stringResource(R.string.label_artist_image_replace),
                         onClick = { resolve(onReplace) },
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                        primary = true,
                     )
                 }
             }

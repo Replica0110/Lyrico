@@ -40,11 +40,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogButton
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogTextField
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
+import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -61,6 +64,14 @@ internal fun LyricsOffsetFieldMiuix(
     onInput: () -> Unit,
     modifier: Modifier,
 ) {
+    val scheme = MiuixTheme.colorScheme
+    val glass = LocalMiuixBackdrop.current != null
+    val track = if (glass) GlassTextFieldDefaults.textFieldColors().backgroundColor else scheme.secondaryContainer
+    val valueFill = if (glass) scheme.surface.copy(alpha = 0.78f) else scheme.surface
+    val actions = if (glass) ButtonDefaults.textButtonColors(
+        color = track,
+        disabledColor = track.copy(alpha = track.alpha * 0.5f),
+    ) else ButtonDefaults.textButtonColors()
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // 分段步进器：一个容器里放两侧按钮与中间数值，避免三个控件各自为政。
         Row(
@@ -68,7 +79,7 @@ internal fun LyricsOffsetFieldMiuix(
                 .fillMaxWidth()
                 .height(STEPPER_HEIGHT)
                 .clip(RoundedCornerShape(STEPPER_HEIGHT / 2))
-                .background(MiuixTheme.colorScheme.secondaryContainer)
+                .background(track)
                 .semantics { contentDescription = formatLyricsOffset(safeOffset) },
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -98,7 +109,7 @@ internal fun LyricsOffsetFieldMiuix(
                     modifier = Modifier
                         .width(STEPPER_VALUE_WIDTH)
                         .clip(RoundedCornerShape(percent = 50))
-                        .background(MiuixTheme.colorScheme.surface)
+                        .background(valueFill)
                         .padding(vertical = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -158,12 +169,14 @@ internal fun LyricsOffsetFieldMiuix(
         ) {
             TextButton(
                 text = stringResource(R.string.action_reset),
+                colors = actions,
                 onClick = { onReset() },
                 modifier = Modifier.weight(1f),
                 enabled = enabled && safeOffset != 0L
             )
             TextButton(
                 text = stringResource(R.string.action_manual_input),
+                colors = actions,
                 onClick = { onInput() },
                 modifier = Modifier.weight(1f),
                 enabled = enabled
@@ -214,7 +227,7 @@ internal fun LyricsOffsetInputDialogMiuix(
                     )
                 }
                 Spacer(modifier = Modifier.width(10.dp))
-                TextField(
+                MiuixDialogTextField(
                     state = magnitudeState,
                     modifier = Modifier.weight(1f).then(inputModifier),
                     label = stringResource(R.string.label_lyrics_offset),
@@ -234,18 +247,18 @@ internal fun LyricsOffsetInputDialogMiuix(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(
+                MiuixDialogButton(
                     text = stringResource(R.string.cancel),
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                TextButton(
+                MiuixDialogButton(
                     text = stringResource(R.string.confirm),
                     onClick = { onConfirm() },
                     modifier = Modifier.weight(1f),
                     enabled = isValid,
-                    colors = ButtonDefaults.textButtonColorsPrimary()
+                    primary = true
                 )
             }
         }

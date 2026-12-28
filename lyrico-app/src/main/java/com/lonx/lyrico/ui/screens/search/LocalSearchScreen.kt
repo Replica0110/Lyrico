@@ -1,9 +1,7 @@
 package com.lonx.lyrico.ui.screens.search
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -26,6 +24,7 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
+import com.lonx.lyrico.ui.components.fab.GlassFabBackdropMiuix
 import com.lonx.lyrico.ui.components.song.SongActionSheets
 import com.lonx.lyrico.ui.components.tabs.SourcePillTab
 import com.lonx.lyrico.ui.components.tabs.SourcePillTabRow
@@ -160,8 +159,7 @@ internal fun LocalSearchScreen(navigator: AppNavigator) {
             )
         }
     }
-    Box(Modifier.fillMaxSize()) {
-        shell(searchState)
+    GlassFabBackdropMiuix(enabled = isSelectionMode, background = { shell(searchState) }) {
         SongBatchSelectionActions(
             navigator = navigator,
             songs = visibleSongs,

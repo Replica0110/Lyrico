@@ -12,9 +12,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.domain.folder.FolderBreadcrumb
+import com.lonx.lyrico.ui.components.card.MiuixPageCard
 import top.yukonga.miuix.kmp.basic.BreadcrumbBar
 import top.yukonga.miuix.kmp.basic.BreadcrumbItem
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -26,7 +26,7 @@ internal fun MiuixFolderPathHeader(
     songCount: Int,
     onBreadcrumbClick: (Long) -> Unit,
 ) {
-    Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+    MiuixPageCard(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

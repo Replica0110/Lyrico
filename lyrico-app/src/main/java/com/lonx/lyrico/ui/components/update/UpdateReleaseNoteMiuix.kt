@@ -7,19 +7,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import dev.jeziellago.compose.markdowntext.MarkdownText
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun UpdateReleaseNoteMiuix(releaseNote: String, scrollState: ScrollState) {
-    Card(
-        modifier = Modifier.padding(bottom = 12.dp),
-        colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.secondaryContainer,
-        ),
-    ) {
+    MiuixSheetCard(modifier = Modifier.padding(bottom = 12.dp)) {
         MarkdownText(
             modifier = Modifier
                 .padding(horizontal = 12.dp)

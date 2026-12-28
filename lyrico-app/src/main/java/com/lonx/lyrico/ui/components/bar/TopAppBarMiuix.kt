@@ -1,6 +1,5 @@
 package com.lonx.lyrico.ui.components.bar
 
-import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,6 +21,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.data.settings.MiuixTopBarEffect
+import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
 import com.lonx.lyrico.ui.components.effect.LocalUiAppearance
 import com.lonx.lyrico.ui.components.message.messageTopBar
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopAppBarInsetsPadding
@@ -141,9 +141,9 @@ internal class MiuixTopBarBackdrop(val miuix: LayerBackdrop)
 
 @Composable
 internal fun rememberMiuixTopBarBackdrop(
-    enabled: Boolean = rememberMiuixTopBarEnabled(),
+    enabled: Boolean = LocalUiAppearance.current.miuixTopBar != MiuixTopBarEffect.STANDARD,
 ): MiuixTopBarBackdrop? {
-    if (!enabled || Build.VERSION.SDK_INT < 33) return null
+    if (!enabled || LocalMiuixBackdrop.current == null) return null
     val source = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
     return remember(source) { MiuixTopBarBackdrop(source) }
 }
@@ -172,7 +172,3 @@ internal fun MiuixTopBarContainer(
         }
     }
 }
-
-@Composable
-internal fun rememberMiuixTopBarEnabled(): Boolean =
-    LocalUiAppearance.current.miuixTopBar != MiuixTopBarEffect.STANDARD

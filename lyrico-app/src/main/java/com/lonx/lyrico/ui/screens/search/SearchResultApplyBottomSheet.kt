@@ -214,7 +214,7 @@ internal fun SearchResultApplyBottomSheet(
                             scope.launch { applyPagerState.animateScrollToPage(index) }
                         }
                         if (salt) ApplySheetPillTabsSalt(applyPagerState.targetPage, selectTab)
-                        else ApplySheetPillTabsMiuix(applyPagerState.targetPage, selectTab)
+                        else ApplySheetTabsMiuix(applyPagerState.targetPage, selectTab, Modifier.weight(1f))
                         val colors = PillButtonDefaults.plainColors()
                         PillButton(
                             text = stringResource(R.string.audition_listen),

@@ -18,6 +18,7 @@ data class UiAppearanceSettings(
     val saltFloatingBar: SaltFloatingBarEffect = SaltFloatingBarEffect.REGULAR,
     @Serializable(with = PlaybackLyricsStyleSerializer::class)
     val playbackLyrics: PlaybackLyricsStyle = PlaybackLyricsStyle(),
+    val miuixGlass: Boolean = true,
 )
 
 @Serializable

@@ -26,6 +26,7 @@ import com.lonx.lyrico.ui.components.effect.miuixFloatingBarEffects
 import com.lonx.lyrico.ui.components.effect.miuixTopBarEffects
 import com.lonx.lyrico.ui.components.effect.saltFloatingBarEffects
 import com.lonx.lyrico.ui.components.effect.saltTopBarEffects
+import com.lonx.lyrico.ui.components.effect.supportsMiuixGlass
 import com.lonx.lyrico.ui.components.preference.PaletteOption
 import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.screens.settings.Setting
@@ -124,11 +125,20 @@ internal fun AppearanceSettingsScreen(navigator: AppNavigator, target: String? =
         }
         section(SettingsSection.Interface) {
             if (uiEngine == UiEngine.MIUIX) {
+                if (supportsMiuixGlass(Build.VERSION.SDK_INT)) {
+                    Toggle(
+                        Setting.MiuixGlass,
+                        checked = appearance.miuixGlass,
+                        onCheckedChange = { enabled ->
+                            settingsViewModel.updateUiAppearance { it.copy(miuixGlass = enabled) }
+                        },
+                    )
+                }
                 val effects = miuixTopBarEffects(Build.VERSION.SDK_INT)
                 Choice(
                     Setting.TopEffect,
                     selectedIndex = effects.indexOf(appearance.miuixTopBar),
-                    enabled = effects.size > 1,
+                    enabled = appearance.miuixGlass,
                     onSelectedIndexChange = { index ->
                         settingsViewModel.updateUiAppearance { it.copy(miuixTopBar = effects[index]) }
                     },
@@ -160,7 +170,7 @@ internal fun AppearanceSettingsScreen(navigator: AppNavigator, target: String? =
                     Choice(
                         Setting.FloatingEffect,
                         selectedIndex = effects.indexOf(appearance.miuixFloatingBar),
-                        enabled = effects.size > 1,
+                        enabled = appearance.miuixGlass,
                         onSelectedIndexChange = { index ->
                             settingsViewModel.updateUiAppearance { it.copy(miuixFloatingBar = effects[index]) }
                         },

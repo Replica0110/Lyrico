@@ -19,10 +19,10 @@ import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
+import com.lonx.lyrico.ui.components.card.MiuixPageCard
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -75,7 +75,7 @@ private fun CharacterMappingMiuixRule(
     onCharacterMappingChanged: (String, String?) -> Unit
 ) {
     if (rule.charMappings.isEmpty()) {
-        Card(modifier = Modifier.padding(horizontal = 12.dp)) {
+        MiuixPageCard(modifier = Modifier.padding(horizontal = 12.dp)) {
             Text(
                 text = stringResource(R.string.no_character_mappings),
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -85,7 +85,7 @@ private fun CharacterMappingMiuixRule(
     }
     val optionLabels = listOf(stringResource(R.string.replacement_not_selected)) +
         ReplacementCharOption.entries.map { stringResource(it.labelRes) }
-    Card(modifier = Modifier.padding(horizontal = 12.dp).padding(top = 12.dp)) {
+    MiuixPageCard(modifier = Modifier.padding(horizontal = 12.dp).padding(top = 12.dp)) {
         rule.charMappings.entries.forEach { (character, currentReplacement) ->
             val selectedIndex = currentReplacement.toReplacementOption()?.let {
                 ReplacementCharOption.entries.indexOf(it) + 1

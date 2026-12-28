@@ -36,23 +36,26 @@ import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
+import com.lonx.lyrico.ui.components.card.MiuixListCard
+import com.lonx.lyrico.ui.components.card.MiuixPageCard
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogButton
 import com.lonx.lyrico.ui.components.editor.rememberEditorTextFieldState
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.input.MiuixListPopup
+import com.lonx.lyrico.ui.components.input.miuixPageTextFieldColors
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.EditPreviewIllustration
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
 import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
+import com.lonx.lyrico.ui.components.tabs.AppTabsMiuix
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -98,15 +101,12 @@ internal fun BatchRenameMiuixTabs(
     selectedIndex: Int,
     onSelected: (Int) -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp)
-    ) {
-        TabRowWithContour(
-            tabs = labels,
-            selectedTabIndex = selectedIndex,
-            onTabSelected = onSelected
-        )
-    }
+    AppTabsMiuix(
+        tabs = labels,
+        selectedIndex = selectedIndex,
+        onSelected = onSelected,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp),
+    )
 }
 
 @Composable
@@ -137,10 +137,11 @@ internal fun BatchRenameConfigTab(
     ) {
         item {
             SmallTitle(text = stringResource(R.string.rename_format))
-            Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+            MiuixPageCard(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
                 TextField(
                     modifier = Modifier.padding(12.dp),
                     state = formatState,
+                    colors = miuixPageTextFieldColors(),
                     trailingIcon = {
                         Box {
                             MiuixTopBarIconButton(
@@ -190,7 +191,7 @@ internal fun BatchRenameConfigTab(
         }
         errorMessage?.let { text ->
             item {
-                Card(
+                MiuixPageCard(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth()
                 ) {
                     Text(
@@ -241,7 +242,7 @@ internal fun BatchRenamePreviewTab(
             }
         } else {
             itemsIndexed(items = uiState.previews, key = { _, preview -> preview.renameKey }) { _, preview ->
-                Card(
+                MiuixListCard(
                     modifier = Modifier.fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 3.dp)
                         .animateContentSize()
@@ -313,11 +314,11 @@ internal fun BatchRenameProgressSheet(
         allowDismiss = !uiState.isRenamingInProgress,
         title = stringResource(R.string.batch_rename_title),
         footer = {
-            TextButton(
+            MiuixDialogButton(
                 text = stringResource(if (state.isRenamingInProgress) R.string.action_abort else R.string.confirm),
                 onClick = { action() },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.textButtonColorsPrimary()
+                primary = true,
             )
         }
     ) {

@@ -1026,6 +1026,9 @@
     <string name="image_viewer_view">View full image</string>
     <string name="custom_tag_display_name">Name (optional)</string>
     <string name="custom_tag_edit_name">Edit name</string>
+    <string name="miuix_glass">Liquid glass</string>
+    <string name="expand_navigation_rail">Expand navigation rail</string>
+    <string name="collapse_navigation_rail">Collapse navigation rail</string>
     <string name="top_bar_effect">Top bar effect</string>
     <string name="bottom_bar_style">Bottom bar style</string>
     <string name="floating_bar_effect">Floating bar effect</string>

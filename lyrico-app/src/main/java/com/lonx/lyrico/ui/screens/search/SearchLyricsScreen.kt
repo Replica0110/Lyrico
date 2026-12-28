@@ -164,7 +164,7 @@ internal fun SearchLyricsScreen(
             actions = {
                 Spacer(Modifier.width(8.dp))
                 if (salt) SearchLyricsActionsSalt(submitSearch)
-                else SearchLyricsActionsMiuix(submitSearch)
+                else SearchSubmitButtonMiuix(submitSearch)
             },
         )
     }
@@ -216,7 +216,7 @@ internal fun SearchLyricsScreen(
         searchField = searchField,
         sourceTabs = sourceTabs,
         content = { padding -> content(padding, topAppBarScrollBehavior) },
-    ) else SearchLyricsMiuixShell(
+    ) else OnlineSearchMiuix(
         title = stringResource(R.string.action_search_lyrics),
         onBack = { navigator.back() },
         scrollBehavior = topAppBarScrollBehavior,

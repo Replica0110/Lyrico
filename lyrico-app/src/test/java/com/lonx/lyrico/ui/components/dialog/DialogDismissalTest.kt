@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.settings.UiAppearanceSettings
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.editor.CustomTagInputDialog
 import com.lonx.lyrico.ui.components.lyrics.LyricsOffsetInputDialog
@@ -28,12 +29,16 @@ class DialogDismissalTest {
 
     @Test
     @Config(sdk = [35])
+    fun standardMiuixEditorDrafts() = checkEditorDrafts(UiEngine.MIUIX, UiAppearanceSettings(miuixGlass = false))
+
+    @Test
+    @Config(sdk = [35])
     fun saltEditorDrafts() = checkEditorDrafts(UiEngine.SALT)
 
-    private fun checkEditorDrafts(engine: UiEngine) {
+    private fun checkEditorDrafts(engine: UiEngine, appearance: UiAppearanceSettings = UiAppearanceSettings()) {
         var showTag by mutableStateOf(false)
         var showOffset by mutableStateOf(false)
-        withDialogs(engine, content = {
+        withDialogs(engine, appearance = appearance, content = {
             CustomTagInputDialog(
                 show = showTag,
                 onDismissRequest = { showTag = false },

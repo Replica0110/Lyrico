@@ -8,10 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogButton
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -29,20 +26,18 @@ internal fun SheetConfirmActionsMiuix(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         maxItemsInEachRow = if (LocalDensity.current.fontScale >= 1.3f) 1 else 2,
     ) {
-        Button(
+        MiuixDialogButton(
+            text = cancelText,
             onClick = onCancel,
             enabled = cancelEnabled,
             modifier = Modifier.weight(1f),
-        ) {
-            Text(text = cancelText, style = MiuixTheme.textStyles.button)
-        }
-        Button(
+        )
+        MiuixDialogButton(
+            text = confirmText,
             onClick = onConfirm,
             enabled = confirmEnabled,
             modifier = Modifier.weight(1f),
-            colors = ButtonDefaults.buttonColorsPrimary(),
-        ) {
-            Text(text = confirmText, style = MiuixTheme.textStyles.button)
-        }
+            primary = true,
+        )
     }
 }

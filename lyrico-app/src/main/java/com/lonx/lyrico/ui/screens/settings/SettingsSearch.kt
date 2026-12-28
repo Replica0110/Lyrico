@@ -10,6 +10,7 @@ import com.lonx.lyrico.data.editfield.EditFieldRegistry
 import com.lonx.lyrico.data.editfield.toEditFieldBlocks
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.platform.storage.AllFilesAccess
+import com.lonx.lyrico.ui.components.effect.supportsMiuixGlass
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.screens.settings.editing.settingsIcon
@@ -66,6 +67,7 @@ internal class SettingsSearch(
             // Report actions need an existing recording. Their labels lead to the diagnostics page.
             if (setting.section == SettingsSection.Report) continue
             if (setting == Setting.AllFiles && !allFilesSupported) continue
+            if (setting == Setting.MiuixGlass && (engine != UiEngine.MIUIX || !supportsMiuixGlass(sdk))) continue
             if (!proActivated && (setting == Setting.Pro || setting.section.page == Setting.Pro)) continue
             val options = setting.options(resources, engine, sdk)
             if ((setting == Setting.TopEffect || setting == Setting.FloatingEffect) && options.size <= 1) continue

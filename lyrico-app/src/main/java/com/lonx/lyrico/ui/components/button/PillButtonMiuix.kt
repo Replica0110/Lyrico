@@ -19,7 +19,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -79,14 +83,18 @@ internal fun pillButtonStyleMiuix(size: PillButtonSize): PillButtonStyle {
 }
 
 @Composable
-internal fun pillButtonColorsMiuix(): PillButtonColors = PillButtonColors(
-    selectedContainerColor = MiuixTheme.colorScheme.primary,
-    selectedContentColor = MiuixTheme.colorScheme.onPrimary,
-    containerColor = MiuixTheme.colorScheme.surface,
-    contentColor = MiuixTheme.colorScheme.onSurface,
-    disabledContainerColor = MiuixTheme.colorScheme.surface,
-    disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface,
-)
+internal fun pillButtonColorsMiuix(): PillButtonColors {
+    val scheme = MiuixTheme.colorScheme
+    val fill = if (LocalMiuixBackdrop.current != null) GlassDialogButtonDefaults.buttonColors().color else scheme.surface
+    return PillButtonColors(
+        selectedContainerColor = scheme.primary,
+        selectedContentColor = scheme.onPrimary,
+        containerColor = fill,
+        contentColor = scheme.onSurface,
+        disabledContainerColor = fill,
+        disabledContentColor = scheme.disabledOnSurface,
+    )
+}
 
 @Composable
 internal fun PillButtonMiuix(
@@ -116,24 +124,8 @@ internal fun PillButtonMiuix(
     val hasTrailing = trailing != null
     val iconOnly = !hasText && (hasLeading || hasTrailing)
 
-    Box(
-        modifier = modifier
-            .height(style.height)
-            .clip(style.shape)
-            .background(containerColor)
-            .clickable(
-                enabled = enabled,
-                onClick = onClick
-            )
-            .padding(
-                if (iconOnly) {
-                    style.iconOnlyPadding
-                } else {
-                    style.contentPadding
-                }
-            ),
-        contentAlignment = Alignment.Center
-    ) {
+    val padding = if (iconOnly) style.iconOnlyPadding else style.contentPadding
+    val content: @Composable () -> Unit = {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
@@ -165,5 +157,28 @@ internal fun PillButtonMiuix(
                 trailing()
             }
         }
+    }
+    if (LocalMiuixBackdrop.current != null) {
+        GlassDialogButton(
+            onClick = onClick,
+            modifier = modifier.height(style.height),
+            enabled = enabled,
+            cornerRadius = style.height / 2,
+            minHeight = style.height,
+            minWidth = 0.dp,
+            insideMargin = padding,
+            colors = ButtonDefaults.buttonColors(
+                color = containerColor,
+                contentColor = contentColor,
+                disabledColor = colors.disabledContainerColor,
+                disabledContentColor = colors.disabledContentColor,
+            ),
+        ) { content() }
+    } else {
+        Box(
+            modifier = modifier.height(style.height).clip(style.shape)
+                .background(containerColor).clickable(enabled = enabled, onClick = onClick).padding(padding),
+            contentAlignment = Alignment.Center,
+        ) { content() }
     }
 }

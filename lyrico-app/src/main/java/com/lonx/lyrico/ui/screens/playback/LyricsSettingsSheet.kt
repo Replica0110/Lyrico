@@ -13,11 +13,9 @@ import com.lonx.lyrico.ui.components.preference.SettingsItemPresentation
 import com.lonx.lyrico.ui.components.preference.SettingsItemsMiuix
 import com.lonx.lyrico.ui.components.preference.SettingsItemsSalt
 import com.lonx.lyrico.ui.components.sheet.ActionBottomSheet
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.RoundedColumn
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
 @Composable
@@ -61,10 +59,7 @@ internal fun LyricsSettingsSheet(
         }
         when (LocalUiEngine.current) {
             UiEngine.SALT -> RoundedColumn { rows(SettingsItemsSalt) }
-            UiEngine.MIUIX -> Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
-            ) { rows(SettingsItemsMiuix) }
+            UiEngine.MIUIX -> MiuixSheetCard(Modifier.fillMaxWidth()) { rows(SettingsItemsMiuix) }
         }
     }
 }

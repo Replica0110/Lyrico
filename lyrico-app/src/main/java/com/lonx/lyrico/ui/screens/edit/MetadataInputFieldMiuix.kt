@@ -9,20 +9,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.card.MiuixListCard
 import com.lonx.lyrico.ui.components.editor.EditorFieldHeader
 import com.lonx.lyrico.ui.components.editor.RatingStars
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
 @Composable
 internal fun RatingFieldMiuix(rating: Int?, onRatingChange: (Int) -> Unit) {
-    Card(
+    MiuixListCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
         cornerRadius = TextFieldDefaults.CornerRadius,
-        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
+        color = MiuixTheme.colorScheme.secondaryContainer,
     ) {
         Column(Modifier.fillMaxWidth()) {
             EditorFieldHeader(label = stringResource(R.string.label_rating))

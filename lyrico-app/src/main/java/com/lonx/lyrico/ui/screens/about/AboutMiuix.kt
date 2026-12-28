@@ -39,6 +39,9 @@ import com.lonx.lyrico.data.contributor.ContributorInfo
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
+import com.lonx.lyrico.ui.components.card.MiuixPageCard
+import com.lonx.lyrico.ui.components.card.miuixListCardColor
+import com.lonx.lyrico.ui.components.card.miuixListCardEdge
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
@@ -52,7 +55,6 @@ import com.lonx.lyrico.ui.screens.settings.SettingsSection
 import com.lonx.lyrico.ui.screens.settings.TargetRow
 import com.lonx.lyrico.ui.screens.settings.rememberListFocus
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -120,7 +122,7 @@ internal fun AboutPageMiuix(
                 item {
                     Column(focus?.sectionModifier ?: Modifier) {
                         SmallTitle(text = stringResource(SettingsSection.AppInfo.title))
-                        Card(modifier = Modifier.padding(horizontal = 12.dp)) {
+                        MiuixPageCard(modifier = Modifier.padding(horizontal = 12.dp)) {
                             focus.TargetRow(Setting.AppVersion) {
                                 BasicComponent(
                                     startAction = { PreferenceIcon(Setting.AppVersion.icon(), Setting.AppVersion.tone) },
@@ -212,7 +214,8 @@ private fun ContributorGridItem(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(MiuixTheme.colorScheme.surfaceContainer)
+            .miuixListCardEdge(12.dp)
+            .background(miuixListCardColor())
             .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 8.dp, end = 8.dp, top = 16.dp, bottom = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

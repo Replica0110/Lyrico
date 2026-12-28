@@ -1,5 +1,6 @@
 package com.lonx.lyrico.ui.components.library
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -7,6 +8,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.data.db.entity.AlbumEntity
+import com.lonx.lyrico.ui.components.card.miuixListCardColor
+import com.lonx.lyrico.ui.components.card.miuixListCardEdge
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -23,7 +26,7 @@ internal fun AlbumGridItemMiuix(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = if (horizontal) 16.dp else 0.dp,
         colors = if (horizontal) {
-            CardDefaults.defaultColors()
+            CardDefaults.defaultColors(color = miuixListCardColor())
         } else {
             CardDefaults.defaultColors(color = Color.Transparent, contentColor = MiuixTheme.colorScheme.onSurface)
         },
@@ -31,11 +34,14 @@ internal fun AlbumGridItemMiuix(
         onClick = onClick,
         onLongPress = onLongPress,
     ) {
-        AlbumGridItemContent(
-            album = album,
-            horizontal = horizontal,
-            titleStyle = MiuixTheme.textStyles.body2,
-            summaryStyle = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp),
-        )
+        // 让描边与内容一起参与原生按压缩放。竖排网格始终不画卡片底。
+        Box(if (horizontal) Modifier.miuixListCardEdge(16.dp) else Modifier) {
+            AlbumGridItemContent(
+                album = album,
+                horizontal = horizontal,
+                titleStyle = MiuixTheme.textStyles.body2,
+                summaryStyle = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp),
+            )
+        }
     }
 }

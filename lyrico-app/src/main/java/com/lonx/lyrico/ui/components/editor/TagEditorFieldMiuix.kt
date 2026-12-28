@@ -14,8 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import com.lonx.lyrico.ui.components.card.MiuixListCard
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -64,10 +63,10 @@ internal fun TagEditorFieldMiuix(
         }
     }
     if (grouped) {
-        Card(
+        MiuixListCard(
             modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             cornerRadius = TextFieldDefaults.CornerRadius,
-            colors = CardDefaults.defaultColors(color = colors.backgroundColor),
+            color = colors.backgroundColor,
         ) { content() }
     } else Box(modifier.fillMaxWidth()) { content() }
 }

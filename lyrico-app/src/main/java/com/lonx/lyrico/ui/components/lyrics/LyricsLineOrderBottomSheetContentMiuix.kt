@@ -22,9 +22,8 @@ import com.lonx.lyrico.data.lyrics.LyricsLineTrack
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -73,10 +72,7 @@ internal fun LyricsLineOrderBottomSheetContentMiuix(
                         onDragStopped = onDragStopped,
                         interactionSource = interactionSource,
                     )
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
-                    ) {
+                    MiuixSheetCard(modifier = Modifier.fillMaxWidth()) {
                         BasicComponent(
                             modifier = dragModifier,
                             title = stringResource(track.labelRes),

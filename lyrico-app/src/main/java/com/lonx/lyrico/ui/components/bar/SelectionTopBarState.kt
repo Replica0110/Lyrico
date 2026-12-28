@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 internal data class SelectionTopBarState(
@@ -25,10 +26,11 @@ internal data class SelectionTopBarState(
 internal fun SelectionTopBarTransition(
     selection: SelectionTopBarState?,
     alignment: Alignment,
+    height: Dp = 40.dp,
     content: @Composable (SelectionTopBarState?) -> Unit,
 ) {
     AnimatedContent(
-        modifier = Modifier.height(40.dp),
+        modifier = Modifier.height(height),
         targetState = selection,
         contentAlignment = alignment,
         contentKey = { it != null },

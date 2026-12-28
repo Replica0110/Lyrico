@@ -2,11 +2,14 @@ package com.lonx.lyrico.ui.screens.library
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationBar
@@ -81,9 +84,10 @@ internal fun LibraryFloatingNavigationBar(
         onTabSelected(it)
     }
     // FloatingNavigationBar 的 modifier 作用于内部 Row，外边距统一放在两种底栏的外层。
-    Box(modifier = modifier) {
+    Box(modifier = if (backdrop != null) modifier.fillMaxWidth() else modifier) {
         if (backdrop != null) {
             GlassNavigationBar(
+                modifier = Modifier.align(Alignment.Center).widthIn(max = 400.dp),
                 items = tabs.map { GlassNavigationItem(it.icon, label = stringResource(it.titleRes)) },
                 selectedIndex = tabs.indexOf(selectedTab),
                 onSelect = { onSelect(tabs[it]) },

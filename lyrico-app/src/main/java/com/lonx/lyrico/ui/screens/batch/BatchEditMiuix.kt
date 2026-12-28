@@ -24,16 +24,15 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.scaffold.pageScroll
 import com.lonx.lyrico.ui.components.scaffold.scaffoldBottomPadding
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
 import com.lonx.lyrico.ui.components.tabs.AppTabs
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -141,11 +140,11 @@ internal fun BatchEditMiuixInfoDialog(show: Boolean, onDismiss: () -> Unit) {
                 style = MiuixTheme.textStyles.body2,
                 modifier = Modifier.padding(bottom = 16.dp)
             )
-            TextButton(
+            MiuixDialogButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.confirm),
                 onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColorsPrimary()
+                primary = true
             )
         }
     }

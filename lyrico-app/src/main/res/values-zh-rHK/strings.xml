@@ -1040,6 +1040,9 @@
     <string name="image_viewer_view">查看大圖</string>
     <string name="custom_tag_display_name">名稱（可選）</string>
     <string name="custom_tag_edit_name">修改名稱</string>
+    <string name="miuix_glass">液態玻璃</string>
+    <string name="expand_navigation_rail">展開導覽側欄</string>
+    <string name="collapse_navigation_rail">收起導覽側欄</string>
     <string name="top_bar_effect">頂欄效果</string>
     <string name="bottom_bar_style">底欄樣式</string>
     <string name="floating_bar_effect">懸浮底欄效果</string>

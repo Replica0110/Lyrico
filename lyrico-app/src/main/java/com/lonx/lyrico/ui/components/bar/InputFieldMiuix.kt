@@ -23,15 +23,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.components.effect.floatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.components.icons.LucideIcons
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -79,6 +84,28 @@ internal fun InputFieldMiuix(
                 )
             }
         }
+    }
+
+    if (floatingSurface?.backdrop != null) {
+        GlassTextField(
+            state = state,
+            modifier = modifier.heightIn(min = GlassSearchOverlayDefaults.BarHeight)
+                .floatingSearchSurfaceMiuix(floatingSurface),
+            insideMargin = DpSize(16.dp, 0.dp),
+            cornerRadius = GlassSearchOverlayDefaults.BarHeight / 2,
+            colors = GlassTextFieldDefaults.textFieldColors(backgroundColor = Color.Transparent),
+            label = placeholder,
+            useLabelAsPlaceholder = true,
+            enabled = enabled,
+            textStyle = textStyle,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            onKeyboardAction = { onSearch?.invoke(state.text.toString()) },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            interactionSource = interactionSource,
+            leadingIcon = leadingIcon ?: defaultLeadingIcon,
+            trailingIcon = trailingIcon ?: defaultTrailingIcon,
+        )
+        return
     }
 
     BasicTextField(

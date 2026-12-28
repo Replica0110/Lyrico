@@ -35,9 +35,9 @@ import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
-import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
-import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
+import com.lonx.lyrico.ui.components.card.MiuixListCard
+import com.lonx.lyrico.ui.components.card.MiuixPageCard
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
@@ -49,7 +49,6 @@ import com.lonx.lyrico.ui.screens.settings.ScrollToSetting
 import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.theme.isDarkTheme
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -69,7 +68,6 @@ internal fun ProPageMiuix(
     val selected = Setting.Pro.child(target)?.takeIf { activated }
     ScrollToSetting(topBarListState, selected?.name, 2)
     val behavior = rememberPageScrollBehavior { topBarListState.canScrollBackward }
-    val backdrop = rememberMiuixTopBarBackdrop()
     PageScaffold(
         title = stringResource(Setting.Pro.title),
         onBack = onBack,
@@ -89,14 +87,14 @@ internal fun ProPageMiuix(
     ) { padding ->
         LazyColumn(
             state = topBarListState,
-            modifier = Modifier.fillMaxSize().miuixTopBarSource(backdrop).pageScroll(behavior),
+            modifier = Modifier.fillMaxSize().pageScroll(behavior),
             contentPadding = scaffoldContentPadding(padding, bottomExtra = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             overscrollEffect = null,
         ) {
             if (activated) {
                 item(key = "pro_identity") {
-                    Card(Modifier.padding(horizontal = 12.dp)) { ProIdentityContent() }
+                    MiuixListCard(Modifier.padding(horizontal = 12.dp)) { ProIdentityContent() }
                 }
                 item(key = "support_code") {
                     val methods: @Composable ColumnScope.() -> Unit = {
@@ -110,13 +108,13 @@ internal fun ProPageMiuix(
                     }
                     Column {
                         SmallTitle(stringResource(R.string.sponsor_title))
-                        Card(Modifier.padding(horizontal = 12.dp), content = methods)
+                        MiuixPageCard(Modifier.padding(horizontal = 12.dp), content = methods)
                     }
                 }
                 item(key = "pro_settings") {
                     Column {
                         SmallTitle(stringResource(R.string.pro_settings))
-                        Card(Modifier.padding(horizontal = 12.dp)) {
+                        MiuixPageCard(Modifier.padding(horizontal = 12.dp)) {
                             BasicComponent(
                                 title = stringResource(R.string.pro_disable),
                                 startAction = { PreferenceIcon(LucideIcons.Power, PreferenceIconTone.Danger) },

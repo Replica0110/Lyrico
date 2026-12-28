@@ -2,7 +2,6 @@ package com.lonx.lyrico.ui.screens.library
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.items
@@ -26,6 +25,7 @@ import com.lonx.lyrico.data.batch.BatchTaskType
 import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.entity.BatchTaskEntity
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
+import com.lonx.lyrico.ui.components.fab.GlassFabBackdropMiuix
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.LibraryDetailGrid
 import com.lonx.lyrico.ui.components.library.LibraryDetailScaffold
@@ -91,7 +91,7 @@ internal fun LibraryDetailScreen(
         if (songContext == SongListContext.Album) albumDiscSections(songs)
         else listOf(DiscSection(null, songs))
     }
-    Box(Modifier.fillMaxSize()) {
+    GlassFabBackdropMiuix(enabled = selecting, background = {
         LibraryDetailScaffold(
             name = name,
             relatedTab = relatedTab,
@@ -163,6 +163,7 @@ internal fun LibraryDetailScreen(
             },
             related = related,
         )
+    }) {
         SongActionSheets(
             selectedSong = menuSong,
             showMenuSheet = showMenu,

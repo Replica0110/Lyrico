@@ -18,9 +18,8 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.TagsIllustration
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -39,7 +38,7 @@ internal fun BatchEditValueMiuixSheet(
     MiuixBottomSheet(show = show, enableNestedScroll = false, title = title, onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth()) {
             when {
-                loading -> Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+                loading -> MiuixSheetCard {
                     BasicComponent(title = stringResource(R.string.batch_edit_loading_selected_values))
                 }
                 options.isEmpty() -> IllustratedEmptyState(
@@ -53,10 +52,7 @@ internal fun BatchEditValueMiuixSheet(
                     overscrollEffect = null
                 ) {
                     items(items = options, key = { it.sourceUri }) { option ->
-                        Card(
-                            modifier = Modifier.padding(vertical = 6.dp),
-                            colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)
-                        ) {
+                        MiuixSheetCard(modifier = Modifier.padding(vertical = 6.dp)) {
                             Box(
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                                     .clickable { onPick(option) }

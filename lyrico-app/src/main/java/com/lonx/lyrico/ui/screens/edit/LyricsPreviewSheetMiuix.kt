@@ -1,12 +1,11 @@
 package com.lonx.lyrico.ui.screens.edit
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,21 +19,23 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.button.PillButton
+import com.lonx.lyrico.ui.components.button.PillButtonDefaults
+import com.lonx.lyrico.ui.components.button.PillButtonSize
+import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
 import com.lonx.lyrico.ui.components.icons.LucideIcons
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetIconButton
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
 @Composable
 internal fun LyricsCopyActionMiuix(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
+    MiuixSheetIconButton(onClick = onClick) {
         Icon(imageVector = LucideIcons.Copy, contentDescription = stringResource(R.string.action_copy_lyrics))
     }
 }
@@ -82,19 +83,21 @@ internal fun LyricsPreviewContentMiuix(
 
 @Composable
 private fun PlainLyricsToggleChipMiuix(text: String, selected: Boolean, onClick: () -> Unit) {
-    val background = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.secondaryContainer
-    val contentColor = if (selected) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSurfaceVariantActions
-    Box(
-        modifier = Modifier.height(30.dp).clip(RoundedCornerShape(50)).background(background)
-            .clickable(onClick = onClick).padding(horizontal = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            style = MiuixTheme.textStyles.footnote1,
-            color = contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    val colors = if (LocalMiuixBackdrop.current != null) PillButtonDefaults.colors() else PillButtonDefaults.colors(
+        containerColor = MiuixTheme.colorScheme.secondaryContainer,
+        contentColor = MiuixTheme.colorScheme.onSurfaceVariantActions,
+    )
+    PillButton(
+        text = text,
+        selected = selected,
+        onClick = onClick,
+        colors = colors,
+        style = PillButtonDefaults.style(PillButtonSize.Small).copy(
+            height = 30.dp,
+            shape = RoundedCornerShape(50),
+            contentPadding = PaddingValues(horizontal = 10.dp),
+            textStyle = MiuixTheme.textStyles.footnote1,
+            selectedTextStyle = MiuixTheme.textStyles.footnote1,
+        ),
+    )
 }

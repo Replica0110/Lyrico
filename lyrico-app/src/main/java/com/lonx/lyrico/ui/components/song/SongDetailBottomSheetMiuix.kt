@@ -24,8 +24,7 @@ import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.image.PreviewableImage
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -90,12 +89,7 @@ internal fun SongDetailBottomSheetMiuix(
                 }
             }
 
-            Card(
-                modifier = Modifier.padding(bottom = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.secondaryContainer,
-                )
-            ) {
+            MiuixSheetCard(modifier = Modifier.padding(bottom = 12.dp)) {
                 rows.forEach { (label, value) ->
                     SongDetailItemMiuix(label = label, value = value, onCopy = onCopy)
                 }

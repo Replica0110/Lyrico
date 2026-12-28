@@ -126,7 +126,7 @@ internal fun SearchResultsScreen(
             actions = {
                 Spacer(Modifier.width(8.dp))
                 if (salt) SearchResultsActionsSalt(submitSearch)
-                else SearchResultsActionsMiuix(submitSearch)
+                else SearchSubmitButtonMiuix(submitSearch)
             },
         )
     }
@@ -174,7 +174,7 @@ internal fun SearchResultsScreen(
         searchField = searchField,
         sourceTabs = sourceTabs,
         content = { padding -> content(padding, topAppBarScrollBehavior) },
-    ) else SearchResultsMiuixShell(
+    ) else OnlineSearchMiuix(
         title = stringResource(R.string.action_search),
         onBack = { navigator.back() },
         scrollBehavior = topAppBarScrollBehavior,

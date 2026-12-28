@@ -7,11 +7,12 @@ import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.input.MiuixMenuButton
-import top.yukonga.miuix.kmp.basic.Card
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun PluginImportMenuMiuix(
@@ -40,7 +41,7 @@ internal fun PluginImportMenuMiuix(
 
 @Composable
 internal fun PluginUpdateSourceListMiuix(entries: List<PluginUpdateSourceEntry>) {
-    Card {
+    MiuixSheetCard(color = MiuixTheme.colorScheme.surfaceContainer) {
         entries.forEach { entry ->
             RadioButtonPreference(
                 title = entry.title,

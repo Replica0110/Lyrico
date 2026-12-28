@@ -26,6 +26,8 @@ import com.lonx.lyrico.ui.components.bar.BindMiuixTopBarScrollState
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
+import com.lonx.lyrico.ui.components.card.MiuixListCard
+import com.lonx.lyrico.ui.components.card.MiuixPageCard
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
@@ -34,7 +36,6 @@ import com.lonx.lyrico.ui.components.library.illustration.TasksIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -108,7 +109,7 @@ internal fun BatchTaskListContentMiuix(
                 typeItems.map { stringResource(it) }
             val statusLabels = listOf(stringResource(R.string.batch_task_filter_all)) +
                 statusItems.map { stringResource(it) }
-            Card(modifier = Modifier.padding(horizontal = 12.dp)) {
+            MiuixPageCard(modifier = Modifier.padding(horizontal = 12.dp)) {
                 MiuixDropdownPreference(
                     startAction = { PreferenceIcon(LucideIcons.ListFilter, PreferenceIconTone.Appearance) },
                     title = stringResource(R.string.batch_task_filter_type),
@@ -158,7 +159,7 @@ private fun BatchTaskMiuixCard(
     onCancelClick: () -> Unit
 ) {
     val isRunning = task.status == BatchTaskStatus.RUNNING || task.status == BatchTaskStatus.QUEUED
-    Card(modifier = modifier.padding(horizontal = 12.dp)) {
+    MiuixListCard(modifier = modifier.padding(horizontal = 12.dp)) {
         BasicComponent(
             onClick = onClick,
             insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),

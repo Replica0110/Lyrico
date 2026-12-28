@@ -4,8 +4,6 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -37,6 +35,7 @@ import com.lonx.lyrico.domain.folder.folderDisplayName
 import com.lonx.lyrico.platform.storage.UriUtils
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
+import com.lonx.lyrico.ui.components.fab.GlassFabBackdropMiuix
 import com.lonx.lyrico.ui.components.song.SongActionSheets
 import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.navigation.EditMetadataDestination
@@ -307,7 +306,7 @@ internal fun FolderManagerScreen(
         )
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    GlassFabBackdropMiuix(enabled = isSelectionMode, background = {
         when (LocalUiEngine.current) {
             UiEngine.SALT -> FolderManagerSalt(
                 state = presentationState,
@@ -343,7 +342,7 @@ internal fun FolderManagerScreen(
                 content = folderContent,
             )
         }
-
+    }) {
         SongBatchSelectionActions(
             navigator = navigator,
             songs = currentSongs,

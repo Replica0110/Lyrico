@@ -35,10 +35,9 @@ import com.lonx.lyrico.ui.components.image.rememberTintedPainter
 import com.lonx.lyrico.ui.components.library.illustration.CoverIllustration
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import com.lonx.lyrico.ui.theme.LyricoColors
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -64,7 +63,7 @@ internal fun BatchEditCoverMiuixMenu(
             overscrollEffect = null
         ) {
             item {
-                Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+                MiuixSheetCard {
                     ArrowPreference(
                         startAction = { PreferenceIcon(LucideIcons.ImageAdd, PreferenceIconTone.Appearance) },
                         title = stringResource(R.string.batch_edit_cover_change),
@@ -123,7 +122,7 @@ internal fun BatchEditCoverMiuixPicker(
             if (loading || covers.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     if (loading) {
-                        Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+                        MiuixSheetCard {
                             BasicComponent(title = stringResource(R.string.batch_edit_loading_selected_values))
                         }
                     } else {

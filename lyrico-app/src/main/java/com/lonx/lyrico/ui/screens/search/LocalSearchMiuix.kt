@@ -60,8 +60,10 @@ internal fun LocalSearchMiuixShell(
     onTabSelected: (Int) -> Unit,
     pages: @Composable (PaddingValues) -> Unit,
 ) {
-    val topBarBackdrop = rememberMiuixTopBarBackdrop()
-    val searchSurface = remember(topBarBackdrop) { FloatingSearchSurfaceMiuix(topBarBackdrop?.miuix) }
+    val topBarBackdrop = rememberMiuixTopBarBackdrop(enabled = true)
+    val searchSurface = remember(topBarBackdrop, topAppBarScrollBehavior) {
+        FloatingSearchSurfaceMiuix(topBarBackdrop?.miuix, topAppBarScrollBehavior)
+    }
     Scaffold(
         topBar = {
             MiuixTopBarContainer(topBarBackdrop) {

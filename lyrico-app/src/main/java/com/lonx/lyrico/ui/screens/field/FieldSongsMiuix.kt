@@ -38,8 +38,6 @@ import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.bar.SongSelectionTopAppBar
-import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
-import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.IllustratedEmptyState
 import com.lonx.lyrico.ui.components.library.illustration.LoadErrorIllustration
@@ -47,11 +45,10 @@ import com.lonx.lyrico.ui.components.library.illustration.SongsIllustration
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
+import com.lonx.lyrico.ui.components.tabs.AppTabsMiuix
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -65,7 +62,6 @@ internal fun FieldSongsMiuix(
     pagerState: PagerState,
     scrollBehavior: PageScrollBehavior,
 ) {
-    val backdrop = rememberMiuixTopBarBackdrop()
     PageScaffold(
         title = state.title,
         onBack = actions.onBack,
@@ -114,22 +110,20 @@ internal fun FieldSongsMiuix(
                     enter = expandVertically(tween(300, easing = FastOutSlowInEasing)) + fadeIn(tween(300)),
                     exit = shrinkVertically(tween(300, easing = FastOutSlowInEasing)) + fadeOut(tween(300)),
                 ) {
-                    Card(
+                    AppTabsMiuix(
+                        tabs = state.tabLabels,
+                        selectedIndex = pagerState.currentPage,
+                        onSelected = actions.onTabSelected,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp),
-                    ) {
-                        TabRowWithContour(
-                            tabs = state.tabLabels,
-                            selectedTabIndex = pagerState.currentPage,
-                            onTabSelected = actions.onTabSelected,
-                        )
-                    }
+                        scrollBehavior = scrollBehavior,
+                    )
                 }
             }
         },
     ) { padding ->
         FieldSongsPager(
             pagerState = pagerState,
-            modifier = Modifier.fillMaxSize().miuixTopBarSource(backdrop),
+            modifier = Modifier.fillMaxSize(),
         ) { page ->
             FieldSongsPageContentMiuix(
                 active = page == pagerState.currentPage,

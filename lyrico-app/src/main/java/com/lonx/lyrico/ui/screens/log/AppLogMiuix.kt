@@ -35,6 +35,8 @@ import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.MiuixTopBarIconButton
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
+import com.lonx.lyrico.ui.components.card.MiuixListCard
+import com.lonx.lyrico.ui.components.card.MiuixPageCard
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIcon
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
@@ -48,7 +50,6 @@ import com.lonx.lyrico.ui.screens.settings.Setting
 import com.lonx.lyrico.ui.screens.settings.TargetRow
 import com.lonx.lyrico.ui.screens.settings.rememberListFocus
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -137,7 +138,7 @@ internal fun AppLogPageMiuix(
         ) {
             item("filters") {
                 Box(focus?.sectionModifier ?: Modifier) {
-                    Card(modifier = Modifier.padding(horizontal = 12.dp)) {
+                    MiuixPageCard(modifier = Modifier.padding(horizontal = 12.dp)) {
                         focus.TargetRow(Setting.LogLevel) {
                             MiuixDropdownPreference(
                                 startAction = { PreferenceIcon(Setting.LogLevel.icon(), Setting.LogLevel.tone) },
@@ -200,7 +201,7 @@ private fun AppLogItem(
     log: AppLogEntity,
     onClick: () -> Unit
 ) {
-    Card(
+    MiuixListCard(
         modifier = Modifier.padding(horizontal = 12.dp)
     ) {
         BasicComponent(

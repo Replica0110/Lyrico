@@ -7,6 +7,9 @@ import androidx.compose.ui.graphics.Color
 import com.lonx.lyrico.data.settings.ThemeMode
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
+import com.lonx.lyrico.ui.components.effect.LocalMiuixPageBackdrop
+import com.lonx.lyrico.ui.components.effect.LocalUiAppearance
+import com.lonx.lyrico.ui.components.effect.MiuixPageBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -39,11 +42,14 @@ internal fun LyricoMiuixTheme(
             }
         }
     MiuixTheme(controller = controller) {
-        val backdrop = if (LocalUiEngine.current == UiEngine.MIUIX && android.os.Build.VERSION.SDK_INT >= 33) {
-            rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.background)
-        } else {
-            null
-        }
-        CompositionLocalProvider(LocalMiuixBackdrop provides backdrop, content = content)
+        val glass = LocalUiEngine.current == UiEngine.MIUIX && LocalUiAppearance.current.miuixGlass
+        val background = MiuixTheme.colorScheme.background
+        val backdrop = if (glass) rememberLayerBackdrop(backgroundColor = background) else null
+        val page = if (glass) remember(background) { MiuixPageBackdrop(background) } else null
+        CompositionLocalProvider(
+            LocalMiuixBackdrop provides backdrop,
+            LocalMiuixPageBackdrop provides page,
+            content = content,
+        )
     }
 }

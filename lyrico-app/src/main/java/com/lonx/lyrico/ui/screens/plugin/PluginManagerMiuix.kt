@@ -21,21 +21,19 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.bar.MiuixTopAppBar
 import com.lonx.lyrico.ui.components.bar.PageScrollBehavior
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogButton
+import com.lonx.lyrico.ui.components.dialog.MiuixDialogTextField
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.plugin.PluginImportMenu
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
+import com.lonx.lyrico.ui.components.tabs.AppTabsMiuix
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -49,9 +47,12 @@ internal fun PluginManagerTypeTabsMiuix(
     content: @Composable () -> Unit
 ) {
     Column {
-        Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 8.dp)) {
-            TabRowWithContour(tabs = tabs, selectedTabIndex = selectedIndex, onTabSelected = onSelected)
-        }
+        AppTabsMiuix(
+            tabs = tabs,
+            selectedIndex = selectedIndex,
+            onSelected = onSelected,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 8.dp),
+        )
         Text(
             text = stringResource(R.string.search_source_priority_tip),
             fontSize = MiuixTheme.textStyles.footnote1.fontSize,
@@ -145,14 +146,14 @@ internal fun PluginManagerRenameDialogMiuix(show: Boolean, state: TextFieldState
         onDismissRequest = onDismiss, onDismissFinished = onDismissFinished) {
         val inputModifier = dialogInputFocusModifier(state, show)
         Column {
-            TextField(modifier = Modifier.fillMaxWidth().then(inputModifier), state = state, label = hint,
+            MiuixDialogTextField(modifier = Modifier.fillMaxWidth().then(inputModifier), state = state, label = hint,
                 useLabelAsPlaceholder = true, lineLimits = TextFieldLineLimits.SingleLine)
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(text = stringResource(R.string.cancel), onClick = onDismiss, modifier = Modifier.weight(1f))
+                MiuixDialogButton(text = stringResource(R.string.cancel), onClick = onDismiss, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(20.dp))
-                TextButton(text = stringResource(R.string.confirm), onClick = onConfirm,
-                    modifier = Modifier.weight(1f), colors = ButtonDefaults.textButtonColorsPrimary())
+                MiuixDialogButton(text = stringResource(R.string.confirm), onClick = onConfirm,
+                    modifier = Modifier.weight(1f), primary = true)
             }
         }
     }

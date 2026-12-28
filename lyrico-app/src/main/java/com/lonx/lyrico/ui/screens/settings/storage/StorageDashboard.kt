@@ -61,6 +61,8 @@ import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.button.PillButton
 import com.lonx.lyrico.ui.components.button.PillButtonDefaults
 import com.lonx.lyrico.ui.components.button.PillButtonSize
+import com.lonx.lyrico.ui.components.card.miuixListCardColor
+import com.lonx.lyrico.ui.components.card.miuixListCardEdge
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.progress.AppLinearProgressIndicator
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
@@ -131,7 +133,9 @@ internal fun StorageDashboard(
                 if (occupiedCategories.isNotEmpty()) {
                     item("categories") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(palette.surface)) {
+                            val group = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                            val surface = if (LocalUiEngine.current == UiEngine.MIUIX) group.miuixListCardEdge(16.dp) else group
+                            Column(surface.background(palette.surface)) {
                                 occupiedCategories.forEachIndexed { index, category ->
                                     if (index > 0) Box(Modifier.padding(start = 50.dp, end = 12.dp)
                                         .fillMaxWidth().height(1.dp).background(palette.track))
@@ -317,7 +321,7 @@ private fun storagePalette(): StoragePalette = when (LocalUiEngine.current) {
     UiEngine.SALT -> StoragePalette(SaltTheme.colors.subBackground, SaltTheme.colors.stroke, SaltTheme.colors.text,
         SaltTheme.textStyles.largeTitle,
         SaltTheme.textStyles.main.copy(color = SaltTheme.colors.subText))
-    UiEngine.MIUIX -> StoragePalette(MiuixTheme.colorScheme.surfaceContainer, MiuixTheme.colorScheme.surfaceContainerHighest,
+    UiEngine.MIUIX -> StoragePalette(miuixListCardColor(), MiuixTheme.colorScheme.surfaceContainerHighest,
         MiuixTheme.colorScheme.onSurface, MiuixTheme.textStyles.title3,
         MiuixTheme.textStyles.body1.copy(color = MiuixTheme.colorScheme.onSurfaceVariantSummary))
 }

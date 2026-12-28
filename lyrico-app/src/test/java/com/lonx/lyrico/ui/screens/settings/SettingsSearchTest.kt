@@ -59,7 +59,10 @@ class SettingsSearchTest {
         assertEquals(Setting.Mode, search.find("深色").single().setting)
         assertEquals(Setting.Loudness, search.find("lufs").single().setting)
         assertEquals(Setting.ResetLibrary, search.find("保留音频文件").single().setting)
-        assertEquals(listOf(Setting.TopEffect, Setting.FloatingEffect), search.find("玻璃").map { it.setting })
+        assertEquals(
+            listOf(Setting.MiuixGlass, Setting.TopEffect, Setting.FloatingEffect),
+            search.find("玻璃").map { it.setting },
+        )
         assertTrue(search.find("  ").isEmpty())
         assertTrue(search.find("夜间").isEmpty())
         assertTrue(search.find("代理 深色").isEmpty())
@@ -69,11 +72,13 @@ class SettingsSearchTest {
     fun allLocalizedTitlesAreReachable() {
         for (locale in listOf("en", "zh-CN", "zh-TW", "zh-HK")) {
             val resources = resources(locale)
-            val search = SettingsSearch(resources, UiEngine.SALT, proActivated = true)
+            val miuix = SettingsSearch(resources, UiEngine.MIUIX, proActivated = true)
+            val salt = SettingsSearch(resources, UiEngine.SALT, proActivated = true)
             for (setting in Setting.entries) {
-                val matches = search.find(resources.getString(setting.title))
+                val title = resources.getString(setting.title)
                 val destination = if (setting.section == SettingsSection.Report) Setting.Reproduction else setting
-                assertTrue("$locale $setting", matches.any { it.setting == destination })
+                assertTrue("$locale $setting", miuix.find(title).any { it.setting == destination })
+                assertEquals("$locale $setting", setting != Setting.MiuixGlass, salt.find(title).any { it.setting == destination })
             }
         }
     }
@@ -82,12 +87,13 @@ class SettingsSearchTest {
     fun filtersUnsupportedControlsAndUsesActiveEnginesEffects() {
         val resources = resources("zh-CN")
         val old = SettingsSearch(resources, UiEngine.MIUIX, sdk = 29, allFilesSupported = false)
-        for (setting in listOf(Setting.TopEffect, Setting.FloatingEffect, Setting.AllFiles)) {
+        for (setting in listOf(Setting.MiuixGlass, Setting.TopEffect, Setting.FloatingEffect, Setting.AllFiles)) {
             assertFalse(old.find(resources.getString(setting.title)).any { it.setting == setting })
         }
         val salt = SettingsSearch(resources, UiEngine.SALT, sdk = 31)
         assertEquals(Setting.TopEffect, salt.find("遮罩模糊").single().setting)
         assertTrue(salt.find("原生玻璃").isEmpty())
+        assertTrue(SettingsSearch(resources, UiEngine.SALT, sdk = 35).find("液态玻璃").isEmpty())
     }
 
     @Test
@@ -243,6 +249,13 @@ class SettingsSearchTest {
         assertEquals(Setting.FloatingEffect, Setting.Appearance.resolveTarget(
             Setting.FloatingEffect.name, hidden, UiEngine.SALT,
         )?.setting)
+        val standard = state.copy(uiAppearance = state.uiAppearance.copy(miuixGlass = false))
+        for (setting in listOf(Setting.TopEffect, Setting.FloatingEffect)) {
+            val focus = requireNotNull(Setting.Appearance.resolveTarget(setting.name, standard, UiEngine.MIUIX))
+            assertEquals(Setting.MiuixGlass, focus.setting)
+            assertTrue(focus.requiresChange)
+            assertEquals(setting, Setting.Appearance.resolveTarget(setting.name, standard, UiEngine.SALT)?.setting)
+        }
         assertNull(Setting.Library.resolveTarget(Setting.Monet.name, visible, UiEngine.MIUIX))
         assertNull(Setting.Library.resolveTarget("unknown", visible, UiEngine.SALT))
     }

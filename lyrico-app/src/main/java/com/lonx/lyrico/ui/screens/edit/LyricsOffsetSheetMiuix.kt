@@ -10,8 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.ui.components.lyrics.LyricsOffsetField
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -24,10 +23,7 @@ internal fun LyricsOffsetContentMiuix(
     Column(
         modifier = Modifier.padding(bottom = 32.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
-        ) {
+        MiuixSheetCard(Modifier.fillMaxWidth()) {
             Text(
                 text = lyricsText,
                 modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)
@@ -35,10 +31,7 @@ internal fun LyricsOffsetContentMiuix(
                 style = MiuixTheme.textStyles.footnote1,
             )
         }
-        Card(
-            colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        ) {
+        MiuixSheetCard(Modifier.fillMaxWidth().padding(top = 12.dp)) {
             LyricsOffsetField(
                 offset = currentOffset,
                 onOffsetChange = onOffsetChange,

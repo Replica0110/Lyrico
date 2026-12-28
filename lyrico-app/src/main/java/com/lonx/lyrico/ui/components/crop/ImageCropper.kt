@@ -43,11 +43,9 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.input.MiuixDropdownPreference
 import com.lonx.lyrico.ui.components.input.SaltDropdownRow
+import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.RoundedColumn
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -222,15 +220,9 @@ fun ImageCropper(
                     )
                 }
             } else {
-                Card(
-                    modifier = Modifier.padding(bottom = 8.dp),
-                    colors = CardDefaults.defaultColors(
-                        color = MiuixTheme.colorScheme.secondaryContainer
-                    )
-                ) {
+                MiuixSheetCard(modifier = Modifier.padding(bottom = 8.dp)) {
                     MiuixDropdownPreference(
                         items = ratioOptions.map { it.second },
-                        useWindowHost = true,
                         selectedIndex = selectedIndex,
                         title = stringResource(R.string.label_image_ratio),
                         onSelectedIndexChange = onRatioSelected

@@ -107,7 +107,7 @@ internal fun SearchCoverScreen(
             actions = {
                 Spacer(Modifier.width(8.dp))
                 if (salt) SearchCoverActionsSalt(submitSearch)
-                else SearchCoverActionsMiuix(submitSearch)
+                else SearchSubmitButtonMiuix(submitSearch)
             },
         )
     }
@@ -160,7 +160,7 @@ internal fun SearchCoverScreen(
         searchField = searchField,
         sourceTabs = sourceTabs,
         content = { padding -> content(padding, topAppBarScrollBehavior) },
-    ) else SearchCoverMiuixShell(
+    ) else OnlineSearchMiuix(
         title = stringResource(R.string.action_search_cover),
         onBack = { navigator.back() },
         scrollBehavior = topAppBarScrollBehavior,

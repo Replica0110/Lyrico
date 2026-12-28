@@ -358,7 +358,10 @@ val appModule = module {
     viewModel { AnnotationSettingsViewModel(get()) }
     viewModel { SettingsViewModel(get(), get(), androidContext(), inject(), get()) }
     viewModel { DiagnosticsSettingsViewModel(get(), get(), get()) }
-    viewModel { SearchViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel {
+        val sources = get<SearchSourceProvider>().observeSources(PluginSourceType.METADATA)
+        SearchViewModel(sources, get(), get(), get(), get(), get())
+    }
     viewModel {
         val sources = get<SearchSourceProvider>().observeSources(PluginSourceType.LYRICS)
         LyricsSearchViewModel(sources, get(), get())

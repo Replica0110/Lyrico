@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
+import com.lonx.lyrico.ui.components.effect.LocalMiuixMenuWindowDim
 import com.lonx.lyrico.ui.components.effect.LocalMiuixMenuWindowHost
 import com.lonx.lyrico.ui.components.effect.LocalMiuixPageBackdrop
 import com.lonx.lyrico.ui.components.effect.rememberMiuixPanelBackdrop
@@ -100,6 +101,7 @@ internal fun MiuixBottomSheet(
                 TopMessageDialogLayer()
                 CompositionLocalProvider(
                     LocalMiuixMenuWindowHost provides true,
+                    LocalMiuixMenuWindowDim provides false,
                     LocalMiuixPageBackdrop provides null,
                     content = body,
                 )

@@ -9,10 +9,15 @@ import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
@@ -259,6 +264,47 @@ class AppNavigationHostTest {
             frames()
             assertSame(search.second, pages.getValue(LocalSearchDestination).second)
             assertTrue(pages.getValue(second).second.cleared)
+        }
+    }
+
+    @Test
+    fun roleSwitchKeepsHomeCompositionScrollAndRemember() {
+        lateinit var home: AppNavigator
+        var disposeCount = 0
+        var token: Any? = null
+        var listState: androidx.compose.foundation.lazy.LazyListState? = null
+        withDialogs(UiEngine.MIUIX, content = {
+            AppNavigationHost(SettingsDestination) { destination, navigator ->
+                if (destination == SettingsDestination) {
+                    home = navigator
+                    token = remember { Any() }
+                    val state = rememberLazyListState()
+                    listState = state
+                    LaunchedEffect(Unit) { state.scrollToItem(20) }
+                    DisposableEffect(Unit) { onDispose { disposeCount++ } }
+                    LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
+                        items(50) { BasicText("row" + it) }
+                    }
+                } else {
+                    BasicText("appearance")
+                }
+            }
+        }) {
+            frames()
+            val originalToken = token
+            val originalState = listState
+            assertEquals(20, originalState!!.firstVisibleItemIndex)
+            home.navigate(SettingsAppearanceDestination())
+            frames()
+            assertEquals(0, disposeCount)
+            assertSame(originalToken, token)
+            assertSame(originalState, listState)
+            pressBack()
+            frames()
+            assertEquals(0, disposeCount)
+            assertSame(originalToken, token)
+            assertSame(originalState, listState)
+            assertEquals(20, listState!!.firstVisibleItemIndex)
         }
     }
 }

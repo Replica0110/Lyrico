@@ -56,12 +56,56 @@ internal class SearchAudio : ViewModel() {
     var song: PreviewSong? = null
 }
 
+/**
+ * 转场未结束时点击触发的导航先排队，动画落静止态后执行一次，
+ * 避免旧页未退场、新页又进场造成叠页，也不丢点击。
+ * 系统返回手势不经此门控；手势提交时作废排队点击。
+ */
+internal class NavigationGate(
+    private val cooldownMs: Long = 500,
+    private val nowMs: () -> Long = { System.nanoTime() / 1_000_000 },
+) {
+    private var lastTransitionMs: Long? = null
+    private var pendingAction: (() -> Unit)? = null
+
+    fun tryStartTransition(): Boolean {
+        val now = nowMs()
+        val last = lastTransitionMs
+        if (last != null && now - last < cooldownMs) return false
+        lastTransitionMs = now
+        return true
+    }
+
+    /** 冷却内点击只保留最新意图，重复点击落静止态后只执行一次。 */
+    fun queuePending(action: () -> Unit) {
+        pendingAction = action
+    }
+
+    /** 用户改主意手势返回/硬件返回时，排队点击作废。 */
+    fun clearPending() {
+        pendingAction = null
+    }
+
+    fun markTransition() {
+        lastTransitionMs = nowMs()
+    }
+
+    /** 转场动画结束、场景落静止态时解除冷却，并执行排队点击。 */
+    fun release() {
+        lastTransitionMs = null
+        val pending = pendingAction
+        pendingAction = null
+        pending?.invoke()
+    }
+}
+
 /** Only the current page may change the stack, including during exit animations. */
 internal class AppNavigator(
     private val stack: NavBackStack<AppPage>,
     private val page: AppPage,
     private val pendingResult: MutableState<EditorResult?>,
     private val audio: SearchAudio,
+    private val gate: NavigationGate = NavigationGate(),
 ) {
     private val isCurrent get() = stack.lastOrNull() == page
 
@@ -78,6 +122,11 @@ internal class AppNavigator(
 
     fun navigate(destination: AppDestination, searchSong: PreviewSong? = null) {
         if (!isCurrent || destination == page.destination) return
+        if (!gate.tryStartTransition()) {
+            // 转场中点击不丢：排队到动画落静止态后执行，执行时复查当前页。
+            gate.queuePending { navigate(destination, searchSong) }
+            return
+        }
         if (destination is SingleInstanceDestination) {
             val index = stack.indexOfLast { it.destination::class == destination::class }
             if (index >= 0) {
@@ -100,7 +149,9 @@ internal class AppNavigator(
     }
 
     fun back() {
-        if (isCurrent) stack.popPage()
+        if (!isCurrent || stack.size <= 1) return
+        if (gate.tryStartTransition()) stack.popPage()
+        else gate.queuePending { back() }
     }
 
     fun returnMetadata(value: LyricsSearchResult) = returnToEditor { EditorResult.Metadata(it, value) }
@@ -112,7 +163,9 @@ internal class AppNavigator(
         val editor = stack.getOrNull(stack.lastIndex - 1) ?: return
         if (editor.destination !is EditMetadataDestination) return
         pendingResult.value = result(editor.id)
+        gate.clearPending()
         stack.popPage()
+        gate.markTransition()
     }
 
     val editorResult: EditorResult?

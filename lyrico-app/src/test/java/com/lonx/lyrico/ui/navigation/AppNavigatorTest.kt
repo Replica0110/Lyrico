@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppNavigatorTest {
@@ -18,7 +19,7 @@ class AppNavigatorTest {
     private val pending = mutableStateOf<EditorResult?>(null)
 
     private val audio = SearchAudio()
-    private fun current() = AppNavigator(stack, stack.last(), pending, audio)
+    private fun current() = AppNavigator(stack, stack.last(), pending, audio, NavigationGate(cooldownMs = 0))
 
     @Test
     fun searchAudioBelongsOnlyToTheOpeningPageAndNeverCarriesEditorLyrics() {
@@ -225,6 +226,90 @@ class AppNavigatorTest {
             assertEquals(value, (editor.editorResult as EditorResult.Metadata).value)
             editor.consumeEditorResult()
             assertNull(pending.value)
+        }
+    }
+
+    @Test
+    fun navigationGateQueuesClicksDuringTransition() {
+        var now = 0L
+        val gate = NavigationGate(cooldownMs = 500) { now }
+        fun gated() = AppNavigator(stack, stack.last(), pending, audio, gate)
+
+        gated().navigate(SettingsDestination)
+        assertEquals(2, stack.size)
+        // 转场中点击返回排队不丢：栈暂不变，动画结束 release 后执行一次。
+        gated().back()
+        assertEquals(2, stack.size)
+        now = 499
+        gated().back()
+        assertEquals(2, stack.size)
+        gate.release()
+        assertEquals(1, stack.size)
+        // 重复点击只保留最新意图：排队两次进入，release 后只进一层。
+        gate.markTransition()
+        gated().navigate(SettingsDestination)
+        gated().navigate(SettingsNetworkDestination())
+        assertEquals(1, stack.size)
+        gate.release()
+        assertEquals(2, stack.size)
+        assertEquals(SettingsNetworkDestination(), stack.last().destination)
+        // 用户改主意手势返回：排队点击作废，release 不执行。
+        gated().back()
+        gate.clearPending()
+        gate.release()
+        assertEquals(2, stack.size)
+        // 动画结束解除门控：静止页立即可点，不等冷却走完（防隔次失效）。
+        gate.release()
+        gated().back()
+        assertEquals(1, stack.size)
+        gate.release()
+        gated().navigate(SettingsDestination)
+        assertEquals(2, stack.size)
+    }
+
+    @Test
+    fun idleSceneKeepsBelowPageComposedForScrollRestore() {
+        val below = AppPage(LibraryHomeDestination)
+        val top = AppPage(SettingsDestination)
+        val stack = listOf(below, top)
+        // 静止时下层页仍组合，返回后滚动位置停在点击前。
+        assertEquals(below, idleBelowPage(stack, top))
+        assertNull(idleBelowPage(stack, below))
+        assertNull(idleBelowPage(listOf(top), top))
+    }
+
+    @Test
+    fun stackChangeClassificationDrivesSceneStateMachine() {
+        // 无变更不播转场。
+        assertEquals(StackChange.None, classifyStackChange(listOf("a"), listOf("a")))
+        // push 与单例替换新参数：新页进入。
+        assertEquals(StackChange.Enter, classifyStackChange(listOf("a"), listOf("a", "b")))
+        assertEquals(StackChange.Enter, classifyStackChange(listOf("a", "b"), listOf("a", "c")))
+        assertEquals(StackChange.Enter, classifyStackChange(listOf("a", "b", "c"), listOf("a", "d")))
+        // pop 与单例截断回已有页：旧顶页退出，播完才移除。
+        assertEquals(StackChange.Exit, classifyStackChange(listOf("a", "b"), listOf("a")))
+        assertEquals(StackChange.Exit, classifyStackChange(listOf("a", "b", "c"), listOf("a")))
+        // 无法归类的重排直接落静止态，不叠页。
+        assertEquals(StackChange.Snap, classifyStackChange(listOf("a", "b"), listOf("b", "a")))
+    }
+
+    @Test
+    fun predictiveBackInterruptingEnterResumesFromCurrentOffset() {
+        // 静止态手势返回：进度原样驱动退出。
+        assertEquals(0f, predictiveExitProgress(0f, 0f), 0.001f)
+        assertEquals(0.5f, predictiveExitProgress(0f, 0.5f), 0.001f)
+        assertEquals(1f, predictiveExitProgress(0f, 1f), 0.001f)
+        // 进入动画播到 1/4（上层位移 3/4）时立刻手势返回：
+        // 退出进度从 3/4 接续，手势全程映射到 [3/4, 1]，不跳变、不漏返回。
+        assertEquals(0.75f, predictiveExitProgress(0.75f, 0f), 0.001f)
+        assertEquals(0.875f, predictiveExitProgress(0.75f, 0.5f), 0.001f)
+        assertEquals(1f, predictiveExitProgress(0.75f, 1f), 0.001f)
+        // 手势进度单调不减，取消回 0 即回到打断处恢复进入。
+        var previous = predictiveExitProgress(0.75f, 0f)
+        for (step in 1..10) {
+            val current = predictiveExitProgress(0.75f, step / 10f)
+            assertTrue(current >= previous)
+            previous = current
         }
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
+import com.lonx.lyrico.ui.components.effect.LocalMiuixMenuWindowDim
 import com.lonx.lyrico.ui.components.effect.LocalMiuixMenuWindowHost
 import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
@@ -194,6 +195,7 @@ internal fun MiuixCascadingListPopup(
             onDismissFinished = onDismissFinished,
             alignment = alignment,
             collapseOnSelection = collapseOnSelection,
+            enableWindowDim = LocalMiuixMenuWindowDim.current,
         )
     } else {
         OverlayCascadingListPopup(

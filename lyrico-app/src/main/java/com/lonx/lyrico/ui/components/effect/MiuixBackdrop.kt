@@ -45,6 +45,9 @@ internal class MiuixPageBackdrop(private val background: Color) : Backdrop {
 /** Window-based dialogs and sheets need menus in a window above their owner. */
 internal val LocalMiuixMenuWindowHost = staticCompositionLocalOf { false }
 
+/** 底部弹层已提供遮罩时关掉菜单窗口的二次压暗，由弹层统一提供、菜单组件读取。 */
+internal val LocalMiuixMenuWindowDim = staticCompositionLocalOf { true }
+
 /** Records page content only; the Scaffold popup host must remain outside this container. */
 @Composable
 internal fun MiuixBackdropContent(content: @Composable () -> Unit) {

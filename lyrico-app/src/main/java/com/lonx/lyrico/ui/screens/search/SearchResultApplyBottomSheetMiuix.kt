@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -128,8 +127,8 @@ internal fun SearchResultApplyLyricsPageMiuix(
             IconButton(onClick = onOpenLyricsConfig) {
                 Icon(LucideIcons.Settings, stringResource(R.string.search_settings))
             }
-            Checkbox(state = if (selected && option?.enabled == true) ToggleableState.On else ToggleableState.Off,
-                onClick = { if (option?.enabled == true) onSelectedChange(!selected) })
+            val enabled = option?.enabled == true
+            Checkbox(checked = selected && enabled, onCheckedChange = onSelectedChange, enabled = enabled)
         }
         LyricsPreviewPane(lyricsText, lyricsState.isLoading, lyricsState.error, loadingText, failedText,
             stringResource(R.string.lyrics_empty), onCopyLyrics, Modifier.weight(1f))
@@ -143,7 +142,7 @@ private fun SearchResultApplyOptionItemMiuix(
     val isCover = option.target == MetadataFieldTarget.COVER
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-            .clickable { if (option.enabled) onSelectedChange(!selected) }
+            .clickable(enabled = option.enabled) { onSelectedChange(!selected) }
             .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -171,7 +170,6 @@ private fun SearchResultApplyOptionItemMiuix(
             Text(option.value, style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 maxLines = if (option.target == MetadataFieldTarget.LYRICS) 4 else 2, overflow = TextOverflow.Ellipsis)
         }
-        Checkbox(state = if (selected) ToggleableState.On else ToggleableState.Off,
-            onClick = { if (option.enabled) onSelectedChange(!selected) })
+        Checkbox(checked = selected, onCheckedChange = onSelectedChange, enabled = option.enabled)
     }
 }

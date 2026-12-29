@@ -85,6 +85,7 @@ internal fun CandidateSource(
     val version = current.title.takeIf { it.isNotBlank() && it != localTitle } ?: current.album
     val secondary = lerp(colors.text, colors.secondary, 0.8f)
     val details = body.copy(color = secondary, fontSize = 13.sp, lineHeight = 19.sp, fontFeatureSettings = "tnum")
+    val pillBackground = lerp(colors.background, colors.text, if (colors.dark) 0.09f else 0.055f)
     val interaction = if (canSwitch) {
         Modifier.clip(RoundedCornerShape(10.dp))
             .clickable(role = Role.Button) { show = true }
@@ -92,7 +93,8 @@ internal fun CandidateSource(
     } else Modifier
     Row(
         Modifier.fillMaxWidth().padding(horizontal = PlaybackContentInset)
-            .then(interaction).heightIn(min = 40.dp),
+            .then(interaction)
+            .heightIn(min = 36.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -119,11 +121,29 @@ internal fun CandidateSource(
             BasicText(formatLyricsOffset(session.lyrics.offsetMs), style = details, maxLines = 1)
         }
         if (choices.size > 1) {
-            if (index >= 0) BasicText("${index + 1} / ${choices.size}", style = details, maxLines = 1)
-            Image(
-                LucideIcons.ChevronDown, null, Modifier.size(18.dp),
-                colorFilter = ColorFilter.tint(if (canSwitch) colors.text else colors.text.copy(alpha = 0.3f)),
-            )
+            Row(
+                Modifier.clip(RoundedCornerShape(50))
+                    .background(pillBackground)
+                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                if (index >= 0) {
+                    BasicText(
+                        "${index + 1} / ${choices.size}",
+                        style = details.copy(
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            color = if (canSwitch) colors.text else colors.text.copy(alpha = 0.35f),
+                        ),
+                        maxLines = 1,
+                    )
+                }
+                Image(
+                    LucideIcons.ChevronsUpDown, null, Modifier.size(14.dp),
+                    colorFilter = ColorFilter.tint(if (canSwitch) colors.text else colors.text.copy(alpha = 0.3f)),
+                )
+            }
         }
     }
     if (!canSwitch) return

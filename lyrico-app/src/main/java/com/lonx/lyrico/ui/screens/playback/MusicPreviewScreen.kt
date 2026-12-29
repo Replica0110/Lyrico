@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
@@ -103,11 +104,24 @@ internal fun MusicPreviewScreen(
     val startAdjustment = { adjustment.change(session?.lyrics?.offsetMs ?: 0L) }
     LaunchedEffect(timeline) { progress.replay.clear() }
     var followRequest by remember(timeline) { mutableIntStateOf(0) }
+    val ambientColor = remember(cover) { cover?.sampleAmbientColor() }
+    val backdropModifier = if (ambientColor != null) {
+        Modifier.background(colors.background).drawWithCache {
+            val tint = ambientColor.copy(alpha = if (colors.dark) 0.18f else 0.09f)
+            val brush = Brush.verticalGradient(
+                0f to tint,
+                0.45f to Color.Transparent,
+            )
+            onDrawBehind { drawRect(brush) }
+        }
+    } else {
+        Modifier.background(colors.background)
+    }
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
             // 试听覆盖宿主，空白处的触摸也不应落到歌曲列表。
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
-            .background(colors.background)
+            .then(backdropModifier)
             .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.Center,
     ) {
@@ -156,7 +170,7 @@ internal fun MusicPreviewScreen(
                         }
                     } else if (canAdjust) {
                         PlaybackIconButton(
-                            LucideIcons.Timing, stringResource(R.string.offset_adjust_hint), colors.text,
+                            LucideIcons.Clock, stringResource(R.string.offset_adjust_hint), colors.text,
                             enabled = candidate?.pending == null, onClick = startAdjustment,
                         )
                     }
@@ -170,7 +184,7 @@ internal fun MusicPreviewScreen(
                     } else if (session != null || song.draftLyrics != null) {
                         val apply = candidate?.canApplyLyrics == true
                         PlaybackIconButton(
-                            if (apply) LucideIcons.ListCheck else LucideIcons.Close,
+                            if (apply) LucideIcons.CircleCheck else LucideIcons.Close,
                             stringResource(if (apply) R.string.apply_lyrics_only_action else R.string.playback_end),
                             colors.text, enabled = !apply || candidate.pending == null && hasLyrics,
                         ) {
@@ -255,4 +269,29 @@ private fun LyricsContent(
         followRequest = followRequest,
         modifier = modifier,
     )
+}
+
+private fun ImageBitmap.sampleAmbientColor(): Color? {
+    val bitmap = asAndroidBitmap()
+    val w = bitmap.width
+    val h = bitmap.height
+    if (w <= 0 || h <= 0) return null
+    var r = 0L
+    var g = 0L
+    var b = 0L
+    var count = 0
+    for (xi in 1..4) {
+        val x = (w * xi / 5).coerceIn(0, w - 1)
+        for (yi in 1..4) {
+            val y = (h * yi / 5).coerceIn(0, h - 1)
+            val pixel = bitmap.getPixel(x, y)
+            if (android.graphics.Color.alpha(pixel) < 128) continue
+            r += android.graphics.Color.red(pixel)
+            g += android.graphics.Color.green(pixel)
+            b += android.graphics.Color.blue(pixel)
+            count++
+        }
+    }
+    if (count == 0) return null
+    return Color((r / count).toInt(), (g / count).toInt(), (b / count).toInt())
 }

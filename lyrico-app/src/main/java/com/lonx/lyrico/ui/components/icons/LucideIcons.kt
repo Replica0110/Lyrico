@@ -862,6 +862,66 @@ internal object LucideIcons {
         )
     }
 
+    // https://github.com/lucide-icons/lucide/blob/main/icons/clock.svg
+    val Clock: ImageVector by lazy {
+        lucideIcon("clock",
+            "M12 6v6l4 2",
+            "M22 12a10 10 0 1 1-20 0a10 10 0 0 1 20 0",
+        )
+    }
+
+    // https://github.com/lucide-icons/lucide/blob/main/icons/fold-vertical.svg
+    val FoldVertical: ImageVector by lazy {
+        lucideIcon("fold-vertical",
+            "M12 22v-6",
+            "M12 8V2",
+            "M4 12H2",
+            "M10 12H8",
+            "M16 12h-2",
+            "M22 12h-2",
+            "m15 19-3-3-3 3",
+            "m15 5-3 3-3-3",
+        )
+    }
+
+    // https://github.com/lucide-icons/lucide/blob/main/icons/repeat-1.svg
+    val Repeat1: ImageVector by lazy {
+        lucideIcon("repeat-1",
+            "m17 2 4 4-4 4",
+            "M3 11v-1a4 4 0 0 1 4-4h14",
+            "m7 22-4-4 4-4",
+            "M21 13v1a4 4 0 0 1-4 4H3",
+            "M11 10h1v4",
+        )
+    }
+
+    // https://github.com/lucide-icons/lucide/blob/main/icons/letter-text.svg
+    val LetterText: ImageVector by lazy {
+        lucideIcon("letter-text",
+            "M15 12h6",
+            "M15 6h6",
+            "M3 13l3.553-7.724a.5.5 0 0 1 .894 0L11 13",
+            "M3 18h18",
+            "M3.92 11h6.16",
+        )
+    }
+
+    // https://github.com/lucide-icons/lucide/blob/main/icons/chevrons-up-down.svg
+    val ChevronsUpDown: ImageVector by lazy {
+        lucideIcon("chevrons-up-down",
+            "m7 15 5 5 5-5",
+            "m7 9 5-5 5 5",
+        )
+    }
+
+    // https://github.com/lucide-icons/lucide/blob/main/icons/circle-check.svg
+    val CircleCheck: ImageVector by lazy {
+        lucideIcon("circle-check",
+            "M22 12a10 10 0 1 1-20 0a10 10 0 0 1 20 0",
+            "m16 9-5.5 5.5L8 12",
+        )
+    }
+
 }
 
 private fun lucideIcon(name: String, vararg paths: String): ImageVector =

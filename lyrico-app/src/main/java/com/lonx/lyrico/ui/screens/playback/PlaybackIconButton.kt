@@ -25,11 +25,10 @@ internal fun PlaybackIconButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    // Lucide 的叉号只有 14 格宽，加减号只有 16 格宽，补偿留白后与圆形图标视觉等大。
+    // 保持相近的视觉权重与统一描边粗细。
     val size = when (icon) {
-        LucideIcons.Close -> 30.dp
-        LucideIcons.Check, LucideIcons.Minus, LucideIcons.Plus -> 28.dp
-        else -> 24.dp
+        LucideIcons.Close, LucideIcons.Check, LucideIcons.Minus, LucideIcons.Plus -> 24.dp
+        else -> 22.dp
     }
     Box(
         modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick),

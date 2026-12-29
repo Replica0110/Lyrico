@@ -120,7 +120,7 @@ internal fun PlaybackControls(
             leading = leading,
             left = {
                 if (onFollow != null) PlaybackIconButton(
-                    LucideIcons.LocateFixed, stringResource(R.string.playback_follow_line), colors.text, onClick = onFollow,
+                    LucideIcons.FoldVertical, stringResource(R.string.playback_follow_line), colors.text, onClick = onFollow,
                 )
             },
             center = {
@@ -134,7 +134,7 @@ internal fun PlaybackControls(
             },
             right = {
                 if (onLyricsSettings != null) PlaybackIconButton(
-                    LucideIcons.SlidersHorizontal, stringResource(R.string.playback_lyrics_settings), colors.text,
+                    LucideIcons.LetterText, stringResource(R.string.playback_lyrics_settings), colors.text,
                     onClick = onLyricsSettings,
                 )
             },

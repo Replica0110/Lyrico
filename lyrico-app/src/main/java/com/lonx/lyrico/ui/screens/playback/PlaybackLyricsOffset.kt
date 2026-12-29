@@ -1,9 +1,11 @@
 package com.lonx.lyrico.ui.screens.playback
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
@@ -11,12 +13,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.PlaybackLyricsStyle
@@ -139,42 +144,52 @@ internal fun PlaybackLyricsOffset(
     val later = active && value < LYRICS_OFFSET_MAX_MS
     val decrease = { step(-LYRICS_OFFSET_STEP_MS) }
     val increase = { step(LYRICS_OFFSET_STEP_MS) }
-    Box(Modifier.fillMaxWidth().padding(horizontal = PlaybackContentInset), contentAlignment = Alignment.Center) {
-        PlaybackActionRow(
-            leading = {
-                PlaybackIconButton(
-                    LucideIcons.TimerReset, stringResource(R.string.action_reset), colors.text,
-                    enabled = active && value != 0L,
-                ) { adjustment.change(0L) }
-            },
-            left = {
-                PlaybackIconButton(
-                    LucideIcons.Minus, stringResource(R.string.audition_earlier, LYRICS_OFFSET_STEP_MS), colors.text,
-                    Modifier.repeatOffset(earlier, decrease), enabled = earlier, onClick = decrease,
-                )
-            },
-            center = {
-                BasicText(
-                    formatLyricsOffset(value), Modifier.fillMaxWidth(),
-                    style = TextStyle(
-                        color = colors.text, fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center, fontFeatureSettings = "tnum",
-                    ),
-                    maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp),
-                )
-            },
-            right = {
-                PlaybackIconButton(
-                    LucideIcons.Plus, stringResource(R.string.audition_later, LYRICS_OFFSET_STEP_MS), colors.text,
-                    Modifier.repeatOffset(later, increase), enabled = later, onClick = increase,
-                )
-            },
-            trailing = {
-                PlaybackIconButton(
-                    LucideIcons.ListRestart, stringResource(R.string.audition_replay), colors.text,
-                    enabled = canReplay && active, onClick = onReplay,
-                )
-            },
-        )
+    val pillBackground = lerp(colors.background, colors.text, if (colors.dark) 0.08f else 0.05f)
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = PlaybackContentInset, vertical = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.clip(RoundedCornerShape(24.dp))
+                .background(pillBackground)
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+        ) {
+            PlaybackActionRow(
+                leading = {
+                    PlaybackIconButton(
+                        LucideIcons.RotateCcw, stringResource(R.string.action_reset), colors.text,
+                        enabled = active && value != 0L,
+                    ) { adjustment.change(0L) }
+                },
+                left = {
+                    PlaybackIconButton(
+                        LucideIcons.Minus, stringResource(R.string.audition_earlier, LYRICS_OFFSET_STEP_MS), colors.text,
+                        Modifier.repeatOffset(earlier, decrease), enabled = earlier, onClick = decrease,
+                    )
+                },
+                center = {
+                    BasicText(
+                        formatLyricsOffset(value), Modifier.fillMaxWidth(),
+                        style = TextStyle(
+                            color = colors.text, fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center, fontFeatureSettings = "tnum",
+                        ),
+                        maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp),
+                    )
+                },
+                right = {
+                    PlaybackIconButton(
+                        LucideIcons.Plus, stringResource(R.string.audition_later, LYRICS_OFFSET_STEP_MS), colors.text,
+                        Modifier.repeatOffset(later, increase), enabled = later, onClick = increase,
+                    )
+                },
+                trailing = {
+                    PlaybackIconButton(
+                        LucideIcons.Repeat1, stringResource(R.string.audition_replay), colors.text,
+                        enabled = canReplay && active, onClick = onReplay,
+                    )
+                },
+            )
+        }
     }
 }

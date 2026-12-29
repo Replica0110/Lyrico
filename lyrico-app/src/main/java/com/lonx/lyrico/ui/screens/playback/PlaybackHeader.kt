@@ -4,11 +4,14 @@ package com.lonx.lyrico.ui.screens.playback
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,8 +73,10 @@ internal fun PlaybackHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(if (compact) 40.dp else 48.dp)
-                .clip(RoundedCornerShape(9.dp)).background(LyricoColors.coverPlaceholder),
+            Modifier.size(if (compact) 40.dp else 52.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(LyricoColors.coverPlaceholder)
+                .border(0.5.dp, colors.text.copy(alpha = 0.08f), RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center,
         ) {
             if (cover != null) {
@@ -82,12 +87,12 @@ internal fun PlaybackHeader(
             } else {
                 Image(
                     LucideIcons.Music, contentDescription = null,
-                    modifier = Modifier.size(24.dp), colorFilter = ColorFilter.tint(LyricoColors.coverPlaceholderIcon),
+                    modifier = Modifier.size(22.dp), colorFilter = ColorFilter.tint(LyricoColors.coverPlaceholderIcon),
                 )
             }
         }
         Column(
-            Modifier.weight(1f).padding(start = 12.dp, end = 8.dp),
+            Modifier.weight(1f).padding(start = 12.dp, end = 4.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             BasicText(
@@ -103,9 +108,13 @@ internal fun PlaybackHeader(
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
+        PlaybackIconButton(LucideIcons.ChevronDown, stringResource(R.string.action_close), colors.text, onClick = onClose)
         PlaybackMenu(song.uri, onGainSettings, onClose)
     }
-    if (candidate != null) CandidateSource(candidate, song.title, body, colors, editing)
+    if (candidate != null) {
+        CandidateSource(candidate, song.title, body, colors, editing)
+        Spacer(Modifier.height(6.dp))
+    }
 }
 
 private class PlaybackAction(val label: String, val onClick: () -> Unit)

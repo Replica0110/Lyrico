@@ -22,7 +22,6 @@ import com.lonx.lyrico.data.settings.UiAppearanceSettings
 import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.dialog.withDialogs
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -108,20 +107,19 @@ class PlaybackButtonTest {
                 root.getChildAt(0).draw(canvas)
             }
             val center = size / 2
-            val edge = if (compact) 32 else 34
-            fun Bitmap.centerInk() = IntArray(size) { 255 - android.graphics.Color.red(getPixel(it, center)) }
-            fun IntArray.outlineCount(): Int {
-                val threshold = max() / 2
-                return (1 until size).count { this[it - 1] <= threshold && this[it] > threshold }
-            }
+            val circleRadius = (if (compact) 40 else 56) / 2
+            val glyphEdge = if (compact) 20 else 26
+            // 圆形容器填充为黑色，内部实心图标为白色。
+            fun Bitmap.circleMask() = IntArray(size) { 255 - android.graphics.Color.red(getPixel(it, center)) }
+            fun Bitmap.glyphMask() = IntArray(size) { android.graphics.Color.red(getPixel(it, center)) }
             val play = frame()
-            val playInk = play.centerInk()
-            // 播放三角形是空心轮廓，中心横截面只有左侧和尖端两处着色。
-            assertEquals(2, playInk.outlineCount())
-            assertEquals(0, playInk[center])
-            assertTrue(playInk[center - (edge * 7f / 24).roundToInt()] > 190)
-            assertTrue(playInk[center + edge * 9 / 24] > 190)
+            val playCircle = play.circleMask()
+            val playGlyph = play.glyphMask()
+            // 圆形边界外为背景色，圆内中央有实心白色播放三角形。
             assertEquals(Color.White.toArgb(), play.getPixel(center, 3))
+            assertTrue(playCircle[center - circleRadius + 2] > 200)
+            assertTrue(playCircle[center + circleRadius - 3] > 200)
+            assertTrue(playGlyph[center] > 180)
             click("Play")
             frames(4)
             val middle = frame()
@@ -132,33 +130,28 @@ class PlaybackButtonTest {
 
             fun checkTransition(label: String) {
                 click(label)
-                var minimum = 255
+                var minGlyphDelta = 255
+                val ringMargin = center - circleRadius + 3
+                val glyphMargin = center - glyphEdge / 2 - 2
                 repeat(10) {
                     frames(1)
-                    val ink = frame().centerInk()
-                    minimum = minOf(minimum, ink.max())
-                    // 过渡中只绘制一个完整轮廓，不得把播放与暂停叠在一起。
-                    // 矢量图在缩放时会对相邻边缘做插值，中心应保留清晰的空隙。
-                    assertTrue(ink.contentToString(), ink[center] < ink.max() / 8)
-                    assertTrue(ink.contentToString(), ink.outlineCount() in setOf(2, 4))
-                    assertTrue(ink.take(center - edge / 2).all { it == 0 })
-                    assertTrue(ink.takeLast(center - edge / 2).all { it == 0 })
+                    val glyph = frame().glyphMask()
+                    minGlyphDelta = minOf(minGlyphDelta, glyph.slice(ringMargin until size - ringMargin).max())
+                    assertTrue(glyph.slice(ringMargin until glyphMargin).all { it == 0 })
+                    assertTrue(glyph.slice(size - glyphMargin until size - ringMargin).all { it == 0 })
                 }
-                assertTrue("Minimum ink = $minimum", minimum in 75..120)
+                assertTrue("Minimum glyph brightness = $minGlyphDelta", minGlyphDelta in 75..135)
             }
             checkTransition("Play")
             val pause = frame()
             assertFalse(pause.sameAs(middle))
-            assertEquals(Color.White.toArgb(), pause.getPixel(center, center))
-            val pauseInk = pause.centerInk()
-            // 两条竖线均为空心圆角矩形，左右对称。
-            assertEquals(4, pauseInk.outlineCount())
-            assertEquals(255, pauseInk[center + edge * 2 / 24])
-            assertEquals(0, pauseInk[center + edge * 4 / 24])
-            assertEquals(255, pauseInk[center + edge * 7 / 24])
-            // 偶数宽度的对称轴在两个像素之间。抗锯齿取整允许相差一个色阶。
+            val pauseGlyph = pause.glyphMask()
+            // 暂停图标两条实心竖线左右对称，正中心为圆形底色（黑色 -> 0）。
+            assertEquals(0, pauseGlyph[center])
+            assertTrue(pauseGlyph[center - glyphEdge * 4 / 24] > 200)
+            assertTrue(pauseGlyph[center + glyphEdge * 4 / 24] > 200)
             for (x in 0 until center) {
-                assertTrue(kotlin.math.abs(pauseInk[center - 1 - x] - pauseInk[center + x]) <= 1)
+                assertTrue(kotlin.math.abs(pauseGlyph[center - 1 - x] - pauseGlyph[center + x]) <= 2)
             }
             checkTransition("Pause")
             assertTrue(play.sameAs(frame()))

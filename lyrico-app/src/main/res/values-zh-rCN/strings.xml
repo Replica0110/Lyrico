@@ -777,7 +777,7 @@
     <string name="library_tab_artists">艺术家</string>
     <string name="library_tab_albums">专辑</string>
     <string name="artist_list_title">艺术家</string>
-    <string name="artist_count">%1$d 位艺术家</string>
+    <string name="artist_count">%1$d 位</string>
     <string name="album_list_title">专辑</string>
     <string name="label_name">名称</string>
     <string name="label_song_count">歌曲数量</string>
@@ -793,6 +793,7 @@
     <string name="artist_tab_albums">专辑</string>
     <string name="song_count">%1$d 首</string>
     <string name="album_count">%1$d 张专辑</string>
+    <string name="album_count_short">%1$d 张</string>
     <string name="album_song_count">%1$d 张专辑，%2$d 首</string>
     <string name="sort_ascending">升序</string>
     <string name="sort_descending">降序</string>

@@ -777,7 +777,7 @@
     <string name="library_tab_artists">演出者</string>
     <string name="library_tab_albums">專輯</string>
     <string name="artist_list_title">演出者</string>
-    <string name="artist_count">%1$d 位演出者</string>
+    <string name="artist_count">%1$d 位</string>
     <string name="album_list_title">專輯</string>
     <string name="label_name">名稱</string>
     <string name="label_song_count">歌曲數量</string>
@@ -793,6 +793,7 @@
     <string name="artist_tab_albums">專輯</string>
     <string name="song_count">%1$d 首</string>
     <string name="album_count">%1$d 張專輯</string>
+    <string name="album_count_short">%1$d 張</string>
     <string name="album_song_count">%1$d 張專輯，%2$d 首</string>
     <string name="sort_ascending">遞增</string>
     <string name="sort_descending">遞減</string>

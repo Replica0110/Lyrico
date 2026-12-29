@@ -790,6 +790,7 @@
     <string name="artist_tab_albums">Albums</string>
     <string name="song_count">%1$d songs</string>
     <string name="album_count">%1$d albums</string>
+    <string name="album_count_short">@string/album_count</string>
     <string name="album_song_count">%1$d albums, %2$d songs</string>
     <string name="sort_ascending">Ascending</string>
     <string name="sort_descending">Descending</string>

@@ -170,7 +170,7 @@ internal fun AlbumsPage(
     when (LocalUiEngine.current) {
         UiEngine.SALT -> AlbumsPageSalt(
             title = stringResource(R.string.album_list_title),
-            subtitle = stringResource(R.string.album_count, albums.size),
+            subtitle = stringResource(R.string.album_count_short, albums.size),
             albumGridColumns = albumGridColumns,
             sortInfo = sortInfo,
             onSettings = { navigator.navigate(SettingsDestination) },
@@ -182,7 +182,7 @@ internal fun AlbumsPage(
 
         UiEngine.MIUIX -> AlbumsPageMiuix(
             title = stringResource(R.string.album_list_title),
-            subtitle = stringResource(R.string.album_count, albums.size),
+            subtitle = stringResource(R.string.album_count_short, albums.size),
             albumGridColumns = albumGridColumns,
             sortInfo = sortInfo,
             isContentScrolled = { gridState.canScrollBackward },

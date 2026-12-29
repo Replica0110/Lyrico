@@ -770,6 +770,7 @@
     <string name="search_section_songs">歌曲</string>
     <string name="search_section_albums">專輯</string>
     <string name="search_section_artists">演出者</string>
+    <string name="search_section_with_count">%1$s（%2$d）</string>
     <string name="search_empty">沒有搜尋結果</string>
     <string name="album_detail_title">專輯</string>
     <string name="artist_detail_title">演出者</string>

@@ -1,5 +1,6 @@
 package com.lonx.lyrico.ui.screens.search
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -274,7 +276,13 @@ private fun songsMatching(
     query: String
 ): List<SongMetadataRow> = uiState.songs.filter { field.matches(it, query) }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.FieldSongsSection(
+private fun LazyListScope.resultHeader(@StringRes title: Int, count: Int) {
+    item {
+        SectionHeader(title = stringResource(R.string.search_section_with_count, stringResource(title), count))
+    }
+}
+
+private fun LazyListScope.FieldSongsSection(
     field: LocalSearchField,
     songs: List<SongMetadataRow>,
     query: String,
@@ -290,12 +298,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.FieldSongsSection(
 ) {
     if (songs.isEmpty()) return
 
-    item {
-        SectionHeader(
-            title = stringResource(field.labelRes),
-            subtitle = stringResource(R.string.song_count, songs.size)
-        )
-    }
+    resultHeader(field.labelRes, songs.size)
     items(
         items = songs,
         key = { row -> "local-search-${field.name}-${localSearchSongKey(row.song)}" }
@@ -320,7 +323,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.FieldSongsSection(
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.LyricsSection(
+private fun LazyListScope.LyricsSection(
     matches: List<LocalLyricSearchResult>,
     query: String,
     isSelectionMode: Boolean,
@@ -335,12 +338,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.LyricsSection(
 ) {
     if (matches.isEmpty()) return
 
-    item {
-        SectionHeader(
-            title = stringResource(R.string.label_lyrics),
-            subtitle = stringResource(R.string.song_count, matches.size)
-        )
-    }
+    resultHeader(R.string.label_lyrics, matches.size)
     items(
         items = matches,
         key = { match -> "local-search-lyric-${localSearchSongKey(match.song)}" }
@@ -363,18 +361,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.LyricsSection(
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.AlbumsSection(
+private fun LazyListScope.AlbumsSection(
     albums: List<AlbumEntity>,
     onAlbumClick: (AlbumEntity) -> Unit
 ) {
     if (albums.isEmpty()) return
 
-    item {
-        SectionHeader(
-            title = stringResource(R.string.search_section_albums),
-            subtitle = stringResource(R.string.album_count, albums.size)
-        )
-    }
+    resultHeader(R.string.search_section_albums, albums.size)
     items(
         items = albums,
         key = { album -> "${album.name}|${album.albumArtist.orEmpty()}" }
@@ -386,18 +379,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.AlbumsSection(
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.ArtistsSection(
+private fun LazyListScope.ArtistsSection(
     artists: List<ArtistEntity>,
     onArtistClick: (ArtistEntity) -> Unit
 ) {
     if (artists.isEmpty()) return
 
-    item {
-        SectionHeader(
-            title = stringResource(R.string.search_section_artists),
-            subtitle = stringResource(R.string.song_count, artists.size)
-        )
-    }
+    resultHeader(R.string.search_section_artists, artists.size)
     items(
         items = artists,
         key = { artist -> artist.name }

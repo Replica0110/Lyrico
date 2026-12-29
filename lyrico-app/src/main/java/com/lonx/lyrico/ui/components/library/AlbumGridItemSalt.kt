@@ -5,6 +5,7 @@ package com.lonx.lyrico.ui.components.library
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,9 +22,12 @@ internal fun AlbumGridItemSalt(
     onClick: () -> Unit,
     onLongPress: (() -> Unit)?,
 ) {
-    val modifier = Modifier
-        .fillMaxWidth()
-        .then(if (horizontal) Modifier.clip(CardDefaults.shape) else Modifier)
+    val bounds = if (horizontal) {
+        Modifier.clip(CardDefaults.shape)
+    } else {
+        AlbumPressBounds.clip(RoundedCornerShape(AlbumPressRadius))
+    }
+    val modifier = Modifier.fillMaxWidth().then(bounds)
         .combinedClickable(onClick = onClick, onLongClick = onLongPress)
     val content: @Composable () -> Unit = {
         AlbumGridItemContent(

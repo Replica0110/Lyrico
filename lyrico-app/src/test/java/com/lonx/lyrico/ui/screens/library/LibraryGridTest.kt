@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
@@ -24,6 +25,7 @@ import com.lonx.lyrico.ui.components.artist.artistInitial
 import com.lonx.lyrico.ui.components.dialog.withDialogs
 import com.lonx.lyrico.ui.components.library.AlbumGridItem
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,6 +73,7 @@ class LibraryGridTest {
         var reversed by mutableStateOf(false)
         var firstSize = IntSize.Zero
         var opened: AlbumEntity? = null
+        var menu: AlbumEntity? = null
         lateinit var state: LazyGridState
         withDialogs(engine, content = {
             state = rememberLibraryGridState(reversed, albums.size)
@@ -80,12 +83,14 @@ class LibraryGridTest {
                 state = state,
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(if (reversed) albums.asReversed() else albums, key = { it.id }) { album ->
                     AlbumGridItem(
                         album = album,
                         columns = columns,
                         onClick = { opened = album },
+                        onLongClick = { menu = album },
                         modifier = if (album.id == 0L) Modifier.onSizeChanged { firstSize = it } else Modifier,
                     )
                 }
@@ -102,6 +107,16 @@ class LibraryGridTest {
                 assertTrue(songCount in texts())
                 assertTrue("2025" in texts())
                 opened = null
+                if (count == 3) {
+                    val title = findLabel("Album 0")
+                    val card = generateSequence(title) { it.parent }.first { SemanticsActions.OnClick in it.config }
+                    // 按压底色向两侧各扩 4dp，标题仍从页面边距 20dp 加 3dp 处开始。
+                    assertEquals(firstSize.width + 8f, card.boundsInRoot.width, 1f)
+                    assertEquals(23f, title.boundsInRoot.left, 1f)
+                    hold("Album 0") { frames(40) }
+                    assertEquals(albums.first(), menu)
+                    assertNull(opened)
+                }
                 click("Album 0")
                 assertEquals(albums.first(), opened)
             }

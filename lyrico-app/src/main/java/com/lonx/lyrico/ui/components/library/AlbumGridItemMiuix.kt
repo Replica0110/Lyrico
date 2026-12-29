@@ -23,8 +23,8 @@ internal fun AlbumGridItemMiuix(
     onLongPress: (() -> Unit)?,
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = if (horizontal) 16.dp else 0.dp,
+        modifier = Modifier.fillMaxWidth().then(if (horizontal) Modifier else AlbumPressBounds),
+        cornerRadius = if (horizontal) 16.dp else AlbumPressRadius,
         colors = if (horizontal) {
             CardDefaults.defaultColors(color = miuixListCardColor())
         } else {

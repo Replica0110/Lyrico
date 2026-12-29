@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -24,6 +25,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.entity.AlbumEntity
@@ -34,6 +36,18 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.theme.LocalUiEngine
 import com.moriafly.salt.ui.Icon as SaltIcon
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+
+private val AlbumCoverRadius = 16.dp
+private val AlbumPressPadding = 4.dp
+internal val AlbumPressRadius = AlbumCoverRadius + AlbumPressPadding
+
+// 竖排按压底色借用相邻专辑间的 12dp 留白，封面、文字和网格行高保持原位。
+internal val AlbumPressBounds = Modifier.layout { measurable, constraints ->
+    val inset = AlbumPressPadding.roundToPx()
+    val extra = inset * 2
+    val card = measurable.measure(constraints.offset(horizontal = extra, vertical = extra))
+    layout(card.width - extra, card.height - extra) { card.place(-inset, -inset) }
+}
 
 @Composable
 internal fun AlbumGridItem(
@@ -84,7 +98,7 @@ internal fun AlbumGridItemContent(
             AlbumLabels(album, titleStyle, summaryStyle, Modifier.weight(1f))
         }
     } else {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.fillMaxWidth().padding(AlbumPressPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AlbumArtwork(album, Modifier.fillMaxWidth().aspectRatio(1f), horizontal = false)
             AlbumLabels(album, titleStyle, summaryStyle, Modifier.padding(horizontal = 3.dp))
         }
@@ -97,7 +111,7 @@ private fun AlbumArtwork(album: AlbumEntity, modifier: Modifier, horizontal: Boo
         uri = album.coverSongUri,
         lastModified = album.coverSongLastModified,
         modifier = modifier,
-        shape = RoundedCornerShape(if (horizontal) 10.dp else 16.dp),
+        shape = RoundedCornerShape(if (horizontal) 10.dp else AlbumCoverRadius),
         placeholder = { AlbumPlaceholder() },
     )
 }

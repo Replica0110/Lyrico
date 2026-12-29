@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.RenderNode
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.data.settings.ThemeMode
+import com.lonx.lyrico.ui.components.bar.SearchBar
 import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
 import com.lonx.lyrico.ui.components.effect.LocalMiuixPageBackdrop
 import com.lonx.lyrico.ui.components.preference.SettingsItemsMiuix
@@ -35,10 +37,11 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PageCardMiuixTest {
     @Test
-    fun groupsSampleOnlyTheBackgroundAndListRowsDoNotSample() = withComposeHost(360, 800) {
+    fun groupsAndInlineSearchSampleOnlyTheBackgroundAndListRowsDoNotSample() = withComposeHost(360, 800) {
         val background = CountingBackdrop()
         val pageContent = CountingBackdrop()
         var group by mutableStateOf(true)
+        var search by mutableStateOf(false)
         var glass by mutableStateOf(true)
         setContent {
             LyricoMiuixTheme(ThemeMode.LIGHT, null, false) {
@@ -46,7 +49,9 @@ class PageCardMiuixTest {
                     LocalMiuixPageBackdrop provides if (glass) background else null,
                     LocalMiuixBackdrop provides pageContent,
                 ) {
-                    if (group) {
+                    if (search) {
+                        SearchBar(rememberTextFieldState())
+                    } else if (group) {
                         SettingsItemsMiuix.Group { Box(Modifier.size(100.dp)) }
                     } else {
                         MiuixListCard(Modifier.size(100.dp), color = Color.Red) {}
@@ -69,16 +74,23 @@ class PageCardMiuixTest {
         assertTrue(background.draws > 0)
         assertEquals(0, pageContent.draws)
 
-        group = false
         val groupDraws = background.draws
+        search = true
         drawFrames()
-        assertEquals(groupDraws, background.draws)
+        assertTrue(background.draws > groupDraws)
+        assertEquals(0, pageContent.draws)
+
+        val searchDraws = background.draws
+        search = false
+        group = false
+        drawFrames()
+        assertEquals(searchDraws, background.draws)
         assertEquals(0, pageContent.draws)
 
         glass = false
         group = true
         drawFrames()
-        assertEquals(groupDraws, background.draws)
+        assertEquals(searchDraws, background.draws)
         assertEquals(0, pageContent.draws)
     }
 

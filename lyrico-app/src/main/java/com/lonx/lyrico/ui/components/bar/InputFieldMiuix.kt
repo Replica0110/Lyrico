@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
+import com.lonx.lyrico.ui.components.card.miuixPageCardGlass
 import com.lonx.lyrico.ui.components.effect.LocalFloatingSearchSurfaceMiuix
 import com.lonx.lyrico.ui.components.effect.LocalMiuixPageBackdrop
 import com.lonx.lyrico.ui.components.effect.floatingSearchSurfaceMiuix
@@ -53,13 +54,18 @@ internal fun InputFieldMiuix(
 ) {
     val textColor = MiuixTheme.colorScheme.onSurface
     val floatingSurface = LocalFloatingSearchSurfaceMiuix.current
+    val hintColor = if (floatingSurface == null) {
+        MiuixTheme.colorScheme.onSurfaceVariantSummary
+    } else {
+        MiuixTheme.colorScheme.onSurfaceContainerHigh
+    }
     val textStyle = MiuixTheme.textStyles.paragraph.copy(color = textColor)
 
     val defaultLeadingIcon: @Composable () -> Unit = {
         Icon(
             modifier = Modifier.padding(start = 16.dp, end = 8.dp),
             imageVector = LucideIcons.Search,
-            tint = MiuixTheme.colorScheme.onSurfaceContainerHigh,
+            tint = hintColor,
             contentDescription = null
         )
     }
@@ -87,19 +93,23 @@ internal fun InputFieldMiuix(
         }
     }
 
-    val floatingGlass = floatingSurface?.backdrop != null
-    val height = if (floatingGlass) GlassSearchOverlayDefaults.BarHeight else 45.dp
-    if (floatingGlass || (floatingSurface == null && LocalMiuixPageBackdrop.current != null)) {
+    val pageBackdrop = if (floatingSurface == null) LocalMiuixPageBackdrop.current else null
+    val height = if (floatingSurface?.backdrop != null) GlassSearchOverlayDefaults.BarHeight else 45.dp
+    val glassSurface = when {
+        floatingSurface?.backdrop != null -> Modifier.floatingSearchSurfaceMiuix(floatingSurface)
+        pageBackdrop != null -> Modifier.miuixPageCardGlass(pageBackdrop, height / 2)
+        else -> null
+    }
+    if (glassSurface != null) {
         GlassTextField(
             state = state,
-            modifier = modifier.heightIn(min = height)
-                .then(if (floatingSurface != null) Modifier.floatingSearchSurfaceMiuix(floatingSurface) else Modifier),
+            modifier = modifier.heightIn(min = height).then(glassSurface),
             insideMargin = DpSize(16.dp, 0.dp),
             cornerRadius = height / 2,
-            colors = if (floatingSurface != null) {
-                GlassTextFieldDefaults.textFieldColors(backgroundColor = Color.Transparent)
+            colors = if (pageBackdrop != null) {
+                GlassTextFieldDefaults.textFieldColors(backgroundColor = Color.Transparent, labelColor = hintColor)
             } else {
-                GlassTextFieldDefaults.textFieldColors()
+                GlassTextFieldDefaults.textFieldColors(backgroundColor = Color.Transparent)
             },
             label = placeholder,
             useLabelAsPlaceholder = true,
@@ -136,7 +146,7 @@ internal fun InputFieldMiuix(
                     Modifier.floatingSearchSurfaceMiuix(floatingSurface)
                 } else {
                     Modifier.background(
-                        color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                        color = MiuixTheme.colorScheme.surfaceContainer,
                         shape = pillShape,
                     )
                 },
@@ -159,7 +169,7 @@ internal fun InputFieldMiuix(
                                 text = placeholder,
                                 style = MiuixTheme.textStyles.main.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = MiuixTheme.colorScheme.onSurfaceContainerHigh
+                                    color = hintColor
                                 ),
                                 maxLines = 1
                             )

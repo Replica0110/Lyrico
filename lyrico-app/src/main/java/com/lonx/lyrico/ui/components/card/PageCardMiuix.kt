@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.ui.components.effect.LocalMiuixPageBackdrop
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
@@ -27,23 +28,25 @@ internal fun MiuixPageCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val backdrop = LocalMiuixPageBackdrop.current
-    val surface = if (backdrop != null) {
-        val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
-        modifier.glassPanel(
-            backdrop = backdrop,
-            shape = GlassShape(CardDefaults.CornerRadius),
-            style = GlassDefaults.style(dark),
-            // 页面源恒为主题纯色，保留材质的混色和光照边缘即可。
-            material = GlassMaterials.puredThinGlass(dark).copy(blurRadius = 0.dp),
-            stroke = GlassEdgeStrokes.forTheme(dark),
-            shadow = null,
-            shading = false,
-        )
-    } else modifier
     Card(
-        modifier = surface,
+        modifier = if (backdrop != null) modifier.miuixPageCardGlass(backdrop, CardDefaults.CornerRadius) else modifier,
         colors = CardDefaults.defaultColors(color = if (backdrop != null) Color.Transparent else color),
         content = content,
+    )
+}
+
+@Composable
+internal fun Modifier.miuixPageCardGlass(backdrop: Backdrop, cornerRadius: Dp): Modifier {
+    val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    return glassPanel(
+        backdrop = backdrop,
+        shape = GlassShape(cornerRadius),
+        style = GlassDefaults.style(dark),
+        // 页面源恒为主题纯色，保留材质的混色和光照边缘即可。
+        material = GlassMaterials.puredThinGlass(dark).copy(blurRadius = 0.dp),
+        stroke = GlassEdgeStrokes.forTheme(dark),
+        shadow = null,
+        shading = false,
     )
 }
 

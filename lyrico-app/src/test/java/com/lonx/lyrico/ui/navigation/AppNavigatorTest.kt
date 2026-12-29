@@ -18,7 +18,13 @@ class AppNavigatorTest {
     private val pending = mutableStateOf<EditorResult?>(null)
 
     private val audio = SearchAudio()
-    private fun current() = AppNavigator(stack, stack.last(), pending, audio)
+    private val guard = EntryGuard()
+
+    // 直接构造时入场动画视为已播完；入场窗口内的行为由宿主测试覆盖。
+    private fun current(): AppNavigator {
+        guard.finishEntry(stack)
+        return AppNavigator(stack, stack.last(), pending, audio, guard)
+    }
 
     @Test
     fun searchAudioBelongsOnlyToTheOpeningPageAndNeverCarriesEditorLyrics() {
@@ -47,9 +53,9 @@ class AppNavigatorTest {
             assertFalse(encoded.contains("unsaved-cover"))
             assertFalse(encoded.contains("unsaved-lyrics"))
             val restored = Json.decodeFromString<NavBackStack<AppPage>>(encoded)
-            val rotated = AppNavigator(restored, restored.last(), pending, audio)
+            val rotated = AppNavigator(restored, restored.last(), pending, audio, EntryGuard())
             assertEquals(song.copy(draftLyrics = null), rotated.searchAudio)
-            val restarted = AppNavigator(restored, restored.last(), pending, SearchAudio())
+            val restarted = AppNavigator(restored, restored.last(), pending, SearchAudio(), EntryGuard())
             assertEquals(song.copy(cover = null, draftLyrics = null, gain = null), restarted.searchAudio)
             restarted.back()
             assertNull(restarted.searchAudio)
@@ -65,7 +71,7 @@ class AppNavigatorTest {
         val search = SearchResultsDestination("Title")
         fun restore(): NavBackStack<AppPage> = Json.decodeFromString(Json.encodeToString(stack))
         fun restoredAudio(restored: NavBackStack<AppPage>) =
-            AppNavigator(restored, restored.last(), pending, SearchAudio()).searchAudio
+            AppNavigator(restored, restored.last(), pending, SearchAudio(), EntryGuard()).searchAudio
 
         current().navigate(search)
         assertNull(restoredAudio(restore()))

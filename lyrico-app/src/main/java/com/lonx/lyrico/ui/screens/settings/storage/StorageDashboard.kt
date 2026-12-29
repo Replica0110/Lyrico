@@ -45,7 +45,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -286,7 +285,8 @@ private fun CacheCategoryRow(
                 tint = checkboxColor,
             )
             UiEngine.MIUIX -> Checkbox(
-                state = if (selected) ToggleableState.On else ToggleableState.Off,
+                checked = selected,
+                onCheckedChange = onCheckedChange,
                 enabled = enabled,
                 // Native Checkbox has a fixed 26dp layout; reduce its visual size to 22dp.
                 modifier = Modifier.scale(22f / 26f)
@@ -299,7 +299,6 @@ private fun CacheCategoryRow(
                     checkedForegroundColor = Color.White,
                     disabledCheckedForegroundColor = Color.White,
                 ),
-                onClick = { onCheckedChange(!selected) },
             )
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp),

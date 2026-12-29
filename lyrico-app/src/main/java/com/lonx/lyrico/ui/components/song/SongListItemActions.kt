@@ -2,7 +2,6 @@ package com.lonx.lyrico.ui.components.song
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.state.ToggleableState
 import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import top.yukonga.miuix.kmp.basic.Checkbox
@@ -23,10 +22,7 @@ fun SongListItemActions(
         return
     }
     if (isSelectionMode) {
-        Checkbox(
-            state = if (isSelected) ToggleableState.On else ToggleableState.Off,
-            onClick = onToggleSelection
-        )
+        Checkbox(checked = isSelected, onCheckedChange = { onToggleSelection() })
     } else {
         IconButton(onClick = onShowMenu) {
             Icon(

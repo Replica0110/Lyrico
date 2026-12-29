@@ -261,8 +261,9 @@ class GlassMenuTest {
             assertEquals(80f, findLabel("Choice").boundsInRoot.top - initialTop, 1f)
             open = false
             frames(2)
-            open = true
+            hold("Open") {}
             frames()
+            assertTrue("Choice" in texts())
             assertEquals(0, exits)
             click("Choice")
             frames()

@@ -46,7 +46,7 @@ internal fun MiuixGlassPopupHost(
     onDismissFinished: (() -> Unit)?,
     content: @Composable BoxScope.(Modifier) -> Unit,
 ) {
-    // rc06 的公开菜单没有退出完成回调，面板移出组合后再释放全屏宿主。
+    // GlassPopup 和 GlassIconDropdownMenu 没有统一的退出回调，面板移出组合后再释放宿主。
     var panelAttached by remember { mutableStateOf(false) }
     val onClosed by rememberUpdatedState(if (show) null else onDismissFinished)
     if (!show && !panelAttached) return
@@ -58,6 +58,7 @@ internal fun MiuixGlassPopupHost(
         visible = mounted,
         enableWindowDim = false,
         enableBackHandler = false,
+        enableTouchBlocking = show,
         enterTransition = EnterTransition.None,
         exitTransition = ExitTransition.None,
         renderInRootScaffold = renderInRootScaffold,
@@ -130,7 +131,7 @@ internal fun MiuixListPopup(
                 backdrop = backdrop,
                 modifier = panel,
             ) {
-                // rc06 的 GlassPopupItem 将标题和摘要限制为单行。用可换行的原生下拉行，让玻璃面板负责底色和首尾留白。
+                // GlassPopupItem 的标题和摘要只显示单行，长选项用可换行的 DropdownImpl。
                 val colors = DropdownDefaults.dropdownColors(
                     containerColor = Color.Transparent,
                     selectedContainerColor = Color.Transparent,
@@ -167,13 +168,7 @@ internal fun MiuixListPopup(
                 horizontalAlignment = if (alignStart) Alignment.Start else Alignment.End,
             ) {
                 items.forEach { item ->
-                    GlassPopupItem(
-                        text = item.text,
-                        summary = item.summary,
-                        selected = item.selected,
-                        enabled = item.enabled,
-                        onClick = { onItemClick(item) },
-                    )
+                    GlassPopupItem(item = item, onClick = { onItemClick(item) })
                 }
             }
         }

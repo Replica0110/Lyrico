@@ -22,7 +22,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -73,9 +72,7 @@ internal fun PluginImportEntryMiuix(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (selected != null) {
-                        Checkbox(
-                            state = if (selected) ToggleableState.On else ToggleableState.Off,
-                            enabled = enabled, onClick = { onCheckedChange(!selected) })
+                        Checkbox(checked = selected, onCheckedChange = onCheckedChange, enabled = enabled)
                         Spacer(Modifier.width(12.dp))
                     }
                     Column(Modifier.weight(1f)) {

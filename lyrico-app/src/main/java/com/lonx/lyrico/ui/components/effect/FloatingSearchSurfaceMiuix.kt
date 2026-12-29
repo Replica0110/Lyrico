@@ -3,7 +3,6 @@ package com.lonx.lyrico.ui.components.effect
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -21,8 +20,8 @@ import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.glass.glassShadow
+import top.yukonga.miuix.kmp.material.GlassCapsule
 import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** A scoped surface for floating search controls, including the solid fallback. */
@@ -61,7 +60,7 @@ internal fun Modifier.floatingSearchSurfaceMiuix(
     surface: FloatingSearchSurfaceMiuix,
     selected: Boolean = false,
 ): Modifier {
-    val shape = remember { GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)) }
+    val shape = GlassCapsule
     val colors = MiuixTheme.colorScheme
     val fill = if (selected) colors.primary else lerp(colors.surface, colors.background, 0.5f)
     val fallback = Modifier.background(fill, shape).clip(shape)

@@ -29,7 +29,7 @@ internal fun GlassFabButtonMiuix(
     onExpand: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    // rc06 的悬浮按钮没有 enabled 参数，触发回调和无障碍状态都要跟随页面。
+    // GlassFloatingActionButton 没有 enabled 参数，触发回调和无障碍状态都要跟随页面。
     GlassFloatingActionButton(
         onClick = {
             if (enabled && !expanded) {

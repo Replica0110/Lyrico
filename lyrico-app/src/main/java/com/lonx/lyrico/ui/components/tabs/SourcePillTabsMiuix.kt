@@ -55,7 +55,7 @@ internal fun SourcePillTabRowMiuix(
     if (backdrop != null && enabled && textOnly && tabs.isNotEmpty()) {
         BoxWithConstraints(modifier.fillMaxWidth()) {
             val labels = tabs.map { it.label }
-            // RC06 按标签文本设置 key，且不提供随分页切换滚动到选中项的接口。
+            // GlassScrollableTabRow 用标签文本作 key，且不支持跟随分页滚动到选中项。
             if (labels.distinct().size == labels.size && labelsFit(labels, maxWidth)) {
                 GlassScrollableTabRow(
                     tabs = labels,

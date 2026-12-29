@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.batch.BatchMatchConfig
@@ -139,10 +138,7 @@ private fun BatchMatchTargetItemMiuix(
         insideMargin = PaddingValues(horizontal = 12.dp),
         modifier = Modifier.fillMaxWidth(),
         startAction = {
-            Checkbox(
-                state = if (isSelected) ToggleableState.On else ToggleableState.Off,
-                onClick = { onCheckedChange(!isSelected) }
-            )
+            Checkbox(checked = isSelected, onCheckedChange = onCheckedChange)
         },
         onClick = {
             onCheckedChange(!isSelected)

@@ -17,7 +17,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -65,7 +64,7 @@ private fun PlayerChoiceItemMiuix(choice: PlayerChoice, selected: Boolean, onSel
         title = choice.label,
         summary = choice.summary,
         startAction = appIcon,
-        endActions = { Checkbox(state = if (selected) ToggleableState.On else ToggleableState.Off, onClick = onSelect) },
+        endActions = { Checkbox(checked = selected, onCheckedChange = { onSelect() }) },
         onClick = onSelect,
         role = Role.RadioButton,
         modifier = Modifier.semantics { this.selected = selected },

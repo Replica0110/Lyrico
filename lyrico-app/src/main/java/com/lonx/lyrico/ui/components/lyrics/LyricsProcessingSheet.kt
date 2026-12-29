@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -184,7 +185,7 @@ internal fun LyricsProcessingSheet(
     show: Boolean,
     raw: String,
     operation: LyricsOperation,
-    annotation: AnnotationDraft?,
+    annotation: State<AnnotationDraft?>,
     onDismiss: () -> Unit,
     onConfirm: (LyricsProcessingOptions) -> Unit,
 ) {
@@ -200,14 +201,13 @@ internal fun LyricsProcessingSheet(
         }
     }
     val displayed = rememberSheetValue(show, annotation)
-    val canConfirm = raw.isNotBlank() && (operation != LyricsOperation.ANNOTATE || annotation?.canConfirm == true)
     val confirm = {
         val options = operation.processingOptions(target)
         onConfirm(
             options.copy(
                 twoColumnMapping = twoColumnMapping,
                 threeColumnMapping = threeColumnMapping,
-                annotation = annotation?.options ?: options.annotation,
+                annotation = annotation.value?.options ?: options.annotation,
             )
         )
     }
@@ -218,7 +218,8 @@ internal fun LyricsProcessingSheet(
                 cancelText = stringResource(R.string.cancel),
                 confirmText = stringResource(R.string.confirm),
                 onCancel = onDismiss,
-                confirmEnabled = canConfirm,
+                confirmEnabled = raw.isNotBlank() &&
+                    (operation != LyricsOperation.ANNOTATE || annotation.value?.canConfirm == true),
                 onConfirm = confirm,
             )
         },
@@ -228,7 +229,7 @@ internal fun LyricsProcessingSheet(
                     LyricsOperation.SORT -> LyricsColumnOrderSettings(
                         twoColumnMapping, threeColumnMapping, { twoColumnMapping = it }, { threeColumnMapping = it },
                     )
-                    LyricsOperation.ANNOTATE -> AnnotationOperationContent(displayed)
+                    LyricsOperation.ANNOTATE -> AnnotationOperationContent(displayed.value)
                     else -> LyricsOperationContent(operation, target) { target = it }
                 }
             }

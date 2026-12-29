@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
@@ -25,7 +26,7 @@ import com.lonx.lyrico.ui.lyrics.AnnotationDraft
 @Composable
 internal fun BatchLyricsFormatConfigBottomSheet(
     state: BatchLyricsFormatUiState,
-    annotation: AnnotationDraft?,
+    annotation: State<AnnotationDraft?>,
     onDismiss: () -> Unit,
     onFormat: (LyricsFormat) -> Unit,
     onConcurrency: (Int) -> Unit,
@@ -41,8 +42,8 @@ internal fun BatchLyricsFormatConfigBottomSheet(
                 cancelText = stringResource(R.string.cancel),
                 confirmText = stringResource(R.string.lyrics_process_action),
                 onCancel = onDismiss,
-                confirmEnabled = state.operation != LyricsOperation.ANNOTATE || annotation?.canConfirm == true,
-                onConfirm = { onConfirm(annotation?.options ?: AnnotationOptions()) },
+                confirmEnabled = state.operation != LyricsOperation.ANNOTATE || annotation.value?.canConfirm == true,
+                onConfirm = { onConfirm(annotation.value?.options ?: AnnotationOptions()) },
             )
         },
         show = state.showConfigDialog,
@@ -56,7 +57,7 @@ internal fun BatchLyricsFormatConfigBottomSheet(
                     LyricsOperation.SORT -> LyricsColumnOrderSettings(
                         state.twoColumnMapping, state.threeColumnMapping, onTwoColumnMapping, onThreeColumnMapping,
                     )
-                    LyricsOperation.ANNOTATE -> AnnotationOperationContent(displayed)
+                    LyricsOperation.ANNOTATE -> AnnotationOperationContent(displayed.value)
                     else -> LyricsOperationContent(state.operation, state.targetFormat ?: LyricsFormat.PLAIN_LRC, onFormat)
                 }
                 LyricsConcurrency(state.concurrency, onConcurrency)

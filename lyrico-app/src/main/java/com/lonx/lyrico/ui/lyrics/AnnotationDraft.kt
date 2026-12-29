@@ -3,9 +3,11 @@ package com.lonx.lyrico.ui.lyrics
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.lyrics.AnnotationLanguage
@@ -76,12 +78,13 @@ internal fun rememberAnnotationDraft(
     active: Boolean,
     raw: String? = null,
     songLanguage: String? = null,
-): AnnotationDraft? {
-    if (!active) return null
+): State<AnnotationDraft?> {
+    // 每次打开或更换歌词时使用独立的状态，弹层正文和确认按钮直接观察它。
+    val draft = remember(active, raw, songLanguage) { mutableStateOf<AnnotationDraft?>(null) }
+    if (!active) return draft
     val settings: SettingsRepository = koinInject()
-    val draft by produceState<AnnotationDraft?>(null, raw, songLanguage) {
-        value = null
-        value = try {
+    LaunchedEffect(draft, settings) {
+        draft.value = try {
             withContext(Dispatchers.Default) {
                 val defaults = settings.annotationOptions.first()
                 val document = try {

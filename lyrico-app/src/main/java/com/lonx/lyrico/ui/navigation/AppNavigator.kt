@@ -2,6 +2,9 @@ package com.lonx.lyrico.ui.navigation
 
 import android.os.Parcelable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -34,6 +37,64 @@ internal fun NavBackStack<AppPage>.popPage() {
     if (size > 1) removeAt(lastIndex)
 }
 
+/**
+ * 入场转场守卫：新页入场动画播完前，确认的返回只登记为业务退场，
+ * 不立即出栈，避免预测转场从静止偏移重新 seek 导致两页错位。
+ * 业务退场一旦确认，该页立即不再是当前页，后续导航与回调一律拒绝；
+ * 视觉出栈等入场动画结束时执行。退场页 ID 随宿主保存，
+ * 进程恢复时先完成出栈，保证编辑结果与返回栈一起恢复。
+ * 所有返回入口（宿主 onBack、手势提交、页面 back/回传）都走 requestBack 一处。
+ */
+internal class EntryGuard(initialDepartingId: String? = null) {
+    var enteringId by mutableStateOf<String?>(null)
+        private set
+    var departingId by mutableStateOf(initialDepartingId)
+        private set
+    var gestureActive by mutableStateOf(false)
+
+    val active get() = enteringId != null
+
+    fun beginEntry(pageId: String) {
+        enteringId = pageId
+    }
+
+    fun isDeparting(pageId: String) = departingId == pageId
+
+    /**
+     * 统一的返回入口。栈顶不是该页时拒绝；入场中只登记业务退场；
+     * 其余情况立即出栈。返回是否受理。
+     */
+    fun requestBack(stack: NavBackStack<AppPage>, pageId: String): Boolean {
+        if (stack.lastOrNull()?.id != pageId || stack.size <= 1) return false
+        if (enteringId == pageId) {
+            departingId = pageId
+        } else {
+            stack.popPage()
+            if (departingId == pageId) departingId = null
+        }
+        return true
+    }
+
+    /** 入场动画结束：完成已确认的业务退场出栈。 */
+    fun finishEntry(stack: NavBackStack<AppPage>) {
+        val entering = enteringId
+        enteringId = null
+        if (departingId != null && departingId == entering &&
+            stack.lastOrNull()?.id == departingId
+        ) {
+            stack.popPage()
+        }
+        if (departingId == entering) departingId = null
+    }
+
+    /** 宿主恢复：退场已确认但出栈未执行时，先完成出栈再展示。 */
+    fun restore(stack: NavBackStack<AppPage>) {
+        val departing = departingId ?: return
+        departingId = null
+        if (stack.size > 1 && stack.lastOrNull()?.id == departing) stack.popPage()
+    }
+}
+
 /** 进程恢复后只需音频地址与播放页的基本信息。封面、增益和歌词不进入导航栈。 */
 @Serializable
 internal data class SearchAudioSnapshot(
@@ -62,8 +123,10 @@ internal class AppNavigator(
     private val page: AppPage,
     private val pendingResult: MutableState<EditorResult?>,
     private val audio: SearchAudio,
+    private val guard: EntryGuard,
 ) {
-    private val isCurrent get() = stack.lastOrNull() == page
+    // 业务退场已确认的页面不再是当前页，即使视觉上还没出栈。
+    private val isCurrent get() = stack.lastOrNull() == page && !guard.isDeparting(page.id)
 
     val searchAudio: PreviewSong?
         get() {
@@ -83,7 +146,11 @@ internal class AppNavigator(
             if (index >= 0) {
                 stack.subList(index + 1, stack.size).clear()
                 // 新参数需要独立的页面 ID，避免沿用旧数据的 ViewModel。
-                if (stack[index].destination != destination) stack[index] = AppPage(destination)
+                if (stack[index].destination != destination) {
+                    val next = AppPage(destination)
+                    guard.beginEntry(next.id)
+                    stack[index] = next
+                }
                 return
             }
         }
@@ -96,11 +163,12 @@ internal class AppNavigator(
             audio.pageId = next.id
             audio.song = preview.copy(draftLyrics = null, audition = null)
         }
+        guard.beginEntry(next.id)
         stack.add(next)
     }
 
     fun back() {
-        if (isCurrent) stack.popPage()
+        if (isCurrent) guard.requestBack(stack, page.id)
     }
 
     fun returnMetadata(value: LyricsSearchResult) = returnToEditor { EditorResult.Metadata(it, value) }
@@ -112,11 +180,12 @@ internal class AppNavigator(
         val editor = stack.getOrNull(stack.lastIndex - 1) ?: return
         if (editor.destination !is EditMetadataDestination) return
         pendingResult.value = result(editor.id)
-        stack.popPage()
+        guard.requestBack(stack, page.id)
     }
 
+    // 结果在返回栈真正回到编辑页时才交付，与出栈一起恢复。
     val editorResult: EditorResult?
-        get() = pendingResult.value?.takeIf { it.editorId == page.id }
+        get() = pendingResult.value?.takeIf { isCurrent && it.editorId == page.id }
 
     fun consumeEditorResult() {
         if (editorResult != null) pendingResult.value = null

@@ -76,9 +76,7 @@ internal class LyricReplay {
     private fun LyricsPreviewTimeline.replayStartMs(position: Long, style: PlaybackLyricsStyle): Long {
         // 重叠声部中优先重播最近开唱且仍高亮的行，前奏和尾奏沿用首句和末句。
         val active = lines.indices.reversed().firstOrNull { index ->
-            isMainActive(index, position) || lines[index].details.any {
-                it.isVisible(style.romanization, style.translation) && it.isActive(position)
-            }
+            isRowActive(index, position, style.romanization, style.translation)
         }
         return lines[active ?: lineIndex(position).coerceAtLeast(0)].startMs
     }

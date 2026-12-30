@@ -57,6 +57,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
 private const val INACTIVE_LYRIC_ALPHA = 0.48f
+private const val LYRIC_FADE_LEAD_MS = 160L
 internal val LyricPressPadding = 10.dp
 private val LyricRowShape = RoundedCornerShape(12.dp)
 
@@ -149,19 +150,22 @@ internal fun SyncedLyrics(
                 }
                 val pivotX = if (centered) 0.5f else if (right) 1f else 0f
                 val inset = if (timeline.isDuet && !centered) 18.dp else 0.dp
-                val highlightEnd = timeline.highlightEndMs(index)
                 val mainActive by remember(timeline, index) {
-                    derivedStateOf { timed && timeline.isMainActive(index, clock()) }
+                    derivedStateOf { timeline.isTrackActive(index, clock()) }
                 }
-                val active by remember(timeline, index, showRomanization, showTranslation) {
-                    val details = line.details.filter {
-                        it.startMs != null && it.isVisible(showRomanization, showTranslation)
-                    }
-                    derivedStateOf { mainActive || details.any { it.isActive(clock()) } }
-                }
-                val emphasis = lyricEmphasis(active, scrubbing = isScrubbing, immediate = reduceMotion || !timed)
-                val mainEmphasis = if (line.details.any { it.startMs != null }) {
-                    lyricEmphasis(mainActive, scrubbing = isScrubbing, immediate = reduceMotion)
+                val hasTimedDetails = line.details.any { it.startMs != null }
+                val active = if (hasTimedDetails) {
+                    remember(timeline, index, showRomanization, showTranslation) {
+                        derivedStateOf { timeline.isRowActive(index, clock(), showRomanization, showTranslation) }
+                    }.value
+                } else mainActive
+                // 提前淡出只影响显示，滚动和重播仍按实际起点切句。
+                val fadeStartMs = timeline.highlightEndMs(index, fadeLeadMs = LYRIC_FADE_LEAD_MS)
+                val fading = active && !reduceMotion &&
+                    remember(fadeStartMs) { derivedStateOf { clock() >= fadeStartMs } }.value
+                val emphasis = lyricEmphasis(active && !fading, scrubbing = isScrubbing, immediate = reduceMotion || !timed)
+                val mainEmphasis = if (hasTimedDetails) {
+                    lyricEmphasis(mainActive && !fading, scrubbing = isScrubbing, immediate = reduceMotion)
                 } else emphasis
                 val seek = if (!canSeek) Modifier else Modifier.clickable(
                     interactionSource = null, indication = pressIndication,
@@ -194,10 +198,7 @@ internal fun SyncedLyrics(
                     if (line.text.isNotBlank()) {
                         val body = if (line.isBackground) secondary else textStyle.copy(textAlign = paragraph)
                         val ruby = showRuby && line.ruby.isNotEmpty()
-                        // 空档里保持扫亮完成的画面，避免逐字绘制继续跟随每帧时钟。
-                        val holding = mainActive && highlightEnd > line.endMs &&
-                            remember(line) { derivedStateOf { clock() >= line.endMs } }.value
-                        val mainTime = if (holding) ({ line.endMs }) else positionMs
+                        val mainTime = lyricDrawingTime(positionMs, line.endMs, mainActive)
                         val main: @Composable (Boolean) -> Unit = { reading ->
                             SyncedLyricText(
                                 line.text, line.words, mainTime, mainEmphasis, body,
@@ -234,19 +235,21 @@ internal fun SyncedLyrics(
                     }
                     for (detail in line.details) {
                         LyricDetail(detail.isVisible(showRomanization, showTranslation), reduceMotion) {
-                            // 只有未标时间的副轨才跟随整组。各轨结束时独立淡出。
                             val independent = detail.startMs != null
-                            val singing = if (independent) {
-                                remember(detail) { derivedStateOf { detail.isActive(clock()) } }.value
+                            val detailActive = if (independent) {
+                                remember(timeline, index, detail) {
+                                    derivedStateOf { timeline.isTrackActive(index, clock(), detail) }
+                                }.value
                             } else active
                             val detailEmphasis = if (independent) {
-                                lyricEmphasis(singing, scrubbing = isScrubbing, immediate = reduceMotion)
+                                lyricEmphasis(detailActive && !fading, scrubbing = isScrubbing, immediate = reduceMotion)
                             } else emphasis
+                            val detailTime = lyricDrawingTime(positionMs, detail.endMs, detailActive)
                             SyncedLyricText(
-                                detail.text, detail.words, positionMs, detailEmphasis, secondary,
+                                detail.text, detail.words, detailTime, detailEmphasis, secondary,
                                 textColor = restingColor.copy(alpha = restingColor.alpha * 0.94f),
                                 activeColor = activeColor.copy(alpha = activeColor.alpha * 0.94f),
-                                active = singing, liftWords = !reduceMotion,
+                                active = detailActive, liftWords = !reduceMotion,
                             )
                         }
                     }
@@ -254,6 +257,15 @@ internal fun SyncedLyrics(
             }
         }
     }
+}
+
+// 各轨扫亮后停在自己的结束帧，保持高亮时无需继续逐帧绘制。回拖后恢复跟随播放时钟。
+@Composable
+private fun lyricDrawingTime(positionMs: () -> Long, endMs: Long?, active: Boolean): () -> Long {
+    if (!active || endMs == null) return positionMs
+    val clock by rememberUpdatedState(positionMs)
+    val finished by remember(endMs) { derivedStateOf { clock() >= endMs } }
+    return if (finished) ({ endMs }) else positionMs
 }
 
 @Composable

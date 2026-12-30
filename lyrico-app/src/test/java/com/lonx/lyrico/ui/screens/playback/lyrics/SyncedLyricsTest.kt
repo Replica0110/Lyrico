@@ -42,9 +42,10 @@ class SyncedLyricsTest {
     private var dragging by mutableStateOf(false)
     private var fontSize by mutableStateOf(22.sp)
     private var showRuby by mutableStateOf(true)
+    private var showRomanization by mutableStateOf(true)
 
     @Test
-    fun sweepWrapsThenStaysLitUntilTheNextLineAndFollowsSeek() {
+    fun sweepWrapsThenFadesJustBeforeTheNextLineAndFollowsSeek() {
         val firstLine = "[00:01.00]<00:01.00>${"Wide text ".repeat(8)}<00:05.00>"
         withLyrics("$firstLine\n${rows()}", 1_400L) {
             val first = redBounds()
@@ -54,8 +55,12 @@ class SyncedLyricsTest {
             moveTo(5_000L)
             val finished = redBounds()
             assertFalse(finished.isEmpty)
-            moveTo(9_999L)
+            moveTo(9_899L)
             assertEquals(finished, redBounds())
+            moveTo(9_900L, 2)
+            assertFalse(redBounds().isEmpty)
+            moveTo(9_999L)
+            assertTrue(redBounds().isEmpty)
             moveTo(10_000L)
             assertFalse(redBounds("Row 10").isEmpty)
             moveTo(45_200L)
@@ -65,25 +70,95 @@ class SyncedLyricsTest {
     }
 
     @Test
-    fun seekingIntoAGapHoldsTheOriginalAndUntimedTranslationOnly() {
+    fun seekingIntoAGapHoldsAndFadesTheOriginalAndAllStartedDetailsTogether() {
         val lyrics = """
             [00:01.00]<00:01.00>清清<00:02.00>小溪<00:03.00>
-            [00:01.00]<00:01.00>qing qing<00:02.00>xiao xi<00:03.00>
+            [00:01.00]<00:01.00>qing qing<00:02.00>xiao xi<00:02.70>
             [00:01.00]A clear stream
+            [00:01.00]<00:01.00>Un ruisseau <00:02.00>clair<00:04.00>
             [00:08.00]Next
         """
         withLyrics(lyrics, 500L, UiEngine.MIUIX) {
+            val first = listOf("清清小溪", "qing qing xiao xi", "A clear stream", "Un ruisseau clair")
             assertTrue(redBounds().isEmpty)
+            moveTo(4_000L)
+            val finished = first.associateWith { redBounds(it) }
+            for ((label, bounds) in finished) assertFalse(label, bounds.isEmpty)
+            moveTo(7_899L)
+            for ((label, bounds) in finished) assertEquals(label, bounds, redBounds(label))
+            val nextTop = top("Next")
+            moveTo(7_900L)
+            assertTrue(redBounds().isEmpty)
+            assertEquals(nextTop, top("Next"), 0.1f)
             moveTo(8_000L)
-            assertTrue(redBounds("清清小溪").isEmpty)
+            for (label in first) assertTrue(label, redBounds(label).isEmpty)
             assertFalse(redBounds("Next").isEmpty)
             moveTo(6_000L)
-            assertFalse(redBounds("清清小溪").isEmpty)
-            assertFalse(redBounds("A clear stream").isEmpty)
-            assertTrue(redBounds("qing qing xiao xi").isEmpty)
+            for ((label, bounds) in finished) assertEquals(label, bounds, redBounds(label))
             assertTrue(redBounds("Next").isEmpty)
             moveTo(13_000L)
+            assertFalse(redBounds("Next").isEmpty)
+        }
+    }
+
+    @Test
+    fun simultaneousLinesFadeSeparatelyButEachKeepsItsOwnReadingAndTranslation() {
+        val lyrics = """
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+              <body><div>
+                <p begin="1s" end="2.9s" ttm:agent="v1">Call<span ttm:role="x-translation" begin="1s" end="3.5s">First</span></p>
+                <p begin="1s" end="2.95s" ttm:agent="v2">Reply<span ttm:role="x-roman" begin="1s" end="2s">Reading</span><span ttm:role="x-translation" begin="1s" end="2s">Second</span></p>
+                <p begin="3s" end="4s">Next</p>
+              </div></body>
+            </tt>
+        """
+        withLyrics(lyrics, 2_899L) {
+            val call = listOf("Call", "First")
+            val reply = listOf("Reply", "Reading", "Second")
+            for (label in call + reply) assertFalse(label, redBounds(label).isEmpty)
+            moveTo(2_900L)
+            for (label in call) assertTrue(label, redBounds(label).isEmpty)
+            for (label in reply) assertFalse(label, redBounds(label).isEmpty)
+            showRomanization = false
+            frames()
+            assertFalse(redBounds("Reply").isEmpty)
+            assertFalse(redBounds("Second").isEmpty)
+            assertFalse("Reading" in texts())
+            showRomanization = true
+            moveTo(2_949L)
+            for (label in reply) assertFalse(label, redBounds(label).isEmpty)
+            moveTo(2_950L)
             assertTrue(redBounds().isEmpty)
+            moveTo(3_000L)
+            assertFalse(redBounds("Next").isEmpty)
+        }
+    }
+
+    @Test
+    fun overlappingLineKeepsItsReadingAndTranslationLitUntilTheOriginalEnds() {
+        val lyrics = """
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+              <body><div>
+                <p begin="1s" end="5s" ttm:agent="v1">Call<span ttm:role="x-roman" begin="0.8s" end="3s">Reading</span><span ttm:role="x-translation" begin="1s" end="6s">Meaning</span></p>
+                <p begin="4s" end="7s" ttm:agent="v2">Reply</p>
+              </div></body>
+            </tt>
+        """
+        withLyrics(lyrics, 799L, UiEngine.MIUIX) {
+            val call = listOf("Call", "Reading", "Meaning")
+            assertTrue(redBounds().isEmpty)
+            moveTo(800L)
+            assertFalse(redBounds("Reading").isEmpty)
+            assertTrue(redBounds("Call").isEmpty)
+            assertTrue(redBounds("Meaning").isEmpty)
+            moveTo(1_000L)
+            for (label in call) assertFalse(label, redBounds(label).isEmpty)
+            moveTo(4_500L)
+            for (label in call) assertFalse(label, redBounds(label).isEmpty)
+            assertFalse(redBounds("Reply").isEmpty)
+            moveTo(5_000L)
+            for (label in call) assertTrue(label, redBounds(label).isEmpty)
+            assertFalse(redBounds("Reply").isEmpty)
         }
     }
 
@@ -100,23 +175,31 @@ class SyncedLyricsTest {
             assertTrue(redBounds(reading).isEmpty)
             val meaning = redBounds("A clear stream")
             assertFalse(meaning.isEmpty)
-            // 音译此时才进入自己的高亮区间，等待入场动画完成后再比较扫色宽度。
             moveTo(2_600L)
             val early = redBounds(reading)
             assertFalse(early.isEmpty)
             moveTo(4_100L)
             assertTrue(redBounds(reading).width() > early.width() * 2)
-            assertTrue(redBounds("清清小溪").isEmpty)
+            assertFalse(redBounds("清清小溪").isEmpty)
             assertEquals(meaning, redBounds("A clear stream"))
             moveTo(2_600L, 3)
             assertEquals(early, redBounds(reading))
-            moveTo(5_000L)
-            assertTrue(redBounds().isEmpty)
+            moveTo(4_600L)
+            val finished = redBounds(reading)
+            assertTrue(finished.width() > early.width() * 2)
+            moveTo(60_000L)
+            assertEquals(finished, redBounds(reading))
+            assertFalse(redBounds("清清小溪").isEmpty)
+            assertEquals(meaning, redBounds("A clear stream"))
+            moveTo(2_600L, 3)
+            assertEquals(early, redBounds(reading))
+            moveTo(1_800L)
+            assertTrue(redBounds(reading).isEmpty)
         }
     }
 
     @Test
-    fun wholeLineTtmlDetailsOnlyLightUpDuringTheirOwnIntervals() {
+    fun wholeLineTtmlDetailsLightUpAtTheirOwnStartsAndStayLitThroughTheOutro() {
         val lyrics = """
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
               <head><metadata>
@@ -126,26 +209,28 @@ class SyncedLyricsTest {
               <body><div><p key="a" begin="1s" end="4s">Original<span ttm:role="x-roman" begin="3s" end="5s">Reading</span></p></div></body>
             </tt>
         """
-        withLyrics(lyrics, 1_500L, UiEngine.MIUIX) { timeline ->
+        withLyrics(lyrics, 999L, UiEngine.MIUIX) { timeline ->
             assertTrue(timeline.lines.single().details.all { it.words.isEmpty() })
+            assertTrue(redBounds().isEmpty)
+            moveTo(1_000L)
             assertFalse(redBounds("Original").isEmpty)
             assertFalse(redBounds("Same interval").isEmpty)
             assertTrue(redBounds("Translation").isEmpty)
+            assertTrue(redBounds("Reading").isEmpty)
             moveTo(2_000L)
             assertFalse(redBounds("Translation").isEmpty)
             assertTrue(redBounds("Reading").isEmpty)
-            moveTo(3_000L)
-            assertTrue(redBounds("Translation").isEmpty)
-            assertFalse(redBounds("Reading").isEmpty)
-            moveTo(4_500L)
-            assertTrue(redBounds("Original").isEmpty)
-            assertTrue(redBounds("Same interval").isEmpty)
-            assertFalse(redBounds("Reading").isEmpty)
+            for (time in listOf(3_000L, 30_000L)) {
+                moveTo(time)
+                for (label in listOf("Original", "Translation", "Same interval", "Reading")) {
+                    assertFalse("$label at $time", redBounds(label).isEmpty)
+                }
+            }
         }
     }
 
     @Test
-    fun nestedTtmlWordsWithoutEndStopAtTheRoleBoundary() {
+    fun nestedTtmlWordsFinishAtTheRoleBoundaryAndStayLit() {
         val lyrics = """
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
               <body><div><p begin="1s" end="6s">Original<span ttm:role="x-translation" begin="2s" end="4s">
@@ -157,8 +242,11 @@ class SyncedLyricsTest {
             val detail = timeline.lines.single().details.single()
             assertEquals(listOf(3_000L, 4_000L), detail.words.map { it.endMs })
             assertFalse(redBounds(detail.text).isEmpty)
+            moveTo(4_000L)
+            val finished = redBounds(detail.text)
+            assertFalse(finished.isEmpty)
             moveTo(5_000L)
-            assertTrue(redBounds(detail.text).isEmpty)
+            assertEquals(finished, redBounds(detail.text))
             assertFalse(redBounds("Original").isEmpty)
         }
     }
@@ -254,8 +342,15 @@ class SyncedLyricsTest {
             assertTrue(x("Reply") > 240f && x("Answer") > 240f)
             assertEquals(180f, x("Both"), 2f)
             moveTo(3_500L)
-            assertEquals(1, activeParts())
+            assertEquals(2, activeParts())
+            assertFalse(redBounds("Call").isEmpty)
+            assertFalse(redBounds("Hello").isEmpty)
+            moveTo(3_999L)
+            assertTrue(redBounds("Call").isEmpty)
+            assertTrue(redBounds("Hello").isEmpty)
+            assertFalse(redBounds("Reply").isEmpty)
             moveTo(4_500L)
+            assertEquals(1, activeParts())
             assertEquals(180f, x("Both"), 2f)
         }
     }
@@ -461,7 +556,7 @@ class SyncedLyricsTest {
                 isPlaying = true,
                 isScrubbing = dragging,
                 onSeek = { position = it },
-                showRomanization = true,
+                showRomanization = showRomanization,
                 showTranslation = true,
                 textStyle = TextStyle(fontSize = fontSize),
                 secondaryStyle = TextStyle.Default,

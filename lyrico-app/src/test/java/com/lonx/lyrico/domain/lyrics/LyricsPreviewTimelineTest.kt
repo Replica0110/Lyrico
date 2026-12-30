@@ -39,7 +39,7 @@ class LyricsPreviewTimelineTest {
     }
 
     @Test
-    fun `only the last voice to finish holds through a gap without stretching the words`() {
+    fun `the latest group holds while a previous voice can finish its own words`() {
         val timeline = LyricsPreviewTimeline.parse("""
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
               <body><div>
@@ -51,7 +51,57 @@ class LyricsPreviewTimelineTest {
         """.trimIndent())
         assertEquals(listOf(5_000L, 3_000L, 9_000L), timeline.lines.map { it.endMs })
         assertEquals(5_000L, timeline.lines.first().words.single().endMs)
-        assertEquals(listOf(8_000L, 3_000L, 9_000L), timeline.lines.indices.map(timeline::highlightEndMs))
+        assertTrue(timeline.isTrackActive(0, 4_999L))
+        assertFalse(timeline.isTrackActive(0, 5_000L))
+        assertTrue(timeline.isTrackActive(1, 3_000L))
+        assertTrue(timeline.isTrackActive(1, 7_999L))
+        assertFalse(timeline.isTrackActive(1, 8_000L))
+        assertTrue(timeline.isTrackActive(2, 9_000L))
+        assertTrue(timeline.isTrackActive(2, 60_000L))
+    }
+
+    @Test
+    fun `simultaneous voices switch together and the final group holds through the outro`() {
+        val timeline = LyricsPreviewTimeline.parse("""
+            [00:01.00]v1:<00:01.00>A<00:02.00>
+            [00:01.00]v2:<00:01.00>B<00:03.00>
+            [00:05.00]v1:<00:05.00>C<00:06.00>
+            [00:05.00]v2:<00:05.00>D<00:07.00>
+        """.trimIndent())
+        fun active(time: Long) = timeline.lines.indices.filter { timeline.isTrackActive(it, time) }
+        assertTrue(active(999L).isEmpty())
+        assertEquals(listOf(0, 1), active(1_000L))
+        assertEquals(listOf(0, 1), active(2_000L))
+        assertEquals(listOf(0, 1), active(4_999L))
+        assertEquals(listOf(2, 3), active(5_000L))
+        assertEquals(listOf(2, 3), active(60_000L))
+        assertEquals(listOf(0, 1), active(3_000L))
+    }
+
+    @Test
+    fun `details keep their own starts but their ends cannot extend a line into the next group`() {
+        val timeline = LyricsPreviewTimeline.parse("""
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+              <body><div>
+                <p begin="1s" end="3s">甲
+                  <span ttm:role="x-roman" begin="1.2s" end="2s">jia</span>
+                  <span ttm:role="x-translation" begin="1s" end="5s">A</span>
+                </p>
+                <p begin="4s" end="6s">乙</p>
+              </div></body>
+            </tt>
+        """.trimIndent())
+        val (reading, translation) = timeline.lines.first().details
+        assertFalse(timeline.isTrackActive(0, 1_199L, reading))
+        assertTrue(timeline.isTrackActive(0, 1_200L, reading))
+        assertTrue(timeline.isTrackActive(0, 3_999L, reading))
+        assertFalse(timeline.isTrackActive(0, 4_000L, reading))
+        assertFalse(timeline.isTrackActive(0, 4_000L))
+        assertEquals(5_000L, translation.endMs)
+        assertTrue(timeline.isTrackActive(0, 3_999L, translation))
+        assertFalse(timeline.isTrackActive(0, 4_000L, translation))
+        assertFalse(timeline.isRowActive(0, 4_000L, showRomanization = true, showTranslation = true))
+        assertFalse(timeline.isRowActive(0, 4_000L, showRomanization = true, showTranslation = false))
     }
 
     @Test
@@ -68,7 +118,8 @@ class LyricsPreviewTimelineTest {
         assertEquals(listOf("A", "B", "A"), timeline.lines.map { it.text })
         assertEquals(listOf(750L, 5_750L, 8_750L), timeline.lines.map { it.startMs })
         assertEquals(3_750L, timeline.lines.first().endMs)
-        assertEquals(5_750L, timeline.highlightEndMs(0))
+        assertTrue(timeline.isTrackActive(0, 5_749L))
+        assertFalse(timeline.isTrackActive(0, 5_750L))
         assertEquals(0, timeline.lineIndex(4_000L))
         assertEquals(LyricsPreviewDetail(Translation, "乙", emptyList()), timeline.lines[1].details.single())
         assertTrue(timeline.lines.all { it.words.isEmpty() })
@@ -209,6 +260,8 @@ class LyricsPreviewTimelineTest {
         val timeline = LyricsPreviewTimeline.parse(raw)
         assertEquals(listOf("A", "B"), timeline.lines.map { it.text })
         assertFalse(timeline.hasTiming)
+        assertFalse(timeline.isTrackActive(0, 0L))
+        assertFalse(timeline.isRowActive(1, 5_000L, showRomanization = true, showTranslation = true))
         assertEquals(-1, timeline.lineIndex(0L))
         assertTrue(timeline.hasRomanization)
         assertTrue(timeline.hasTranslation)

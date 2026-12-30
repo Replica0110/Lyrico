@@ -47,8 +47,7 @@ internal fun LyricsPreviewTimeline.scrollTarget(
     scrubMs: Long?,
 ): LyricScrollTarget {
     val start = lines[index].startMs
-    var next = index + 1
-    while (lines.getOrNull(next)?.startMs == start) next++
+    val next = nextGroupIndex(index)
     val gap = lines.getOrNull(next)?.startMs?.minus(start)
     val fraction = if (scrubMs == null || gap == null || gap <= 0L) 0f
     else ((scrubMs - start).toFloat() / gap).coerceIn(0f, 1f)

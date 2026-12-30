@@ -103,7 +103,7 @@ class LyricsAuditionTest {
     }
 
     @Test
-    fun replayReturnsToTheLongerVoiceWhenTheShorterVoiceEnds() {
+    fun replayStaysOnTheLatestGroupWhenTheShorterVoiceEnds() {
         val timeline = LyricsPreviewTimeline.parse("""
             [00:10.00]v1:<00:10.00>A<00:20.00>
             [00:12.00]v2:<00:12.00>B<00:13.00>
@@ -112,27 +112,29 @@ class LyricsAuditionTest {
         val replay = LyricReplay()
         assertEquals(1, timeline.lineIndex(14_000L))
         assertEquals(10_500L, replay.target(timeline, 12_999L, 0L, 0L))
-        assertEquals(8_500L, replay.target(timeline, 13_000L, 0L, 1L))
-        assertEquals(8_500L, replay.target(timeline, 14_000L, 0L, 1_001L))
-        assertEquals(8_800L, replay.target(timeline, 21_300L, 300L, 8_001L))
+        assertEquals(10_500L, replay.target(timeline, 13_000L, 0L, 1L))
+        assertEquals(10_500L, replay.target(timeline, 14_000L, 0L, 1_001L))
+        assertEquals(10_800L, replay.target(timeline, 21_300L, 300L, 8_001L))
         assertEquals(20_500L, replay.target(timeline, 22_000L, 0L, 9_001L))
         assertEquals(20_500L, replay.target(timeline, 30_000L, 0L, 17_001L))
     }
 
     @Test
-    fun onlyVisibleTimedDetailsKeepAnOverlappingRowActiveForReplay() {
+    fun onlyVisibleTimedDetailsCanStartAnOverlappingRowEarlyForReplay() {
         val timeline = LyricsPreviewTimeline.parse("""
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
               <body><div>
                 <p begin="10s" end="20s" ttm:agent="v1">A</p>
-                <p begin="12s" end="13s" ttm:agent="v2">B<span ttm:role="x-roman" begin="12s" end="15s">bi</span></p>
+                <p begin="12s" end="13s" ttm:agent="v2">B<span ttm:role="x-roman" begin="11s" end="15s">bi</span></p>
               </div></body>
             </tt>
         """.trimIndent())
         val replay = LyricReplay()
-        assertEquals(10_500L, replay.target(timeline, 14_000L, 0L, 0L))
+        assertEquals(10_500L, replay.target(timeline, 11_500L, 0L, 0L))
         val hidden = PlaybackLyricsStyle(romanization = false)
-        assertEquals(8_500L, replay.target(timeline, 14_000L, 0L, 1L, style = hidden))
+        replay.clear()
+        assertEquals(8_500L, replay.target(timeline, 11_500L, 0L, 1L, style = hidden))
+        assertEquals(10_500L, replay.target(timeline, 14_000L, 0L, 2L, style = hidden))
     }
 
     @Test

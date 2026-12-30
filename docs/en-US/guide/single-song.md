@@ -54,21 +54,12 @@ Open **Lyrics Options**:
 
 ## Play Music
 
-Open **Play Music** from the floating menu to hear the track and read your lyrics before saving your edits. You can also start playback from the **⋮** menu on a song in your library. If you previously selected an external player, choose **Lyrico preview** under **Settings → Library → Default player** to use this screen.
+Choose **Play Music** from the editor’s floating menu or a song’s **⋮** menu to preview your edits before saving. If an external player opens, select **Lyrico preview** under **Settings → Library → Default player**.
 
-Tap a lyric line to hear it again. Tap the progress bar to jump to a specific time, or drag anywhere on it to move backward or forward from the current position. The elapsed time and lyrics update as you drag. Release to seek. After you browse other lines, the preview returns to the current line after about three seconds of inactivity during playback.
-
-During a pause between lines, the previous line stays highlighted until the next one starts. The highlight fades when the last line ends. Romanization and translations follow their own timestamps when available.
-
-Original lyrics, romanization, and translations light up word by word when word timings are available. Lines with a single timestamp light up as a whole. TTML `ttm:agent` attributes and enhanced LRC `v1:` and `v2:` prefixes place duet parts on opposite sides, with group vocals in the center. Overlapping parts light up independently.
-
-The cover, title, and artist appear at the top. After scrolling away, choose **⋮ → Go to current line** to return without seeking. Choose **Keep screen on** to prevent the screen from sleeping during this preview. Closing the preview restores the previous setting.
-
-Tap **⋮ → Lyrics settings** at the top right. Drag the slider to adjust the text size. **Bold** applies to the main lyrics, backing vocals, readings, romanization and translation. Under **Font**, tap **Default**, **Serif** or **Monospace** to preview the system typeface. Some devices use the same fallback glyphs for Chinese or Japanese in different fonts. Readings, romanization and translation have separate switches when present. TTML ruby readings appear above the words. You can scroll through untimed lyrics or play a song without lyrics.
-
-Playback continues when you lock the screen or switch apps. Control the track from Android media controls or a headset. Tap the media notification to return. Going back, choosing **⋮ → End preview**, or removing the app from recent tasks stops playback.
-
-The preview uses Media3 and tries the built-in FFmpeg decoder if Media3 cannot read or decode a track, or if seeking is unavailable on an AAC track. Supported formats include standalone AAC, M4A (AAC or ALAC), APE, MP3, FLAC, Ogg (Vorbis or Opus), WMA, and common WAV encodings.
+- Synced lyrics light up as the song plays. Tap a line to play from there, or tap or drag the progress bar to seek.
+- After scrolling, choose **⋮ → Go to current line** to resume following the lyrics without seeking.
+- Open **⋮ → Lyrics settings** to change the text size, font, or weight and toggle readings, romanization, and translations.
+- Playback continues when you lock the screen or switch apps. Go back or choose **⋮ → End preview** to stop.
 
 ## ReplayGain
 

@@ -531,7 +531,7 @@ class LyricsAuditionScreenTest {
     }
 
     @Test
-    fun switchingToTimedLyricsFollowsPlaybackAndReplaysTheOnlyHighlightedVoice() {
+    fun switchingToTimedLyricsReplaysTheLatestGroupWhileBothVoicesAreHighlighted() {
         val first = SongSearchResult("1", "a", "A")
         val second = first.copy(id = "2")
         val duet = """
@@ -564,10 +564,10 @@ class LyricsAuditionScreenTest {
                 fun active(text: String) = generateSequence(findLabel(text)) { it.parent }
                     .firstNotNullOf { it.config.getOrNull(SemanticsProperties.Selected) }
                 assertTrue(active("主唱"))
-                assertFalse(active("应和"))
+                assertTrue(active("应和"))
                 click(activity.getString(R.string.audition_replay))
                 frames()
-                assertEquals(8_500L, audio.position)
+                assertEquals(10_500L, audio.position)
                 assertTrue(audio.playWhenReady)
             }
             playback.onStop()

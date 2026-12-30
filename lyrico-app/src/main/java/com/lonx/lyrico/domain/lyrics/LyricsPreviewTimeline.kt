@@ -12,7 +12,7 @@ import com.lonx.lyrico.domain.lyrics.document.visibleText
 import com.lonx.lyrico.domain.lyrics.document.withRomanizationSpacing
 import java.util.TreeSet
 
-/** 没有后续时间戳时，给末句保留一段有限的高亮时间。 */
+/** 缺少结束戳和后续时间戳时，用于估算末词的扫色时长。 */
 private const val LAST_LINE_DURATION_MS = 5_000L
 
 internal data class LyricsPreviewWord(
@@ -43,8 +43,6 @@ internal data class LyricsPreviewDetail(
     val startMs: Long? = words.firstOrNull()?.startMs,
     val endMs: Long? = words.lastOrNull()?.endMs,
 ) {
-    fun isActive(positionMs: Long): Boolean = startMs != null && endMs != null && positionMs in startMs until endMs
-
     fun isVisible(showRomanization: Boolean, showTranslation: Boolean): Boolean = when (type) {
         LyricsTrackType.Romanization -> showRomanization
         LyricsTrackType.Translation -> showTranslation
@@ -80,21 +78,35 @@ internal class LyricsPreviewTimeline private constructor(
     val isDuet = lines.any { !it.isBackground && it.voice == LyricsPreviewVoice.Second } &&
         lines.any { !it.isBackground && it.voice == LyricsPreviewVoice.Lead }
 
-    // 只在两句之间有空档时延长显示。声部重叠时，保留最后唱完的那句，不改变行和字的原始时间。
-    private val highlightEnds = LongArray(lines.size) { lines[it].endMs }.also { ends ->
-        var lastToEnd = 0
-        for (index in 1 until lines.size) {
-            val next = lines[index]
-            val last = lines[lastToEnd]
-            if (next.startMs > last.endMs) ends[lastToEnd] = next.startMs
-            if (next.endMs > last.endMs) lastToEnd = index
+    // 同时开始的行共用下一组的边界，末组没有后续起点。滚动和高亮使用同一份分组。
+    private val nextGroupIndices = IntArray(lines.size).also { indices ->
+        var first = 0
+        while (first < lines.size) {
+            var next = first + 1
+            while (next < lines.size && lines[next].startMs == lines[first].startMs) next++
+            indices.fill(next, first, next)
+            first = next
         }
     }
 
-    fun highlightEndMs(index: Int): Long = highlightEnds[index]
+    fun nextGroupIndex(index: Int): Int = nextGroupIndices[index]
 
-    fun isMainActive(index: Int, positionMs: Long): Boolean =
-        positionMs in lines[index].startMs until highlightEndMs(index)
+    // 同一句共用原文的结束边界。提前量只占用句间停顿，末句没有下一次切换。
+    fun highlightEndMs(index: Int, fadeLeadMs: Long = 0L): Long {
+        val next = lines.getOrNull(nextGroupIndex(index)) ?: return Long.MAX_VALUE
+        return maxOf(lines[index].endMs, next.startMs - fadeLeadMs)
+    }
+
+    fun isTrackActive(index: Int, positionMs: Long, detail: LyricsPreviewDetail? = null): Boolean {
+        if (!hasTiming) return false
+        val start = detail?.startMs ?: lines[index].startMs
+        return positionMs >= start && positionMs < highlightEndMs(index)
+    }
+
+    fun isRowActive(index: Int, positionMs: Long, showRomanization: Boolean, showTranslation: Boolean): Boolean =
+        isTrackActive(index, positionMs) || lines[index].details.any {
+            it.startMs != null && it.isVisible(showRomanization, showTranslation) && isTrackActive(index, positionMs, it)
+        }
 
     /** 前奏返回 -1，间奏保持上一行的滚动位置。 */
     fun lineIndex(positionMs: Long): Int {

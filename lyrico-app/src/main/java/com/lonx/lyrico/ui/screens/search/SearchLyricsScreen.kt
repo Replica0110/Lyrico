@@ -444,7 +444,7 @@ private fun LyricsSearchResultList(
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)
     ) {
         items(results, key = { it.song.resultKey }) { candidate ->
-            SearchResultItem(candidate.song, showCover = false, showExtendedMetadata = false, onClick = { onCandidateClick(candidate) })
+            SearchResultItem(candidate.song, showCover = false) { onCandidateClick(candidate) }
         }
         when {
             isLoadingMore -> item(key = "lyrics_search_loading_more") { loadingMore() }

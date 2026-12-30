@@ -379,25 +379,13 @@ internal sealed interface SearchPaginationAction {
 fun SearchResultItem(
     song: SongSearchResult,
     showCover: Boolean = true,
-    showExtendedMetadata: Boolean = true,
     onClick: () -> Unit
 ) {
     if (LocalUiEngine.current == UiEngine.SALT) {
-        SearchResultItemSalt(song, showCover, showExtendedMetadata, onClick)
+        SearchResultItemSalt(song, showCover, onClick)
     } else {
-        SearchResultItemMiuix(song, showCover, showExtendedMetadata, onClick)
+        SearchResultItemMiuix(song, showCover, onClick)
     }
-}
-
-private fun formatSearchResultDuration(durationMs: Long): String {
-    if (durationMs <= 0L) return ""
-    val totalSeconds = durationMs / 1000
-    val seconds = totalSeconds % 60
-    val totalMinutes = totalSeconds / 60
-    val minutes = totalMinutes % 60
-    val hours = totalMinutes / 60
-    return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds)
-    else "%d:%02d".format(totalMinutes, seconds)
 }
 
 @Composable
@@ -432,60 +420,5 @@ private fun optimizedAllSourcePage(
         }.sortedByDescending { (_, score) -> score }.take(ALL_SOURCE_RESULT_LIMIT)
     }.sortedByDescending { (_, score) -> score }.map { (result, _) -> result }
 }
-
-@Composable
-internal fun searchResultDisplay(
-    song: SongSearchResult,
-    showCover: Boolean,
-    showExtendedMetadata: Boolean,
-    imageSize: Pair<Int, Int>?
-): SearchResultDisplay {
-    val fields = song.normalizedFields()
-    val discNumber = fields["disc_number"].orEmpty()
-    val trackInfo = when {
-        song.trackNumber.isNotBlank() && discNumber.isNotBlank() -> stringResource(
-            R.string.search_result_track_of_disc, song.trackNumber, discNumber
-        )
-        song.trackNumber.isNotBlank() -> stringResource(R.string.label_track_number) + ": " + song.trackNumber
-        discNumber.isNotBlank() -> stringResource(R.string.label_disc_number) + ": " + discNumber
-        else -> ""
-    }
-    val artistAlbum = buildList {
-        if (song.artist.isNotBlank()) add(song.artist)
-        if (song.album.isNotBlank()) add(song.album)
-    }.joinToString("  ")
-    return SearchResultDisplay(
-        title = song.title,
-        pluginName = song.pluginName.ifBlank { song.pluginId },
-        artistAlbum = artistAlbum,
-        trackInfo = trackInfo,
-        extraInfo = buildList {
-            if (song.date.isNotBlank()) add(song.date)
-            if (showExtendedMetadata && trackInfo.isNotBlank()) add(trackInfo)
-        }.joinToString("  "),
-        lyricist = if (showExtendedMetadata) fields["lyricist"].orEmpty() else "",
-        composer = if (showExtendedMetadata) fields["composer"].orEmpty() else "",
-        comment = if (showExtendedMetadata) fields["comment"].orEmpty() else "",
-        duration = if (showExtendedMetadata) formatSearchResultDuration(song.duration) else "",
-        imageSize = imageSize,
-        showCover = showCover,
-        showExtendedMetadata = showExtendedMetadata
-    )
-}
-
-internal data class SearchResultDisplay(
-    val title: String,
-    val pluginName: String,
-    val artistAlbum: String,
-    val trackInfo: String,
-    val extraInfo: String,
-    val lyricist: String,
-    val composer: String,
-    val comment: String,
-    val duration: String,
-    val imageSize: Pair<Int, Int>?,
-    val showCover: Boolean,
-    val showExtendedMetadata: Boolean
-)
 
 private const val ALL_SOURCE_RESULT_LIMIT = 3

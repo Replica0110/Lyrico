@@ -470,7 +470,7 @@ class AppNavigationHostTest {
                 val guardedX = positions.getValue(SettingsAppearanceDestination())
                 assertTrue(
                     "guarded x = $guardedX",
-                    guardedX < width / 4,
+                    guardedX >= 0f && guardedX < width / 4,
                 )
                 back.onBackPressed()
                 frames()

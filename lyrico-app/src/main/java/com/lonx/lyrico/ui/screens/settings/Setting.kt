@@ -302,12 +302,21 @@ internal enum class Setting(
     AddSeparator(
         SettingsSection.Separators, R.string.add_custom_separator, LucideIcons::Plus, PreferenceIconTone.Appearance,
     ),
+    DeleteSeparators(
+        SettingsSection.Separators, R.string.delete_separators, LucideIcons::Trash, PreferenceIconTone.Danger,
+    ),
     ResetSeparators(
         SettingsSection.Separators, R.string.reset_to_default, LucideIcons::RotateCcw, PreferenceIconTone.Library,
     ),
 
     AddNoSplitArtist(
         SettingsSection.NoSplit, R.string.add_no_split_artist, LucideIcons::UserPlus, PreferenceIconTone.Library,
+    ),
+    DeleteNoSplitArtists(
+        SettingsSection.NoSplit, R.string.delete_no_split_artists, LucideIcons::Trash, PreferenceIconTone.Danger,
+    ),
+    ResetNoSplitArtists(
+        SettingsSection.NoSplit, R.string.reset_to_default, LucideIcons::RotateCcw, PreferenceIconTone.Library,
     ),
 
     PosterNaming(
@@ -345,6 +354,9 @@ internal enum class Setting(
 
     AddRule(
         SettingsSection.Rules, R.string.add_non_lyrics_cleanup_rule, LucideIcons::Plus, PreferenceIconTone.Appearance,
+    ),
+    DeleteRules(
+        SettingsSection.Rules, R.string.delete_cleanup_rules, LucideIcons::Trash, PreferenceIconTone.Danger,
     ),
     ResetRules(SettingsSection.Rules, R.string.reset_to_default, LucideIcons::RotateCcw, PreferenceIconTone.Library),
 

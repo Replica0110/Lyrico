@@ -1,5 +1,7 @@
 package com.lonx.lyrico.data.settings
 
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -20,6 +22,7 @@ internal object SettingsPreferenceKeys {
     val RENAME_FORMAT = stringPreferencesKey("rename_format")
     val REMOVE_EMPTY_LINES = booleanPreferencesKey("remove_empty_lines")
     val LYRICS_TAG_LINE_KEYWORDS = stringPreferencesKey("lyrics_tag_line_keywords")
+    val DISABLED_LYRICS_TAG_LINE_KEYWORDS = stringSetPreferencesKey("disabled_lyrics_tag_line_keywords")
     val ANNOTATION_OPTIONS = stringPreferencesKey("annotation_options")
     val LYRIC_FORMAT = stringPreferencesKey("lyric_display_mode")
     val LAST_SCAN_TIME = longPreferencesKey("last_scan_time")
@@ -58,6 +61,7 @@ internal object SettingsPreferenceKeys {
     val CONVERSION_MODE = stringPreferencesKey("conversion_mode")
     val LOG_RETENTION_OPTION = stringPreferencesKey("log_retention_option")
     val ARTIST_SPLIT_CONFIG = stringPreferencesKey("artist_split_config")
+    val ARTIST_INDEX_REBUILD_PENDING = booleanPreferencesKey("artist_index_rebuild_pending")
     val LIBRARY_INDEX_VERSION = intPreferencesKey("library_index_version")
     val REPLAY_GAIN_TARGET_LOUDNESS = doublePreferencesKey("replay_gain_target_loudness")
     val REPLAY_GAIN_PEAK_MODE = stringPreferencesKey("replay_gain_peak_mode")
@@ -90,23 +94,33 @@ private fun AnnotationOptions.normalizedReadings() = copy(
     cantoneseOverrides = normalizeReadingOverrides(PhoneticLanguage.CANTONESE, cantoneseOverrides),
 )
 
-internal fun Json.decodeLyricsTagLineKeywords(raw: String?): List<String> {
-    if (raw.isNullOrBlank()) return SettingsDefaults.LYRICS_TAG_LINE_KEYWORDS
-    return runCatching {
-        normalizeLyricsTagLineKeywords(decodeFromString<List<String>>(raw))
-    }.getOrElse {
-        normalizeLyricsTagLineKeywords(raw.lines()).ifEmpty {
-            SettingsDefaults.LYRICS_TAG_LINE_KEYWORDS
-        }
+internal fun Json.decodeArtistSplitConfig(raw: String?): ArtistSplitConfig =
+    raw?.let { runCatching { decodeFromString(ArtistSplitConfigSerializer, it) }.getOrNull() }
+        ?: ArtistSplitConfig()
+
+internal fun Json.readLyricsCleanupRules(prefs: Preferences): List<TextRule> {
+    val raw = prefs[SettingsPreferenceKeys.LYRICS_TAG_LINE_KEYWORDS]
+    val keywords = if (raw.isNullOrBlank()) {
+        SettingsDefaults.LYRICS_TAG_LINE_KEYWORDS
+    } else {
+        runCatching { decodeFromString<List<String>>(raw) }.getOrElse { raw.lines() }
     }
+    return lyricsCleanupRules(keywords, prefs[SettingsPreferenceKeys.DISABLED_LYRICS_TAG_LINE_KEYWORDS])
 }
 
-internal fun normalizeLyricsTagLineKeywords(keywords: List<String>): List<String> {
-    return keywords
-        .flatMap { it.split('\n', ',', '，', ';', '；') }
+internal fun lyricsCleanupRules(keywords: List<String>, disabled: Set<String>? = null): List<TextRule> {
+    // 旧版支持在一个字符串里填写多个关键词。新版逐条编辑，保留规则内的标点。
+    val values = if (disabled == null) keywords.flatMap { it.split('\n', ',', '，', ';', '；') } else keywords
+    return values
         .map { it.trim() }
         .filter { it.isNotEmpty() }
         .distinct()
+        .map { TextRule(it, enabled = it !in disabled.orEmpty(), id = it) }
+}
+
+internal fun Json.writeLyricsCleanupRules(prefs: MutablePreferences, rules: List<TextRule>) {
+    prefs[SettingsPreferenceKeys.LYRICS_TAG_LINE_KEYWORDS] = encodeToString(rules.map { it.value })
+    prefs[SettingsPreferenceKeys.DISABLED_LYRICS_TAG_LINE_KEYWORDS] = rules.disabledValues()
 }
 
 internal fun decodeLyricLineOrder(raw: String?): List<LyricsLineTrack> {

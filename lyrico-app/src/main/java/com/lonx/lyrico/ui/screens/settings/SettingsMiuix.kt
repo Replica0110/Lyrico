@@ -1,15 +1,9 @@
 package com.lonx.lyrico.ui.screens.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -27,13 +21,9 @@ import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.scaffold.pageOverscrollMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @Composable
@@ -94,31 +84,5 @@ internal fun SettingsPageMiuix(
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(size = 32.dp)
             }
-    }
-}
-
-@Composable
-internal fun SettingsItemsScope.RuleButtonsMiuix(add: Setting, reset: Setting, onAdd: () -> Unit, onReset: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Button(
-            onClick = onAdd,
-            modifier = Modifier.weight(1f).then(targetModifier(add)),
-            colors = ButtonDefaults.buttonColorsPrimary(),
-        ) {
-            Icon(LucideIcons.Plus, null, Modifier.size(18.dp), tint = MiuixTheme.colorScheme.onPrimary)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(add.title), color = MiuixTheme.colorScheme.onPrimary, style = MiuixTheme.textStyles.button)
-        }
-        Button(
-            onClick = onReset,
-            modifier = Modifier.weight(1f).then(targetModifier(reset)),
-        ) {
-            Icon(LucideIcons.RotateCcw, null, Modifier.size(18.dp), tint = MiuixTheme.colorScheme.onSecondaryContainer)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(reset.title), color = MiuixTheme.colorScheme.onSecondaryContainer, style = MiuixTheme.textStyles.button)
-        }
     }
 }

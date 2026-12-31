@@ -98,6 +98,7 @@ class LibraryIndexRepositoryImpl(
 
             refreshAndPruneIndexesInTransaction()
         }
+        settingsRepository.markArtistIndexRebuilt(artistConfig)
     }
 
     override suspend fun rebuildArtistIndex() {
@@ -115,6 +116,7 @@ class LibraryIndexRepositoryImpl(
             indexDao.refreshArtistCovers()
             indexDao.deleteOrphanArtists()
         }
+        settingsRepository.markArtistIndexRebuilt(artistConfig)
     }
 
     override suspend fun rebuildAlbumIndex() {
@@ -168,10 +170,12 @@ class LibraryIndexRepositoryImpl(
 
     override suspend fun ensureIndexesCurrent() {
         val savedVersion = settingsRepository.getLibraryIndexVersion()
-        if (savedVersion >= LIBRARY_INDEX_VERSION) return
-
-        rebuildAllIndexes()
-        settingsRepository.saveLibraryIndexVersion(LIBRARY_INDEX_VERSION)
+        if (savedVersion < LIBRARY_INDEX_VERSION) {
+            rebuildAllIndexes()
+            settingsRepository.saveLibraryIndexVersion(LIBRARY_INDEX_VERSION)
+        } else if (settingsRepository.artistIndexRebuildPending.first()) {
+            rebuildArtistIndex()
+        }
     }
 
     private suspend fun forEachIndexBatch(action: suspend (List<LibraryIndexSong>) -> Unit) {

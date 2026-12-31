@@ -3,16 +3,14 @@ package com.lonx.lyrico.ui.screens.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
-import com.lonx.lyrico.data.settings.CustomArtistSeparator
-import com.lonx.lyrico.data.settings.CustomNoSplitArtist
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.LibraryIndexRepository
-import com.lonx.lyrico.domain.artist.normalizedArtistKey
-import com.lonx.lyrico.domain.artist.visibleBuiltinSeparators
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -20,40 +18,32 @@ data class ArtistSplitSettingsUiState(
     val config: ArtistSplitConfig = ArtistSplitConfig(),
     val isRebuildingIndex: Boolean = false,
     val hasPendingIndexRebuild: Boolean = false,
-    val error: ArtistSplitValidationError? = null,
+    val rebuildFailed: Boolean = false,
     val rebuildCompleted: Boolean = false,
     val initialized: Boolean = false,
 )
-
-enum class ArtistSplitValidationError {
-    EMPTY,
-    DUPLICATE,
-    DUPLICATE_BUILTIN,
-    REBUILD_FAILED
-}
 
 class ArtistSplitSettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val libraryIndexRepository: LibraryIndexRepository
 ) : ViewModel() {
-    private val hasPendingIndexRebuild = MutableStateFlow(false)
     private val isRebuildingIndex = MutableStateFlow(false)
-    private val error = MutableStateFlow<ArtistSplitValidationError?>(null)
+    private val rebuildFailed = MutableStateFlow(false)
     private val rebuildCompleted = MutableStateFlow(false)
 
     val uiState: StateFlow<ArtistSplitSettingsUiState> =
         combine(
             settingsRepository.artistSplitConfigFlow,
-            hasPendingIndexRebuild,
+            settingsRepository.artistIndexRebuildPending,
             isRebuildingIndex,
-            error,
+            rebuildFailed,
             rebuildCompleted
-        ) { config, pending, rebuilding, currentError, completed ->
+        ) { config, pending, rebuilding, failed, completed ->
             ArtistSplitSettingsUiState(
                 config = config,
                 hasPendingIndexRebuild = pending,
                 isRebuildingIndex = rebuilding,
-                error = currentError,
+                rebuildFailed = failed,
                 rebuildCompleted = completed,
                 initialized = true,
             )
@@ -63,8 +53,8 @@ class ArtistSplitSettingsViewModel(
             initialValue = ArtistSplitSettingsUiState()
         )
 
-    fun clearError() {
-        error.value = null
+    fun clearRebuildFailed() {
+        rebuildFailed.value = false
     }
 
     fun clearRebuildCompleted() {
@@ -75,157 +65,36 @@ class ArtistSplitSettingsViewModel(
         updateConfig { it.copy(enabled = enabled) }
     }
 
-    fun removeBuiltinSeparator(id: String) {
-        updateConfig { config ->
-            config.copy(
-                hiddenBuiltinSeparatorIds = config.hiddenBuiltinSeparatorIds + id
-            )
-        }
+    internal fun updateSeparators(change: RuleChange) {
+        updateConfig { it.copy(separators = change.applyTo(it.separators)) }
     }
 
-    fun resetSeparators() {
-        updateConfig { config ->
-            config.copy(
-                hiddenBuiltinSeparatorIds = emptySet(),
-                customSeparators = emptyList()
-            )
-        }
-    }
-
-    fun resetCustomNoSplitArtists() {
-        updateConfig { config ->
-            config.copy(customNoSplitArtists = emptyList())
-        }
-    }
-
-    fun addCustomSeparator(value: String): Boolean {
-        val config = uiState.value.config
-        val validationError = validateCustomSeparatorInput(value, config)
-        if (validationError != null) {
-            error.value = validationError
-            return false
-        }
-        updateConfig { current ->
-            current.copy(
-                customSeparators = current.customSeparators + CustomArtistSeparator(value = value)
-            )
-        }
-        return true
-    }
-
-    fun updateCustomSeparator(id: String, value: String): Boolean {
-        val config = uiState.value.config
-        val validationError = validateCustomSeparatorInput(value, config, id)
-        if (validationError != null) {
-            error.value = validationError
-            return false
-        }
-        updateConfig { current ->
-            current.copy(
-                customSeparators = current.customSeparators.map {
-                    if (it.id == id) it.copy(value = value) else it
-                }
-            )
-        }
-        return true
-    }
-
-    fun removeCustomSeparator(id: String) {
-        updateConfig { config ->
-            config.copy(customSeparators = config.customSeparators.filterNot { it.id == id })
-        }
-    }
-
-    fun addCustomNoSplitArtist(name: String): Boolean {
-        val config = uiState.value.config
-        val validationError = validateNoSplitArtistInput(name, config)
-        if (validationError != null) {
-            error.value = validationError
-            return false
-        }
-        updateConfig { current ->
-            current.copy(
-                customNoSplitArtists = current.customNoSplitArtists + CustomNoSplitArtist(name = name)
-            )
-        }
-        return true
-    }
-
-    fun updateCustomNoSplitArtist(id: String, name: String): Boolean {
-        val config = uiState.value.config
-        val validationError = validateNoSplitArtistInput(name, config, id)
-        if (validationError != null) {
-            error.value = validationError
-            return false
-        }
-        updateConfig { current ->
-            current.copy(
-                customNoSplitArtists = current.customNoSplitArtists.map {
-                    if (it.id == id) it.copy(name = name) else it
-                }
-            )
-        }
-        return true
-    }
-
-    fun removeCustomNoSplitArtist(id: String) {
-        updateConfig { config ->
-            config.copy(customNoSplitArtists = config.customNoSplitArtists.filterNot { it.id == id })
-        }
+    internal fun updateNoSplitArtists(change: RuleChange) {
+        updateConfig { it.copy(noSplitArtists = change.applyTo(it.noSplitArtists)) }
     }
 
     fun rebuildArtistIndex() {
+        if (isRebuildingIndex.value) return
         viewModelScope.launch {
             isRebuildingIndex.value = true
             rebuildCompleted.value = false
-            runCatching {
+            try {
                 libraryIndexRepository.rebuildArtistIndex()
-            }.onSuccess {
-                hasPendingIndexRebuild.value = false
-                rebuildCompleted.value = true
-            }.onFailure {
-                error.value = ArtistSplitValidationError.REBUILD_FAILED
+                rebuildCompleted.value = !settingsRepository.artistIndexRebuildPending.first()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                rebuildFailed.value = true
+            } finally {
+                isRebuildingIndex.value = false
             }
-            isRebuildingIndex.value = false
         }
     }
 
     private fun updateConfig(transform: (ArtistSplitConfig) -> ArtistSplitConfig) {
         viewModelScope.launch {
-            val current = settingsRepository.getArtistSplitConfig()
-            settingsRepository.saveArtistSplitConfig(transform(current))
-            hasPendingIndexRebuild.value = true
+            settingsRepository.updateArtistSplitConfig(transform)
             rebuildCompleted.value = false
         }
-    }
-
-    private fun validateCustomSeparatorInput(
-        input: String,
-        config: ArtistSplitConfig,
-        editingId: String? = null
-    ): ArtistSplitValidationError? {
-        if (input.isBlank()) return ArtistSplitValidationError.EMPTY
-        val key = input.trim()
-        if (config.customSeparators.any { it.id != editingId && it.value.trim() == key }) {
-            return ArtistSplitValidationError.DUPLICATE
-        }
-        val duplicateVisibleBuiltin = config.visibleBuiltinSeparators().any { it.value.trim() == key }
-        if (duplicateVisibleBuiltin) {
-            return ArtistSplitValidationError.DUPLICATE
-        }
-        return null
-    }
-
-    private fun validateNoSplitArtistInput(
-        input: String,
-        config: ArtistSplitConfig,
-        editingId: String? = null
-    ): ArtistSplitValidationError? {
-        val key = input.normalizedArtistKey()
-        if (key.isEmpty()) return ArtistSplitValidationError.EMPTY
-        if (config.customNoSplitArtists.any { it.id != editingId && it.name.normalizedArtistKey() == key }) {
-            return ArtistSplitValidationError.DUPLICATE
-        }
-        return null
     }
 }

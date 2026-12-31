@@ -8,6 +8,17 @@ class SettingsPreferencesTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
+    fun customArtistMatchingAPreviouslyHiddenDefaultOnlyAppearsOnce() {
+        val config = json.decodeArtistSplitConfig(
+            """{"customNoSplitArtists":[{"name":"Simon & Garfunkel","id":"custom"}]}"""
+        )
+        assertEquals(ArtistSplitConfig.DEFAULT_NO_SPLIT_ARTISTS.size, config.noSplitArtists.size)
+        assertEquals(TextRule("Simon & Garfunkel", id = "custom"), config.noSplitArtists.single {
+            it.value == "Simon & Garfunkel"
+        })
+    }
+
+    @Test
     fun absentOrMalformedAppearanceUsesDefaults() {
         assertEquals(UiAppearanceSettings(), json.decodeUiAppearance(null))
         assertEquals(UiAppearanceSettings(), json.decodeUiAppearance("invalid"))

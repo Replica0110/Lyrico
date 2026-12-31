@@ -507,7 +507,7 @@
     <string name="label_lyrics_offset">歌詞位移（毫秒）</string>
     <string name="action_manual_input">手動輸入</string>
     <string name="lyrics_offset_input_invalid">請輸入毫秒數值</string>
-    <string name="lyrics_offset_input_out_of_range">數值超出範圍。%1$s</string>
+    <string name="lyrics_offset_input_out_of_range">數值超出範圍，%1$s</string>
     <string name="lyrics_offset_input_hint">範圍 %1$d ~ %2$d 毫秒，正數延後歌詞，負數提前歌詞</string>
     <string name="pull_to_refresh">下拉重新整理</string>
     <string name="release_to_refresh">放開以重新整理</string>
@@ -613,12 +613,17 @@
     <string name="non_lyrics_cleanup_rules_title">非歌詞內容過濾規則</string>
     <string name="non_lyrics_cleanup_rules_summary">用於單曲及批次歌詞清理</string>
     <string name="non_lyrics_cleanup_rules_section">過濾規則</string>
-    <string name="non_lyrics_cleanup_rules_hint">這些規則用於單曲或批次“移除非歌詞內容”操作；規則會依完整文字比對原始歌詞行，逐字歌詞會先拼成整行後再判斷</string>
+    <string name="non_lyrics_cleanup_rules_hint">移除含已勾選關鍵字的整行，逐字歌詞先合併成行再比對</string>
+    <string name="rule_group_empty">暫無項目，點選加號新增</string>
+    <string name="rule_delete_hint">選取要刪除的項目</string>
+    <string name="rule_delete_selected">已選取 %1$d 個項目待刪除</string>
+    <string name="rule_group_reset_message">要將「%1$s」還原為預設項目和勾選狀態嗎？此群組的自訂項目將會被刪除</string>
     <string name="add_non_lyrics_cleanup_rule">新增規則</string>
     <string name="edit_non_lyrics_cleanup_rule">編輯規則</string>
     <string name="non_lyrics_cleanup_rule_input_hint">輸入要移除的標籤或詞語，例如 [by:、作詞：</string>
     <string name="invalid_or_duplicate_rule">規則為空或已存在</string>
-    <string name="non_lyrics_cleanup_delete_rule_title">刪除規則？</string>
+    <string name="delete_cleanup_rules">刪除過濾規則</string>
+    <string name="delete_cleanup_rules_message">要刪除選取的 %1$d 個項目嗎？</string>
     <string name="non_lyrics_cleanup_delete_rule_message">刪除“%1$s”？</string>
     <string name="label_plain_lyrics">純文字歌詞</string>
     <string name="action_view_plain_lyrics">檢視純文字歌詞</string>
@@ -811,7 +816,7 @@
     <string name="edit_no_split_artist">編輯不拆分演出者</string>
     <string name="rebuild_artist_index">重建演出者索引</string>
     <string name="rebuild_artist_index_now">立即重建演出者索引</string>
-    <string name="artist_index_current">目前演出者索引已是最新</string>
+    <string name="artist_index_current">已是最新</string>
     <string name="artist_index_rebuild_pending">拆分規則已變更，建議重建演出者索引</string>
     <string name="artist_index_rebuilding">正在重建演出者索引…</string>
     <string name="artist_index_rebuild_complete">演出者索引已重建</string>
@@ -820,8 +825,9 @@
     <string name="artist_name_input_hint">輸入演出者名稱</string>
     <string name="invalid_empty_input">內容不能為空</string>
     <string name="duplicate_item">該項目已存在</string>
-    <string name="duplicate_builtin_item">該項目已存在於內置清單中</string>
-    <string name="artist_split_delete_rule_title">刪除規則？</string>
+    <string name="delete_separators">刪除分隔符號</string>
+    <string name="delete_no_split_artists">刪除不拆分演出者</string>
+    <string name="delete_artist_rules_message">要刪除選取的 %1$d 個項目嗎？重建演出者索引後生效</string>
     <string name="artist_split_delete_rule_message">刪除“%1$s”？重建演出者索引後生效</string>
     <string name="album_grid_columns_format">%1$d 欄</string>
 
@@ -1029,7 +1035,7 @@
     <string name="library_indexes_rebuilt">音樂庫索引已重建</string>
     <string name="library_indexes_rebuild_failed">音樂庫索引重建失敗</string>
     <string name="reset_library_summary">清除歌曲記錄和掃描目錄，保留音訊檔案</string>
-    <string name="reset_library_confirmation">將清除歌曲記錄、掃描目錄和音樂庫索引，但不刪除音訊檔案。之後需要重新加入音訊資料夾，是否繼續？</string>
+    <string name="reset_library_confirmation">將清除歌曲記錄、掃描目錄和音樂庫索引，但不刪除音訊檔案，之後需要重新加入音訊資料夾，是否繼續？</string>
     <string name="library_resetting">正在重設音樂庫…</string>
     <string name="image_viewer_crop">裁切圖片</string>
     <string name="image_viewer_info">圖片資訊</string>

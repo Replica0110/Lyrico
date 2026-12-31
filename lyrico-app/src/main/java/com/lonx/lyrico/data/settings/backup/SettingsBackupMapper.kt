@@ -16,13 +16,15 @@ import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.data.settings.csvToIds
 import com.lonx.lyrico.data.settings.decodeAnnotationOptions
 import com.lonx.lyrico.data.settings.decodeLyricLineOrder
-import com.lonx.lyrico.data.settings.decodeLyricsTagLineKeywords
 import com.lonx.lyrico.data.settings.decodeSourceSettingsStore
 import com.lonx.lyrico.data.settings.decodeUiAppearance
+import com.lonx.lyrico.data.settings.disabledValues
 import com.lonx.lyrico.data.settings.encodeAnnotationOptions
 import com.lonx.lyrico.data.settings.idsToCsv
-import com.lonx.lyrico.data.settings.normalizeLyricsTagLineKeywords
+import com.lonx.lyrico.data.settings.lyricsCleanupRules
+import com.lonx.lyrico.data.settings.readLyricsCleanupRules
 import com.lonx.lyrico.data.settings.readNetworkSettings
+import com.lonx.lyrico.data.settings.writeLyricsCleanupRules
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import kotlinx.serialization.json.Json
 
@@ -35,12 +37,12 @@ internal class SettingsBackupMapper(private val json: Json) {
         artistSplitConfig: ArtistSplitConfig,
         metadataFieldWriteRules: List<PluginMetadataFieldWriteRule>,
     ): SettingsBackup {
+        val rules = json.readLyricsCleanupRules(prefs)
         return SettingsBackup(
             removeEmptyLines = prefs[SettingsPreferenceKeys.REMOVE_EMPTY_LINES]
                 ?: SettingsDefaults.REMOVE_EMPTY_LINES,
-            lyricsTagLineKeywords = json.decodeLyricsTagLineKeywords(
-                prefs[SettingsPreferenceKeys.LYRICS_TAG_LINE_KEYWORDS]
-            ),
+            lyricsTagLineKeywords = rules.map { it.value },
+            disabledLyricsTagLineKeywords = rules.disabledValues(),
 
             annotationOptions = json.decodeAnnotationOptions(prefs[SettingsPreferenceKeys.ANNOTATION_OPTIONS]),
             lyricFormat = prefs[SettingsPreferenceKeys.LYRIC_FORMAT]
@@ -133,8 +135,7 @@ internal class SettingsBackupMapper(private val json: Json) {
     fun restore(backup: SettingsBackup, prefs: MutablePreferences) {
         backup.removeEmptyLines?.let { prefs[SettingsPreferenceKeys.REMOVE_EMPTY_LINES] = it }
         backup.lyricsTagLineKeywords?.let {
-            prefs[SettingsPreferenceKeys.LYRICS_TAG_LINE_KEYWORDS] =
-                json.encodeToString(normalizeLyricsTagLineKeywords(it))
+            json.writeLyricsCleanupRules(prefs, lyricsCleanupRules(it, backup.disabledLyricsTagLineKeywords))
         }
         backup.annotationOptions?.let {
             prefs[SettingsPreferenceKeys.ANNOTATION_OPTIONS] = json.encodeAnnotationOptions(it)
@@ -233,6 +234,7 @@ internal class SettingsBackupMapper(private val json: Json) {
         }
         backup.artistSplitConfig?.let { config ->
             prefs[SettingsPreferenceKeys.ARTIST_SPLIT_CONFIG] = json.encodeToString(config)
+            prefs[SettingsPreferenceKeys.ARTIST_INDEX_REBUILD_PENDING] = true
             prefs[SettingsPreferenceKeys.LIBRARY_INDEX_VERSION] = 0
         }
         if (backup.editFieldConfig != null || backup.editFieldVisibilityOverrides != null) {

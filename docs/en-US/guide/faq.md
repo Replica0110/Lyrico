@@ -40,7 +40,7 @@ Evaluated per artist: **embedded posters take priority**. Lyrico only checks the
 
 ### One artist got split into multiple entries?
 
-Artist Splitting is enabled and the name contains a separator (this only affects grouping, not file tags). Add the name to **Do Not Split List** in **Settings → Library Management → Artist Splitting Rules**, then tap **Rebuild Artist Index**.
+The artist’s name may contain a separator you’ve selected. Go to **Settings → Library management → [Artist split rules](./settings/library.md#artist-management)**. Under **No-split artists**, find or add the full name, check it, then rebuild the artist index. File tags stay unchanged.
 
 ## Interface
 

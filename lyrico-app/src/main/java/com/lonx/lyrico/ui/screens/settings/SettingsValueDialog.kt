@@ -54,13 +54,16 @@ internal fun <T : Any> SettingsValueDialog(
     keyboardType: KeyboardType,
     parseValue: (String) -> T?,
     onDismiss: () -> Unit,
+    trimInput: Boolean = true,
     onSave: (T) -> Unit,
 ) {
-    // A settings refresh must not replace the draft in an already open dialog.
-    DialogWithValue(Unit.takeIf { show }) { _, visible, finish ->
+    // 退场时沿用原条目的标题和校验条件，避免已保存的内容被判为重复。
+    val content = if (show) title to parseValue else null
+    DialogWithValue(content, contentKey = { Unit }) { (displayedTitle, parse), visible, finish ->
         val state = rememberTextFieldState(initialText = initialValue)
-        val input = state.text.toString().trim()
-        val value = parseValue(input)
+        val raw = state.text.toString()
+        val input = raw.trim()
+        val value = parse(if (trimInput) input else raw)
         val partialDecimal = keyboardType == KeyboardType.DecimalSigned &&
             (input == "-" || input == "-." || input == "-,")
         val showError = input.isNotEmpty() && !partialDecimal && value == null
@@ -75,7 +78,7 @@ internal fun <T : Any> SettingsValueDialog(
         when (LocalUiEngine.current) {
             UiEngine.SALT -> SaltInputDialog(
                 show = visible,
-                title = title,
+                title = displayedTitle,
                 state = state,
                 hint = hint,
                 keyboardOptions = keyboard,
@@ -89,7 +92,7 @@ internal fun <T : Any> SettingsValueDialog(
             )
             UiEngine.MIUIX -> MiuixDialog(
                 show = visible,
-                title = title,
+                title = displayedTitle,
                 onDismissRequest = onDismiss,
                 onDismissFinished = finish,
             ) {

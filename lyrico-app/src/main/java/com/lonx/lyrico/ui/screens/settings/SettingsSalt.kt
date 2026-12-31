@@ -5,12 +5,9 @@ package com.lonx.lyrico.ui.screens.settings
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -23,8 +20,6 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.scaffold.scaffoldPageWindowInsets
-import com.moriafly.salt.ui.Button
-import com.moriafly.salt.ui.ButtonAppearance
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.gestures.cupertino.CupertinoOverscrollEffectFactory
 import com.lonx.lyrico.ui.components.scaffold.SaltScreen as BasicScreen
@@ -67,25 +62,5 @@ internal fun SettingsPageSalt(
                 }
             }
         }
-    }
-}
-
-@Composable
-internal fun SettingsItemsScope.RuleButtonsSalt(add: Setting, reset: Setting, onAdd: () -> Unit, onReset: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Button(
-            text = stringResource(add.title),
-            modifier = Modifier.weight(1f).then(targetModifier(add)),
-            onClick = onAdd,
-        )
-        Button(
-            text = stringResource(reset.title),
-            modifier = Modifier.weight(1f).then(targetModifier(reset)),
-            appearance = ButtonAppearance.Subtle,
-            onClick = onReset,
-        )
     }
 }

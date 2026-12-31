@@ -11,10 +11,11 @@ Path: **Settings → Library Management**
 
 ## Artist Management
 
-- **Artist Splitting Rules**: Controls whether tracks with multiple artists are grouped separately by delimiter.
-  - Edit or remove built-in and custom delimiters ("Restore Defaults" restores built-in delimiters and clears custom ones).
-  - Add exceptions to **Do Not Split List** for group/artist names that contain delimiters.
-  - Tap **Rebuild Artist Index** after editing rules to update grouping.
+- Under **Artist split rules**, choose which **Separators** split artist names on collaborations. To keep a group name like `Simon & Garfunkel` together, check it under **No-split artists**.
+  - Tap the plus icon at the top right of the card to add a separator or a full artist name. Uncheck an entry to disable it temporarily. Tap its text to edit it without changing its checked state.
+  - Tap the trash icon at the top right of the card, select the entries to delete, then tap the trash icon again and confirm. Tap **×** to cancel without changing which entries are enabled.
+  - Tap the curved arrow and confirm **Reset to default**. This restores the built-in entries and their original selections and removes custom entries from that card only.
+  - Tap **Rebuild artist index now** to update library grouping, or let Lyrico rebuild the index the next time it starts. File tags stay unchanged.
 - **Artist Poster Folder**: Select the folder used for external artist posters. See [Artist Posters](../library.md#artist-posters).
 
 ## Playback

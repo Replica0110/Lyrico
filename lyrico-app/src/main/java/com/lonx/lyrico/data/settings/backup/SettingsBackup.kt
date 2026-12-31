@@ -7,6 +7,7 @@ import com.lonx.lyrico.data.plugin.PluginMetadataFieldWriteRule
 import com.lonx.lyrico.data.plugin.SourceSettingsStore
 import com.lonx.lyrico.data.rename.CharacterMappingConfig
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
+import com.lonx.lyrico.data.settings.ArtistSplitConfigSerializer
 import com.lonx.lyrico.data.settings.NetworkSettings
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -18,6 +19,7 @@ internal data class SettingsBackup(
     @SerialName("network_settings") val networkSettings: NetworkSettings? = null,
     @SerialName("remove_empty_lines") val removeEmptyLines: Boolean? = null,
     @SerialName("lyrics_tag_line_keywords") val lyricsTagLineKeywords: List<String>? = null,
+    @SerialName("disabled_lyrics_tag_line_keywords") val disabledLyricsTagLineKeywords: Set<String>? = null,
     @SerialName("annotation_options") val annotationOptions: AnnotationOptions? = null,
     @SerialName("lyric_format") val lyricFormat: String? = null,
     @SerialName("sort_by") val sortBy: String? = null,
@@ -56,6 +58,7 @@ internal data class SettingsBackup(
     @SerialName("key_theme_color") val keyThemeColor: Int? = null,
     @SerialName("monet_enable") val monetEnable: Boolean? = null,
     @SerialName("ui_appearance") val uiAppearance: com.lonx.lyrico.data.settings.UiAppearanceSettings? = null,
+    @Serializable(with = ArtistSplitConfigSerializer::class)
     @SerialName("artist_split_config") val artistSplitConfig: ArtistSplitConfig? = null,
     /** 旧备份曾使用此字段保存显隐设置。导出时实际配置由 [editFieldConfig] 提供。 */
     @SerialName("edit_field_visibility_overrides") val editFieldVisibilityOverrides: Map<String, Boolean>? = null,

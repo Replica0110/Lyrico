@@ -11,7 +11,9 @@ object ArtistNameSplitter {
         if (raw.isEmpty()) return emptyList()
         if (!config.enabled) return listOf(raw)
 
-        if (raw.normalizedArtistKey() in config.effectiveNoSplitArtists()) {
+        val noSplitArtists = config.effectiveNoSplitArtistNames()
+        val rawKey = raw.normalizedArtistKey()
+        if (noSplitArtists.any { it.normalizedArtistKey() == rawKey }) {
             return listOf(raw)
         }
 
@@ -19,7 +21,7 @@ object ArtistNameSplitter {
         if (separators.isEmpty()) return listOf(raw)
 
         val separatorRegex = separators.toAnchoredRegex()
-        val noSplitArtistRegex = config.effectiveNoSplitArtistNames()
+        val noSplitArtistRegex = noSplitArtists
             .filter { it.containsAny(separators) }
             .toAnchoredRegex()
 

@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import com.lonx.lyrico.data.settings.UiEngine
 import com.lonx.lyrico.ui.components.preference.PaletteOption
 import com.lonx.lyrico.ui.components.preference.SettingsItemPresentation
 import com.lonx.lyrico.ui.navigation.AppNavigator
@@ -51,14 +50,6 @@ internal class SettingsItemsScope(
 
     fun targetModifier(setting: Setting): Modifier =
         focus?.takeIf { it.setting == setting }?.rowModifier ?: Modifier
-
-    @Composable
-    fun RuleButtons(add: Setting, reset: Setting, onAdd: () -> Unit, onReset: () -> Unit) {
-        when (LocalUiEngine.current) {
-            UiEngine.MIUIX -> RuleButtonsMiuix(add, reset, onAdd, onReset)
-            UiEngine.SALT -> RuleButtonsSalt(add, reset, onAdd, onReset)
-        }
-    }
 
     @Composable
     fun Link(setting: Setting, navigator: AppNavigator) {

@@ -3,7 +3,7 @@ package com.lonx.lyrico.domain.artist
 import com.lonx.audiotag.model.AudioPicture
 import com.lonx.audiotag.model.AudioPictureType
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
-import com.lonx.lyrico.data.settings.CustomNoSplitArtist
+import com.lonx.lyrico.data.settings.TextRule
 import com.lonx.lyrico.domain.poster.ArtistPosterBatchEdit
 import com.lonx.lyrico.domain.poster.ArtistPosterGrouping
 import org.junit.Assert.assertEquals
@@ -13,7 +13,7 @@ import org.junit.Test
 class ArtistNameSplitterTest {
     @Test
     fun cleansEachNameBeforeFilteringAndDeduplicating() {
-        val config = ArtistSplitConfig(customNoSplitArtists = listOf(CustomNoSplitArtist(name = "\uFEFF甲 & 乙")))
+        val config = ArtistSplitConfig(noSplitArtists = listOf(TextRule("\uFEFF甲 & 乙")))
         val names = ArtistNameSplitter.splitArtists("主唱 / \uFEFF甲 & 乙 / \uFFFE / 客席\uFEFF / 客席", config)
         assertEquals(listOf("主唱", "甲 & 乙", "客席"), names)
     }

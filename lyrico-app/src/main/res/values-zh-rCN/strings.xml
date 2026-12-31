@@ -507,7 +507,7 @@
     <string name="label_lyrics_offset">歌词偏移（毫秒）</string>
     <string name="action_manual_input">手动输入</string>
     <string name="lyrics_offset_input_invalid">请输入毫秒数值</string>
-    <string name="lyrics_offset_input_out_of_range">数值超出范围。%1$s</string>
+    <string name="lyrics_offset_input_out_of_range">数值超出范围，%1$s</string>
     <string name="lyrics_offset_input_hint">范围 %1$d ~ %2$d 毫秒，正数延后歌词，负数提前歌词</string>
     <string name="pull_to_refresh">下拉刷新</string>
     <string name="release_to_refresh">松开刷新</string>
@@ -613,12 +613,17 @@
     <string name="non_lyrics_cleanup_rules_title">非歌词内容过滤规则</string>
     <string name="non_lyrics_cleanup_rules_summary">用于单曲和批量歌词清理</string>
     <string name="non_lyrics_cleanup_rules_section">过滤规则</string>
-    <string name="non_lyrics_cleanup_rules_hint">这些规则用于单曲或批量“移除非歌词内容”操作；规则按完整文本匹配原始歌词行，逐字歌词会先拼成整行后再判断</string>
+    <string name="non_lyrics_cleanup_rules_hint">移除含已勾选关键词的整行，逐字歌词先合并成行再匹配</string>
+    <string name="rule_group_empty">暂无条目，点加号添加</string>
+    <string name="rule_delete_hint">选择要删除的条目</string>
+    <string name="rule_delete_selected">已选 %1$d 项待删除</string>
+    <string name="rule_group_reset_message">将“%1$s”恢复为默认条目和勾选状态？该组的自定义项会被删除</string>
     <string name="add_non_lyrics_cleanup_rule">添加规则</string>
     <string name="edit_non_lyrics_cleanup_rule">编辑规则</string>
     <string name="non_lyrics_cleanup_rule_input_hint">输入要移除的标签或短语，例如 [by:、作词：</string>
     <string name="invalid_or_duplicate_rule">规则为空或已存在</string>
-    <string name="non_lyrics_cleanup_delete_rule_title">删除规则？</string>
+    <string name="delete_cleanup_rules">删除过滤规则</string>
+    <string name="delete_cleanup_rules_message">删除选中的 %1$d 项？</string>
     <string name="non_lyrics_cleanup_delete_rule_message">删除“%1$s”？</string>
     <string name="label_plain_lyrics">纯文本歌词</string>
     <string name="action_view_plain_lyrics">查看纯文本歌词</string>
@@ -811,7 +816,7 @@
     <string name="edit_no_split_artist">编辑不拆分艺术家</string>
     <string name="rebuild_artist_index">重建艺术家索引</string>
     <string name="rebuild_artist_index_now">立即重建艺术家索引</string>
-    <string name="artist_index_current">当前艺术家索引已是最新</string>
+    <string name="artist_index_current">已是最新</string>
     <string name="artist_index_rebuild_pending">拆分规则已更改，建议重建艺术家索引</string>
     <string name="artist_index_rebuilding">正在重建艺术家索引…</string>
     <string name="artist_index_rebuild_complete">艺术家索引已重建</string>
@@ -820,8 +825,9 @@
     <string name="artist_name_input_hint">输入艺术家名称</string>
     <string name="invalid_empty_input">内容不能为空</string>
     <string name="duplicate_item">该项已存在</string>
-    <string name="duplicate_builtin_item">该项已存在于内置列表中</string>
-    <string name="artist_split_delete_rule_title">删除规则？</string>
+    <string name="delete_separators">删除分隔符</string>
+    <string name="delete_no_split_artists">删除不拆分艺术家</string>
+    <string name="delete_artist_rules_message">删除选中的 %1$d 项？重建艺术家索引后生效</string>
     <string name="artist_split_delete_rule_message">删除“%1$s”？重建艺术家索引后生效</string>
     <string name="album_grid_columns_format">%1$d 列</string>
 
@@ -1016,7 +1022,7 @@
     <string name="library_indexes_rebuilt">音乐库索引已重建</string>
     <string name="library_indexes_rebuild_failed">音乐库索引重建失败</string>
     <string name="reset_library_summary">清除歌曲记录和扫描目录，保留音频文件</string>
-    <string name="reset_library_confirmation">将清除歌曲记录、扫描目录和音乐库索引，但不删除音频文件。之后需要重新添加音频文件夹，是否继续？</string>
+    <string name="reset_library_confirmation">将清除歌曲记录、扫描目录和音乐库索引，但不删除音频文件，之后需要重新添加音频文件夹，是否继续？</string>
     <string name="library_resetting">正在重置音乐库…</string>
     <string name="image_viewer_crop">裁剪图片</string>
     <string name="image_viewer_info">图片信息</string>

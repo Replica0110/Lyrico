@@ -73,6 +73,7 @@ interface SettingsRepository {
     val uiAppearance: Flow<UiAppearanceSettings>
     val onlyTranslationIfAvailable: Flow<Boolean>
     val removeEmptyLines: Flow<Boolean>
+    val lyricsCleanupRules: Flow<List<TextRule>>
     val lyricsTagLineKeywords: Flow<List<String>>
     val annotationOptions: Flow<AnnotationOptions>
     val logRetentionOption: Flow<LogRetentionOption>
@@ -83,6 +84,7 @@ interface SettingsRepository {
 
     val characterMappingConfig: Flow<CharacterMappingConfig>
     val artistSplitConfigFlow: Flow<ArtistSplitConfig>
+    val artistIndexRebuildPending: Flow<Boolean>
     // Suspend functions for operations that might block or are one-off
     suspend fun getLastScanTime(): Long
     
@@ -115,7 +117,7 @@ interface SettingsRepository {
     suspend fun updateUiAppearance(transform: (UiAppearanceSettings) -> UiAppearanceSettings)
     suspend fun saveOnlyTranslationIfAvailable(enabled: Boolean)
     suspend fun saveRemoveEmptyLines(enabled: Boolean)
-    suspend fun saveLyricsTagLineKeywords(keywords: List<String>)
+    suspend fun updateLyricsCleanupRules(transform: (List<TextRule>) -> List<TextRule>)
     suspend fun updateAnnotationOptions(transform: (AnnotationOptions) -> AnnotationOptions)
     suspend fun saveLogRetentionOption(option: LogRetentionOption)
     suspend fun getLyricRenderConfig(): LyricsRenderConfig
@@ -133,8 +135,8 @@ interface SettingsRepository {
     suspend fun getCharacterMappingConfig(): CharacterMappingConfig
     suspend fun getBatchMatchConfig(): BatchMatchConfig
     suspend fun getMetadataFieldWriteRules(): List<PluginMetadataFieldWriteRule>
-    suspend fun saveArtistSplitConfig(config: ArtistSplitConfig)
-    suspend fun getArtistSplitConfig(): ArtistSplitConfig
+    suspend fun updateArtistSplitConfig(transform: (ArtistSplitConfig) -> ArtistSplitConfig)
+    suspend fun markArtistIndexRebuilt(indexedConfig: ArtistSplitConfig)
     suspend fun getLibraryIndexVersion(): Int
     suspend fun saveLibraryIndexVersion(version: Int)
 }

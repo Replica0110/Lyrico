@@ -8,7 +8,7 @@
     <string name="artist_poster_folders">演出者海報資料夾</string>
     <string name="artist_poster_folder_not_selected">未選擇資料夾</string>
     <string name="artist_poster_folder_selected">已選擇資料夾</string>
-    <string name="artist_poster_folders_help">**命名規則**\n\n- `演出者.jpg` —— 與演出者名稱完全一致\n- `演出者_live.jpg` —— 演出者名稱後接 `_` 和後綴\n- `AC_DC.jpg`、`AC-DC.jpg`、`AC／DC.jpg` 或 `ACDC.jpg` —— 演出者名稱含有檔名不能出現的字元時（`\\ / : * ? \" &lt; &gt; |`）\n\n支援 JPG、JPEG、PNG、WebP 和 MP4。\n\n僅會尋找所選資料夾中的檔案，並優先比對與演出者名稱完全一致的檔名</string>
+    <string name="artist_poster_folders_help">**命名規則**\n\n- `演出者.jpg` —— 與演出者名稱完全一致\n- `演出者_live.jpg` —— 演出者名稱後接 `_` 和後綴\n- `AC_DC.jpg`、`AC-DC.jpg`、`AC／DC.jpg` 或 `ACDC.jpg` —— 演出者名稱含有檔名不能出現的字元時（`\\ / : * ? \" &lt; &gt; |`）\n\n支援 JPG、JPEG、PNG、WebP 和 MP4\n\n僅會尋找所選資料夾中的檔案，並優先比對與演出者名稱完全一致的檔名</string>
     <string name="artist_poster_folder_add">選擇資料夾</string>
     <string name="artist_poster_folder_change">更換資料夾</string>
     <string name="artist_poster_folder_remove">移除資料夾</string>

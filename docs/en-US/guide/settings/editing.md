@@ -22,7 +22,7 @@ Tap **+** in the top-right corner, pick a suggested key or type one (e.g., `SOUR
 
 ### Multi-Artist Separator
 
-Choose the separator used when writing multiple artists (`、` `/` `,` `;`). Independent from [Artist Splitting Rules](./library.md#artist-management).
+Choose the separator used when writing multiple artists (`、` `/` `,` `;`). This setting is independent of [Artist split rules](./library.md#artist-management).
 
 ## Lyrics Content
 
@@ -52,7 +52,10 @@ Japanese and Cantonese readings work offline with the built-in dictionaries. Set
 ## Text Processing
 
 - **Chinese Text Conversion**: Automatically converts fetched text metadata and lyrics (None, Simplified to Traditional, Traditional to Simplified). IDs, numbers, dates, URLs, and covers are unaffected.
-- **Non-Lyrics Filter Rules**: Case-insensitive keywords (e.g., `作词：`, `作曲：`, `编曲：`, `来源`) used by "Clean Up Lyrics → Remove Non-Lyrics" to strip credit lines.
+- Under **Non-Lyric Content Rules**, check the keywords to match (such as `作词：` or `作曲：`). For one song or a batch, **Remove non-lyric content** removes each line containing any checked keyword. Matching is case-insensitive.
+  - Tap the plus icon at the top right of the card to add a keyword. Uncheck a keyword to disable it temporarily. Tap its text to edit it without changing its checked state.
+  - Tap the trash icon at the top right of the card, select the keywords to delete, then tap the trash icon again and confirm. Tap **×** to cancel without changing which keywords are enabled.
+  - Tap the curved arrow and confirm **Reset to default**. This restores the built-in rules and their original selections and removes all custom rules.
 - **Remove Empty Lines**: Automatically removes blank lines during lyrics output and cleanup.
 
 ## ReplayGain

@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -414,10 +415,12 @@ class SettingsRepositoryImpl(
         get() = context.settingsDataStore.data.map { preferences ->
             preferences[SettingsPreferenceKeys.REMOVE_EMPTY_LINES] ?: SettingsDefaults.REMOVE_EMPTY_LINES
         }
-    override val lyricsTagLineKeywords: Flow<List<String>>
-        get() = context.settingsDataStore.data.map { preferences ->
-            jsonFormatter.decodeLyricsTagLineKeywords(preferences[SettingsPreferenceKeys.LYRICS_TAG_LINE_KEYWORDS])
+    override val lyricsCleanupRules = context.settingsDataStore.data
+        .distinctUntilChangedBy {
+            it[SettingsPreferenceKeys.LYRICS_TAG_LINE_KEYWORDS] to it[SettingsPreferenceKeys.DISABLED_LYRICS_TAG_LINE_KEYWORDS]
         }
+        .map { jsonFormatter.readLyricsCleanupRules(it) }
+    override val lyricsTagLineKeywords = lyricsCleanupRules.map { it.enabledValues() }
 
     override val annotationOptions = context.settingsDataStore.data
         .distinctUntilChangedBy { it[SettingsPreferenceKeys.ANNOTATION_OPTIONS] }
@@ -694,10 +697,10 @@ class SettingsRepositoryImpl(
         }
     }
 
-    override suspend fun saveLyricsTagLineKeywords(keywords: List<String>) {
+    override suspend fun updateLyricsCleanupRules(transform: (List<TextRule>) -> List<TextRule>) {
         context.settingsDataStore.edit { preferences ->
-            preferences[SettingsPreferenceKeys.LYRICS_TAG_LINE_KEYWORDS] =
-                jsonFormatter.encodeToString(normalizeLyricsTagLineKeywords(keywords))
+            val rules = jsonFormatter.readLyricsCleanupRules(preferences)
+            jsonFormatter.writeLyricsCleanupRules(preferences, transform(rules))
         }
     }
 
@@ -748,7 +751,7 @@ class SettingsRepositoryImpl(
         val prefs = context.settingsDataStore.data.first()
         val charMapping = getCharacterMappingConfig()
         val batchMatchConfig = getBatchMatchConfig()
-        val artistSplitConfig = getArtistSplitConfig()
+        val artistSplitConfig = jsonFormatter.decodeArtistSplitConfig(prefs[SettingsPreferenceKeys.ARTIST_SPLIT_CONFIG])
         val backup = backupMapper.fromPreferences(
             prefs, charMapping, batchMatchConfig, artistSplitConfig, getMetadataFieldWriteRules()
         )
@@ -789,16 +792,13 @@ class SettingsRepositoryImpl(
             }
         }
 
-    override val artistSplitConfigFlow: Flow<ArtistSplitConfig>
-        get() = context.settingsDataStore.data.map { preferences ->
-            preferences[SettingsPreferenceKeys.ARTIST_SPLIT_CONFIG]
-                ?.let { json ->
-                    runCatching {
-                        jsonFormatter.decodeFromString<ArtistSplitConfig>(json)
-                    }.getOrNull()
-                }
-                ?: ArtistSplitConfig()
-        }
+    override val artistSplitConfigFlow = context.settingsDataStore.data
+        .distinctUntilChangedBy { it[SettingsPreferenceKeys.ARTIST_SPLIT_CONFIG] }
+        .map { jsonFormatter.decodeArtistSplitConfig(it[SettingsPreferenceKeys.ARTIST_SPLIT_CONFIG]) }
+
+    override val artistIndexRebuildPending = context.settingsDataStore.data
+        .map { it[SettingsPreferenceKeys.ARTIST_INDEX_REBUILD_PENDING] ?: false }
+        .distinctUntilChanged()
 
     override val batchMatchConfig: Flow<BatchMatchConfig>
         get() = context.settingsDataStore.data.map { preferences ->
@@ -896,16 +896,23 @@ class SettingsRepositoryImpl(
         }
     }
 
-    override suspend fun saveArtistSplitConfig(config: ArtistSplitConfig) {
+    override suspend fun updateArtistSplitConfig(transform: (ArtistSplitConfig) -> ArtistSplitConfig) {
         context.settingsDataStore.edit { preferences ->
+            val current = jsonFormatter.decodeArtistSplitConfig(preferences[SettingsPreferenceKeys.ARTIST_SPLIT_CONFIG])
+            val config = transform(current)
+            if (config == current) return@edit
             preferences[SettingsPreferenceKeys.ARTIST_SPLIT_CONFIG] = jsonFormatter.encodeToString(config)
-            preferences[SettingsPreferenceKeys.LIBRARY_INDEX_VERSION] = 0
+            preferences[SettingsPreferenceKeys.ARTIST_INDEX_REBUILD_PENDING] = true
             preferences[artistPosterRevisionKey] = (preferences[artistPosterRevisionKey] ?: 0L) + 1L
         }
     }
 
-    override suspend fun getArtistSplitConfig(): ArtistSplitConfig {
-        return artistSplitConfigFlow.first()
+    override suspend fun markArtistIndexRebuilt(indexedConfig: ArtistSplitConfig) {
+        context.settingsDataStore.edit { preferences ->
+            // 重建期间可能再次修改规则，旧索引不能清除新规则的待重建状态。
+            val current = jsonFormatter.decodeArtistSplitConfig(preferences[SettingsPreferenceKeys.ARTIST_SPLIT_CONFIG])
+            preferences[SettingsPreferenceKeys.ARTIST_INDEX_REBUILD_PENDING] = current != indexedConfig
+        }
     }
 
     override suspend fun getLibraryIndexVersion(): Int {

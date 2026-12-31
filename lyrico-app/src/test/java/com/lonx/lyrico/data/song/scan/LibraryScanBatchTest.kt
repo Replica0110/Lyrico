@@ -23,6 +23,7 @@ import com.lonx.lyrico.data.song.tag.AudioTagRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -44,7 +45,8 @@ class LibraryScanBatchTest {
         when (method) {
             "getSeparator" -> flowOf("/")
             "getArtistSplitConfigFlow" -> flowOf(ArtistSplitConfig())
-            "saveLastScanTime" -> Unit
+            "getArtistIndexRebuildPending" -> flowOf(false)
+            "markArtistIndexRebuilt", "saveLastScanTime" -> Unit
             else -> error(method)
         }
     }
@@ -201,6 +203,33 @@ class LibraryScanBatchTest {
             checkArtists(setOf("主唱"), candidateCount = 3)
             database.openHelper.writableDatabase.execSQL("UPDATE folders SET isIgnored = 1")
             checkArtists(emptySet(), candidateCount = 0)
+        }
+    }
+
+    @Test
+    fun pendingSplitRulesOnlyRebuildArtistsWithTheCurrentIndexVersion() = runBlocking {
+        withLibrary(1) { database, indexes ->
+            scanner(database, indexes) { AudioTagData(artist = "甲 / 乙", album = "专辑") }.synchronize(request)
+            val library = database.libraryIndexDao()
+            assertEquals(2, library.getArtists().size)
+            val albumId = library.getAlbums().single().id
+            val config = ArtistSplitConfig(separators = emptyList())
+            val pendingSettings = object : SettingsRepository by settings {
+                override val artistSplitConfigFlow = flowOf(config)
+                override val artistIndexRebuildPending = MutableStateFlow(true)
+                override suspend fun getLibraryIndexVersion() = 5
+                override suspend fun markArtistIndexRebuilt(indexedConfig: ArtistSplitConfig) {
+                    assertEquals(config, indexedConfig)
+                    artistIndexRebuildPending.value = false
+                }
+            }
+            val current = LibraryIndexRepositoryImpl(database, database.songDao(), library, pendingSettings)
+            current.ensureIndexesCurrent()
+            val artist = library.getArtists().single()
+            assertEquals("甲 / 乙", artist.name)
+            assertEquals(albumId, library.getAlbums().single().id)
+            current.ensureIndexesCurrent()
+            assertEquals(artist.id, library.getArtists().single().id)
         }
     }
 

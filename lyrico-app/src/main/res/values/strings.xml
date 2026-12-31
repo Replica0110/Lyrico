@@ -625,12 +625,17 @@
     <string name="non_lyrics_cleanup_rules_title">Non-Lyric Content Rules</string>
     <string name="non_lyrics_cleanup_rules_summary">Single-song and batch lyric cleanup</string>
     <string name="non_lyrics_cleanup_rules_section">Filter Rules</string>
-    <string name="non_lyrics_cleanup_rules_hint">These rules are used by single-song or batch Remove non-lyric content. Rules match complete text in the raw lyric line. Word-by-word lyrics are joined into full lines before matching</string>
+    <string name="non_lyrics_cleanup_rules_hint">Lines containing a checked keyword are removed. Timed words are joined into lines before matching.</string>
+    <string name="rule_group_empty">No entries yet. Tap + to add one.</string>
+    <string name="rule_delete_hint">Select entries to delete</string>
+    <string name="rule_delete_selected">%1$d selected for deletion</string>
+    <string name="rule_group_reset_message">Reset “%1$s” to the default entries and selections? This removes all custom entries in this group.</string>
     <string name="add_non_lyrics_cleanup_rule">Add rule</string>
     <string name="edit_non_lyrics_cleanup_rule">Edit rule</string>
     <string name="non_lyrics_cleanup_rule_input_hint">Enter a tag or phrase to remove, such as [by: or Lyricist:</string>
     <string name="invalid_or_duplicate_rule">Rule is empty or already exists</string>
-    <string name="non_lyrics_cleanup_delete_rule_title">Delete rule?</string>
+    <string name="delete_cleanup_rules">Delete rules</string>
+    <string name="delete_cleanup_rules_message">Delete the %1$d selected entries?</string>
     <string name="non_lyrics_cleanup_delete_rule_message">Delete \"%1$s\"?</string>
     <string name="label_plain_lyrics">Plain lyrics</string>
     <string name="action_view_plain_lyrics">View plain lyrics</string>
@@ -808,7 +813,7 @@
     <string name="edit_no_split_artist">Edit no-split artist</string>
     <string name="rebuild_artist_index">Rebuild artist index</string>
     <string name="rebuild_artist_index_now">Rebuild artist index now</string>
-    <string name="artist_index_current">The current artist index is up to date</string>
+    <string name="artist_index_current">Up to date</string>
     <string name="artist_index_rebuild_pending">Split rules changed, rebuild the artist index to apply them</string>
     <string name="artist_index_rebuilding">Rebuilding artist index…</string>
     <string name="artist_index_rebuild_complete">Artist index rebuilt</string>
@@ -817,8 +822,9 @@
     <string name="artist_name_input_hint">Enter artist name</string>
     <string name="invalid_empty_input">Content cannot be empty</string>
     <string name="duplicate_item">This item already exists</string>
-    <string name="duplicate_builtin_item">This item already exists in the built-in list</string>
-    <string name="artist_split_delete_rule_title">Delete rule?</string>
+    <string name="delete_separators">Delete separators</string>
+    <string name="delete_no_split_artists">Delete no-split artists</string>
+    <string name="delete_artist_rules_message">Delete the %1$d selected entries? Rebuild the artist index to apply the change.</string>
     <string name="artist_split_delete_rule_message">Delete "%1$s"? Rebuild the artist index to apply the change</string>
     <string name="album_grid_columns_format">%1$d columns</string>
 

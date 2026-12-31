@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,8 +33,8 @@ internal fun BatchRGMiuixSheet(
     onAbort: () -> Unit
 ) {
     val show = uiState.showProgressDialog
-    val state by rememberUpdatedState(rememberSheetValue(show, uiState))
-    val action by rememberUpdatedState(if (uiState.isRunning) onAbort else onDismissRequest)
+    val state = rememberSheetValue(show, uiState)
+    val action = if (uiState.isRunning) onAbort else onDismissRequest
     ActionBottomSheet(
         show = show,
         onDismissRequest = onDismissRequest,
@@ -87,7 +85,7 @@ internal fun BatchRGMiuixSheet(
         footer = {
             MiuixDialogButton(
                 text = stringResource(if (state.isRunning) R.string.action_abort else R.string.action_close),
-                onClick = { action() },
+                onClick = action,
                 modifier = Modifier.fillMaxWidth(),
                 primary = true,
             )

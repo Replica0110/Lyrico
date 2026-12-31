@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -32,8 +30,8 @@ internal fun AlbumReplayGainProgressBottomSheetMiuix(
     onAbort: () -> Unit
 ) {
     val show = uiState.showAlbumReplayGainProgressDialog
-    val state by rememberUpdatedState(rememberSheetValue(show, uiState))
-    val action by rememberUpdatedState(if (uiState.isCalculatingAlbumReplayGain) onAbort else onDismissRequest)
+    val state = rememberSheetValue(show, uiState)
+    val action = if (uiState.isCalculatingAlbumReplayGain) onAbort else onDismissRequest
     ActionBottomSheet(
         show = show,
         onDismissRequest = onDismissRequest,
@@ -113,7 +111,7 @@ internal fun AlbumReplayGainProgressBottomSheetMiuix(
             }
             MiuixDialogButton(
                 text = actionLabel,
-                onClick = { action() },
+                onClick = action,
                 modifier = Modifier.fillMaxWidth(),
                 primary = true,
             )

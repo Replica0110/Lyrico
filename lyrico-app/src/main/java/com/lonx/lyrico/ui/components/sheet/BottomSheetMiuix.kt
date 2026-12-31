@@ -12,8 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lonx.lyrico.ui.components.effect.LocalMiuixBackdrop
@@ -42,7 +40,7 @@ internal fun MiuixBottomSheet(
     scrollContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val body by rememberUpdatedState<@Composable () -> Unit>({
+    val body: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             tools?.let {
                 SheetTools(it)
@@ -58,7 +56,7 @@ internal fun MiuixBottomSheet(
                 Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) { it() }
             }
         }
-    })
+    }
     val backdrop = LocalMiuixBackdrop.current
     if (backdrop != null) {
         val panelBackdrop = rememberMiuixPanelBackdrop(backdrop)

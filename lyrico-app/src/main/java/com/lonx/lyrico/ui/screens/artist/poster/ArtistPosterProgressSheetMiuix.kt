@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,12 +32,12 @@ internal fun ArtistPosterProgressSheetMiuix(
     onCancel: () -> Unit,
     onGrantPermission: () -> Unit,
 ) {
-    val state by rememberUpdatedState(rememberSheetValue(show, uiState))
-    val action by rememberUpdatedState(when {
+    val state = rememberSheetValue(show, uiState)
+    val action = when {
         uiState.isRunning -> onCancel
         uiState.permissionIntentSender != null -> onGrantPermission
         else -> onDismissRequest
-    })
+    }
     ActionBottomSheet(
         show = show,
         title = title,
@@ -55,7 +53,7 @@ internal fun ArtistPosterProgressSheetMiuix(
             }
             MiuixDialogButton(
                 text = actionLabel,
-                onClick = { action() },
+                onClick = action,
                 modifier = Modifier.fillMaxWidth(),
                 primary = true,
             )

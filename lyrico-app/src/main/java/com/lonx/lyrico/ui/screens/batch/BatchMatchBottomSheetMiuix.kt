@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -36,8 +34,8 @@ internal fun BatchMatchMiuixSheet(
     onAbort: () -> Unit
 ) {
     val show = uiState.isRunning || uiState.batchProgress != null
-    val state by rememberUpdatedState(rememberSheetValue(show, uiState))
-    val action by rememberUpdatedState(if (uiState.isRunning) onAbort else onDismissRequest)
+    val state = rememberSheetValue(show, uiState)
+    val action = if (uiState.isRunning) onAbort else onDismissRequest
     ActionBottomSheet(
         show = show,
         title = stringResource(R.string.batch_matching_title),
@@ -89,7 +87,7 @@ internal fun BatchMatchMiuixSheet(
         footer = {
             MiuixDialogButton(
                 text = stringResource(if (state.isRunning) R.string.action_abort else R.string.action_close),
-                onClick = { action() },
+                onClick = action,
                 modifier = Modifier.fillMaxWidth(),
                 primary = true,
             )

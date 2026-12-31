@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -307,8 +306,8 @@ internal fun BatchRenameProgressSheet(
     onAbort: () -> Unit
 ) {
     val show = uiState.renameProgress != null
-    val state by rememberUpdatedState(rememberSheetValue(show, uiState))
-    val action by rememberUpdatedState(if (uiState.isRenamingInProgress) onAbort else onDismiss)
+    val state = rememberSheetValue(show, uiState)
+    val action = if (uiState.isRenamingInProgress) onAbort else onDismiss
     MiuixBottomSheet(
         show = show,
         onDismissRequest = { if (!uiState.isRenamingInProgress) onDismiss() },
@@ -317,7 +316,7 @@ internal fun BatchRenameProgressSheet(
         footer = {
             MiuixDialogButton(
                 text = stringResource(if (state.isRenamingInProgress) R.string.action_abort else R.string.confirm),
-                onClick = { action() },
+                onClick = action,
                 modifier = Modifier.fillMaxWidth(),
                 primary = true,
             )

@@ -47,7 +47,9 @@ class SyncedLyricsTest {
     @Test
     fun sweepWrapsThenFadesJustBeforeTheNextLineAndFollowsSeek() {
         val firstLine = "[00:01.00]<00:01.00>${"Wide text ".repeat(8)}<00:05.00>"
-        withLyrics("$firstLine\n${rows()}", 1_400L) {
+        withLyrics("$firstLine\n${rows()}", 1_400L) { timeline ->
+            val nextStartMs = timeline.lines[1].startMs
+            val fadeStartMs = nextStartMs - LYRIC_FADE_LEAD_MS
             val first = redBounds()
             assertFalse(first.isEmpty)
             moveTo(4_700L, 4)
@@ -55,13 +57,13 @@ class SyncedLyricsTest {
             moveTo(5_000L)
             val finished = redBounds()
             assertFalse(finished.isEmpty)
-            moveTo(9_899L)
+            moveTo(fadeStartMs - 1)
             assertEquals(finished, redBounds())
-            moveTo(9_900L, 2)
+            moveTo(fadeStartMs, 2)
             assertFalse(redBounds().isEmpty)
-            moveTo(9_999L)
+            moveTo(nextStartMs - 1)
             assertTrue(redBounds().isEmpty)
-            moveTo(10_000L)
+            moveTo(nextStartMs)
             assertFalse(redBounds("Row 10").isEmpty)
             moveTo(45_200L)
             click("Row 45")
@@ -78,19 +80,21 @@ class SyncedLyricsTest {
             [00:01.00]<00:01.00>Un ruisseau <00:02.00>clair<00:04.00>
             [00:08.00]Next
         """
-        withLyrics(lyrics, 500L, UiEngine.MIUIX) {
+        withLyrics(lyrics, 500L, UiEngine.MIUIX) { timeline ->
+            val nextStartMs = timeline.lines[1].startMs
+            val fadeStartMs = nextStartMs - LYRIC_FADE_LEAD_MS
             val first = listOf("清清小溪", "qing qing xiao xi", "A clear stream", "Un ruisseau clair")
             assertTrue(redBounds().isEmpty)
             moveTo(4_000L)
             val finished = first.associateWith { redBounds(it) }
             for ((label, bounds) in finished) assertFalse(label, bounds.isEmpty)
-            moveTo(7_899L)
+            moveTo(fadeStartMs - 1)
             for ((label, bounds) in finished) assertEquals(label, bounds, redBounds(label))
             val nextTop = top("Next")
-            moveTo(7_900L)
+            moveTo(fadeStartMs)
             assertTrue(redBounds().isEmpty)
             assertEquals(nextTop, top("Next"), 0.1f)
-            moveTo(8_000L)
+            moveTo(nextStartMs)
             for (label in first) assertTrue(label, redBounds(label).isEmpty)
             assertFalse(redBounds("Next").isEmpty)
             moveTo(6_000L)

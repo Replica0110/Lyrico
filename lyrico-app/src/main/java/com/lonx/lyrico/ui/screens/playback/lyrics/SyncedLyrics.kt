@@ -57,7 +57,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
 private const val INACTIVE_LYRIC_ALPHA = 0.48f
-private const val LYRIC_FADE_LEAD_MS = 160L
+internal const val LYRIC_FADE_LEAD_MS = 160L
 internal val LyricPressPadding = 10.dp
 private val LyricRowShape = RoundedCornerShape(12.dp)
 

@@ -1,6 +1,5 @@
 package com.lonx.lyrico.data.settings.backup
 
-import androidx.datastore.preferences.core.Preferences
 import com.lonx.lyrico.data.settings.LegacySettings
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -47,7 +46,7 @@ internal fun Json.encodeSettingsFile(settings: SettingsBackup): ByteArray {
 }
 
 // 不向文件系统解压，限制全部条目的解压总量，清单和所有分组校验完成后才允许写入设置。
-internal fun Json.decodeSettingsFile(input: InputStream, prefs: Preferences): SettingsBackup {
+internal fun Json.decodeSettingsFile(input: InputStream): SettingsBackup {
     val stream = input.buffered()
     stream.mark(2)
     val archive = stream.read() == 'P'.code && stream.read() == 'K'.code
@@ -56,7 +55,7 @@ internal fun Json.decodeSettingsFile(input: InputStream, prefs: Preferences): Se
         readArchive(stream)
     } else {
         val text = stream.readLimited(MAX_BYTES).decodeToString(throwOnInvalidSequence = true)
-        LegacySettings.readBackup(parseToJsonElement(text.removePrefix("\uFEFF")).jsonObject, prefs)
+        LegacySettings.readBackup(parseToJsonElement(text.removePrefix("\uFEFF")).jsonObject)
     }
     backup.validate()
     return backup

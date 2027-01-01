@@ -40,8 +40,7 @@ class SettingsBackupMapperTest {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val mapper = SettingsBackupMapper(json)
 
-    private fun readBackup(raw: String, prefs: Preferences = mutablePreferencesOf()) =
-        json.decodeSettingsFile(raw.byteInputStream(), prefs)
+    private fun readBackup(raw: String) = json.decodeSettingsFile(raw.byteInputStream())
 
     @Test
     fun annotationOptionsAndReadingsSurviveBackupAndLegacyImport() {
@@ -193,9 +192,7 @@ class SettingsBackupMapperTest {
         )
 
         mapper.restore(
-            readBackup(
-                """{"edit_field_visibility_overrides":{"title":false}}""", prefs
-            ),
+            readBackup("""{"edit_field_visibility_overrides":{"title":false}}"""),
             prefs,
         )
 
@@ -212,7 +209,6 @@ class SettingsBackupMapperTest {
         mapper.restore(
             readBackup(
                 """{"edit_field_config":{"overrides":{"title":true}},"edit_field_visibility_overrides":{"title":false}}""",
-                prefs,
             ),
             prefs,
         )
@@ -273,7 +269,7 @@ class SettingsBackupMapperTest {
 
     private fun restoreThroughArchive(backup: SettingsBackup): MutablePreferences {
         val prefs = mutablePreferencesOf()
-        mapper.restore(json.decodeSettingsFile(json.encodeSettingsFile(backup).inputStream(), prefs), prefs)
+        mapper.restore(json.decodeSettingsFile(json.encodeSettingsFile(backup).inputStream()), prefs)
         return prefs
     }
 }

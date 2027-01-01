@@ -10,7 +10,6 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.lonx.lyrico.data.editfield.EditFieldConfigJson
-import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
 import com.lonx.lyrico.data.settings.backup.SettingsBackup
 import com.lonx.lyrico.domain.artist.normalizedArtistKey
 import java.util.UUID
@@ -122,7 +121,7 @@ internal object LegacySettings : DataMigration<Preferences> {
 
     override suspend fun cleanUp() = Unit
 
-    fun readBackup(root: JsonObject, prefs: Preferences): SettingsBackup {
+    fun readBackup(root: JsonObject): SettingsBackup {
         require("format" !in root && "version" !in root)
         val fields = mutableMapOf<String, JsonElement>()
         for ((key, path) in names) root[key]?.let { fields[path] = it }
@@ -135,17 +134,18 @@ internal object LegacySettings : DataMigration<Preferences> {
             fields[SettingPath.ARTIST_SPLIT_CONFIG] =
                 json.encodeToJsonElement(json.decodeFromJsonElement(ArtistSplitConfigSerializer, it))
         }
-        root["edit_field_visibility_overrides"]?.let {
-            val overrides = json.decodeFromJsonElement<Map<String, Boolean>?>(it) ?: return@let
-            val config = root["edit_field_config"]?.let { data -> json.decodeFromJsonElement<EditFieldConfigJson?>(data) }
-                ?.toConfig(overrides) ?: EditFieldConfigRepository.readConfig(prefs).copy(
-                    overrides = EditFieldConfigJson(version = 2, overrides = overrides).toConfig().overrides,
-                )
-            fields[SettingPath.EDIT_FIELD_CONFIG] = json.encodeToJsonElement(EditFieldConfigJson.from(config))
+        val visibility = root["edit_field_visibility_overrides"]?.let {
+            json.decodeFromJsonElement<Map<String, Boolean>?>(it)
         }
-        require(root.isEmpty() || fields.isNotEmpty())
+        require(root.isEmpty() || fields.isNotEmpty() || visibility != null)
         val backup = json.decodeFromJsonElement<SettingsBackup>(JsonObject(fields))
         return backup.copy(
+            editFieldConfig = backup.editFieldConfig?.let {
+                if (visibility == null) it else EditFieldConfigJson.from(it.toConfig(visibility))
+            },
+            legacyFieldVisibility = visibility?.takeIf { backup.editFieldConfig == null }?.let {
+                EditFieldConfigJson(version = 2, overrides = it).toConfig().overrides
+            },
             albumGridColumns = backup.albumGridColumns?.coerceIn(2, 4),
             networkSettings = backup.networkSettings?.normalized(),
             enabledSearchSources = backup.enabledSearchSources.orEmpty()

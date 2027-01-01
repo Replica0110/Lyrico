@@ -27,6 +27,7 @@ import com.lonx.lyrico.data.text.ConversionMode
 import com.lonx.lyrico.plugin.requirePluginUrl
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @Serializable
 internal data class SettingsBackup(
@@ -79,7 +80,8 @@ internal data class SettingsBackup(
     @SerialName(SettingPath.ARTIST_SPLIT_CONFIG) val artistSplitConfig: ArtistSplitConfig? = null,
     @SerialName(SettingPath.ARTIST_POSTER_FOLDER) val artistPosterFolder: String? = null,
     /** 字段顺序、显隐与自定义标签。 */
-    @SerialName(SettingPath.EDIT_FIELD_CONFIG) val editFieldConfig: EditFieldConfigJson? = null
+    @SerialName(SettingPath.EDIT_FIELD_CONFIG) val editFieldConfig: EditFieldConfigJson? = null,
+    @Transient val legacyFieldVisibility: Map<String, Boolean>? = null,
 )
 
 // 导出和恢复时使用同一套校验，避免生成无法恢复的备份。

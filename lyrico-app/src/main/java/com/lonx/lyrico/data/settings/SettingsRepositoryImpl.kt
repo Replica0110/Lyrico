@@ -49,6 +49,9 @@ import java.io.InputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -123,6 +126,8 @@ class SettingsRepositoryImpl(
     private val database: LyricoDatabase? = null,
 ) : SettingsRepository {
     private val networkWrites = Mutex()
+    // 本地和 WebDAV 共用，防止导出混合恢复前后的偏好、插件和语言。
+    private val backupAccess = Mutex()
 
     // Serialize writes until the shared snapshot reflects the committed preferences.
     private suspend fun editNetworkPreferences(change: (MutablePreferences) -> Unit) {
@@ -689,17 +694,19 @@ class SettingsRepositoryImpl(
     }
 
     override suspend fun exportSettings(): ByteArray {
-        val prefs = context.settingsDataStore.data.first()
-        val installed = database?.sourcePluginDao()?.getAll()
-        val backup = readBackup(prefs).copy(
-            language = AppLanguage.current(),
-            artistPosterFolder = decodeArtistPosterFolder(prefs[artistPosterFoldersKey]),
-            plugins = installed?.preferences(),
-            pluginNames = installed?.associate { it.id to it.customName.orEmpty() },
-            subscriptions = database?.pluginSubscriptionDao()?.getSubscriptions()?.map {
-                PluginSubscriptionPreference(it.name, it.url, it.enabled)
-            },
-        )
+        val backup = backupAccess.withLock {
+            val prefs = context.settingsDataStore.data.first()
+            val installed = database?.sourcePluginDao()?.getAll()
+            readBackup(prefs).copy(
+                language = AppLanguage.current(),
+                artistPosterFolder = decodeArtistPosterFolder(prefs[artistPosterFoldersKey]),
+                plugins = installed?.preferences(),
+                pluginNames = installed?.associate { it.id to it.customName.orEmpty() },
+                subscriptions = database?.pluginSubscriptionDao()?.getSubscriptions()?.map {
+                    PluginSubscriptionPreference(it.name, it.url, it.enabled)
+                },
+            )
+        }
         backup.validate()
         return jsonFormatter.encodeSettingsFile(backup)
     }
@@ -722,7 +729,7 @@ class SettingsRepositoryImpl(
 
     override suspend fun importSettings(input: InputStream): Boolean {
         return try {
-            val decoded = jsonFormatter.decodeSettingsFile(input, context.settingsDataStore.data.first())
+            val decoded = jsonFormatter.decodeSettingsFile(input)
             // 目录授权属于当前设备，其他设备的 URI 不能覆盖本机可用的海报目录。
             val folder = decoded.artistPosterFolder?.takeIf { uri ->
                 context.contentResolver.persistedUriPermissions.any {
@@ -730,26 +737,34 @@ class SettingsRepositoryImpl(
                 }
             }
             val backup = if (folder == decoded.artistPosterFolder) decoded else decoded.copy(artistPosterFolder = null)
-            val hasPluginPreferences = backup.plugins != null || backup.pluginNames != null
-            if (database != null && (hasPluginPreferences || backup.subscriptions != null)) {
-                database.withTransaction {
-                    if (hasPluginPreferences) {
-                        database.sourcePluginDao().applyPreferences(backup.plugins, backup.pluginNames)
-                    }
-                    backup.subscriptions?.let { database.pluginSubscriptionDao().restoreSubscriptions(it) }
-                    editNetworkPreferences { applyBackup(backup, it) }
-                }
-            } else {
-                editNetworkPreferences { applyBackup(backup, it) }
-            }
-            // 切换应用语言可能重建 Activity，最后再应用，旧备份缺少语言时保留本机选择。
-            if (backup.language != null && backup.language != AppLanguage.current()) {
-                withContext(Dispatchers.Main.immediate) { backup.language.select() }
+            backupAccess.withLock {
+                currentCoroutineContext().ensureActive()
+                // 开始写入后，即使退出页面也要完成 Room、偏好和应用语言的恢复。
+                withContext(NonCancellable) { restoreBackup(backup) }
             }
             true
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             false
+        }
+    }
+
+    private suspend fun restoreBackup(backup: SettingsBackup) {
+        val hasPluginPreferences = backup.plugins != null || backup.pluginNames != null
+        if (database != null && (hasPluginPreferences || backup.subscriptions != null)) {
+            database.withTransaction {
+                if (hasPluginPreferences) {
+                    database.sourcePluginDao().applyPreferences(backup.plugins, backup.pluginNames)
+                }
+                backup.subscriptions?.let { database.pluginSubscriptionDao().restoreSubscriptions(it) }
+                editNetworkPreferences { applyBackup(backup, it) }
+            }
+        } else {
+            editNetworkPreferences { applyBackup(backup, it) }
+        }
+        // 切换应用语言可能重建 Activity，最后再应用，旧备份缺少语言时保留本机选择。
+        if (backup.language != null && backup.language != AppLanguage.current()) {
+            withContext(Dispatchers.Main.immediate) { backup.language.select() }
         }
     }
 

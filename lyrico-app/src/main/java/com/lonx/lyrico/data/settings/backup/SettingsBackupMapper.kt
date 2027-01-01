@@ -227,6 +227,10 @@ internal class SettingsBackupMapper(private val json: Json) {
             prefs[SettingsPreferenceKeys.ARTIST_INDEX_REBUILD_PENDING] = true
             prefs[SettingsPreferenceKeys.LIBRARY_INDEX_VERSION] = 0
         }
-        backup.editFieldConfig?.let { EditFieldConfigRepository.writeConfig(prefs, it.toConfig()) }
+        // 只有显隐信息时，按写入时的设置保留字段顺序和自定义标签。
+        val fields = backup.editFieldConfig?.toConfig() ?: backup.legacyFieldVisibility?.let {
+            EditFieldConfigRepository.readConfig(prefs).copy(overrides = it)
+        }
+        fields?.let { EditFieldConfigRepository.writeConfig(prefs, it) }
     }
 }

@@ -26,11 +26,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
 @Composable
-internal fun BatchExportMiuixSheet(
-    uiState: BatchExportUiState,
+internal fun BatchFileTransferMiuixSheet(
+    uiState: BatchFileTransferUiState,
     title: String,
     onDismissRequest: () -> Unit,
-    onDismissFinished: () -> Unit,
     onAbort: () -> Unit
 ) {
     val show = uiState.showProgressDialog
@@ -39,7 +38,6 @@ internal fun BatchExportMiuixSheet(
     ActionBottomSheet(
         show = show,
         onDismissRequest = onDismissRequest,
-        onDismissFinished = onDismissFinished,
         allowDismiss = !uiState.isRunning,
         title = title,
         groupContent = true,
@@ -60,8 +58,7 @@ internal fun BatchExportMiuixSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (state.isRunning) stringResource(R.string.batch_export_running)
-                                else stringResource(R.string.batch_replay_gain_total_time, state.totalTimeMillis / 1000.0),
+                                text = state.progressLabel(),
                                 style = MiuixTheme.textStyles.subtitle,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -77,6 +74,7 @@ internal fun BatchExportMiuixSheet(
                         AppLinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth())
                     }
                 }
+                state.taskError?.let { Text(it, style = MiuixTheme.textStyles.main) }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(R.string.batch_replay_gain_success, state.successCount), style = MiuixTheme.textStyles.main)
                     Text(stringResource(R.string.batch_replay_gain_skipped, state.skippedCount), style = MiuixTheme.textStyles.main)

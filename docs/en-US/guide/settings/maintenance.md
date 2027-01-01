@@ -2,7 +2,7 @@
 
 Path: **Settings → Task History**
 
-Tracks all background batch tasks (batch matching, tag editing, renaming, lyrics processing, ReplayGain, exports, etc.).
+Tracks all background batch tasks, including matching, tag editing, renaming, lyrics processing, ReplayGain, lyrics imports, and exports.
 
 - **Filter & Manage**: Filter by task type or status (Queued, Running, Succeeded, Failed, Skipped, Cancelled); cancel active tasks or delete finished records.
 - **Inspect Details**: Open any task to view per-song results under **Succeeded / Failed / Skipped** tabs.

@@ -88,7 +88,7 @@ import com.lonx.lyrico.ui.screens.artist.ArtistSelectionViewModel
 import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterEditViewModel
 import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterFoldersViewModel
 import com.lonx.lyrico.ui.screens.batch.BatchEditViewModel
-import com.lonx.lyrico.ui.screens.batch.BatchExportViewModel
+import com.lonx.lyrico.ui.screens.batch.BatchFileTransferViewModel
 import com.lonx.lyrico.ui.screens.batch.BatchLyricsFormatViewModel
 import com.lonx.lyrico.ui.screens.batch.BatchMatchViewModel
 import com.lonx.lyrico.ui.screens.batch.BatchRenameViewModel
@@ -124,6 +124,7 @@ import com.lonx.lyrico.worker.processor.BatchExportProcessor
 import com.lonx.lyrico.worker.processor.BatchTaskProcessorFactory
 import com.lonx.lyrico.worker.processor.EditTagsProcessor
 import com.lonx.lyrico.worker.processor.LyricsFormatProcessor
+import com.lonx.lyrico.worker.processor.LyricsImportProcessor
 import com.lonx.lyrico.worker.processor.MatchCoverProcessor
 import com.lonx.lyrico.worker.processor.MatchLyricsProcessor
 import com.lonx.lyrico.worker.processor.MatchMetadataProcessor
@@ -320,7 +321,9 @@ val appModule = module {
     single { RenameFilesProcessor(get(), get(), get()) }
     single { EditTagsProcessor(get(), get(), get()) }
     single { BatchExportProcessor(androidContext(), get(), get()) }
-    single { BatchTaskProcessorFactory(mapOf(
+    // 每个 Worker 持有本次导入的目录索引，已有的无状态处理器仍由 Koin 共享。
+    factory { BatchTaskProcessorFactory(mapOf(
+        BatchTaskType.IMPORT_LYRICS to LyricsImportProcessor(androidContext(), get(), get(), get()),
         BatchTaskType.CONVERT_LYRICS_FORMAT to get<LyricsFormatProcessor>(),
         BatchTaskType.SCAN_REPLAY_GAIN to get<ReplayGainProcessor>(),
         BatchTaskType.MATCH_METADATA to get<MatchMetadataProcessor>(),
@@ -388,7 +391,7 @@ val appModule = module {
     viewModel { ArtistPosterEditViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { BatchRenameViewModel(get(), get(), get(), get(), get()) }
     viewModel { CharacterMappingViewModel(get()) }
-    viewModel { BatchExportViewModel(get(), get(), get()) }
+    viewModel { BatchFileTransferViewModel(get(), get(), get(), get()) }
     viewModel { BatchEditViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { BatchReplayGainViewModel(get(), get(), get(), get()) }
     viewModel { BatchLyricsFormatViewModel(get(), get(), get(), get()) }

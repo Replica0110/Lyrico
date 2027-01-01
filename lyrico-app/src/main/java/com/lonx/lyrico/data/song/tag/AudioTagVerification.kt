@@ -15,7 +15,7 @@ internal fun AudioTagMutation.firstMismatch(saved: AudioTagData, pictures: List<
         val values = raw[key].orEmpty()
         if (expected.isEmpty()) {
             if (values.any { it.isNotEmpty() }) return key
-        } else if (values.none { matchesValue(key, expected, it) }) {
+        } else if (values.none { matchesTagValue(key, expected, it) }) {
             return key
         }
     }
@@ -24,7 +24,7 @@ internal fun AudioTagMutation.firstMismatch(saved: AudioTagData, pictures: List<
     return null
 }
 
-private fun matchesValue(key: String, expected: String, actual: String): Boolean {
+internal fun matchesTagValue(key: String, expected: String, actual: String): Boolean {
     if (expected == actual) return true
     if (key == "DATE" && expected.getOrNull(10) == 'T' && expected.replaceRange(10, 11, " ") == actual) return true
     if (key == "GENRE") {

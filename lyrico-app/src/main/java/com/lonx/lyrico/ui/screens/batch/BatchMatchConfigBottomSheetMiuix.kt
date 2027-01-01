@@ -29,7 +29,6 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -86,23 +85,18 @@ internal fun BatchMatchConfigContentMiuix(
         }
         MiuixSheetCard {
             if (singleTarget != null) {
-                // 单字段的匹配类型（如歌词 / 封面）打开即匹配，不需要勾选字段，
-                // 这一项只负责切换「覆盖」还是「补充」
-                CheckboxPreference(
-                    title = stringResource(R.string.batch_match_overwrite_mode),
-                    summary = stringResource(R.string.batch_match_overwrite_mode_summary),
+                SwitchPreference(
+                    title = stringResource(R.string.batch_overwrite_mode),
+                    summary = stringResource(
+                        if (singleTarget == MetadataFieldTarget.COVER) R.string.batch_cover_overwrite_summary
+                        else R.string.batch_lyrics_overwrite_summary
+                    ),
                     checked = config.targetModes[singleTarget] == MetadataWriteMode.OVERWRITE,
                     onCheckedChange = { checked ->
-                        updateTarget(
-                            singleTarget,
-                            true,
-                            if (checked) {
-                                MetadataWriteMode.OVERWRITE
-                            } else {
-                                MetadataWriteMode.SUPPLEMENT
-                            }
-                        )
+                        val mode = if (checked) MetadataWriteMode.OVERWRITE else MetadataWriteMode.SUPPLEMENT
+                        updateTarget(singleTarget, true, mode)
                     },
+                    startAction = { PreferenceIcon(LucideIcons.Replace, PreferenceIconTone.Orange) },
                     insideMargin = PaddingValues(12.dp)
                 )
             }

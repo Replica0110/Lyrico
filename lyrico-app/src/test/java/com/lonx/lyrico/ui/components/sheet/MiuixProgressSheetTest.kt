@@ -19,8 +19,8 @@ import com.lonx.lyrico.ui.screens.artist.ArtistPosterEmbedUiState
 import com.lonx.lyrico.ui.screens.artist.poster.ArtistPosterProgressSheet
 import com.lonx.lyrico.ui.screens.batch.BatchEditSaveProgressSheet
 import com.lonx.lyrico.ui.screens.batch.BatchEditUiState
-import com.lonx.lyrico.ui.screens.batch.BatchExportBottomSheet
-import com.lonx.lyrico.ui.screens.batch.BatchExportUiState
+import com.lonx.lyrico.ui.screens.batch.BatchFileTransferBottomSheet
+import com.lonx.lyrico.ui.screens.batch.BatchFileTransferUiState
 import com.lonx.lyrico.ui.screens.batch.BatchLyricsFormatBottomSheet
 import com.lonx.lyrico.ui.screens.batch.BatchLyricsFormatUiState
 import com.lonx.lyrico.ui.screens.batch.BatchMatchBottomSheet
@@ -81,11 +81,11 @@ class MiuixProgressSheetTest {
     }
 
     @Test
-    fun batchExport() {
-        val start = BatchExportUiState(showProgressDialog = true, isRunning = true, progress = 0 to 0)
+    fun batchFileTransfer() {
+        val start = BatchFileTransferUiState(showProgressDialog = true, isRunning = true, progress = 0 to 0)
         val queued = start.copy(currentTaskId = "task")
-        checkSheet(BatchExportUiState(), start, queued, queued.copy(progress = 2 to 4), "2 / 4") {
-            BatchExportBottomSheet(it, {}, {}, {})
+        checkSheet(BatchFileTransferUiState(), start, queued, queued.copy(progress = 2 to 4), "2 / 4") {
+            BatchFileTransferBottomSheet(it, {}, {})
         }
     }
 

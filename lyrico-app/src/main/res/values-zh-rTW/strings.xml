@@ -111,8 +111,9 @@
     <string name="search_source_tab_style_text_only">僅文字</string>
     <string name="search_source_tab_style_icon_and_text">圖示和文字</string>
     <string name="search_result_track_of_disc">第 %2$s 碟，第 %1$s 軌</string>
-    <string name="batch_match_overwrite_mode">覆寫模式</string>
-    <string name="batch_match_overwrite_mode_summary">開啟後覆寫已有內容，關閉時只補充缺失的部分</string>
+    <string name="batch_overwrite_mode">覆寫模式</string>
+    <string name="batch_lyrics_overwrite_summary">關閉時跳過存在歌詞的音訊</string>
+    <string name="batch_cover_overwrite_summary">關閉時跳過存在封面的音訊</string>
     <string name="batch_match_prefer_filename">依檔名比對</string>
     <string name="batch_match_prefer_filename_summary">忽略內建標籤，一律以檔名作為比對依據</string>
     <!-- 歌詞 -->
@@ -631,6 +632,18 @@
     <string name="lyrics_preview_position">播放進度</string>
     <string name="lyrics_preview_playback_error">無法播放這首歌</string>
     <string name="action_batch_convert_lyrics_format">格式化歌詞</string>
+    <string name="batch_task_import_lyrics">匯入歌詞</string>
+    <string name="batch_import_folder">歌詞位置</string>
+    <string name="batch_import_folder_summary">將同名 .lrc 或 .ttml 檔案中的歌詞寫入音訊</string>
+    <string name="batch_import_choose_folder">選擇資料夾</string>
+    <string name="batch_import_running">正在匯入</string>
+    <string name="batch_folder_permission_failed">無法保留資料夾存取權限，請重新選擇資料夾</string>
+    <string name="batch_selection_expired">選擇已失效，請重新選擇歌曲</string>
+    <string name="audio_name_unavailable">無法讀取音訊檔名</string>
+    <string name="batch_skip_audio_name_changed">匯入期間音訊檔名已變更</string>
+    <string name="batch_lyrics_folder_unavailable">無法存取歌詞所在資料夾</string>
+    <string name="batch_lyrics_file_too_large">歌詞檔案超過 2 MiB</string>
+    <string name="batch_lyrics_file_invalid">歌詞檔案需為 UTF-8 文字</string>
     <string name="action_batch_export_lyrics">匯出歌詞</string>
     <string name="action_batch_export_cover">匯出封面</string>
     <string name="batch_export_running">正在匯出</string>
@@ -689,8 +702,11 @@
     <string name="batch_skip_no_match_detail">缺少比對詳情</string>
     <string name="batch_skip_no_lyrics">沒有內嵌歌詞</string>
     <string name="batch_skip_no_cover">沒有內嵌封面</string>
-    <string name="batch_skip_lyrics_exist">已有歌詞</string>
-    <string name="batch_skip_cover_exists">已有封面</string>
+    <string name="batch_skip_lyrics_exist">存在歌詞</string>
+    <string name="batch_skip_lyrics_file_missing">找不到同名歌詞檔案</string>
+    <string name="batch_skip_lyrics_file_ambiguous">找到多個同名歌詞檔案</string>
+    <string name="batch_skip_lyrics_file_empty">歌詞檔案為空</string>
+    <string name="batch_skip_cover_exists">存在封面</string>
     <string name="batch_skip_lyrics_disabled">未開啟歌詞比對</string>
     <string name="batch_skip_cover_disabled">未開啟封面比對</string>
     <string name="batch_skip_no_lyrics_source">未啟用歌詞來源</string>

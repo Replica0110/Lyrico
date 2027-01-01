@@ -47,12 +47,11 @@ class MatchLyricsProcessor(
 
         val song = songLibraryRepository.getSongByUri(item.songUri)
             ?: throw BatchTaskSkippedException("Song not found")
-        val current = if (mode == MetadataWriteMode.SUPPLEMENT || config.lyricRenderConfig?.annotation?.enabled == true) {
+        val checkCurrent = if (mode == MetadataWriteMode.SUPPLEMENT) ::skipIfLyricsExist else null
+        val current = if (checkCurrent != null || config.lyricRenderConfig?.annotation?.enabled == true) {
             audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true, readPictures = false))
         } else null
-        if (mode == MetadataWriteMode.SUPPLEMENT && !current?.lyrics.isNullOrBlank()) {
-            throw BatchTaskSkippedException("Lyrics already exist")
-        }
+        if (current != null) checkCurrent?.invoke(current)
 
         val sources = config.resolveSources(
             searchSourceProvider.getSources(PluginSourceType.LYRICS),
@@ -148,7 +147,7 @@ class MatchLyricsProcessor(
         if (encoded.isBlank()) throw BatchTaskSkippedException("Lyrics are empty")
 
         onProgress(0.85f)
-        val result = saveAudioTagsUseCase.patch(song.uri, AudioTagData(lyrics = encoded))
+        val result = saveAudioTagsUseCase.patch(song.uri, AudioTagData(lyrics = encoded), checkCurrent)
         if (result !is SaveAudioTagsResult.Success) throw Exception("Write failed")
         onProgress(1f)
         return BatchTaskProcessResult()

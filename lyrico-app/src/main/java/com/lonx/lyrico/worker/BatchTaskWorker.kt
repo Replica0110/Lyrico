@@ -8,10 +8,8 @@ import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
-import com.lonx.lyrico.R
 import com.lonx.lyrico.data.batch.BatchTaskRepository
 import com.lonx.lyrico.data.batch.BatchTaskStatus
-import com.lonx.lyrico.data.batch.BatchTaskType
 import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogRepository
 import com.lonx.lyrico.data.log.AppLogType
@@ -63,7 +61,7 @@ class BatchTaskWorker(
                 return Result.success()
             }
             val task = BatchLyricsConfigSnapshot.prepare(storedTask, settingsRepository, taskRepository)
-            val title = getTaskTitle(task.type)
+            val title = applicationContext.getString(task.type.labelRes)
             val total = task.total
             val startedAt = System.currentTimeMillis()
             val configSummary = BatchTaskLogFormatter.formatConfiguration(task.type, task.configJson)
@@ -282,20 +280,6 @@ class BatchTaskWorker(
                 BatchTaskNotification.NOTIFICATION_ID,
                 notification
             )
-        }
-    }
-
-    private fun getTaskTitle(type: BatchTaskType): String {
-        return when (type) {
-            BatchTaskType.MATCH_METADATA -> applicationContext.getString(R.string.batch_task_match_tags)
-            BatchTaskType.MATCH_LYRICS -> applicationContext.getString(R.string.batch_task_match_lyrics)
-            BatchTaskType.MATCH_COVER -> applicationContext.getString(R.string.batch_task_match_cover)
-            BatchTaskType.EDIT_TAGS -> applicationContext.getString(R.string.batch_task_edit_tags)
-            BatchTaskType.RENAME_FILES -> applicationContext.getString(R.string.batch_task_rename_files)
-            BatchTaskType.CONVERT_LYRICS_FORMAT -> applicationContext.getString(R.string.lyrics_process_title)
-            BatchTaskType.SCAN_REPLAY_GAIN -> applicationContext.getString(R.string.batch_task_scan_replay_gain)
-            BatchTaskType.EXPORT_LYRICS -> applicationContext.getString(R.string.batch_task_export_lyrics)
-            BatchTaskType.EXPORT_COVER -> applicationContext.getString(R.string.batch_task_export_cover)
         }
     }
 

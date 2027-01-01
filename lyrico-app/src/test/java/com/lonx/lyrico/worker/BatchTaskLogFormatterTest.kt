@@ -27,6 +27,7 @@ class BatchTaskLogFormatterTest {
             BatchTaskType.EDIT_TAGS to ("{}" to "modifiedFields=(none)"),
             BatchTaskType.CONVERT_LYRICS_FORMAT to ("""{"concurrency":2}""" to "targetFormat=KEEP"),
             BatchTaskType.SCAN_REPLAY_GAIN to ("""{"concurrency":2}""" to "concurrency=2"),
+            BatchTaskType.IMPORT_LYRICS to ("{}" to "source=AUDIO_DIRECTORY"),
             BatchTaskType.EXPORT_LYRICS to ("{}" to "destination=SELECTED_DIRECTORY"),
             BatchTaskType.EXPORT_COVER to ("{}" to "destination=SELECTED_DIRECTORY"),
         )

@@ -21,10 +21,11 @@ class AudioFileAccess(
     fun getDisplayName(uriString: String): String {
         val uri = uriString.toUri()
         return when (uri.scheme) {
+            // 文档 URI 的末段可能只是 ID，不能用来匹配同名文件。
             "content" -> getOpenableDisplayName(uri)
             "file" -> uri.path?.let(::File)?.name
             else -> File(uriString).name
-        }?.takeIf { it.isNotBlank() } ?: uriString.substringAfterLast("/")
+        }.orEmpty()
     }
 
     fun openReadableDescriptor(uriString: String, trace: (String) -> Unit = {}): ParcelFileDescriptor? {

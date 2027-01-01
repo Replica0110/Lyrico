@@ -17,6 +17,8 @@ Field order and visibility can be customized in **Settings → Tag Editing → E
 - **Custom Tags**: Manage custom tag keys enabled in Edit Fields.
 - **Floating Action Menu (Bottom-Right)**: Quick access to Main Search, Search Lyrics, Search Covers, and Playback.
 
+If Lyrico cannot read the audio filename, choose **Specified folder** and confirm the filename when exporting lyrics or cover art. **Audio folder** uses the audio filename to name the exported file.
+
 ## Searching Metadata, Lyrics & Covers
 
 Open the floating action menu:

@@ -14,6 +14,7 @@ enum class BatchTaskType(
     RENAME_FILES(R.string.batch_task_rename_files),
     CONVERT_LYRICS_FORMAT(R.string.lyrics_process_title),
     SCAN_REPLAY_GAIN(R.string.batch_task_scan_replay_gain),
+    IMPORT_LYRICS(R.string.batch_task_import_lyrics),
     EXPORT_LYRICS(R.string.batch_task_export_lyrics),
     EXPORT_COVER(R.string.batch_task_export_cover)
 }

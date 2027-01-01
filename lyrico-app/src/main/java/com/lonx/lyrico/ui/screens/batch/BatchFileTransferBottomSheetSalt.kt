@@ -25,11 +25,10 @@ import com.moriafly.salt.ui.Text
 
 
 @Composable
-internal fun BatchExportSaltSheet(
-    state: BatchExportUiState,
+internal fun BatchFileTransferSaltSheet(
+    state: BatchFileTransferUiState,
     title: String,
     onDismissRequest: () -> Unit,
-    onDismissFinished: () -> Unit,
     onAbort: () -> Unit
 ) {
     ActionBottomSheet(
@@ -38,7 +37,6 @@ internal fun BatchExportSaltSheet(
         },
         show = state.showProgressDialog,
         onDismissRequest = onDismissRequest,
-        onDismissFinished = onDismissFinished,
         allowDismiss = !state.isRunning,
         title = title,
         groupContent = true,
@@ -56,8 +54,7 @@ internal fun BatchExportSaltSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (state.isRunning) stringResource(R.string.batch_export_running)
-                            else stringResource(R.string.batch_replay_gain_total_time, state.totalTimeMillis / 1000.0),
+                            text = state.progressLabel(),
                             style = SaltTheme.textStyles.sub,
                             color = SaltTheme.colors.subText,
                             maxLines = 1,
@@ -74,6 +71,7 @@ internal fun BatchExportSaltSheet(
                     }
                     AppLinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth())
                 }
+                state.taskError?.let { Text(it, style = SaltTheme.textStyles.main, color = SaltTheme.colors.text) }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(R.string.batch_replay_gain_success, state.successCount), style = SaltTheme.textStyles.main, color = SaltTheme.colors.text)
                     Text(stringResource(R.string.batch_replay_gain_skipped, state.skippedCount), style = SaltTheme.textStyles.main, color = SaltTheme.colors.text)

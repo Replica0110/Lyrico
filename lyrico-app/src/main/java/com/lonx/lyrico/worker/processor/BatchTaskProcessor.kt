@@ -1,5 +1,6 @@
 package com.lonx.lyrico.worker.processor
 
+import com.lonx.audiotag.model.AudioTagData
 import com.lonx.lyrico.data.db.entity.BatchTaskEntity
 import com.lonx.lyrico.data.db.entity.BatchTaskItemEntity
 
@@ -18,3 +19,7 @@ data class BatchTaskProcessResult(
 )
 
 class BatchTaskSkippedException(message: String?) : Exception(message)
+
+internal fun skipIfLyricsExist(tag: AudioTagData) {
+    if (!tag.lyrics.isNullOrBlank()) throw BatchTaskSkippedException("Lyrics already exist")
+}

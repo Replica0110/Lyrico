@@ -42,12 +42,8 @@ class MatchCoverProcessor(
 
         val song = songLibraryRepository.getSongByUri(item.songUri)
             ?: throw BatchTaskSkippedException("Song not found")
-        if (mode == MetadataWriteMode.SUPPLEMENT) {
-            val currentTag = audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true))
-            if (!currentTag.picUrl.isNullOrBlank() || currentTag.pictures.isNotEmpty()) {
-                throw BatchTaskSkippedException("Cover already exists")
-            }
-        }
+        val checkCurrent = if (mode == MetadataWriteMode.SUPPLEMENT) ::skipIfCoverExists else null
+        checkCurrent?.invoke(audioTagRepository.read(song.uri, AudioTagReadOptions(strict = true)))
 
         val sources = config.resolveSources(
             searchSourceProvider.getSources(PluginSourceType.COVER),
@@ -106,10 +102,16 @@ class MatchCoverProcessor(
         val selected = best?.takeIf { it.second >= MIN_MATCH_SCORE }?.first
             ?: throw BatchTaskSkippedException("No reliable cover match")
         onProgress(0.9f)
-        val result = saveAudioTagsUseCase.patch(song.uri, AudioTagData(picUrl = selected.picUrl))
+        val result = saveAudioTagsUseCase.patch(song.uri, AudioTagData(picUrl = selected.picUrl), checkCurrent)
         if (result !is SaveAudioTagsResult.Success) throw Exception("Write failed")
         onProgress(1f)
         return BatchTaskProcessResult()
+    }
+
+    private fun skipIfCoverExists(tag: AudioTagData) {
+        if (!tag.picUrl.isNullOrBlank() || tag.pictures.isNotEmpty()) {
+            throw BatchTaskSkippedException("Cover already exists")
+        }
     }
 
     private companion object {

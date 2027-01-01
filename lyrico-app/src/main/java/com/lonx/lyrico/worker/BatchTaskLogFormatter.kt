@@ -4,6 +4,7 @@ import com.lonx.lyrico.data.batch.BatchTaskType
 import com.lonx.lyrico.data.lyrics.LyricsFormatConfig
 import com.lonx.lyrico.worker.processor.BatchExportTaskConfig
 import com.lonx.lyrico.worker.processor.EditTagsTaskConfig
+import com.lonx.lyrico.worker.processor.LyricsImportTaskConfig
 import com.lonx.lyrico.worker.processor.MatchMetadataTaskConfig
 import com.lonx.lyrico.worker.processor.RenameFilesTaskConfig
 import com.lonx.lyrico.worker.processor.ReplayGainTaskConfig
@@ -72,6 +73,11 @@ internal object BatchTaskLogFormatter {
                 BatchTaskType.EDIT_TAGS -> summarizeEditTagsConfig(configJson)
                 BatchTaskType.CONVERT_LYRICS_FORMAT -> summarizeLyricsFormatConfig(configJson)
                 BatchTaskType.SCAN_REPLAY_GAIN -> summarizeReplayGainConfig(configJson)
+                BatchTaskType.IMPORT_LYRICS -> {
+                    val config = Json.decodeFromString<LyricsImportTaskConfig>(configJson)
+                    val source = if (config.sourceTreeUri == null) "AUDIO_DIRECTORY" else "SELECTED_DIRECTORY"
+                    "source=$source\noverwrite=${config.overwrite}"
+                }
                 BatchTaskType.EXPORT_LYRICS,
                 BatchTaskType.EXPORT_COVER -> summarizeExportConfig(configJson)
             }

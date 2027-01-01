@@ -29,7 +29,6 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.input.ConcurrencyDropdown
 import com.moriafly.salt.ui.Icon
-import com.moriafly.salt.ui.ItemCheck
 import com.moriafly.salt.ui.ItemSwitcher
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
@@ -86,19 +85,20 @@ internal fun BatchMatchConfigContentSalt(
         }
         RoundedColumn {
             if (singleTarget != null) {
-                ItemCheck(
-                        state = config.targetModes[singleTarget] == MetadataWriteMode.OVERWRITE,
-                        onChange = { checked ->
-                            updateTarget(
-                                singleTarget,
-                                true,
-                                if (checked) MetadataWriteMode.OVERWRITE
-                                else MetadataWriteMode.SUPPLEMENT
-                            )
-                        },
-                        text = stringResource(R.string.batch_match_overwrite_mode),
-                        sub = stringResource(R.string.batch_match_overwrite_mode_summary),
-                    )
+                ItemSwitcher(
+                    state = config.targetModes[singleTarget] == MetadataWriteMode.OVERWRITE,
+                    onChange = { checked ->
+                        val mode = if (checked) MetadataWriteMode.OVERWRITE else MetadataWriteMode.SUPPLEMENT
+                        updateTarget(singleTarget, true, mode)
+                    },
+                    text = stringResource(R.string.batch_overwrite_mode),
+                    sub = stringResource(
+                        if (singleTarget == MetadataFieldTarget.COVER) R.string.batch_cover_overwrite_summary
+                        else R.string.batch_lyrics_overwrite_summary
+                    ),
+                    iconPainter = rememberVectorPainter(LucideIcons.Replace),
+                    iconColor = PreferenceIconTone.Orange.color(),
+                )
             }
             ItemSwitcher(
                 state = config.preferFileName,

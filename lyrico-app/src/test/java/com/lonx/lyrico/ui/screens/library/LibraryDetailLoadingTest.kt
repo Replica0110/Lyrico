@@ -79,7 +79,7 @@ class LibraryDetailLoadingTest {
                 setOf(
                     BatchTaskType.MATCH_METADATA, BatchTaskType.MATCH_LYRICS, BatchTaskType.MATCH_COVER,
                     BatchTaskType.CONVERT_LYRICS_FORMAT, BatchTaskType.SCAN_REPLAY_GAIN,
-                    BatchTaskType.EXPORT_LYRICS, BatchTaskType.EXPORT_COVER,
+                    BatchTaskType.IMPORT_LYRICS, BatchTaskType.EXPORT_LYRICS, BatchTaskType.EXPORT_COVER,
                 ),
                 restored,
             )

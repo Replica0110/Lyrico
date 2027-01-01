@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,8 @@ import com.lonx.lyrico.ui.components.fab.FabIconColors
 import com.lonx.lyrico.ui.components.fab.FabMenuItem
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.lyrics.LyricsOrganizationMenu
+import com.lonx.lyrico.ui.components.message.LocalTopMessages
+import com.lonx.lyrico.ui.components.message.MessageKind
 import com.lonx.lyrico.ui.components.sheet.ExportDestinationBottomSheet
 import com.lonx.lyrico.ui.lyrics.rememberAnnotationDraft
 import com.lonx.lyrico.ui.navigation.AppNavigator
@@ -50,61 +53,67 @@ internal fun BoxScope.SongBatchSelectionActions(
     val batchMatchViewModel: BatchMatchViewModel = koinViewModel()
     val batchReplayGainViewModel: BatchReplayGainViewModel = koinViewModel()
     val batchLyricsFormatViewModel: BatchLyricsFormatViewModel = koinViewModel()
-    val batchExportViewModel: BatchExportViewModel = koinViewModel()
+    val transferViewModel: BatchFileTransferViewModel = koinViewModel()
     val batchMatchUiState by batchMatchViewModel.uiState.collectAsStateWithLifecycle()
     val batchReplayGainUiState by batchReplayGainViewModel.uiState.collectAsStateWithLifecycle()
     val batchLyricsFormatUiState by batchLyricsFormatViewModel.uiState.collectAsStateWithLifecycle()
-    val batchExportUiState by batchExportViewModel.uiState.collectAsStateWithLifecycle()
+    val transferState by transferViewModel.uiState.collectAsStateWithLifecycle()
     val matchTargets by batchMatchViewModel.visibleTargets.collectAsStateWithLifecycle()
     val batchMatchConfig by batchMatchViewModel.batchMatchConfig.collectAsStateWithLifecycle()
     val matchSources by batchMatchViewModel.sourcesByType.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val messages = LocalTopMessages.current
+    LaunchedEffect(transferState.errorMessage) {
+        transferState.errorMessage?.let { error ->
+            error.asString(context)?.let { messages.show(it, MessageKind.Error) }
+            transferViewModel.clearErrorMessage()
+        }
+    }
     var showBatchDeleteDialog by remember { mutableStateOf(false) }
-    var showExportDestinationSheet by remember { mutableStateOf(false) }
+    var showImportSheet by remember { mutableStateOf(false) }
     var pendingExportTaskType by remember { mutableStateOf<BatchTaskType?>(null) }
-    val batchExportFolderPickerLauncher = rememberLauncherForActivityResult(
+    val folderPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
-        val taskType = pendingExportTaskType
-        pendingExportTaskType = null
-        if (uri != null && taskType != null) {
+        transferViewModel.onFolderSelected(uri) { folder, writable ->
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, flags)
+                if (writable) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0
+            try {
+                context.contentResolver.takePersistableUriPermission(folder, flags)
+                true
+            } catch (_: SecurityException) {
+                context.contentResolver.persistedUriPermissions.any {
+                    it.uri == folder && it.isReadPermission && (!writable || it.isWritePermission)
+                }
             }
-            batchExportViewModel.setSelectionUris(selectedSongUris.toList())
-            batchExportViewModel.startBatchExport(
-                taskType = taskType,
-                destination = ExportDestination.SELECTED_DIRECTORY,
-                destinationTreeUri = uri
-            )
         }
     }
 
+    BatchLyricsImportConfigBottomSheet(
+        show = showImportSheet,
+        onDismissRequest = { showImportSheet = false },
+        onConfirm = { selectFolder, overwrite ->
+            showImportSheet = false
+            transferViewModel.confirm(
+                selectedSongUris,
+                BatchTaskType.IMPORT_LYRICS,
+                selectFolder = selectFolder,
+                overwrite = overwrite,
+            ) { folderPicker.launch(null) }
+        }
+    )
+
     ExportDestinationBottomSheet(
-        show = showExportDestinationSheet,
-        onDismissRequest = {
-            showExportDestinationSheet = false
-            pendingExportTaskType = null
-        },
+        show = pendingExportTaskType != null,
+        onDismissRequest = { pendingExportTaskType = null },
         onConfirm = { destination ->
             val taskType = pendingExportTaskType ?: return@ExportDestinationBottomSheet
-            showExportDestinationSheet = false
-            when (destination) {
-                ExportDestination.SELECTED_DIRECTORY -> {
-                    batchExportFolderPickerLauncher.launch(null)
-                }
-
-                ExportDestination.AUDIO_DIRECTORY -> {
-                    pendingExportTaskType = null
-                    batchExportViewModel.setSelectionUris(selectedSongUris.toList())
-                    batchExportViewModel.startBatchExport(
-                        taskType = taskType,
-                        destination = ExportDestination.AUDIO_DIRECTORY
-                    )
-                }
-            }
+            pendingExportTaskType = null
+            transferViewModel.confirm(
+                selectedSongUris,
+                taskType,
+                selectFolder = destination == ExportDestination.SELECTED_DIRECTORY,
+            ) { folderPicker.launch(null) }
         }
     )
 
@@ -202,19 +211,10 @@ internal fun BoxScope.SongBatchSelectionActions(
         onAbort = { batchLyricsFormatViewModel.abortBatchConvert() }
     )
 
-    BatchExportBottomSheet(
-        batchExportUiState = batchExportUiState,
-        onDismissRequest = {
-            if (!batchExportUiState.isRunning) {
-                batchExportViewModel.closeProgressDialog()
-            }
-        },
-        onDismissFinished = {
-            if (batchExportUiState.isSuccess) {
-                batchExportViewModel.clearProgressDialog()
-            }
-        },
-        onAbort = { batchExportViewModel.abortBatchExport() }
+    BatchFileTransferBottomSheet(
+        state = transferState,
+        onDismissRequest = transferViewModel::closeProgressDialog,
+        onAbort = transferViewModel::abort
     )
 
 ExpandableFabMenu(
@@ -225,7 +225,7 @@ ExpandableFabMenu(
     style = ExpandableFabMenuStyle.default().copy(
         mainIcon = LucideIcons.Plus
     ),
-    itemCount = 12,
+    itemCount = 13,
     onExpandedChange = onExpandedChange
 ) {
     FabMenuItem(
@@ -264,13 +264,22 @@ ExpandableFabMenu(
     }
 
     FabMenuItem(
+        label = stringResource(R.string.batch_task_import_lyrics),
+        icon = LucideIcons.FileDown,
+        iconTint = FabIconColors.emerald,
+        onClick = {
+            onExpandedChange(false)
+            showImportSheet = true
+        }
+    )
+
+    FabMenuItem(
         label = stringResource(R.string.action_batch_export_lyrics),
         icon = LucideIcons.FileUp,
         iconTint = FabIconColors.cyan,
         onClick = {
             onExpandedChange(false)
             pendingExportTaskType = BatchTaskType.EXPORT_LYRICS
-            showExportDestinationSheet = true
         }
     )
 
@@ -281,7 +290,6 @@ ExpandableFabMenu(
         onClick = {
             onExpandedChange(false)
             pendingExportTaskType = BatchTaskType.EXPORT_COVER
-            showExportDestinationSheet = true
         }
     )
 

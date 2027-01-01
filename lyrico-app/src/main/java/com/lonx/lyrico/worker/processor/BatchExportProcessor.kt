@@ -224,8 +224,7 @@ class BatchExportProcessor(
         return directory.findFile(fileName) ?: directory.createFile(mimeType, fileName)
     }
 
-    private fun BatchTaskItemEntity.baseFileName(): String =
-        fileName.substringBeforeLast(".", missingDelimiterValue = fileName)
+    private fun BatchTaskItemEntity.baseFileName(): String = LyricsFileNames.audioBaseName(fileName)
 
     private companion object {
         const val LYRICS_EXPORT_MIME_TYPE = "application/octet-stream"

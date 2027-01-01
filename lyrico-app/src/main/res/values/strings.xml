@@ -115,8 +115,9 @@
     <string name="folder_ignored">, %1$d ignored</string>
     <string name="ignore_short_audio">Ignore audio shorter than 60 seconds</string>
 
-    <string name="batch_match_overwrite_mode">Overwrite mode</string>
-    <string name="batch_match_overwrite_mode_summary">Overwrite existing content when enabled; only fill in missing content when disabled</string>
+    <string name="batch_overwrite_mode">Overwrite mode</string>
+    <string name="batch_lyrics_overwrite_summary">When off, skip tracks that already have lyrics.</string>
+    <string name="batch_cover_overwrite_summary">When off, skip tracks that already have cover art.</string>
     <string name="batch_match_prefer_filename">Match by file name</string>
     <string name="batch_match_prefer_filename_summary">Ignore embedded tags and always match by file name</string>
     <!-- Lyrics -->
@@ -605,6 +606,18 @@
     <string name="action_format_lyrics">Format lyrics</string>
     <string name="action_format_lyrics_title">Format Lyrics</string>
     <string name="action_batch_convert_lyrics_format">Format Lyrics</string>
+    <string name="batch_task_import_lyrics">Import Lyrics</string>
+    <string name="batch_import_folder">Lyrics folder</string>
+    <string name="batch_import_folder_summary">Embed the matching .lrc or .ttml file in each track</string>
+    <string name="batch_import_choose_folder">Choose folder</string>
+    <string name="batch_import_running">Importing</string>
+    <string name="batch_folder_permission_failed">Cannot keep access to this folder. Choose another folder.</string>
+    <string name="batch_selection_expired">Selection expired. Select the tracks again.</string>
+    <string name="audio_name_unavailable">Cannot read the audio file name</string>
+    <string name="batch_skip_audio_name_changed">Audio file name changed during import</string>
+    <string name="batch_lyrics_folder_unavailable">Cannot access the lyrics folder</string>
+    <string name="batch_lyrics_file_too_large">Lyrics file exceeds 2 MiB</string>
+    <string name="batch_lyrics_file_invalid">Lyrics file must contain UTF-8 text</string>
     <string name="action_batch_export_lyrics">Export Lyrics</string>
     <string name="action_batch_export_cover">Export Covers</string>
     <string name="batch_export_running">Exporting</string>
@@ -692,6 +705,9 @@
     <string name="batch_skip_no_lyrics">No embedded lyrics</string>
     <string name="batch_skip_no_cover">No embedded cover</string>
     <string name="batch_skip_lyrics_exist">Lyrics already exist</string>
+    <string name="batch_skip_lyrics_file_missing">No matching lyrics file</string>
+    <string name="batch_skip_lyrics_file_ambiguous">Multiple lyrics files match this track</string>
+    <string name="batch_skip_lyrics_file_empty">Lyrics file is empty</string>
     <string name="batch_skip_cover_exists">Cover already exists</string>
     <string name="batch_skip_lyrics_disabled">Lyrics matching is off</string>
     <string name="batch_skip_cover_disabled">Cover matching is off</string>

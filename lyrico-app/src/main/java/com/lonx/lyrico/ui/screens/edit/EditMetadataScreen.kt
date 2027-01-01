@@ -457,7 +457,8 @@ internal fun EditMetadataScreen(
                 }
 
                 ExportDestination.AUDIO_DIRECTORY -> {
-                    viewModel.exportLyricsToAudioDirectory(context)
+                    if (uiState.fileName == null) messages.show(context.getString(R.string.audio_name_unavailable), MessageKind.Error)
+                    else viewModel.exportLyricsToAudioDirectory(context)
                 }
             }
         }
@@ -477,7 +478,8 @@ internal fun EditMetadataScreen(
                 }
 
                 ExportDestination.AUDIO_DIRECTORY -> {
-                    pictureEditor.exportCoverToAudioDirectory(context)
+                    if (uiState.fileName == null) messages.show(context.getString(R.string.audio_name_unavailable), MessageKind.Error)
+                    else pictureEditor.exportCoverToAudioDirectory(context)
                 }
             }
         }
@@ -693,8 +695,8 @@ internal fun EditMetadataScreen(
     val fields: LazyListScope.(@Composable () -> Unit) -> Unit = { replayGainHeader ->
         editMetadataFieldItems(fieldsState, fieldsActions, replayGainHeader)
     }
-    val title = uiState.songInfo?.tagData?.title
-        ?: uiState.songInfo?.tagData?.fileName
+    val title = uiState.songInfo?.tagData?.title?.takeIf { it.isNotBlank() }
+        ?: uiState.songInfo?.tagData?.fileName?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.edit_metadata_default_title)
     val onBack = {
         if (externalEditRequestId == null || !uiState.isSaving) closeEditor(saved = uiState.saveSuccess == true)

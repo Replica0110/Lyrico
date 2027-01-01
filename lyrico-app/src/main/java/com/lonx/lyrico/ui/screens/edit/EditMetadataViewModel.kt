@@ -251,10 +251,7 @@ class EditMetadataViewModel(
                             tagData = audioTagData
                         ),
                         originalTagData = if (keepDraft) state.originalTagData else audioTagData,
-                        fileName = displayFileName.substringBeforeLast(
-                            ".",
-                            missingDelimiterValue = displayFileName
-                        ),
+                        fileName = LyricsFileNames.audioBaseName(displayFileName).takeIf { it.isNotBlank() },
                         editingTagData = if (keepDraft) state.editingTagData else draft ?: audioTagData,
                         picture = if (keepDraft) state.picture else displayPicture,
                         originalCover = if (keepDraft) state.originalCover else displayCover,
@@ -766,7 +763,7 @@ class EditMetadataViewModel(
      * 获取导出歌词的默认文件名；没有歌词时返回 null。
      */
     fun getLyricsFileName(): String? =
-        LyricsFileNames.defaultName(_uiState.value.fileName, _uiState.value.editingTagData?.lyrics)
+        LyricsFileNames.defaultName(_uiState.value.fileName ?: "Lyrics", _uiState.value.editingTagData?.lyrics)
 
     /**
      * 导出歌词

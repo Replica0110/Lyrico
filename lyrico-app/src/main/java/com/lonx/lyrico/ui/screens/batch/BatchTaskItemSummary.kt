@@ -34,6 +34,11 @@ private fun skipReasonRes(reason: String, operation: LyricsOperation?): Int? = w
     "No lyrics" -> R.string.batch_skip_no_lyrics
     "No cover" -> R.string.batch_skip_no_cover
     "Lyrics already exist" -> R.string.batch_skip_lyrics_exist
+    "No matching lyrics file" -> R.string.batch_skip_lyrics_file_missing
+    "Multiple matching lyrics files" -> R.string.batch_skip_lyrics_file_ambiguous
+    "Lyrics file is empty" -> R.string.batch_skip_lyrics_file_empty
+    "Audio file name changed" -> R.string.batch_skip_audio_name_changed
+    "Imported lyrics are unchanged" -> R.string.batch_skip_lyrics_unchanged
     "Cover already exists" -> R.string.batch_skip_cover_exists
     "Lyrics matching is disabled" -> R.string.batch_skip_lyrics_disabled
     "Cover matching is disabled" -> R.string.batch_skip_cover_disabled

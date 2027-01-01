@@ -571,6 +571,19 @@ internal object LucideIcons {
         )
     }
 
+    // https://github.com/lucide-icons/lucide/blob/main/icons/replace.svg
+    val Replace: ImageVector by lazy {
+        lucideIcon("replace",
+            "M14 4a1 1 0 0 1 1-1",
+            "M15 10a1 1 0 0 1-1-1",
+            "M21 4a1 1 0 0 0-1-1",
+            "M21 9a1 1 0 0 1-1 1",
+            "m3 7 3 3 3-3",
+            "M6 10V5a2 2 0 0 1 2-2h2",
+            "M4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1Z",
+        )
+    }
+
     val RotateCcw: ImageVector by lazy {
         lucideIcon("rotate-ccw",
             "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",

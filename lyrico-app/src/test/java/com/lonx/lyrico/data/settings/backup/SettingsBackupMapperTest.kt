@@ -28,6 +28,7 @@ import com.lonx.lyrico.data.settings.UiAppearanceSettings
 import com.lonx.lyrico.data.settings.csvToIds
 import com.lonx.lyrico.data.settings.decodeAnnotationOptions
 import com.lonx.lyrico.data.settings.decodeUiAppearance
+import com.lonx.lyrico.data.settings.readLyricsCleanupRules
 import com.lonx.lyrico.data.settings.readNetworkSettings
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -38,6 +39,9 @@ import org.junit.Test
 class SettingsBackupMapperTest {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val mapper = SettingsBackupMapper(json)
+
+    private fun readBackup(raw: String, prefs: Preferences = mutablePreferencesOf()) =
+        json.decodeSettingsFile(raw.byteInputStream(), prefs)
 
     @Test
     fun annotationOptionsAndReadingsSurviveBackupAndLegacyImport() {
@@ -54,9 +58,9 @@ class SettingsBackupMapperTest {
         )
         val key = SettingsPreferenceKeys.ANNOTATION_OPTIONS
         val source = mutablePreferencesOf(key to json.encodeToString(options))
-        val restored = restoreThroughJson(export(source))
+        val restored = restoreThroughArchive(export(source))
         assertEquals(options, json.decodeAnnotationOptions(restored[key]))
-        mapper.restore(json.decodeFromString<SettingsBackup>("{}"), restored)
+        mapper.restore(readBackup("{}"), restored)
         assertEquals(options, json.decodeAnnotationOptions(restored[key]))
         assertFalse(json.decodeAnnotationOptions(null).enabled)
         assertFalse(json.decodeAnnotationOptions("""{"enabled":true,"output":"unknown"}""").enabled)
@@ -83,16 +87,16 @@ class SettingsBackupMapperTest {
     @Test
     fun networkSettingsSurviveBackupExportAndRestore() {
         val settings = NetworkSettings(17, 41, NetworkProxyMode.CUSTOM, NetworkProxyType.SOCKS, "localhost:1080")
-        val prefs = restoreThroughJson(SettingsBackup(networkSettings = settings))
-        val restored = restoreThroughJson(export(prefs))
+        val prefs = restoreThroughArchive(SettingsBackup(networkSettings = settings))
+        val restored = restoreThroughArchive(export(prefs))
         assertEquals(settings, json.readNetworkSettings(restored))
-        mapper.restore(json.decodeFromString<SettingsBackup>("{}"), restored)
+        mapper.restore(readBackup("{}"), restored)
         assertEquals(settings, json.readNetworkSettings(restored))
     }
 
     @Test
     fun removedLyricsInputLimitDoesNotPreventRestoringOlderBackups() {
-        val backup = json.decodeFromString<SettingsBackup>(
+        val backup = readBackup(
             """{"limit_lyrics_input_lines":true,"ui_engine":"salt"}""",
         )
         val prefs = mutablePreferencesOf()
@@ -115,7 +119,7 @@ class SettingsBackupMapperTest {
             ).toConfig(),
         )
         source[SettingsPreferenceKeys.UNCHECKED_SEARCH_RESULT_FIELDS] = setOf("LYRICS", "COVER")
-        val restoredPreferences = restoreThroughJson(export(source))
+        val restoredPreferences = restoreThroughArchive(export(source))
 
         val restored = EditFieldConfigRepository.readConfig(restoredPreferences)
         assertEquals(setOf("lyrics", "tag:CATALOG_ID"), restored.collapsedFields)
@@ -135,7 +139,7 @@ class SettingsBackupMapperTest {
             SettingsPreferenceKeys.ENABLED_SEARCH_SOURCES to "old-source",
         )
 
-        mapper.restore(json.decodeFromString<SettingsBackup>("{}"), prefs)
+        mapper.restore(readBackup("{}"), prefs)
 
         assertEquals(appearance, json.decodeUiAppearance(prefs[SettingsPreferenceKeys.UI_APPEARANCE]))
         assertEquals(setOf("LYRICS"), prefs[SettingsPreferenceKeys.UNCHECKED_SEARCH_RESULT_FIELDS])
@@ -162,7 +166,7 @@ class SettingsBackupMapperTest {
             searchSourceTabStyle = "unknown",
             enabledSearchSources = listOf(" plugin-a ", "plugin-a", "", "plugin-b"),
             artistSplitConfig = ArtistSplitConfig(),
-            lyricsTagLineKeywords = listOf(" a,b ", "b；c", ""),
+            lyricsRules = readBackup("""{"lyrics_tag_line_keywords":[" a,b ","b；c",""]}""").lyricsRules,
         )
 
         mapper.restore(backup, prefs)
@@ -175,7 +179,7 @@ class SettingsBackupMapperTest {
         assertEquals(0, prefs[SettingsPreferenceKeys.LIBRARY_INDEX_VERSION])
         assertEquals(
             listOf("a", "b", "c"),
-            json.decodeFromString<List<String>>(prefs[SettingsPreferenceKeys.LYRICS_TAG_LINE_KEYWORDS]!!),
+            json.readLyricsCleanupRules(prefs).map { it.value },
         )
     }
 
@@ -189,8 +193,8 @@ class SettingsBackupMapperTest {
         )
 
         mapper.restore(
-            json.decodeFromString<SettingsBackup>(
-                """{"edit_field_visibility_overrides":{"title":false}}"""
+            readBackup(
+                """{"edit_field_visibility_overrides":{"title":false}}""", prefs
             ),
             prefs,
         )
@@ -206,9 +210,9 @@ class SettingsBackupMapperTest {
     fun currentFieldConfigTakesPrecedenceOverLegacyVisibility() {
         val prefs = mutablePreferencesOf()
         mapper.restore(
-            SettingsBackup(
-                editFieldConfig = EditFieldConfigJson(overrides = mapOf("title" to true)),
-                editFieldVisibilityOverrides = mapOf("title" to false),
+            readBackup(
+                """{"edit_field_config":{"overrides":{"title":true}},"edit_field_visibility_overrides":{"title":false}}""",
+                prefs,
             ),
             prefs,
         )
@@ -239,7 +243,7 @@ class SettingsBackupMapperTest {
             ),
         )
         val prefs = mutablePreferencesOf(SettingsPreferenceKeys.UI_APPEARANCE to json.encodeToString(appearance))
-        val restored = restoreThroughJson(export(prefs))
+        val restored = restoreThroughArchive(export(prefs))
         assertEquals(appearance, json.decodeUiAppearance(restored[SettingsPreferenceKeys.UI_APPEARANCE]))
     }
 
@@ -250,7 +254,7 @@ class SettingsBackupMapperTest {
             val expected = PlaybackLyricsStyle(sizeSp = 24, font = font, bold = false)
             assertEquals(expected, json.decodeUiAppearance(raw).playbackLyrics)
 
-            val oldBackup = json.decodeFromString<SettingsBackup>("""{"ui_appearance":$raw}""")
+            val oldBackup = readBackup("""{"ui_appearance":$raw}""")
             val preferences = mutablePreferencesOf()
             mapper.restore(oldBackup, preferences)
             val restored = requireNotNull(preferences[SettingsPreferenceKeys.UI_APPEARANCE])
@@ -267,9 +271,9 @@ class SettingsBackupMapperTest {
         emptyList(),
     )
 
-    private fun restoreThroughJson(backup: SettingsBackup): MutablePreferences {
+    private fun restoreThroughArchive(backup: SettingsBackup): MutablePreferences {
         val prefs = mutablePreferencesOf()
-        mapper.restore(json.decodeFromString<SettingsBackup>(json.encodeToString(backup)), prefs)
+        mapper.restore(json.decodeSettingsFile(json.encodeSettingsFile(backup).inputStream(), prefs), prefs)
         return prefs
     }
 }

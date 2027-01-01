@@ -9,7 +9,7 @@ class SettingsPreferencesTest {
 
     @Test
     fun customArtistMatchingAPreviouslyHiddenDefaultOnlyAppearsOnce() {
-        val config = json.decodeArtistSplitConfig(
+        val config = json.decodeFromString(ArtistSplitConfigSerializer,
             """{"customNoSplitArtists":[{"name":"Simon & Garfunkel","id":"custom"}]}"""
         )
         assertEquals(ArtistSplitConfig.DEFAULT_NO_SPLIT_ARTISTS.size, config.noSplitArtists.size)

@@ -429,7 +429,7 @@
 
     <string name="permission_denied_cannot_save">Permission denied, changes not saved</string>
     <string name="import_config">Import Settings</string>
-    <string name="section_backup">Settings backup</string>
+    <string name="section_backup">Local backup</string>
     <string name="export_config">Export Settings</string>
     <string name="export_success">Configuration exported</string>
     <string name="export_failed">Export failed: %1$s</string>

@@ -2,13 +2,16 @@ package com.lonx.lyrico.data.settings
 
 import android.content.Context
 import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.room.withTransaction
 import com.lonx.lyrico.data.batch.BatchMatchConfig
 import com.lonx.lyrico.data.batch.BatchMatchConfigDefaults
+import com.lonx.lyrico.data.db.LyricoDatabase
 import com.lonx.lyrico.data.log.LogRetentionOption
 import com.lonx.lyrico.data.lyrics.AnnotationOptions
 import com.lonx.lyrico.data.lyrics.LyricsFormat
@@ -20,11 +23,18 @@ import com.lonx.lyrico.data.lyrics.normalizedLyricsLineOrder
 import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.metadata.MetadataWriteMode
 import com.lonx.lyrico.data.plugin.PluginMetadataFieldWriteRule
+import com.lonx.lyrico.data.plugin.PluginSubscriptionPreference
 import com.lonx.lyrico.data.plugin.SourceRuntimeConfig
+import com.lonx.lyrico.data.plugin.applyPreferences
+import com.lonx.lyrico.data.plugin.preferences
+import com.lonx.lyrico.data.plugin.restoreSubscriptions
 import com.lonx.lyrico.data.rename.CharacterMappingConfig
 import com.lonx.lyrico.data.rename.CharacterMappingDefaults
 import com.lonx.lyrico.data.settings.backup.SettingsBackup
 import com.lonx.lyrico.data.settings.backup.SettingsBackupMapper
+import com.lonx.lyrico.data.settings.backup.decodeSettingsFile
+import com.lonx.lyrico.data.settings.backup.encodeSettingsFile
+import com.lonx.lyrico.data.settings.backup.validate
 import com.lonx.lyrico.data.song.library.AlbumSortBy
 import com.lonx.lyrico.data.song.library.AlbumSortInfo
 import com.lonx.lyrico.data.song.library.ArtistSortBy
@@ -35,7 +45,10 @@ import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.data.song.search.SearchConfig
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import com.lonx.lyrico.data.text.ConversionMode
+import java.io.InputStream
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -47,6 +60,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -55,7 +69,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 
-internal val Context.settingsDataStore by preferencesDataStore(name = "settings")
+internal val Context.settingsDataStore by preferencesDataStore(
+    name = "settings",
+    produceMigrations = { context -> listOf(LegacySettings, LegacySettings.pluginLayout(context)) },
+)
 
 internal fun decodeArtistPosterFolder(value: String?): String? =
     runCatching { Json.decodeFromString<List<String>>(value ?: "[]") }
@@ -67,7 +84,6 @@ internal fun encodeArtistPosterFolder(uri: String?): String =
 
 object SettingsDefaults {
     const val MONET_ENABLE: Boolean = false
-    val KEY_THEME_COLOR = null
     val CONVERSION_MODE = ConversionMode.NONE
     const val RENAME_FORMAT = "@1 - @2"
 
@@ -104,6 +120,7 @@ object SettingsDefaults {
 class SettingsRepositoryImpl(
     private val context: Context,
     appScope: CoroutineScope,
+    private val database: LyricoDatabase? = null,
 ) : SettingsRepository {
     private val networkWrites = Mutex()
 
@@ -180,81 +197,36 @@ class SettingsRepositoryImpl(
         .stateIn(appScope, SharingStarted.Eagerly, null)
 
     override val lyricFormat: Flow<LyricsFormat>
-        get() = context.settingsDataStore.data.map { preferences ->
-            try {
-                LyricsFormat.valueOf(
-                    preferences[SettingsPreferenceKeys.LYRIC_FORMAT] ?: SettingsDefaults.LYRIC_FORMAT.name
-                )
-            } catch (e: Exception) {
-                SettingsDefaults.LYRIC_FORMAT
-            }
+        get() = context.settingsDataStore.data.map {
+            it.readEnum(SettingsPreferenceKeys.LYRIC_FORMAT, SettingsDefaults.LYRIC_FORMAT)
         }
 
     override val sortInfo: Flow<SongSortInfo>
-        get() = context.settingsDataStore.data.map { preferences ->
-            val sortBy = try {
-                SongSortBy.valueOf(
-                    preferences[SettingsPreferenceKeys.SORT_BY] ?: SettingsDefaults.SORT_BY.name
-                )
-            } catch (e: Exception) {
-                SettingsDefaults.SORT_BY
-            }
-
-            val sortOrder = try {
-                SortOrder.valueOf(
-                    preferences[SettingsPreferenceKeys.SORT_ORDER] ?: SettingsDefaults.SORT_ORDER.name
-                )
-            } catch (e: Exception) {
-                SettingsDefaults.SORT_ORDER
-            }
-
-            SongSortInfo(sortBy, sortOrder)
+        get() = context.settingsDataStore.data.map { prefs ->
+            SongSortInfo(
+                prefs.readEnum(SettingsPreferenceKeys.SORT_BY, SettingsDefaults.SORT_BY),
+                prefs.readEnum(SettingsPreferenceKeys.SORT_ORDER, SettingsDefaults.SORT_ORDER),
+            )
         }
 
     override val albumSortInfo: Flow<AlbumSortInfo>
-        get() = context.settingsDataStore.data.map { preferences ->
-            val sortBy = runCatching {
-                AlbumSortBy.valueOf(
-                    preferences[SettingsPreferenceKeys.ALBUM_SORT_BY]
-                        ?: SettingsDefaults.ALBUM_SORT_BY.name
-                )
-            }.getOrDefault(SettingsDefaults.ALBUM_SORT_BY)
-
-            val sortOrder = runCatching {
-                SortOrder.valueOf(
-                    preferences[SettingsPreferenceKeys.ALBUM_SORT_ORDER]
-                        ?: SettingsDefaults.ALBUM_SORT_ORDER.name
-                )
-            }.getOrDefault(SettingsDefaults.ALBUM_SORT_ORDER)
-
-            AlbumSortInfo(sortBy, sortOrder)
+        get() = context.settingsDataStore.data.map { prefs ->
+            AlbumSortInfo(
+                prefs.readEnum(SettingsPreferenceKeys.ALBUM_SORT_BY, SettingsDefaults.ALBUM_SORT_BY),
+                prefs.readEnum(SettingsPreferenceKeys.ALBUM_SORT_ORDER, SettingsDefaults.ALBUM_SORT_ORDER),
+            )
         }
 
     override val artistSortInfo: Flow<ArtistSortInfo>
-        get() = context.settingsDataStore.data.map { preferences ->
-            val sortBy = runCatching {
-                ArtistSortBy.valueOf(
-                    preferences[SettingsPreferenceKeys.ARTIST_SORT_BY]
-                        ?: SettingsDefaults.ARTIST_SORT_BY.name
-                )
-            }.getOrDefault(SettingsDefaults.ARTIST_SORT_BY)
-
-            val sortOrder = runCatching {
-                SortOrder.valueOf(
-                    preferences[SettingsPreferenceKeys.ARTIST_SORT_ORDER]
-                        ?: SettingsDefaults.ARTIST_SORT_ORDER.name
-                )
-            }.getOrDefault(SettingsDefaults.ARTIST_SORT_ORDER)
-
-            ArtistSortInfo(sortBy, sortOrder)
+        get() = context.settingsDataStore.data.map { prefs ->
+            ArtistSortInfo(
+                prefs.readEnum(SettingsPreferenceKeys.ARTIST_SORT_BY, SettingsDefaults.ARTIST_SORT_BY),
+                prefs.readEnum(SettingsPreferenceKeys.ARTIST_SORT_ORDER, SettingsDefaults.ARTIST_SORT_ORDER),
+            )
         }
 
     override val albumGridColumns: Flow<Int>
-        get() = context.settingsDataStore.data.map { preferences ->
-            val columns = preferences[SettingsPreferenceKeys.ALBUM_GRID_COLUMNS]
-                ?: SettingsDefaults.ALBUM_GRID_COLUMNS
-            columns.coerceIn(2, 4)
-        }
+        get() = context.settingsDataStore.data.map { it.readAlbumGridColumns() }
 
     override val separator: Flow<String>
         get() = context.settingsDataStore.data.map { preferences ->
@@ -307,12 +279,10 @@ class SettingsRepositoryImpl(
             ReplayGainSettings(
                 targetLoudness = preferences[SettingsPreferenceKeys.REPLAY_GAIN_TARGET_LOUDNESS]
                     ?: SettingsDefaults.REPLAY_GAIN_TARGET_LOUDNESS,
-                peakMode = runCatching {
-                    ReplayGainPeakMode.valueOf(
-                        preferences[SettingsPreferenceKeys.REPLAY_GAIN_PEAK_MODE]
-                            ?: SettingsDefaults.REPLAY_GAIN_PEAK_MODE.name
-                    )
-                }.getOrDefault(SettingsDefaults.REPLAY_GAIN_PEAK_MODE)
+                peakMode = preferences.readEnum(
+                    SettingsPreferenceKeys.REPLAY_GAIN_PEAK_MODE,
+                    SettingsDefaults.REPLAY_GAIN_PEAK_MODE,
+                ),
             )
         }
 
@@ -327,17 +297,11 @@ class SettingsRepositoryImpl(
         }
 
     override val searchPageSize: Flow<Int>
-        get() = context.settingsDataStore.data.map { preferences ->
-            preferences[SettingsPreferenceKeys.SEARCH_PAGE_SIZE] ?: SettingsDefaults.SEARCH_PAGE_SIZE
-        }
+        get() = context.settingsDataStore.data.map { it.readSearchPageSize() }
 
     override val searchSourceTabStyle: Flow<SearchSourceTabStyle>
-        get() = context.settingsDataStore.data.map { preferences ->
-            preferences[SettingsPreferenceKeys.SEARCH_SOURCE_TAB_STYLE]
-                ?.let { styleName ->
-                    runCatching { SearchSourceTabStyle.valueOf(styleName) }.getOrNull()
-                }
-                ?: SettingsDefaults.SEARCH_SOURCE_TAB_STYLE
+        get() = context.settingsDataStore.data.map {
+            it.readEnum(SettingsPreferenceKeys.SEARCH_SOURCE_TAB_STYLE, SettingsDefaults.SEARCH_SOURCE_TAB_STYLE)
         }
 
     override val uncheckedSearchResultFields: Flow<Set<MetadataFieldTarget>>
@@ -350,6 +314,14 @@ class SettingsRepositoryImpl(
         context.settingsDataStore.edit { preferences ->
             preferences[SettingsPreferenceKeys.UNCHECKED_SEARCH_RESULT_FIELDS] = fields.map { it.name }.toSet()
         }
+    }
+
+    override val pluginCompactMode: Flow<Boolean> = context.settingsDataStore.data
+        .map { it[SettingsPreferenceKeys.PLUGIN_COMPACT_MODE] ?: false }
+        .distinctUntilChanged()
+
+    override suspend fun savePluginCompactMode(enabled: Boolean) {
+        context.settingsDataStore.edit { it[SettingsPreferenceKeys.PLUGIN_COMPACT_MODE] = enabled }
     }
 
     override val showAllSearchResultFields: Flow<Boolean>
@@ -368,18 +340,10 @@ class SettingsRepositoryImpl(
     }
 
     override val themeMode: Flow<ThemeMode>
-        get() = context.settingsDataStore.data.map { preferences ->
-            val modeName = preferences[SettingsPreferenceKeys.THEME_MODE]
-            if (modeName.isNullOrBlank()) {
-                SettingsDefaults.THEME_MODE
-            } else {
-                try {
-                    ThemeMode.valueOf(modeName)
-                } catch (e: IllegalArgumentException) {
-                    SettingsDefaults.THEME_MODE
-                }
-            }
+        get() = context.settingsDataStore.data.map {
+            it.readEnum(SettingsPreferenceKeys.THEME_MODE, SettingsDefaults.THEME_MODE)
         }
+
     override val keyColor: Flow<ThemeColor>
         get() = context.settingsDataStore.data.map { preferences ->
             ThemeColor.fromArgb(preferences[SettingsPreferenceKeys.KEY_THEME_COLOR])
@@ -392,17 +356,8 @@ class SettingsRepositoryImpl(
         get() = context.settingsDataStore.data.map { jsonFormatter.decodeUiAppearance(it[SettingsPreferenceKeys.UI_APPEARANCE]) }
 
     override val conversionMode: Flow<ConversionMode>
-        get() = context.settingsDataStore.data.map { preferences ->
-            val modeName = preferences[SettingsPreferenceKeys.CONVERSION_MODE]
-            if (modeName.isNullOrBlank()) {
-                ConversionMode.NONE
-            } else {
-                try {
-                    ConversionMode.valueOf(modeName)
-                } catch (e: IllegalArgumentException) {
-                    ConversionMode.NONE
-                }
-            }
+        get() = context.settingsDataStore.data.map {
+            it.readEnum(SettingsPreferenceKeys.CONVERSION_MODE, SettingsDefaults.CONVERSION_MODE)
         }
 
     override val onlyTranslationIfAvailable: Flow<Boolean>
@@ -416,9 +371,7 @@ class SettingsRepositoryImpl(
             preferences[SettingsPreferenceKeys.REMOVE_EMPTY_LINES] ?: SettingsDefaults.REMOVE_EMPTY_LINES
         }
     override val lyricsCleanupRules = context.settingsDataStore.data
-        .distinctUntilChangedBy {
-            it[SettingsPreferenceKeys.LYRICS_TAG_LINE_KEYWORDS] to it[SettingsPreferenceKeys.DISABLED_LYRICS_TAG_LINE_KEYWORDS]
-        }
+        .distinctUntilChangedBy { it[SettingsPreferenceKeys.LYRICS_RULES] }
         .map { jsonFormatter.readLyricsCleanupRules(it) }
     override val lyricsTagLineKeywords = lyricsCleanupRules.map { it.enabledValues() }
 
@@ -427,14 +380,8 @@ class SettingsRepositoryImpl(
         .map { jsonFormatter.decodeAnnotationOptions(it[SettingsPreferenceKeys.ANNOTATION_OPTIONS]) }
 
     override val logRetentionOption: Flow<LogRetentionOption>
-        get() = context.settingsDataStore.data.map { preferences ->
-            val optionName = preferences[SettingsPreferenceKeys.LOG_RETENTION_OPTION]
-            if (optionName.isNullOrBlank()) {
-                SettingsDefaults.LOG_RETENTION_OPTION
-            } else {
-                runCatching { LogRetentionOption.valueOf(optionName) }
-                    .getOrDefault(SettingsDefaults.LOG_RETENTION_OPTION)
-            }
+        get() = context.settingsDataStore.data.map {
+            it.readEnum(SettingsPreferenceKeys.LOG_RETENTION_OPTION, SettingsDefaults.LOG_RETENTION_OPTION)
         }
 
     override val renameFormat: Flow<String>
@@ -720,10 +667,7 @@ class SettingsRepositoryImpl(
     override suspend fun getLyricRenderConfig(): LyricsRenderConfig {
         val prefs = context.settingsDataStore.data.first()
 
-        val format = LyricsFormat.valueOf(
-            prefs[SettingsPreferenceKeys.LYRIC_FORMAT]
-                ?: SettingsDefaults.LYRIC_FORMAT.name
-        )
+        val format = prefs.readEnum(SettingsPreferenceKeys.LYRIC_FORMAT, SettingsDefaults.LYRIC_FORMAT)
 
         val roma = prefs[SettingsPreferenceKeys.ROMA_ENABLED] ?: SettingsDefaults.ROMA_ENABLED
 
@@ -731,10 +675,7 @@ class SettingsRepositoryImpl(
 
         val removeEmptyLines = prefs[SettingsPreferenceKeys.REMOVE_EMPTY_LINES] ?: SettingsDefaults.REMOVE_EMPTY_LINES
         val onlyTranslationIfAvailable = prefs[SettingsPreferenceKeys.ONLY_TRANSLATION_IF_AVAILABLE] ?: SettingsDefaults.ONLY_TRANSLATION_IF_AVAILABLE
-        val conversionMode = ConversionMode.valueOf(
-            prefs[SettingsPreferenceKeys.CONVERSION_MODE]
-                ?: SettingsDefaults.CONVERSION_MODE.name
-        )
+        val conversionMode = prefs.readEnum(SettingsPreferenceKeys.CONVERSION_MODE, SettingsDefaults.CONVERSION_MODE)
         return LyricsRenderConfig(
             format = format,
             showRomanization = roma,
@@ -747,50 +688,78 @@ class SettingsRepositoryImpl(
         )
     }
 
-    override suspend fun exportSettings(): String {
+    override suspend fun exportSettings(): ByteArray {
         val prefs = context.settingsDataStore.data.first()
-        val charMapping = getCharacterMappingConfig()
-        val batchMatchConfig = getBatchMatchConfig()
-        val artistSplitConfig = jsonFormatter.decodeArtistSplitConfig(prefs[SettingsPreferenceKeys.ARTIST_SPLIT_CONFIG])
-        val backup = backupMapper.fromPreferences(
-            prefs, charMapping, batchMatchConfig, artistSplitConfig, getMetadataFieldWriteRules()
+        val installed = database?.sourcePluginDao()?.getAll()
+        val backup = readBackup(prefs).copy(
+            language = AppLanguage.current(),
+            artistPosterFolder = decodeArtistPosterFolder(prefs[artistPosterFoldersKey]),
+            plugins = installed?.preferences(),
+            pluginNames = installed?.associate { it.id to it.customName.orEmpty() },
+            subscriptions = database?.pluginSubscriptionDao()?.getSubscriptions()?.map {
+                PluginSubscriptionPreference(it.name, it.url, it.enabled)
+            },
         )
-
-        return jsonFormatter.encodeToString(backup)
+        backup.validate()
+        return jsonFormatter.encodeSettingsFile(backup)
     }
 
-    override suspend fun importSettings(jsonString: String): Boolean {
-        return try {
-            val backup = jsonFormatter.decodeFromString<SettingsBackup>(jsonString)
+    private fun readBackup(prefs: Preferences): SettingsBackup = backupMapper.fromPreferences(
+        prefs,
+        readCharacterMapping(prefs),
+        readBatchMatchConfig(prefs),
+        jsonFormatter.decodeArtistSplitConfig(prefs[SettingsPreferenceKeys.ARTIST_SPLIT_CONFIG]),
+        readMetadataFieldWriteRules(prefs),
+    )
 
-            editNetworkPreferences { prefs ->
-                backupMapper.restore(backup, prefs)
+    private fun applyBackup(changes: SettingsBackup, prefs: MutablePreferences) {
+        backupMapper.restore(changes, prefs)
+        changes.artistPosterFolder?.let { prefs[artistPosterFoldersKey] = encodeArtistPosterFolder(it) }
+        if (changes.artistSplitConfig != null || changes.artistPosterFolder != null) {
+            prefs[artistPosterRevisionKey] = (prefs[artistPosterRevisionKey] ?: 0L) + 1L
+        }
+    }
+
+    override suspend fun importSettings(input: InputStream): Boolean {
+        return try {
+            val decoded = jsonFormatter.decodeSettingsFile(input, context.settingsDataStore.data.first())
+            // 目录授权属于当前设备，其他设备的 URI 不能覆盖本机可用的海报目录。
+            val folder = decoded.artistPosterFolder?.takeIf { uri ->
+                context.contentResolver.persistedUriPermissions.any {
+                    it.uri.toString() == uri && it.isReadPermission && it.isWritePermission
+                }
+            }
+            val backup = if (folder == decoded.artistPosterFolder) decoded else decoded.copy(artistPosterFolder = null)
+            val hasPluginPreferences = backup.plugins != null || backup.pluginNames != null
+            if (database != null && (hasPluginPreferences || backup.subscriptions != null)) {
+                database.withTransaction {
+                    if (hasPluginPreferences) {
+                        database.sourcePluginDao().applyPreferences(backup.plugins, backup.pluginNames)
+                    }
+                    backup.subscriptions?.let { database.pluginSubscriptionDao().restoreSubscriptions(it) }
+                    editNetworkPreferences { applyBackup(backup, it) }
+                }
+            } else {
+                editNetworkPreferences { applyBackup(backup, it) }
+            }
+            // 切换应用语言可能重建 Activity，最后再应用，旧备份缺少语言时保留本机选择。
+            if (backup.language != null && backup.language != AppLanguage.current()) {
+                withContext(Dispatchers.Main.immediate) { backup.language.select() }
             }
             true
         } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            e.printStackTrace()
+            if (e is CancellationException) throw e
             false
         }
     }
 
+    private fun readCharacterMapping(prefs: Preferences): CharacterMappingConfig =
+        prefs[SettingsPreferenceKeys.CHARACTER_MAPPING_CONFIG]?.let {
+            runCatching { jsonFormatter.decodeFromString<CharacterMappingConfig>(it) }.getOrNull()
+        } ?: CharacterMappingConfig(rules = CharacterMappingDefaults.ALL_BUILTIN_RULES)
+
     override val characterMappingConfig: Flow<CharacterMappingConfig>
-        get() = context.settingsDataStore.data.map { preferences ->
-            val configJson = preferences[SettingsPreferenceKeys.CHARACTER_MAPPING_CONFIG]
-            if (configJson.isNullOrBlank()) {
-                CharacterMappingConfig(
-                    rules = CharacterMappingDefaults.ALL_BUILTIN_RULES
-                )
-            } else {
-                try {
-                    jsonFormatter.decodeFromString<CharacterMappingConfig>(configJson)
-                } catch (e: Exception) {
-                    CharacterMappingConfig(
-                        rules = CharacterMappingDefaults.ALL_BUILTIN_RULES
-                    )
-                }
-            }
-        }
+        get() = context.settingsDataStore.data.map(::readCharacterMapping)
 
     override val artistSplitConfigFlow = context.settingsDataStore.data
         .distinctUntilChangedBy { it[SettingsPreferenceKeys.ARTIST_SPLIT_CONFIG] }
@@ -800,25 +769,19 @@ class SettingsRepositoryImpl(
         .map { it[SettingsPreferenceKeys.ARTIST_INDEX_REBUILD_PENDING] ?: false }
         .distinctUntilChanged()
 
+    private fun readBatchMatchConfig(prefs: Preferences): BatchMatchConfig =
+        prefs[SettingsPreferenceKeys.BATCH_MATCH_CONFIG]?.takeIf { it.isNotBlank() }
+            ?.let(::decodeBatchMatchConfig) ?: BatchMatchConfigDefaults.DEFAULT_CONFIG
+
     override val batchMatchConfig: Flow<BatchMatchConfig>
-        get() = context.settingsDataStore.data.map { preferences ->
-            val configJson = preferences[SettingsPreferenceKeys.BATCH_MATCH_CONFIG]
-            if (configJson.isNullOrBlank()) {
-                BatchMatchConfigDefaults.DEFAULT_CONFIG
-            } else {
-                decodeBatchMatchConfig(configJson)
-            }
-        }
+        get() = context.settingsDataStore.data.map(::readBatchMatchConfig)
+
+    private fun readMetadataFieldWriteRules(prefs: Preferences): List<PluginMetadataFieldWriteRule> =
+        prefs[SettingsPreferenceKeys.METADATA_FIELD_WRITE_RULES]?.takeIf { it.isNotBlank() }
+            ?.let(::decodeMetadataFieldWriteRules).orEmpty()
 
     override val metadataFieldWriteRules: Flow<List<PluginMetadataFieldWriteRule>>
-        get() = context.settingsDataStore.data.map { preferences ->
-            val rulesJson = preferences[SettingsPreferenceKeys.METADATA_FIELD_WRITE_RULES]
-            if (!rulesJson.isNullOrBlank()) {
-                decodeMetadataFieldWriteRules(rulesJson)
-            } else {
-                emptyList()
-            }
-        }
+        get() = context.settingsDataStore.data.map(::readMetadataFieldWriteRules)
 
     override suspend fun saveCharacterMappingConfig(config: CharacterMappingConfig) {
         context.settingsDataStore.edit { preferences ->

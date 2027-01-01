@@ -410,7 +410,7 @@
 
     <string name="permission_denied_cannot_save">权限被拒绝，无法保存更改</string>
     <string name="import_config">导入设置</string>
-    <string name="section_backup">配置备份</string>
+    <string name="section_backup">本地备份</string>
     <string name="export_config">导出设置</string>
     <string name="export_success">配置导出成功</string>
     <string name="export_failed">配置导出失败：%1$s</string>

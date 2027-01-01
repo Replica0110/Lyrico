@@ -7,6 +7,7 @@ import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.log.LogRetentionOption
 import com.lonx.lyrico.data.lyrics.LyricsFormat
+import com.lonx.lyrico.data.settings.AppLanguage
 import com.lonx.lyrico.data.settings.ArtistSeparator
 import com.lonx.lyrico.data.settings.BottomBarStyle
 import com.lonx.lyrico.data.settings.ThemeColor
@@ -23,7 +24,6 @@ import com.lonx.lyrico.ui.lyrics.annotationLanguages
 import com.lonx.lyrico.ui.lyrics.annotationOutputs
 import com.lonx.lyrico.ui.lyrics.annotationPolicies
 import com.lonx.lyrico.ui.lyrics.japaneseReadings
-import com.lonx.lyrico.ui.screens.settings.appearance.AppLanguage
 import com.lonx.lyrico.ui.theme.nameResId
 
 internal val artistSeparators = listOf(

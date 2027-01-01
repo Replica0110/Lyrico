@@ -100,14 +100,7 @@ internal fun PluginManagerScreen(
     var selectedTypeTab by rememberSaveable {
         mutableStateOf(PluginTypeTab.entries.firstOrNull { it.setting.name == target } ?: PluginTypeTab.METADATA)
     }
-    var compactMode by rememberSaveable {
-        mutableStateOf(
-            context.getSharedPreferences(
-                PLUGIN_MANAGER_PREFERENCES,
-                Context.MODE_PRIVATE
-            ).getBoolean(KEY_COMPACT_MODE, false)
-        )
-    }
+    val compactMode by viewModel.compactMode.collectAsState(initial = false)
     val savedPlugins = remember(plugins, selectedTypeTab) {
         plugins
             .filter {
@@ -164,13 +157,7 @@ internal fun PluginManagerScreen(
 
     val salt = LocalUiEngine.current == UiEngine.SALT
     val visuals = if (salt) pluginManagerVisualsSalt() else pluginManagerVisualsMiuix(topAppBarScrollBehavior)
-    val toggleCompactMode: () -> Unit = {
-        compactMode = !compactMode
-        context.getSharedPreferences(
-            PLUGIN_MANAGER_PREFERENCES,
-            Context.MODE_PRIVATE
-        ).edit().putBoolean(KEY_COMPACT_MODE, compactMode).apply()
-    }
+    val toggleCompactMode: () -> Unit = { viewModel.setCompactMode(!compactMode) }
 
     PageScaffold(
         title = stringResource(id = R.string.plugin_manager_title),
@@ -448,6 +435,3 @@ internal fun PluginManagerScreen(
         }
     )
 }
-
-private const val PLUGIN_MANAGER_PREFERENCES = "plugin_manager_preferences"
-private const val KEY_COMPACT_MODE = "compact_mode"

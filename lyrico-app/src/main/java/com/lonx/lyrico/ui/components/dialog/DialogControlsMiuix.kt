@@ -1,6 +1,7 @@
 package com.lonx.lyrico.ui.components.dialog
 
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
@@ -56,6 +57,7 @@ internal fun MiuixDialogTextField(
     readOnly: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.Default,
+    outputTransformation: OutputTransformation? = null,
     borderColor: Color = MiuixTheme.colorScheme.primary,
     trailingIcon: @Composable (() -> Unit)? = null,
 ) {
@@ -68,6 +70,7 @@ internal fun MiuixDialogTextField(
             readOnly = readOnly,
             keyboardOptions = keyboardOptions,
             lineLimits = lineLimits,
+            outputTransformation = outputTransformation,
             colors = GlassTextFieldDefaults.textFieldColors(borderColor = borderColor),
             trailingIcon = trailingIcon,
         )
@@ -80,6 +83,7 @@ internal fun MiuixDialogTextField(
             readOnly = readOnly,
             keyboardOptions = keyboardOptions,
             lineLimits = lineLimits,
+            outputTransformation = outputTransformation,
             colors = TextFieldDefaults.textFieldColors(borderColor = borderColor),
             trailingIcon = trailingIcon,
         )

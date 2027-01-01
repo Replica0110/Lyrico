@@ -1,7 +1,7 @@
 package com.lonx.lyrico.data.settings
 
-import kotlinx.serialization.Serializable
 import java.util.UUID
+import kotlinx.serialization.Serializable
 
 @Serializable
 data class TextRule(
@@ -11,5 +11,3 @@ data class TextRule(
 )
 
 internal fun List<TextRule>.enabledValues(): List<String> = filter { it.enabled }.map { it.value }
-
-internal fun List<TextRule>.disabledValues(): Set<String> = filterNot { it.enabled }.mapTo(mutableSetOf()) { it.value }

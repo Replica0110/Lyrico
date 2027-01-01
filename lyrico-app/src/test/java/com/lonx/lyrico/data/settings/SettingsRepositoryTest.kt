@@ -8,6 +8,7 @@ import com.lonx.lyrico.data.lyrics.AnnotationLanguage
 import com.lonx.lyrico.data.lyrics.AnnotationOptions
 import com.lonx.lyrico.data.lyrics.AnnotationPolicy
 import com.lonx.lyrico.data.network.NetworkCallFactory
+import java.net.Proxy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,7 +30,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import java.net.Proxy
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [35], application = Application::class)
@@ -66,7 +66,7 @@ class SettingsRepositoryTest {
         repository.updateLyricsCleanupRules { listOf(it.first().copy(value = "甲,乙；丙"), it.last().copy(enabled = true)) }
         val backup = repository.exportSettings()
         context.settingsDataStore.edit { it.clear() }
-        assertTrue(repository.importSettings(backup))
+        assertTrue(repository.importSettings(backup.inputStream()))
         assertTrue(repository.artistIndexRebuildPending.first())
         val config = repository.artistSplitConfigFlow.first()
         assertTrue(config.separators.isEmpty())
@@ -104,9 +104,11 @@ class SettingsRepositoryTest {
                 "customNoSplitArtists":[{"name":"甲 & 乙","id":"duo"}]
             }
         """.trimIndent()
-        context.settingsDataStore.edit {
-            it[SettingsPreferenceKeys.ARTIST_SPLIT_CONFIG] = raw
-            it[SettingsPreferenceKeys.LYRICS_TAG_LINE_KEYWORDS] = "作词：\n作曲："
+        context.settingsDataStore.updateData {
+            LegacySettings.migrate(androidx.datastore.preferences.core.mutablePreferencesOf(
+                stringPreferencesKey("artist_split_config") to raw,
+                stringPreferencesKey("lyrics_tag_line_keywords") to "作词：\n作曲：",
+            ))
         }
         val repository = SettingsRepositoryImpl(context, scope)
         val config = repository.artistSplitConfigFlow.first()
@@ -117,7 +119,7 @@ class SettingsRepositoryTest {
         assertEquals(listOf("作词：", "作曲："), repository.lyricsTagLineKeywords.first())
         repository.updateArtistSplitConfig { ArtistSplitConfig() }
         repository.updateLyricsCleanupRules { it.map { rule -> rule.copy(enabled = false) } }
-        assertTrue(repository.importSettings("""{"artist_split_config":$raw,"lyrics_tag_line_keywords":["作词："]}"""))
+        assertTrue(repository.importSettings("""{"artist_split_config":$raw,"lyrics_tag_line_keywords":["作词："]}""".byteInputStream()))
         assertEquals(config, repository.artistSplitConfigFlow.first())
         assertEquals(listOf("作词："), repository.lyricsTagLineKeywords.first())
     }
@@ -143,7 +145,7 @@ class SettingsRepositoryTest {
             assertEquals(expected.copy(policy = policy), repository.lyricRenderConfigFlow.first().annotation)
             assertEquals(expected.copy(policy = policy), repository.getLyricRenderConfig().annotation)
         }
-        assertTrue(repository.importSettings("{}"))
+        assertTrue(repository.importSettings("{}".byteInputStream()))
         assertEquals(expected.copy(policy = AnnotationPolicy.REPLACE), repository.annotationOptions.first())
     }
 
@@ -178,10 +180,10 @@ class SettingsRepositoryTest {
 
         repository.updateNetworkSettings { it.copy(proxyMode = NetworkProxyMode.CUSTOM, proxyAddress = "localhost:8181") }
         assertEquals(Proxy.Type.HTTP, calls.currentClient().proxy?.type())
-        assertTrue(repository.importSettings("""{"network_settings":{"proxyMode":"DIRECT","readTimeoutSeconds":13}}"""))
+        assertTrue(repository.importSettings("""{"network_settings":{"proxyMode":"DIRECT","readTimeoutSeconds":13}}""".byteInputStream()))
         assertEquals(Proxy.NO_PROXY, calls.currentClient().proxy)
         assertEquals(13000, calls.currentClient().readTimeoutMillis)
-        assertTrue(repository.importSettings("{}"))
+        assertTrue(repository.importSettings("{}".byteInputStream()))
         assertEquals(13000, calls.currentClient().readTimeoutMillis)
 
         coroutineScope {

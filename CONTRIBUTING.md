@@ -35,7 +35,8 @@ Android 应用模块的代码按下表归入 `com.lonx.lyrico` 下的对应包�
 | `data/artwork`、`data/artwork/coil` | 封面与海报数据读取及其 Coil 加载适配 |
 | `data/editfield` | 标签编辑字段的定义、注册和配置存取 |
 | `data/db` | Room 的 DAO、实体、查询投影和迁移。移动数据库入口前核对 schema 导出目录及迁移定义 |
-| `data/settings`、`data/settings/backup` | 设置仓库、偏好键、默认值及持久化配置；备份子包承载备份文件类型及其与偏好存储的映射 |
+| `data/settings`、`data/settings/backup` | 设置仓库、偏好键、默认值及持久化配置，备份子包负责文件校验和设置映射，本地与云端共用 ZIP 格式，按功能分组的 JSON 文件放在根目录 |
+| `data/settings/backup/webdav` | WebDAV 账号和手动备份传输，连接凭据仅在本机加密保存 |
 | `data/log`、`data/batch` | 分别承载日志存储、记录入口与脱敏，以及批量任务存储、任务状态和匹配配置。任务执行由 `worker` 负责 |
 | `data/update`、`data/contributor` | 更新与贡献者数据访问、外部响应类型及应用侧数据类型。更新对话框状态归 `ui/update` |
 | `data/lyrics`、`data/metadata`、`data/rename` | 歌词数据与文档结构、标签字段与写入策略配置、重命名及字符映射配置；转换、应用和重命名规则归对应 `domain` 功能 |

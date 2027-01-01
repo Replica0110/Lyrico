@@ -410,7 +410,7 @@
 
     <string name="permission_denied_cannot_save">權限遭拒，無法儲存變更</string>
     <string name="import_config">匯入設定</string>
-    <string name="section_backup">設定備份</string>
+    <string name="section_backup">本機備份</string>
     <string name="export_config">匯出設定</string>
     <string name="export_success">設定匯出成功</string>
     <string name="export_failed">設定匯出失敗：%1$s</string>

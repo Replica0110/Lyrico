@@ -449,13 +449,12 @@ class SettingsViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             var destination = uri
             try {
-                val jsonString = settingsRepository.exportSettings()
-                val bytes = jsonString.toByteArray(Charsets.UTF_8)
+                val bytes = settingsRepository.exportSettings()
                 destination = if (uri == null) {
                     DownloadsFileWriter.write(
                         context = context,
-                        fileName = "lyrico_settings_backup_${System.currentTimeMillis()}.json",
-                        mimeType = "application/json",
+                        fileName = "lyrico_settings_backup_${System.currentTimeMillis()}.zip",
+                        mimeType = "application/zip",
                         bytes = bytes,
                     )
                 } else {
@@ -491,10 +490,9 @@ class SettingsViewModel(
     fun importSettings(context: Context, uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val jsonString = requireNotNull(context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                    inputStream.bufferedReader().use { it.readText() }
-                }) { "Settings import returned no input stream: $uri" }
-                val success = settingsRepository.importSettings(jsonString)
+                val success = requireNotNull(context.contentResolver.openInputStream(uri)) {
+                    "Settings import returned no input stream: $uri"
+                }.use { settingsRepository.importSettings(it) }
                 if (success) {
                     appLogRepository.log(
                         level = AppLogLevel.INFO,

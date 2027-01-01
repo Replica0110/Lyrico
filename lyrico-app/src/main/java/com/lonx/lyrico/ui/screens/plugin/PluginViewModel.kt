@@ -88,6 +88,12 @@ class PluginViewModel(
     val online: PluginDistributionManager
 ) : ViewModel() {
     private val manifestJson = Json { ignoreUnknownKeys = true }
+    val compactMode = settingsRepository.pluginCompactMode
+
+    fun setCompactMode(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.savePluginCompactMode(enabled) }
+    }
+
     val plugins: StateFlow<List<SourcePluginEntity>> =
         repository.observePlugins()
             .combine(PluginLocales.preferences) { plugins, locales ->

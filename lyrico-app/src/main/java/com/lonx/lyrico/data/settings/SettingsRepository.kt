@@ -16,6 +16,7 @@ import com.lonx.lyrico.data.song.library.SongSortInfo
 import com.lonx.lyrico.data.song.search.SearchConfig
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import com.lonx.lyrico.data.text.ConversionMode
+import java.io.InputStream
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -65,6 +66,8 @@ interface SettingsRepository {
     val uncheckedSearchResultFields: Flow<Set<MetadataFieldTarget>>
     suspend fun saveUncheckedSearchResultFields(fields: Set<MetadataFieldTarget>)
     val showAllSearchResultFields: Flow<Boolean>
+    val pluginCompactMode: Flow<Boolean>
+    suspend fun savePluginCompactMode(enabled: Boolean)
     val uiEngine: Flow<UiEngine>
     suspend fun saveUiEngine(engine: UiEngine)
     val themeMode: Flow<ThemeMode>
@@ -121,8 +124,8 @@ interface SettingsRepository {
     suspend fun updateAnnotationOptions(transform: (AnnotationOptions) -> AnnotationOptions)
     suspend fun saveLogRetentionOption(option: LogRetentionOption)
     suspend fun getLyricRenderConfig(): LyricsRenderConfig
-    suspend fun exportSettings(): String
-    suspend fun importSettings(jsonString: String): Boolean
+    suspend fun exportSettings(): ByteArray
+    suspend fun importSettings(input: InputStream): Boolean
     suspend fun saveBatchMatchConfig(config: BatchMatchConfig)
     suspend fun saveMetadataFieldWriteRules(rules: List<PluginMetadataFieldWriteRule>)
     suspend fun saveSourceSettings(sourceId: String, values: Map<String, String>)

@@ -14,6 +14,7 @@ import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.lyrics.LyricsOrganizationMenu
 import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
+import com.lonx.lyrico.ui.components.sheet.SheetItemGroup
 
 
 @Composable
@@ -39,7 +40,7 @@ internal fun LyricsActionSheet(
         onDismissRequest = onDismissRequest,
     ) {
         Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            EditorMenuGroup {
+            SheetItemGroup {
                 LyricsActionItems(
                     hasLyricsSearchSources, onSearchLyrics, onImportLyrics, hasLyrics,
                     onExportLyrics, onConvertSimplifiedToTraditional, onConvertTraditionalToSimplified,

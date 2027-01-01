@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dav_title">WebDAV 备份</string>
+    <string name="dav_account">WebDAV 账号</string>
+    <string name="dav_server_url">服务器地址</string>
+    <string name="dav_path">备份路径</string>
+    <string name="dav_user">用户名</string>
+    <string name="dav_password">密码</string>
+    <string name="dav_connect">连接</string>
+    <string name="dav_test">测试连接</string>
+    <string name="dav_testing">正在测试连接</string>
+    <string name="dav_test_success">连接成功</string>
+    <string name="dav_remove">移除本机账号</string>
+    <string name="dav_remove_hint">移除本机保存的 WebDAV 账号，保留应用设置和云端备份</string>
+    <string name="dav_backup">备份到云端</string>
+    <string name="dav_restore">从云端恢复</string>
+    <string name="dav_backing_up">正在备份设置</string>
+    <string name="dav_backed_up">设置已备份到云端</string>
+    <string name="dav_downloading">正在下载备份</string>
+    <string name="dav_restoring">正在恢复设置</string>
+    <string name="dav_restored">设置已恢复</string>
+    <string name="dav_overwrite">覆盖云端备份？</string>
+    <string name="dav_overwrite_hint">云端已有备份，覆盖后将无法找回原备份</string>
+    <string name="dav_replace">覆盖</string>
+    <string name="dav_restore_hint">将使用云端备份覆盖本机设置</string>
+    <string name="dav_apply">恢复</string>
+    <string name="dav_busy">处理中…</string>
+    <string name="dav_missing">当前目录中没有备份</string>
+    <string name="dav_address_error">请填写不含账号、查询参数和片段的 HTTPS 服务器地址</string>
+    <string name="dav_path_error">请填写相对路径，如 Lyrico</string>
+    <string name="dav_auth_error">请检查 WebDAV 用户名和密码</string>
+    <string name="dav_folder_error">请检查服务器地址、备份路径和 WebDAV 支持情况</string>
+    <string name="dav_permission_error">请检查目录读写权限，或改用已有的可写子目录</string>
+    <string name="dav_network_error">无法连接服务器，请检查网络和服务器地址</string>
+    <string name="dav_server_error">WebDAV 服务器未能完成请求</string>
+    <string name="dav_export_error">无法生成设置备份</string>
+    <string name="dav_data_error">无法读取备份文件</string>
+    <string name="dav_size_error">备份文件过大</string>
+    <string name="dav_storage_error">无法读取本机账号，请移除后重新连接</string>
+</resources>

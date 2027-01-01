@@ -12,6 +12,7 @@ import com.lonx.lyrico.ui.components.editor.EditorSheet
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.icons.PreferenceIconTone
 import com.lonx.lyrico.ui.components.sheet.ItemMenuAction
+import com.lonx.lyrico.ui.components.sheet.SheetItemGroup
 
 
 @Composable
@@ -38,7 +39,7 @@ internal fun CoverOptionsSheet(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
         ) {
-            EditorMenuGroup {
+            SheetItemGroup {
                 if (hasCoverSearchSources) {
                     ItemMenuAction(
                         icon = LucideIcons.ImageSearch,

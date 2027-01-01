@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.lonx.lyrico.data.settings.SettingPath
 import com.lonx.lyrico.data.settings.settingsDataStore
 import kotlinx.coroutines.flow.map
 
@@ -55,7 +56,7 @@ class EditFieldConfigRepository(private val context: Context) {
     }
 
     companion object {
-        private val CONFIG = stringPreferencesKey("edit_field_config")
+        private val CONFIG = stringPreferencesKey(SettingPath.EDIT_FIELD_CONFIG)
         private val LEGACY_VISIBILITY = stringPreferencesKey("edit_field_visibility_overrides")
         private val LEGACY_CUSTOM_TAGS = stringPreferencesKey("custom_tag_settings")
 

@@ -1,7 +1,6 @@
 package com.lonx.lyrico.ui.screens.settings.appearance
 
 import android.os.Build
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.runtime.Composable
@@ -14,8 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lonx.lyrico.data.settings.AppLanguage
 import com.lonx.lyrico.data.settings.BottomBarStyle
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.settings.ThemeColor
@@ -68,22 +67,13 @@ internal fun AppearanceSettingsScreen(navigator: AppNavigator, target: String? =
                 },
             )
 
-            val configuration = LocalConfiguration.current
-            var selectedLanguageTag by remember(configuration) {
-                mutableStateOf(
-                    AppCompatDelegate.getApplicationLocales()[0]?.toLanguageTag().orEmpty()
-                )
-            }
+            var language by remember(LocalConfiguration.current) { mutableStateOf(AppLanguage.current()) }
             Choice(
                 Setting.Language,
-                selectedIndex = AppLanguage.entries.indexOfFirst {
-                    it.languageTag == selectedLanguageTag
-                }.coerceAtLeast(0),
+                selectedIndex = language.ordinal,
                 onSelectedIndexChange = { index ->
-                    selectedLanguageTag = AppLanguage.entries[index].languageTag
-                    AppCompatDelegate.setApplicationLocales(
-                        LocaleListCompat.forLanguageTags(selectedLanguageTag)
-                    )
+                    language = AppLanguage.entries[index]
+                    language.select()
                 }
             )
         }

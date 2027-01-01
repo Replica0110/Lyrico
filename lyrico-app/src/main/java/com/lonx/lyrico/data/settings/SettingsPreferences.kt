@@ -14,62 +14,75 @@ import com.lonx.lyrico.data.lyrics.normalizedLyricsLineOrder
 import com.lonx.lyrico.data.plugin.SourceSettingsStore
 import com.lonx.lyrico.phonetics.PhoneticLanguage
 import com.lonx.lyrico.phonetics.normalizeReadingOverrides
+import kotlin.enums.enumEntries
 import kotlinx.serialization.json.Json
 
 
 internal object SettingsPreferenceKeys {
-    val NETWORK_SETTINGS = stringPreferencesKey("network_settings")
-    val RENAME_FORMAT = stringPreferencesKey("rename_format")
-    val REMOVE_EMPTY_LINES = booleanPreferencesKey("remove_empty_lines")
-    val LYRICS_TAG_LINE_KEYWORDS = stringPreferencesKey("lyrics_tag_line_keywords")
-    val DISABLED_LYRICS_TAG_LINE_KEYWORDS = stringSetPreferencesKey("disabled_lyrics_tag_line_keywords")
-    val ANNOTATION_OPTIONS = stringPreferencesKey("annotation_options")
-    val LYRIC_FORMAT = stringPreferencesKey("lyric_display_mode")
+    val NETWORK_SETTINGS = stringPreferencesKey(SettingPath.NETWORK_SETTINGS)
+    val RENAME_FORMAT = stringPreferencesKey(SettingPath.RENAME_FORMAT)
+    val REMOVE_EMPTY_LINES = booleanPreferencesKey(SettingPath.REMOVE_EMPTY_LINES)
+    val LYRICS_RULES = stringPreferencesKey(SettingPath.LYRICS_RULES)
+    val ANNOTATION_OPTIONS = stringPreferencesKey(SettingPath.ANNOTATION_OPTIONS)
+    val LYRIC_FORMAT = stringPreferencesKey(SettingPath.LYRIC_FORMAT)
     val LAST_SCAN_TIME = longPreferencesKey("last_scan_time")
-    val SORT_BY = stringPreferencesKey("sort_by")
-    val SORT_ORDER = stringPreferencesKey("sort_order")
-    val ALBUM_SORT_BY = stringPreferencesKey("album_sort_by")
-    val ALBUM_SORT_ORDER = stringPreferencesKey("album_sort_order")
-    val ARTIST_SORT_BY = stringPreferencesKey("artist_sort_by")
-    val ARTIST_SORT_ORDER = stringPreferencesKey("artist_sort_order")
-    val ALBUM_GRID_COLUMNS = intPreferencesKey("album_grid_columns")
-    val SEPARATOR = stringPreferencesKey("separator")
-    val LYRIC_LINE_ORDER = stringPreferencesKey("lyric_line_order")
-    val ROMA_ENABLED = booleanPreferencesKey("roma_enabled")
-    val CHECK_UPDATE_ENABLED = booleanPreferencesKey("check_update_enabled")
-    val TRANSLATION_ENABLED = booleanPreferencesKey("translation_enabled")
-    val LYRIC_INDEX_ENABLED = booleanPreferencesKey("lyric_index_enabled")
-    val IGNORE_SHORT_AUDIO = booleanPreferencesKey("ignore_short_audio")
-    val DEFAULT_PLAYER_COMPONENT = stringPreferencesKey("default_player_component")
-    val SEARCH_SOURCE_ORDER = stringPreferencesKey("search_source_order")
-    val ENABLED_SEARCH_SOURCES = stringPreferencesKey("enabled_search_sources")
-    val SEARCH_PAGE_SIZE = intPreferencesKey("search_page_size")
-    val SEARCH_SOURCE_TAB_STYLE = stringPreferencesKey("search_source_tab_style")
-    val UNCHECKED_SEARCH_RESULT_FIELDS = stringSetPreferencesKey("unchecked_search_result_fields")
-    val SHOW_ALL_SEARCH_RESULT_FIELDS = booleanPreferencesKey("show_all_search_result_fields")
-    val THEME_MODE = stringPreferencesKey("theme_mode")
-    val UI_ENGINE = stringPreferencesKey("ui_engine")
-    val MONET_ENABLE = booleanPreferencesKey("monet_enable")
-    val UI_APPEARANCE = stringPreferencesKey("ui_appearance")
+    val SORT_BY = stringPreferencesKey(SettingPath.SORT_BY)
+    val SORT_ORDER = stringPreferencesKey(SettingPath.SORT_ORDER)
+    val ALBUM_SORT_BY = stringPreferencesKey(SettingPath.ALBUM_SORT_BY)
+    val ALBUM_SORT_ORDER = stringPreferencesKey(SettingPath.ALBUM_SORT_ORDER)
+    val ARTIST_SORT_BY = stringPreferencesKey(SettingPath.ARTIST_SORT_BY)
+    val ARTIST_SORT_ORDER = stringPreferencesKey(SettingPath.ARTIST_SORT_ORDER)
+    val ALBUM_GRID_COLUMNS = intPreferencesKey(SettingPath.ALBUM_GRID_COLUMNS)
+    val SEPARATOR = stringPreferencesKey(SettingPath.SEPARATOR)
+    val LYRIC_LINE_ORDER = stringPreferencesKey(SettingPath.LYRIC_LINE_ORDER)
+    val ROMA_ENABLED = booleanPreferencesKey(SettingPath.ROMA_ENABLED)
+    val CHECK_UPDATE_ENABLED = booleanPreferencesKey(SettingPath.CHECK_UPDATE_ENABLED)
+    val TRANSLATION_ENABLED = booleanPreferencesKey(SettingPath.TRANSLATION_ENABLED)
+    val LYRIC_INDEX_ENABLED = booleanPreferencesKey(SettingPath.LYRIC_INDEX_ENABLED)
+    val IGNORE_SHORT_AUDIO = booleanPreferencesKey(SettingPath.IGNORE_SHORT_AUDIO)
+    val DEFAULT_PLAYER_COMPONENT = stringPreferencesKey(SettingPath.DEFAULT_PLAYER_COMPONENT)
+    val SEARCH_SOURCE_ORDER = stringPreferencesKey(SettingPath.SEARCH_SOURCE_ORDER)
+    val ENABLED_SEARCH_SOURCES = stringPreferencesKey(SettingPath.ENABLED_SEARCH_SOURCES)
+    val SEARCH_PAGE_SIZE = intPreferencesKey(SettingPath.SEARCH_PAGE_SIZE)
+    val SEARCH_SOURCE_TAB_STYLE = stringPreferencesKey(SettingPath.SEARCH_SOURCE_TAB_STYLE)
+    val UNCHECKED_SEARCH_RESULT_FIELDS = stringSetPreferencesKey(SettingPath.UNCHECKED_SEARCH_RESULT_FIELDS)
+    val SHOW_ALL_SEARCH_RESULT_FIELDS = booleanPreferencesKey(SettingPath.SHOW_ALL_SEARCH_RESULT_FIELDS)
+    val THEME_MODE = stringPreferencesKey(SettingPath.THEME_MODE)
+    val UI_ENGINE = stringPreferencesKey(SettingPath.UI_ENGINE)
+    val MONET_ENABLE = booleanPreferencesKey(SettingPath.MONET_ENABLE)
+    val UI_APPEARANCE = stringPreferencesKey(SettingPath.UI_APPEARANCE)
 
-    val KEY_THEME_COLOR = intPreferencesKey("theme_color_argb")
-    val ONLY_TRANSLATION_IF_AVAILABLE = booleanPreferencesKey("only_translation_if_available")
-    val CHARACTER_MAPPING_CONFIG = stringPreferencesKey("character_mapping_config")
-    val BATCH_MATCH_CONFIG = stringPreferencesKey("batch_match_config")
-    val METADATA_FIELD_WRITE_RULES = stringPreferencesKey("metadata_field_write_rules")
-    val SOURCE_SETTINGS = stringPreferencesKey("source_settings")
-    val CONVERSION_MODE = stringPreferencesKey("conversion_mode")
-    val LOG_RETENTION_OPTION = stringPreferencesKey("log_retention_option")
-    val ARTIST_SPLIT_CONFIG = stringPreferencesKey("artist_split_config")
+    val KEY_THEME_COLOR = intPreferencesKey(SettingPath.KEY_THEME_COLOR)
+    val ONLY_TRANSLATION_IF_AVAILABLE = booleanPreferencesKey(SettingPath.ONLY_TRANSLATION_IF_AVAILABLE)
+    val CHARACTER_MAPPING_CONFIG = stringPreferencesKey(SettingPath.CHARACTER_MAPPING_CONFIG)
+    val BATCH_MATCH_CONFIG = stringPreferencesKey(SettingPath.BATCH_MATCH_CONFIG)
+    val METADATA_FIELD_WRITE_RULES = stringPreferencesKey(SettingPath.METADATA_FIELD_WRITE_RULES)
+    val SOURCE_SETTINGS = stringPreferencesKey(SettingPath.SOURCE_SETTINGS)
+    val PLUGIN_COMPACT_MODE = booleanPreferencesKey(SettingPath.PLUGIN_COMPACT_MODE)
+    val CONVERSION_MODE = stringPreferencesKey(SettingPath.CONVERSION_MODE)
+    val LOG_RETENTION_OPTION = stringPreferencesKey(SettingPath.LOG_RETENTION_OPTION)
+    val ARTIST_SPLIT_CONFIG = stringPreferencesKey(SettingPath.ARTIST_SPLIT_CONFIG)
     val ARTIST_INDEX_REBUILD_PENDING = booleanPreferencesKey("artist_index_rebuild_pending")
     val LIBRARY_INDEX_VERSION = intPreferencesKey("library_index_version")
-    val REPLAY_GAIN_TARGET_LOUDNESS = doublePreferencesKey("replay_gain_target_loudness")
-    val REPLAY_GAIN_PEAK_MODE = stringPreferencesKey("replay_gain_peak_mode")
+    val REPLAY_GAIN_TARGET_LOUDNESS = doublePreferencesKey(SettingPath.REPLAY_GAIN_TARGET_LOUDNESS)
+    val REPLAY_GAIN_PEAK_MODE = stringPreferencesKey(SettingPath.REPLAY_GAIN_PEAK_MODE)
 }
 
 internal fun Json.decodeUiAppearance(raw: String?): UiAppearanceSettings =
     raw?.let { runCatching { decodeFromString<UiAppearanceSettings>(it) }.getOrNull() }
         ?: UiAppearanceSettings()
+
+// 按应用实际使用的值导出，旧偏好中的失效选项不能让整份备份无法恢复。
+internal inline fun <reified E : Enum<E>> Preferences.readEnum(key: Preferences.Key<String>, default: E): E {
+    val name = this[key] ?: return default
+    return enumEntries<E>().firstOrNull { it.name == name } ?: default
+}
+
+internal fun Preferences.readAlbumGridColumns(): Int =
+    (this[SettingsPreferenceKeys.ALBUM_GRID_COLUMNS] ?: SettingsDefaults.ALBUM_GRID_COLUMNS).coerceIn(2, 4)
+
+internal fun Preferences.readSearchPageSize(): Int =
+    this[SettingsPreferenceKeys.SEARCH_PAGE_SIZE]?.takeIf { it > 0 } ?: SettingsDefaults.SEARCH_PAGE_SIZE
 
 internal fun Json.decodeSourceSettingsStore(raw: String?): SourceSettingsStore {
     return raw
@@ -95,32 +108,16 @@ private fun AnnotationOptions.normalizedReadings() = copy(
 )
 
 internal fun Json.decodeArtistSplitConfig(raw: String?): ArtistSplitConfig =
-    raw?.let { runCatching { decodeFromString(ArtistSplitConfigSerializer, it) }.getOrNull() }
+    raw?.let { runCatching { decodeFromString<ArtistSplitConfig>(it) }.getOrNull() }
         ?: ArtistSplitConfig()
 
-internal fun Json.readLyricsCleanupRules(prefs: Preferences): List<TextRule> {
-    val raw = prefs[SettingsPreferenceKeys.LYRICS_TAG_LINE_KEYWORDS]
-    val keywords = if (raw.isNullOrBlank()) {
-        SettingsDefaults.LYRICS_TAG_LINE_KEYWORDS
-    } else {
-        runCatching { decodeFromString<List<String>>(raw) }.getOrElse { raw.lines() }
-    }
-    return lyricsCleanupRules(keywords, prefs[SettingsPreferenceKeys.DISABLED_LYRICS_TAG_LINE_KEYWORDS])
-}
-
-internal fun lyricsCleanupRules(keywords: List<String>, disabled: Set<String>? = null): List<TextRule> {
-    // 旧版支持在一个字符串里填写多个关键词。新版逐条编辑，保留规则内的标点。
-    val values = if (disabled == null) keywords.flatMap { it.split('\n', ',', '，', ';', '；') } else keywords
-    return values
-        .map { it.trim() }
-        .filter { it.isNotEmpty() }
-        .distinct()
-        .map { TextRule(it, enabled = it !in disabled.orEmpty(), id = it) }
-}
+internal fun Json.readLyricsCleanupRules(prefs: Preferences): List<TextRule> =
+    prefs[SettingsPreferenceKeys.LYRICS_RULES]?.let {
+        runCatching { decodeFromString<List<TextRule>>(it) }.getOrNull()
+    } ?: SettingsDefaults.LYRICS_TAG_LINE_KEYWORDS.map { TextRule(it, id = it) }
 
 internal fun Json.writeLyricsCleanupRules(prefs: MutablePreferences, rules: List<TextRule>) {
-    prefs[SettingsPreferenceKeys.LYRICS_TAG_LINE_KEYWORDS] = encodeToString(rules.map { it.value })
-    prefs[SettingsPreferenceKeys.DISABLED_LYRICS_TAG_LINE_KEYWORDS] = rules.disabledValues()
+    prefs[SettingsPreferenceKeys.LYRICS_RULES] = encodeToString(rules)
 }
 
 internal fun decodeLyricLineOrder(raw: String?): List<LyricsLineTrack> {

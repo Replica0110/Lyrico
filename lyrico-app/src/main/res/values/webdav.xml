@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dav_title">WebDAV backup</string>
+    <string name="dav_account">WebDAV account</string>
+    <string name="dav_server_url">Server URL</string>
+    <string name="dav_path">Backup path</string>
+    <string name="dav_user">Username</string>
+    <string name="dav_password">Password</string>
+    <string name="dav_connect">Connect</string>
+    <string name="dav_test">Test connection</string>
+    <string name="dav_testing">Testing connection…</string>
+    <string name="dav_test_success">Connection successful</string>
+    <string name="dav_remove">Remove account from this device</string>
+    <string name="dav_remove_hint">Remove the saved account from this device? Your settings and cloud backup will be kept.</string>
+    <string name="dav_backup">Back up to cloud</string>
+    <string name="dav_restore">Restore from cloud</string>
+    <string name="dav_backing_up">Backing up settings…</string>
+    <string name="dav_backed_up">Settings backed up</string>
+    <string name="dav_downloading">Downloading backup…</string>
+    <string name="dav_restoring">Restoring settings…</string>
+    <string name="dav_restored">Settings restored</string>
+    <string name="dav_overwrite">Replace cloud backup?</string>
+    <string name="dav_overwrite_hint">This will replace the existing backup with the settings on this device.</string>
+    <string name="dav_replace">Replace</string>
+    <string name="dav_restore_hint">The cloud backup will replace settings on this device.</string>
+    <string name="dav_apply">Restore</string>
+    <string name="dav_busy">Working…</string>
+    <string name="dav_missing">No backup found in this folder</string>
+    <string name="dav_address_error">Enter an HTTPS server URL without credentials, query or fragment</string>
+    <string name="dav_path_error">Enter a path relative to the server URL, such as Lyrico</string>
+    <string name="dav_auth_error">Check your WebDAV username and password</string>
+    <string name="dav_folder_error">Check the server URL, backup path and WebDAV support</string>
+    <string name="dav_permission_error">Check write access or use an existing writable subfolder.</string>
+    <string name="dav_network_error">Cannot reach the server. Check your network and server address.</string>
+    <string name="dav_server_error">The WebDAV server did not complete the request</string>
+    <string name="dav_export_error">Couldn’t create the settings backup</string>
+    <string name="dav_data_error">Couldn’t read the backup file</string>
+    <string name="dav_size_error">The backup file is too large</string>
+    <string name="dav_storage_error">Couldn’t access the saved account. Remove it and reconnect.</string>
+</resources>

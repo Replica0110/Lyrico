@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dav_title">WebDAV 備份</string>
+    <string name="dav_account">WebDAV 帳號</string>
+    <string name="dav_server_url">伺服器位址</string>
+    <string name="dav_path">備份路徑</string>
+    <string name="dav_user">使用者名稱</string>
+    <string name="dav_password">密碼</string>
+    <string name="dav_connect">連線</string>
+    <string name="dav_test">測試連線</string>
+    <string name="dav_testing">正在測試連線</string>
+    <string name="dav_test_success">連線成功</string>
+    <string name="dav_remove">移除本機帳號</string>
+    <string name="dav_remove_hint">移除本機儲存的 WebDAV 帳號，保留應用程式設定和雲端備份</string>
+    <string name="dav_backup">備份到雲端</string>
+    <string name="dav_restore">從雲端復原</string>
+    <string name="dav_backing_up">正在備份設定</string>
+    <string name="dav_backed_up">設定已備份到雲端</string>
+    <string name="dav_downloading">正在下載備份</string>
+    <string name="dav_restoring">正在復原設定</string>
+    <string name="dav_restored">設定已復原</string>
+    <string name="dav_overwrite">覆寫雲端備份？</string>
+    <string name="dav_overwrite_hint">雲端已有備份，覆寫後將無法取回原備份</string>
+    <string name="dav_replace">覆寫</string>
+    <string name="dav_restore_hint">將使用雲端備份覆寫本機設定</string>
+    <string name="dav_apply">復原</string>
+    <string name="dav_busy">處理中…</string>
+    <string name="dav_missing">目前目錄中沒有備份</string>
+    <string name="dav_address_error">請填寫不含帳號、查詢參數和片段的 HTTPS 伺服器位址</string>
+    <string name="dav_path_error">請填寫相對路徑，如 Lyrico</string>
+    <string name="dav_auth_error">請檢查 WebDAV 使用者名稱和密碼</string>
+    <string name="dav_folder_error">請檢查伺服器位址、備份路徑和 WebDAV 支援情況</string>
+    <string name="dav_permission_error">請檢查目錄讀寫權限，或改用已有的可寫入子目錄</string>
+    <string name="dav_network_error">無法連線至伺服器，請檢查網絡和伺服器位址</string>
+    <string name="dav_server_error">WebDAV 伺服器未能完成要求</string>
+    <string name="dav_export_error">無法建立設定備份</string>
+    <string name="dav_data_error">無法讀取備份檔案</string>
+    <string name="dav_size_error">備份檔案過大</string>
+    <string name="dav_storage_error">無法讀取本機帳號，請移除後重新連線</string>
+</resources>

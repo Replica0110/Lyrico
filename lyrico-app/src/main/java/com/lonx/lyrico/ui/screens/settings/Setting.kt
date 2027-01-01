@@ -51,6 +51,7 @@ internal enum class SettingsSection(
     Processing(R.string.section_text_processing, { Setting.Editing }),
     Loudness(R.string.settings_section_loudness, { Setting.Editing }),
     Backup(R.string.section_backup, { Setting.Data }),
+    WebDav(R.string.dav_title, { Setting.Data }),
     Storage(R.string.settings_section_storage, { Setting.Data }),
     Connection(R.string.network_connection, { Setting.Network }),
     Updates(R.string.network_updates, { Setting.Network }),
@@ -230,6 +231,10 @@ internal enum class Setting(
 
     Export(SettingsSection.Backup, R.string.export_config, LucideIcons::FileUp, PreferenceIconTone.Appearance),
     Import(SettingsSection.Backup, R.string.import_config, LucideIcons::FileDown, PreferenceIconTone.Tools),
+
+    DavAccount(SettingsSection.WebDav, R.string.dav_account, LucideIcons::Globe, PreferenceIconTone.Tools),
+    CloudBackup(SettingsSection.WebDav, R.string.dav_backup, LucideIcons::CloudUpload, PreferenceIconTone.Library),
+    CloudRestore(SettingsSection.WebDav, R.string.dav_restore, LucideIcons::CloudDownload, PreferenceIconTone.Appearance),
 
     Storage(
         SettingsSection.Storage, R.string.storage_cache_title, LucideIcons::Database, PreferenceIconTone.Teal,

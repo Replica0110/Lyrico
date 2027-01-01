@@ -85,8 +85,7 @@ internal fun PluginListItemSalt(
                 PluginIcon(plugin.iconPath, pluginName, size = 40.dp)
                 Column(Modifier.weight(1f)) {
                     Text(pluginName, style = SaltTheme.textStyles.main, fontWeight = FontWeight.Medium,
-                        color = SaltTheme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false))
+                        color = SaltTheme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     SaltPluginSubText(pluginTypeText)
                     SaltPluginSubText(stringResource(R.string.plugin_version_with_value, plugin.versionName), Modifier.padding(top = 2.dp))
                     SaltPluginSubText(stringResource(R.string.plugin_api_versions_with_value, plugin.apiVersion, plugin.minHostApiVersion))

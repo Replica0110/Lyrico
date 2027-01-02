@@ -25,9 +25,7 @@ import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.entity.FolderEntity
 import com.lonx.lyrico.data.settings.UiEngine
-import com.lonx.lyrico.data.song.library.SongSortBy
 import com.lonx.lyrico.data.song.library.SongSortInfo
-import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.domain.folder.FolderBreadcrumb
 import com.lonx.lyrico.domain.folder.breadcrumbsTo
 import com.lonx.lyrico.domain.folder.buildFolderTree
@@ -203,13 +201,6 @@ internal fun FolderManagerScreen(
     val showSortAction =
         currentFolder != null && pagerState.currentPage == SONG_TAB_INDEX && currentSongs.isNotEmpty()
 
-    // 再次选择当前排序方式时切换升降序，其余情况从升序开始。
-    fun onSortSelected(sortType: SongSortBy) {
-        val isCurrent = sortInfo.sortBy == sortType
-        val order = if (isCurrent && sortInfo.order == SortOrder.ASC) SortOrder.DESC else SortOrder.ASC
-        viewModel.onSortChange(SongSortInfo(sortBy = sortType, order = order))
-    }
-
     val presentationState = FolderManagerPresentationState(
         title = folderTitle,
         isRoot = currentFolderId == ROOT_FOLDER_ID,
@@ -314,7 +305,8 @@ internal fun FolderManagerScreen(
                 onAddFolder = { folderPickerLauncher.launch(null) },
                 onBreadcrumbClick = { folderId -> navigateToFolder(folderId, forward = false) },
                 onTabSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
-                onSortSelected = ::onSortSelected,
+                onSortByChange = viewModel::onSortByChange,
+                onSortOrderChange = viewModel::onSortOrderChange,
                 onDismissRemove = { showRemoveFolderDialog = false },
                 onConfirmRemove = {
                     showRemoveFolderDialog = false
@@ -330,7 +322,8 @@ internal fun FolderManagerScreen(
                 onAddFolder = { folderPickerLauncher.launch(null) },
                 onBreadcrumbClick = { folderId -> navigateToFolder(folderId, forward = false) },
                 onTabSelected = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
-                onSortSelected = ::onSortSelected,
+                onSortByChange = viewModel::onSortByChange,
+                onSortOrderChange = viewModel::onSortOrderChange,
                 onSelectAll = selectionViewModel::selectAll,
                 onDeselectAll = selectionViewModel::deselectAll,
                 onExitSelection = selectionViewModel::exitSelectionMode,

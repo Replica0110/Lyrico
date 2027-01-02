@@ -7,7 +7,9 @@ import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.LibraryFolderRepository
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
+import com.lonx.lyrico.data.song.library.SongSortBy
 import com.lonx.lyrico.data.song.library.SongSortInfo
+import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.data.song.scan.LibraryScanManager
 import com.lonx.lyrico.data.song.search.LocalSearchType
 import com.lonx.lyrico.data.song.search.SongSearchRepository
@@ -99,10 +101,12 @@ class SongListViewModel(
         }
     }
 
-    fun onSortChange(newSortInfo: SongSortInfo) {
-        viewModelScope.launch {
-            settingsRepository.saveSortInfo(newSortInfo)
-        }
+    fun onSortByChange(sortBy: SongSortBy) {
+        viewModelScope.launch { settingsRepository.saveSongSortBy(sortBy) }
+    }
+
+    fun onSortOrderChange(order: SortOrder) {
+        viewModelScope.launch { settingsRepository.saveSongSortOrder(order) }
     }
     fun refreshSongs(): Job {
         Log.d(TAG, "用户手动刷新歌曲列表")

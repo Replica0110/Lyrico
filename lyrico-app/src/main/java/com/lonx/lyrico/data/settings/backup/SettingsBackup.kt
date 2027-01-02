@@ -10,6 +10,7 @@ import com.lonx.lyrico.data.plugin.PluginPreferences
 import com.lonx.lyrico.data.plugin.PluginSubscriptionPreference
 import com.lonx.lyrico.data.plugin.SourceSettingsStore
 import com.lonx.lyrico.data.rename.CharacterMappingConfig
+import com.lonx.lyrico.data.settings.ALBUM_GRID_COLUMN_RANGE
 import com.lonx.lyrico.data.settings.AppLanguage
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.settings.NetworkSettings
@@ -94,7 +95,7 @@ internal fun SettingsBackup.validate() {
     albumSortBy?.let { AlbumSortBy.valueOf(it) }
     artistSortBy?.let { ArtistSortBy.valueOf(it) }
     listOfNotNull(sortOrder, albumSortOrder, artistSortOrder).forEach { SortOrder.valueOf(it) }
-    albumGridColumns?.let { require(it in 2..4) }
+    albumGridColumns?.let { require(it in ALBUM_GRID_COLUMN_RANGE) }
     searchPageSize?.let { require(it > 0) }
     searchSourceTabStyle?.let { SearchSourceTabStyle.valueOf(it) }
     logRetentionOption?.let { LogRetentionOption.valueOf(it) }

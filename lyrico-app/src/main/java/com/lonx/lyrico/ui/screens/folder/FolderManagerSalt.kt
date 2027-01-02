@@ -2,6 +2,7 @@
 
 package com.lonx.lyrico.ui.screens.folder
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -19,8 +20,8 @@ import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldContentPadding
 import com.lonx.lyrico.ui.components.tabs.AppTabs
 import com.moriafly.salt.ui.ItemTip
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
+import com.moriafly.salt.ui.Text
+import com.moriafly.salt.ui.popup.PopupActionMenu
 import com.moriafly.salt.ui.popup.rememberPopupState
 
 
@@ -31,12 +32,12 @@ internal fun FolderManagerSalt(
     onAddFolder: () -> Unit,
     onBreadcrumbClick: (Long) -> Unit,
     onTabSelected: (Int) -> Unit,
-    onSortSelected: (SongSortBy) -> Unit,
+    onSortByChange: (SongSortBy) -> Unit,
+    onSortOrderChange: (SortOrder) -> Unit,
     onDismissRemove: () -> Unit,
     onConfirmRemove: () -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
-    val sortPopupState = rememberPopupState()
     PageScaffold(
         title = state.title,
         onBack = onBack,
@@ -50,26 +51,34 @@ internal fun FolderManagerSalt(
                 )
             }
             if (state.showSortAction) {
-                SaltIconButton(
-                    icon = LucideIcons.Sort,
-                    label = stringResource(R.string.cd_sort),
-                    onClick = { sortPopupState.expend() },
-                )
-                PopupMenu(
-                    expanded = sortPopupState.expend,
-                    onDismissRequest = sortPopupState::dismiss,
-                ) {
-                    SongSortBy.entries.forEach { sortType ->
-                        val isSelected = state.sortInfo.sortBy == sortType
-                        PopupMenuItem(
-                            text = stringResource(sortType.labelRes),
-                            selected = isSelected,
-                            sub = if (isSelected) sortOrderLabel(state.sortInfo.order) else null,
-                            onClick = {
-                                sortPopupState.dismiss()
-                                onSortSelected(sortType)
-                            },
-                        )
+                Box {
+                    val popup = rememberPopupState()
+                    SaltIconButton(
+                        icon = LucideIcons.Sort,
+                        label = stringResource(R.string.cd_sort),
+                        onClick = popup::expend,
+                    )
+                    PopupActionMenu(
+                        expanded = popup.expend,
+                        onDismissRequest = popup::dismiss,
+                    ) {
+                        SortOrder.entries.forEach { direction ->
+                            radioItem(
+                                text = { Text(stringResource(direction.labelRes)) },
+                                selected = direction == state.sortInfo.order,
+                                onClick = { onSortOrderChange(direction) },
+                                closeOnClick = false,
+                            )
+                        }
+                        divider()
+                        SongSortBy.entries.forEach { field ->
+                            radioItem(
+                                text = { Text(stringResource(field.labelRes)) },
+                                selected = field == state.sortInfo.sortBy,
+                                onClick = { onSortByChange(field) },
+                                closeOnClick = false,
+                            )
+                        }
                     }
                 }
             }
@@ -112,14 +121,6 @@ internal fun FolderManagerSalt(
         onConfirm = onConfirmRemove,
     )
 }
-
-@Composable
-private fun sortOrderLabel(order: SortOrder): String = stringResource(
-    when (order) {
-        SortOrder.ASC -> R.string.sort_ascending
-        SortOrder.DESC -> R.string.sort_descending
-    }
-)
 
 /** 移除已添加目录的确认框；内容在关闭动画期间仍需可见，因此按 [folder] 是否为空渲染。 */
 @Composable

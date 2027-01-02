@@ -30,9 +30,8 @@ import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
 import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.input.MiuixMenuButton
+import com.lonx.lyrico.ui.components.library.LibrarySortMenuMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldPageWindowInsets
-import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -49,7 +48,8 @@ internal fun SongsPageMiuix(
     isContentScrolled: () -> Boolean,
     onSettings: () -> Unit,
     onSearch: () -> Unit,
-    onSortChange: (SongSortInfo) -> Unit,
+    onSortByChange: (SongSortBy) -> Unit,
+    onSortOrderChange: (SortOrder) -> Unit,
     onSelectAll: (List<SongListRow>) -> Unit,
     onDeselectAll: () -> Unit,
     onExitSelection: () -> Unit,
@@ -131,42 +131,17 @@ internal fun SongsPageMiuix(
                                             contentDescription = stringResource(R.string.cd_search)
                                         )
                                     }
-                                    val sortTypes = SongSortBy.entries.toList()
-                                    val sortEntries = DropdownEntry(
-                                        items = sortTypes.mapIndexed { _, sortBy ->
-                                            val isSelected = sortInfo.sortBy == sortBy
+                                    LibrarySortMenuMiuix(
+                                        order = sortInfo.order,
+                                        onOrderChange = onSortOrderChange,
+                                        fields = SongSortBy.entries.map { field ->
                                             DropdownItem(
-                                                text = stringResource(sortBy.labelRes),
-                                                selected = isSelected,
-                                                summary = if (isSelected) {
-                                                    stringResource(
-                                                        when (sortInfo.order) {
-                                                            SortOrder.ASC -> R.string.sort_ascending
-                                                            SortOrder.DESC -> R.string.sort_descending
-                                                        }
-                                                    )
-                                                } else {
-                                                    null
-                                                },
-                                                onClick = {
-                                                    val newOrder = if (isSelected) {
-                                                        if (sortInfo.order == SortOrder.ASC) SortOrder.DESC else SortOrder.ASC
-                                                    } else {
-                                                        SortOrder.ASC
-                                                    }
-                                                    onSortChange(SongSortInfo(sortBy, newOrder))
-                                                }
+                                                text = stringResource(field.labelRes),
+                                                selected = field == sortInfo.sortBy,
+                                                onClick = { onSortByChange(field) },
                                             )
-                                        }
+                                        },
                                     )
-                                    MiuixMenuButton(
-                                        entries = listOf(sortEntries),
-                                    ) {
-                                        Icon(
-                                            imageVector = LucideIcons.Sort,
-                                            contentDescription = stringResource(R.string.cd_sort)
-                                        )
-                                    }
                                 }
                             )
                         }

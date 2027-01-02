@@ -12,7 +12,10 @@ In Artist and Album detail views, track numbers appear on the left (`track (disc
 
 ## Sorting and Local Search
 
-- **Sorting**: Tap the sort button at the top of any list to change sort order (Songs: title, artist, album, date modified, date added, file size, duration, extension; Artists: name, song count, album count; Albums: name, artist, song count, year).
+- Tap **Sort** in the top bar. Choose **Ascending** or **Descending** at the top of the menu and a field below. Changing the field keeps the current order. On **Albums**, you can also set the number of grid columns at the bottom of the menu.
+  - On **Songs**, sort by Title, Artists, Album, Date Modified, Date Added, File Size, Duration, and Extension.
+  - On **Artists**, sort by Name, Song count, and Album count.
+  - On **Albums**, sort by Album, Album Artist, Song count, and Year.
 - **Local Search**: Tap the search icon in the top bar to match across **title, artist, album, and filename** (and lyrics if [Lyrics Indexing](./settings/library.md#file-scanning) is enabled).
 
 ::: tip

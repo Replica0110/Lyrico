@@ -4,9 +4,9 @@ import androidx.annotation.StringRes
 import com.lonx.lyrico.R
 
 
-enum class SortOrder {
-    ASC,
-    DESC
+enum class SortOrder(@param:StringRes val labelRes: Int) {
+    ASC(R.string.sort_ascending),
+    DESC(R.string.sort_descending)
 }
 
 enum class SongSortBy(

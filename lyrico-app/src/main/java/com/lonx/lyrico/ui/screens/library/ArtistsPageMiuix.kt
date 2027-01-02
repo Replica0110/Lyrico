@@ -29,10 +29,9 @@ import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
 import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.input.MiuixMenuButton
+import com.lonx.lyrico.ui.components.library.LibrarySortMenuMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldPageWindowInsets
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -48,7 +47,8 @@ internal fun ArtistsPageMiuix(
     isContentScrolled: () -> Boolean,
     onSettings: () -> Unit,
     onSearch: () -> Unit,
-    onSortChange: (ArtistSortInfo) -> Unit,
+    onSortByChange: (ArtistSortBy) -> Unit,
+    onSortOrderChange: (SortOrder) -> Unit,
     onToggleAll: () -> Unit,
     onExitSelection: () -> Unit,
     content: @Composable (PaddingValues, LibraryPageContent) -> Unit,
@@ -99,16 +99,17 @@ internal fun ArtistsPageMiuix(
                                         contentDescription = stringResource(R.string.cd_search)
                                     )
                                 }
-                                MiuixMenuButton(
-                                    entries = listOf(
-                                        artistSortDropdownEntry(sortInfo, onSortChange),
-                                    )
-                                ) {
-                                    Icon(
-                                        imageVector = LucideIcons.Sort,
-                                        contentDescription = stringResource(R.string.cd_sort)
-                                    )
-                                }
+                                LibrarySortMenuMiuix(
+                                    order = sortInfo.order,
+                                    onOrderChange = onSortOrderChange,
+                                    fields = ArtistSortBy.entries.map { field ->
+                                        DropdownItem(
+                                            text = stringResource(field.labelRes),
+                                            selected = field == sortInfo.sortBy,
+                                            onClick = { onSortByChange(field) },
+                                        )
+                                    },
+                                )
                             }
                         )
                     }
@@ -125,43 +126,4 @@ internal fun ArtistsPageMiuix(
 @Composable
 internal fun ArtistsPosterLoadingIndicatorMiuix() {
     CircularProgressIndicator()
-}
-
-@Composable
-private fun artistSortDropdownEntry(
-    sortInfo: ArtistSortInfo,
-    onSortChange: (ArtistSortInfo) -> Unit
-): DropdownEntry {
-    return DropdownEntry(
-        items = ArtistSortBy.entries.map { sortBy ->
-            val isSelected = sortInfo.sortBy == sortBy
-            DropdownItem(
-                text = stringResource(sortBy.labelRes),
-                selected = isSelected,
-                summary = if (isSelected) {
-                    stringResource(
-                        if (sortInfo.order == SortOrder.ASC) {
-                            R.string.sort_ascending
-                        } else {
-                            R.string.sort_descending
-                        }
-                    )
-                } else {
-                    null
-                },
-                onClick = {
-                    onSortChange(
-                        ArtistSortInfo(
-                            sortBy = sortBy,
-                            order = if (isSelected && sortInfo.order == SortOrder.ASC) {
-                                SortOrder.DESC
-                            } else {
-                                SortOrder.ASC
-                            }
-                        )
-                    )
-                }
-            )
-        }
-    )
 }

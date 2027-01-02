@@ -10,15 +10,21 @@ import com.lonx.lyrico.data.metadata.MetadataFieldTarget
 import com.lonx.lyrico.data.plugin.PluginMetadataFieldWriteRule
 import com.lonx.lyrico.data.plugin.SourceRuntimeConfig
 import com.lonx.lyrico.data.rename.CharacterMappingConfig
+import com.lonx.lyrico.data.song.library.AlbumSortBy
 import com.lonx.lyrico.data.song.library.AlbumSortInfo
+import com.lonx.lyrico.data.song.library.ArtistSortBy
 import com.lonx.lyrico.data.song.library.ArtistSortInfo
+import com.lonx.lyrico.data.song.library.SongSortBy
 import com.lonx.lyrico.data.song.library.SongSortInfo
+import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.data.song.search.SearchConfig
 import com.lonx.lyrico.data.song.search.SearchSourceTabStyle
 import com.lonx.lyrico.data.text.ConversionMode
 import java.io.InputStream
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+
+internal val ALBUM_GRID_COLUMN_RANGE = 2..4
 
 data class ArtistPosterSettings(val folder: String?, val revision: Long)
 
@@ -93,9 +99,12 @@ interface SettingsRepository {
     
     // Save functions
     suspend fun saveLyricDisplayMode(mode: LyricsFormat)
-    suspend fun saveSortInfo(sortInfo: SongSortInfo)
-    suspend fun saveAlbumSortInfo(sortInfo: AlbumSortInfo)
-    suspend fun saveArtistSortInfo(sortInfo: ArtistSortInfo)
+    suspend fun saveSongSortBy(sortBy: SongSortBy)
+    suspend fun saveSongSortOrder(order: SortOrder)
+    suspend fun saveArtistSortBy(sortBy: ArtistSortBy)
+    suspend fun saveArtistSortOrder(order: SortOrder)
+    suspend fun saveAlbumSortBy(sortBy: AlbumSortBy)
+    suspend fun saveAlbumSortOrder(order: SortOrder)
     suspend fun saveAlbumGridColumns(columns: Int)
     suspend fun saveSeparator(separator: String)
     suspend fun saveLyricLineOrder(order: List<LyricsLineTrack>)

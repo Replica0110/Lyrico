@@ -8,6 +8,7 @@ import com.lonx.lyrico.data.editfield.EditFieldConfigRepository
 import com.lonx.lyrico.data.log.LogRetentionOption
 import com.lonx.lyrico.data.plugin.PluginMetadataFieldWriteRule
 import com.lonx.lyrico.data.rename.CharacterMappingConfig
+import com.lonx.lyrico.data.settings.ALBUM_GRID_COLUMN_RANGE
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.settings.ReplayGainPeakMode
 import com.lonx.lyrico.data.settings.SettingsDefaults
@@ -140,7 +141,7 @@ internal class SettingsBackupMapper(private val json: Json) {
         backup.artistSortBy?.let { prefs[SettingsPreferenceKeys.ARTIST_SORT_BY] = it }
         backup.artistSortOrder?.let { prefs[SettingsPreferenceKeys.ARTIST_SORT_ORDER] = it }
         backup.albumGridColumns?.let {
-            prefs[SettingsPreferenceKeys.ALBUM_GRID_COLUMNS] = it.coerceIn(2, 4)
+            prefs[SettingsPreferenceKeys.ALBUM_GRID_COLUMNS] = it.coerceIn(ALBUM_GRID_COLUMN_RANGE)
         }
         backup.separator?.let { prefs[SettingsPreferenceKeys.SEPARATOR] = it }
         backup.romaEnabled?.let { prefs[SettingsPreferenceKeys.ROMA_ENABLED] = it }

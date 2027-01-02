@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
+import com.lonx.lyrico.data.settings.ALBUM_GRID_COLUMN_RANGE
 import com.lonx.lyrico.data.song.library.AlbumSortBy
 import com.lonx.lyrico.data.song.library.AlbumSortInfo
 import com.lonx.lyrico.data.song.library.SortOrder
@@ -19,9 +20,8 @@ import com.lonx.lyrico.ui.components.bar.miuixTopBarSource
 import com.lonx.lyrico.ui.components.bar.rememberMiuixTopBarBackdrop
 import com.lonx.lyrico.ui.components.bar.rememberPageScrollBehavior
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.input.MiuixMenuButton
+import com.lonx.lyrico.ui.components.library.LibrarySortMenuMiuix
 import com.lonx.lyrico.ui.components.scaffold.scaffoldPageWindowInsets
-import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -36,7 +36,8 @@ internal fun AlbumsPageMiuix(
     onSettings: () -> Unit,
     onSearch: () -> Unit,
     onGridColumnsChange: (Int) -> Unit,
-    onSortChange: (AlbumSortInfo) -> Unit,
+    onSortByChange: (AlbumSortBy) -> Unit,
+    onSortOrderChange: (SortOrder) -> Unit,
     modifier: Modifier,
     content: @Composable (PaddingValues, LibraryPageContent) -> Unit,
 ) {
@@ -70,20 +71,24 @@ internal fun AlbumsPageMiuix(
                                 contentDescription = stringResource(R.string.cd_search)
                             )
                         }
-                        MiuixMenuButton(
-                            entries = listOf(
-                                albumGridColumnsDropdownEntry(
-                                    columns = albumGridColumns,
-                                    onColumnsChange = onGridColumnsChange
-                                ),
-                                albumSortDropdownEntry(sortInfo, onSortChange),
-                            )
-                        ) {
-                            Icon(
-                                imageVector = LucideIcons.Sort,
-                                contentDescription = stringResource(R.string.cd_sort)
-                            )
-                        }
+                        LibrarySortMenuMiuix(
+                            order = sortInfo.order,
+                            onOrderChange = onSortOrderChange,
+                            fields = AlbumSortBy.entries.map { field ->
+                                DropdownItem(
+                                    text = stringResource(field.labelRes),
+                                    selected = field == sortInfo.sortBy,
+                                    onClick = { onSortByChange(field) },
+                                )
+                            },
+                            columns = ALBUM_GRID_COLUMN_RANGE.map { count ->
+                                DropdownItem(
+                                    text = stringResource(R.string.album_grid_columns_format, count),
+                                    selected = count == albumGridColumns,
+                                    onClick = { onGridColumnsChange(count) },
+                                )
+                            },
+                        )
                     }
                 )
             }
@@ -93,59 +98,4 @@ internal fun AlbumsPageMiuix(
             content(paddingValues, appearance)
         }
     }
-}
-
-@Composable
-private fun albumGridColumnsDropdownEntry(
-    columns: Int,
-    onColumnsChange: (Int) -> Unit
-): DropdownEntry {
-    return DropdownEntry(
-        items = listOf(2, 3, 4).map { count ->
-            DropdownItem(
-                text = stringResource(R.string.album_grid_columns_format, count),
-                selected = columns == count,
-                onClick = { onColumnsChange(count) }
-            )
-        }
-    )
-}
-
-@Composable
-private fun albumSortDropdownEntry(
-    sortInfo: AlbumSortInfo,
-    onSortChange: (AlbumSortInfo) -> Unit
-): DropdownEntry {
-    return DropdownEntry(
-        items = AlbumSortBy.entries.map { sortBy ->
-            val isSelected = sortInfo.sortBy == sortBy
-            DropdownItem(
-                text = stringResource(sortBy.labelRes),
-                selected = isSelected,
-                summary = if (isSelected) {
-                    stringResource(
-                        if (sortInfo.order == SortOrder.ASC) {
-                            R.string.sort_ascending
-                        } else {
-                            R.string.sort_descending
-                        }
-                    )
-                } else {
-                    null
-                },
-                onClick = {
-                    onSortChange(
-                        AlbumSortInfo(
-                            sortBy = sortBy,
-                            order = if (isSelected && sortInfo.order == SortOrder.ASC) {
-                                SortOrder.DESC
-                            } else {
-                                SortOrder.ASC
-                            }
-                        )
-                    )
-                }
-            )
-        }
-    )
 }

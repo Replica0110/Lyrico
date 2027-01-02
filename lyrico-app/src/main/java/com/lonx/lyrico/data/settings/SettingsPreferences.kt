@@ -79,7 +79,8 @@ internal inline fun <reified E : Enum<E>> Preferences.readEnum(key: Preferences.
 }
 
 internal fun Preferences.readAlbumGridColumns(): Int =
-    (this[SettingsPreferenceKeys.ALBUM_GRID_COLUMNS] ?: SettingsDefaults.ALBUM_GRID_COLUMNS).coerceIn(2, 4)
+    (this[SettingsPreferenceKeys.ALBUM_GRID_COLUMNS] ?: SettingsDefaults.ALBUM_GRID_COLUMNS)
+        .coerceIn(ALBUM_GRID_COLUMN_RANGE)
 
 internal fun Preferences.readSearchPageSize(): Int =
     this[SettingsPreferenceKeys.SEARCH_PAGE_SIZE]?.takeIf { it > 0 } ?: SettingsDefaults.SEARCH_PAGE_SIZE

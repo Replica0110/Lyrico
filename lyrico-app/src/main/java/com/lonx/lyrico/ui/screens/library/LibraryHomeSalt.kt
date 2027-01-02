@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.settings.SaltFloatingBarEffect
+import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.ui.components.bar.SaltSelectionActions
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarTransition
@@ -59,7 +60,6 @@ import com.lonx.lyrico.ui.components.button.SaltIconButton
 import com.lonx.lyrico.ui.components.effect.LocalUiAppearance
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.library.ContentBreathingRoom
-import com.lonx.lyrico.ui.components.library.LibraryMenuAction
 import com.lonx.lyrico.ui.components.library.LocalLibraryBottomContentPadding
 import com.lonx.lyrico.ui.components.scaffold.LocalScaffoldIncludesBottomPadding
 import com.lonx.lyrico.ui.components.scaffold.LocalScaffoldIncludesStartPadding
@@ -75,8 +75,8 @@ import com.moriafly.salt.ui.gestures.cupertino.CupertinoOverscrollEffectFactory
 import com.moriafly.salt.ui.material.GlassEffect
 import com.moriafly.salt.ui.material.glassSource
 import com.moriafly.salt.ui.material.rememberGlassSource
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
+import com.moriafly.salt.ui.popup.PopupActionMenu
+import com.moriafly.salt.ui.popup.PopupMenuScope
 import com.moriafly.salt.ui.popup.rememberPopupState
 import com.lonx.lyrico.ui.components.scaffold.SaltScreen as BasicScreen
 
@@ -87,11 +87,12 @@ internal fun SaltLibraryPage(
     subtitle: String = "",
     onSettings: () -> Unit,
     onSearch: () -> Unit,
-    menu: List<LibraryMenuAction>,
+    sortOrder: SortOrder,
+    onSortOrderChange: (SortOrder) -> Unit,
+    sortOptions: PopupMenuScope.() -> Unit,
     selection: SelectionTopBarState? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val popup = rememberPopupState()
     BoxWithConstraints {
         val layoutDirection = LocalLayoutDirection.current
         val pagePadding = scaffoldPageWindowInsets().asPaddingValues()
@@ -158,27 +159,26 @@ internal fun SaltLibraryPage(
                                 onSearch,
                             )
                             Box {
+                                val popup = rememberPopupState()
                                 SaltIconButton(
-                                    LucideIcons.Sort,
-                                    stringResource(R.string.cd_sort),
-                                    popup::expend,
+                                    icon = LucideIcons.Sort,
+                                    label = stringResource(R.string.cd_sort),
+                                    onClick = popup::expend,
                                 )
-                                PopupMenu(
+                                PopupActionMenu(
                                     expanded = popup.expend,
-
                                     onDismissRequest = popup::dismiss,
                                 ) {
-                                    menu.forEach { action ->
-                                        PopupMenuItem(
-                                            text = action.title,
-                                            sub = action.summary,
-                                            selected = action.selected,
-                                            onClick = {
-                                                popup.dismiss()
-                                                action.onClick()
-                                            },
+                                    SortOrder.entries.forEach { direction ->
+                                        radioItem(
+                                            text = { Text(stringResource(direction.labelRes)) },
+                                            selected = direction == sortOrder,
+                                            onClick = { onSortOrderChange(direction) },
+                                            closeOnClick = false,
                                         )
                                     }
+                                    divider()
+                                    sortOptions()
                                 }
                             }
                         }

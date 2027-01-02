@@ -146,7 +146,7 @@ internal object LegacySettings : DataMigration<Preferences> {
             legacyFieldVisibility = visibility?.takeIf { backup.editFieldConfig == null }?.let {
                 EditFieldConfigJson(version = 2, overrides = it).toConfig().overrides
             },
-            albumGridColumns = backup.albumGridColumns?.coerceIn(2, 4),
+            albumGridColumns = backup.albumGridColumns?.coerceIn(ALBUM_GRID_COLUMN_RANGE),
             networkSettings = backup.networkSettings?.normalized(),
             enabledSearchSources = backup.enabledSearchSources.orEmpty()
                 .ifEmpty { SettingsDefaults.DEFAULT_ENABLED_SEARCH_SOURCES.toList() },

@@ -3,6 +3,7 @@ package com.lonx.lyrico.ui.screens.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lonx.lyrico.data.db.entity.AlbumEntity
+import com.lonx.lyrico.data.settings.SettingsDefaults
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.AlbumSortBy
 import com.lonx.lyrico.data.song.library.AlbumSortInfo
@@ -26,7 +27,7 @@ class AlbumLibraryViewModel(
     private val settingsRepository: SettingsRepository
 ) : ViewModel() {
     val gridColumns = settingsRepository.albumGridColumns
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 2)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsDefaults.ALBUM_GRID_COLUMNS)
 
     val scanState = libraryScanManager.state
     internal val page: StateFlow<LibraryPageState<AlbumEntity, AlbumSortInfo>> =
@@ -68,10 +69,12 @@ class AlbumLibraryViewModel(
             LibraryPageState(items, sort)
         }.flowOn(Dispatchers.Default).libraryPageState(viewModelScope, scanState, AlbumSortInfo())
 
-    fun onSortChange(sortInfo: AlbumSortInfo) {
-        viewModelScope.launch {
-            settingsRepository.saveAlbumSortInfo(sortInfo)
-        }
+    fun onSortByChange(sortBy: AlbumSortBy) {
+        viewModelScope.launch { settingsRepository.saveAlbumSortBy(sortBy) }
+    }
+
+    fun onSortOrderChange(order: SortOrder) {
+        viewModelScope.launch { settingsRepository.saveAlbumSortOrder(order) }
     }
 
     fun setGridColumns(columns: Int) {

@@ -479,13 +479,6 @@ class SettingsRepositoryImpl(
         }
     }
 
-    override suspend fun saveSortInfo(sortInfo: SongSortInfo) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[SettingsPreferenceKeys.SORT_BY] = sortInfo.sortBy.name
-            preferences[SettingsPreferenceKeys.SORT_ORDER] = sortInfo.order.name
-        }
-    }
-
     override val sourceSettingsByIdFlow: Flow<Map<String, SourceRuntimeConfig>>
         get() = context.settingsDataStore.data.map { preferences ->
             jsonFormatter.decodeSourceSettingsStore(preferences[SettingsPreferenceKeys.SOURCE_SETTINGS])
@@ -494,23 +487,33 @@ class SettingsRepositoryImpl(
                 .mapValues { (_, values) -> SourceRuntimeConfig(values) }
         }
 
-    override suspend fun saveAlbumSortInfo(sortInfo: AlbumSortInfo) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[SettingsPreferenceKeys.ALBUM_SORT_BY] = sortInfo.sortBy.name
-            preferences[SettingsPreferenceKeys.ALBUM_SORT_ORDER] = sortInfo.order.name
-        }
+    override suspend fun saveSongSortBy(sortBy: SongSortBy) {
+        context.settingsDataStore.edit { it[SettingsPreferenceKeys.SORT_BY] = sortBy.name }
     }
 
-    override suspend fun saveArtistSortInfo(sortInfo: ArtistSortInfo) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[SettingsPreferenceKeys.ARTIST_SORT_BY] = sortInfo.sortBy.name
-            preferences[SettingsPreferenceKeys.ARTIST_SORT_ORDER] = sortInfo.order.name
-        }
+    override suspend fun saveSongSortOrder(order: SortOrder) {
+        context.settingsDataStore.edit { it[SettingsPreferenceKeys.SORT_ORDER] = order.name }
+    }
+
+    override suspend fun saveArtistSortBy(sortBy: ArtistSortBy) {
+        context.settingsDataStore.edit { it[SettingsPreferenceKeys.ARTIST_SORT_BY] = sortBy.name }
+    }
+
+    override suspend fun saveArtistSortOrder(order: SortOrder) {
+        context.settingsDataStore.edit { it[SettingsPreferenceKeys.ARTIST_SORT_ORDER] = order.name }
+    }
+
+    override suspend fun saveAlbumSortBy(sortBy: AlbumSortBy) {
+        context.settingsDataStore.edit { it[SettingsPreferenceKeys.ALBUM_SORT_BY] = sortBy.name }
+    }
+
+    override suspend fun saveAlbumSortOrder(order: SortOrder) {
+        context.settingsDataStore.edit { it[SettingsPreferenceKeys.ALBUM_SORT_ORDER] = order.name }
     }
 
     override suspend fun saveAlbumGridColumns(columns: Int) {
         context.settingsDataStore.edit { preferences ->
-            preferences[SettingsPreferenceKeys.ALBUM_GRID_COLUMNS] = columns.coerceIn(2, 4)
+            preferences[SettingsPreferenceKeys.ALBUM_GRID_COLUMNS] = columns.coerceIn(ALBUM_GRID_COLUMN_RANGE)
         }
     }
 

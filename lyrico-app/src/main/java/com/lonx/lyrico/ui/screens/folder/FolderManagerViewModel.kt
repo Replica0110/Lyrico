@@ -9,7 +9,9 @@ import com.lonx.lyrico.data.log.AppLogLevel
 import com.lonx.lyrico.data.log.AppLogType
 import com.lonx.lyrico.data.song.library.LibraryFolderRepository
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
+import com.lonx.lyrico.data.song.library.SongSortBy
 import com.lonx.lyrico.data.song.library.SongSortInfo
+import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.data.song.scan.LibraryScanManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class FolderManagerUiState(
@@ -88,8 +91,12 @@ class FolderManagerViewModel(
         _currentFolderId.value = folderId
     }
 
-    fun onSortChange(newSortInfo: SongSortInfo) {
-        _sortInfo.value = newSortInfo
+    fun onSortByChange(sortBy: SongSortBy) {
+        _sortInfo.update { it.copy(sortBy = sortBy) }
+    }
+
+    fun onSortOrderChange(order: SortOrder) {
+        _sortInfo.update { it.copy(order = order) }
     }
 
     fun addFolder(path: String, treeUri: String) {

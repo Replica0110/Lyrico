@@ -13,8 +13,8 @@ import com.lonx.lyrico.data.song.library.ArtistSortBy
 import com.lonx.lyrico.data.song.library.ArtistSortInfo
 import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
-import com.lonx.lyrico.ui.components.library.LibraryMenuAction
 import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.Text
 
 @Composable
 internal fun ArtistsPageSalt(
@@ -26,7 +26,8 @@ internal fun ArtistsPageSalt(
     allSelected: Boolean,
     onSettings: () -> Unit,
     onSearch: () -> Unit,
-    onSortChange: (ArtistSortInfo) -> Unit,
+    onSortByChange: (ArtistSortBy) -> Unit,
+    onSortOrderChange: (SortOrder) -> Unit,
     onToggleAll: () -> Unit,
     onExitSelection: () -> Unit,
     content: @Composable (PaddingValues, LibraryPageContent) -> Unit,
@@ -46,24 +47,15 @@ internal fun ArtistsPageSalt(
         subtitle = subtitle,
         onSettings = onSettings,
         onSearch = onSearch,
-        menu = ArtistSortBy.entries.map { sortBy ->
-            val selected = sortInfo.sortBy == sortBy
-            LibraryMenuAction(
-                title = stringResource(sortBy.labelRes),
-                selected = selected,
-                summary = if (selected) {
-                    stringResource(
-                        if (sortInfo.order == SortOrder.ASC) R.string.sort_ascending else R.string.sort_descending
-                    )
-                } else {
-                    null
-                },
-            ) {
-                onSortChange(
-                    ArtistSortInfo(
-                        sortBy,
-                        if (selected && sortInfo.order == SortOrder.ASC) SortOrder.DESC else SortOrder.ASC
-                    )
+        sortOrder = sortInfo.order,
+        onSortOrderChange = onSortOrderChange,
+        sortOptions = {
+            ArtistSortBy.entries.forEach { field ->
+                radioItem(
+                    text = { Text(stringResource(field.labelRes)) },
+                    selected = field == sortInfo.sortBy,
+                    onClick = { onSortByChange(field) },
+                    closeOnClick = false,
                 )
             }
         },

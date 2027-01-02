@@ -57,10 +57,12 @@ class ArtistLibraryViewModel(
             emptyMap()
         )
 
-    fun onSortChange(sortInfo: ArtistSortInfo) {
-        viewModelScope.launch {
-            settingsRepository.saveArtistSortInfo(sortInfo)
-        }
+    fun onSortByChange(sortBy: ArtistSortBy) {
+        viewModelScope.launch { settingsRepository.saveArtistSortBy(sortBy) }
+    }
+
+    fun onSortOrderChange(order: SortOrder) {
+        viewModelScope.launch { settingsRepository.saveArtistSortOrder(order) }
     }
 
     fun refreshSongs(): Job {

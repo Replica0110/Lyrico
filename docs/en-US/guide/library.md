@@ -8,6 +8,7 @@ Open **Settings → Library Management → Audio Folders**, which contains **Fol
 
 - **Add Folder**: At the top level, tap the add button in the top-right corner and grant folder access. Scanning starts automatically. Enable [Skip Audio Under 60 Seconds](./settings/library.md#file-scanning) to ignore short clips.
 - **Browse Subfolders**: Tap folder cards to drill down, and use the breadcrumb bar or system Back button to go up.
+- Open a folder and switch to **Songs**. If the list contains songs, tap [**Sort**](./browsing.md#sorting-and-local-search) in the top bar. This leaves the main library order unchanged.
 - **Refresh Folder**: Re-scan a folder after adding/deleting files externally or editing tags with another app.
 - **Hide / Show Folder**: Hides songs in that folder and its subfolders from lists and search while keeping files and database records intact.
 - **Remove Folder**: Removes the folder and its database records from Lyrico **without deleting any local audio files**.

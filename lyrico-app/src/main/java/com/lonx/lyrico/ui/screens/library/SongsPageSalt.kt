@@ -6,25 +6,24 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.lonx.lyrico.R
-import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.song.library.SongSortBy
 import com.lonx.lyrico.data.song.library.SongSortInfo
 import com.lonx.lyrico.data.song.library.SortOrder
 import com.lonx.lyrico.ui.components.bar.SelectionTopBarState
-import com.lonx.lyrico.ui.components.library.LibraryMenuAction
+import com.moriafly.salt.ui.Text
 
 @Composable
 internal fun SongsPageSalt(
     title: String,
     subtitle: String,
-    songs: List<SongListRow>,
     sortInfo: SongSortInfo,
     isSelectionMode: Boolean,
     selectedSongUris: Set<String>,
     allSongsSelected: Boolean,
     onSettings: () -> Unit,
     onSearch: () -> Unit,
-    onSortChange: (SongSortInfo) -> Unit,
+    onSortByChange: (SongSortBy) -> Unit,
+    onSortOrderChange: (SortOrder) -> Unit,
     onSelectAll: () -> Unit,
     onDeselectAll: () -> Unit,
     onExitSelection: () -> Unit,
@@ -45,24 +44,15 @@ internal fun SongsPageSalt(
         subtitle = subtitle,
         onSettings = onSettings,
         onSearch = onSearch,
-        menu = SongSortBy.entries.map { sortBy ->
-            val selected = sortInfo.sortBy == sortBy
-            LibraryMenuAction(
-                title = stringResource(sortBy.labelRes),
-                selected = selected,
-                summary = if (selected) {
-                    stringResource(
-                        if (sortInfo.order == SortOrder.ASC) R.string.sort_ascending else R.string.sort_descending
-                    )
-                } else {
-                    null
-                },
-            ) {
-                onSortChange(
-                    SongSortInfo(
-                        sortBy,
-                        if (selected && sortInfo.order == SortOrder.ASC) SortOrder.DESC else SortOrder.ASC
-                    )
+        sortOrder = sortInfo.order,
+        onSortOrderChange = onSortOrderChange,
+        sortOptions = {
+            SongSortBy.entries.forEach { field ->
+                radioItem(
+                    text = { Text(stringResource(field.labelRes)) },
+                    selected = field == sortInfo.sortBy,
+                    onClick = { onSortByChange(field) },
+                    closeOnClick = false,
                 )
             }
         },

@@ -17,6 +17,7 @@ import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.db.entity.AlbumEntity
 import com.lonx.lyrico.data.db.entity.ArtistEntity
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
+import com.lonx.lyrico.data.settings.SettingsDefaults
 import com.lonx.lyrico.data.settings.SettingsRepository
 import com.lonx.lyrico.data.song.library.LibraryIndexRepository
 import com.lonx.lyrico.data.song.tag.AudioTagReadOptions
@@ -109,7 +110,7 @@ class ArtistDetailViewModel(
         )
 
     val albumGridColumns = settingsRepository.albumGridColumns
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 2)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsDefaults.ALBUM_GRID_COLUMNS)
 
     val albums: StateFlow<List<AlbumEntity>?> = libraryIndexRepository
         .observeAlbumsByArtistId(artistId)

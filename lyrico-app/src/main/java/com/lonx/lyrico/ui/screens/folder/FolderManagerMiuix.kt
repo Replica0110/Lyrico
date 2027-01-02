@@ -34,11 +34,10 @@ import com.lonx.lyrico.ui.components.bar.SongSelectionTopAppBar
 import com.lonx.lyrico.ui.components.dialog.MiuixDialog
 import com.lonx.lyrico.ui.components.dialog.MiuixDialogButton
 import com.lonx.lyrico.ui.components.icons.LucideIcons
-import com.lonx.lyrico.ui.components.input.MiuixMenuButton
+import com.lonx.lyrico.ui.components.library.LibrarySortMenuMiuix
 import com.lonx.lyrico.ui.components.scaffold.PageScaffold
 import com.lonx.lyrico.ui.components.scaffold.scaffoldTopHorizontalPadding
 import com.lonx.lyrico.ui.components.tabs.AppTabsMiuix
-import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -53,7 +52,8 @@ internal fun FolderManagerMiuix(
     onAddFolder: () -> Unit,
     onBreadcrumbClick: (Long) -> Unit,
     onTabSelected: (Int) -> Unit,
-    onSortSelected: (SongSortBy) -> Unit,
+    onSortByChange: (SongSortBy) -> Unit,
+    onSortOrderChange: (SortOrder) -> Unit,
     onSelectAll: (List<SongListRow>) -> Unit,
     onDeselectAll: () -> Unit,
     onExitSelection: () -> Unit,
@@ -122,30 +122,17 @@ internal fun FolderManagerMiuix(
                             }
 
                             if (state.showSortAction) {
-                                MiuixMenuButton(
-                                    entries = listOf(
-                                        DropdownEntry(
-                                            items = SongSortBy.entries.map { sortType ->
-                                                val isSelected = state.sortInfo.sortBy == sortType
-                                                DropdownItem(
-                                                    text = stringResource(sortType.labelRes),
-                                                    selected = isSelected,
-                                                    summary = if (isSelected) {
-                                                        sortOrderLabel(state.sortInfo.order)
-                                                    } else {
-                                                        null
-                                                    },
-                                                    onClick = { onSortSelected(sortType) },
-                                                )
-                                            },
+                                LibrarySortMenuMiuix(
+                                    order = state.sortInfo.order,
+                                    onOrderChange = onSortOrderChange,
+                                    fields = SongSortBy.entries.map { field ->
+                                        DropdownItem(
+                                            text = stringResource(field.labelRes),
+                                            selected = field == state.sortInfo.sortBy,
+                                            onClick = { onSortByChange(field) },
                                         )
-                                    ),
-                                ) {
-                                    Icon(
-                                        imageVector = LucideIcons.Sort,
-                                        contentDescription = stringResource(R.string.cd_sort),
-                                    )
-                                }
+                                    },
+                                )
                             }
                         },
                         scrollBehavior = scrollBehavior,
@@ -212,14 +199,6 @@ private fun FolderTabsMiuix(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp),
     )
 }
-
-@Composable
-private fun sortOrderLabel(order: SortOrder): String = stringResource(
-    when (order) {
-        SortOrder.ASC -> R.string.sort_ascending
-        SortOrder.DESC -> R.string.sort_descending
-    }
-)
 
 /** 移除已添加目录的确认框；内容在关闭动画期间仍需可见，因此按 [folder] 是否为空渲染。 */
 @Composable

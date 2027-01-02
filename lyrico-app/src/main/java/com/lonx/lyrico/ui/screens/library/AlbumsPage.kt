@@ -176,7 +176,8 @@ internal fun AlbumsPage(
             onSettings = { navigator.navigate(SettingsDestination) },
             onSearch = { navigator.navigate(LocalSearchDestination) },
             onGridColumnsChange = viewModel::setGridColumns,
-            onSortChange = viewModel::onSortChange,
+            onSortByChange = viewModel::onSortByChange,
+            onSortOrderChange = viewModel::onSortOrderChange,
             content = pageContent,
         )
 
@@ -189,7 +190,8 @@ internal fun AlbumsPage(
             onSettings = { navigator.navigate(SettingsDestination) },
             onSearch = { navigator.navigate(LocalSearchDestination) },
             onGridColumnsChange = viewModel::setGridColumns,
-            onSortChange = viewModel::onSortChange,
+            onSortByChange = viewModel::onSortByChange,
+            onSortOrderChange = viewModel::onSortOrderChange,
             modifier = modifier,
             content = pageContent,
         )

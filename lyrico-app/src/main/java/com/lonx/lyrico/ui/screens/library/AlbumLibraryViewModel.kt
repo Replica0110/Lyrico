@@ -46,7 +46,7 @@ class AlbumLibraryViewModel(
                 )
 
                 AlbumSortBy.SONG_COUNT -> albums.sortedWith(
-                    compareByDescending<AlbumEntity> { it.songCount }
+                    compareBy<AlbumEntity> { it.songCount }
                         .thenBy { it.sortKey }
                         .thenBy { it.name }
                 )

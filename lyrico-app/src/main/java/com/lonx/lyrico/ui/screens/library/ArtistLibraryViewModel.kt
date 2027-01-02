@@ -36,10 +36,10 @@ class ArtistLibraryViewModel(
                     compareBy<ArtistEntity> { it.sortKey }.thenBy { it.name }
                 )
                 ArtistSortBy.SONG_COUNT -> artists.sortedWith(
-                    compareByDescending<ArtistEntity> { it.songCount }.thenBy { it.sortKey }.thenBy { it.name }
+                    compareBy<ArtistEntity> { it.songCount }.thenBy { it.sortKey }.thenBy { it.name }
                 )
                 ArtistSortBy.ALBUM_COUNT -> artists.sortedWith(
-                    compareByDescending<ArtistEntity> { it.albumCount }.thenBy { it.sortKey }.thenBy { it.name }
+                    compareBy<ArtistEntity> { it.albumCount }.thenBy { it.sortKey }.thenBy { it.name }
                 )
             }
             val items = if (sort.order == SortOrder.ASC) sorted else sorted.asReversed()

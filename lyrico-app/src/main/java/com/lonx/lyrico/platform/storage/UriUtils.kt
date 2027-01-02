@@ -13,40 +13,25 @@ import androidx.core.net.toUri
 object UriUtils {
     private const val TAG = "UriUtils"
 
-    /**
-     * 从 SAF Tree Uri 取绝对路径，仅适用于外部存储（内置存储与 SD 卡）。
-     */
     fun getFileAbsolutePath(context: Context, treeUri: Uri): String? {
-        try {
-            val docId = DocumentsContract.getTreeDocumentId(treeUri)
-            val split = docId.split(":")
-            val type = split[0]
-            val relativePath = if (split.size > 1) split[1] else ""
-
-            return if ("primary".equals(type, ignoreCase = true)) {
-                val primaryPath = Environment.getExternalStorageDirectory().absolutePath
-                if (relativePath.isNotEmpty()) {
-                    "$primaryPath/$relativePath"
-                } else {
-                    primaryPath
-                }
-            } else {
-                val extStoragePaths = getExternalStoragePaths(context)
-                for (path in extStoragePaths) {
-                    if (path.contains(type)) {
-                        return if (relativePath.isNotEmpty()) {
-                            "$path/$relativePath"
-                        } else {
-                            path
-                        }
-                    }
-                }
-                null
-            }
+        return try {
+            externalStoragePath(context, DocumentsContract.getTreeDocumentId(treeUri))
         } catch (e: Exception) {
-            e.printStackTrace()
-            return null
+            Log.w(TAG, "Unable to resolve storage tree", e)
+            null
         }
+    }
+
+    /** 外部存储的目录与文件共用“卷名:相对路径”形式的文档 ID。 */
+    internal fun externalStoragePath(context: Context, documentId: String): String? {
+        val volume = documentId.substringBefore(':')
+        val relativePath = documentId.substringAfter(':', "")
+        val root = if (volume.equals("primary", ignoreCase = true)) {
+            Environment.getExternalStorageDirectory().absolutePath
+        } else {
+            getExternalStoragePaths(context).firstOrNull { it.contains(volume) } ?: return null
+        }
+        return if (relativePath.isEmpty()) root else "$root/$relativePath"
     }
 
     fun hasPersistedReadPermission(context: Context, treeUriString: String?): Boolean {

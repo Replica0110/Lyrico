@@ -4,6 +4,7 @@ import android.app.RecoverableSecurityException
 import android.content.ContentUris
 import android.content.Context
 import android.content.IntentSender
+import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -11,13 +12,80 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Log
+import androidx.core.database.getLongOrNull
+import androidx.core.database.getStringOrNull
 import androidx.core.net.toUri
+import com.lonx.lyrico.platform.storage.UriUtils
 import java.io.File
 import java.io.FileNotFoundException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+internal data class AudioFileInfo(
+    val fileName: String,
+    val filePath: String?,
+    val fileSize: Long,
+    val fileLastModified: Long,
+    val durationMilliseconds: Int,
+    val bitrate: Int,
+    val sampleRate: Int,
+    val channels: Int,
+)
 
 class AudioFileAccess(
     private val context: Context
 ) {
+    /** 只在查看文件信息时查询文件属性，外部分享的 URI 不一定提供路径。 */
+    internal suspend fun readFileInfo(uriString: String, known: AudioFileInfo): AudioFileInfo = withContext(Dispatchers.IO) {
+        val uri = uriString.toUri()
+        if (uri.scheme != "content") {
+            val file = when (uri.scheme) {
+                "file" -> uri.path?.let(::File)
+                null, "" -> File(uriString)
+                else -> null
+            } ?: return@withContext known
+            return@withContext known.copy(
+                fileName = file.name,
+                filePath = file.absolutePath,
+                fileSize = file.length().takeIf { it > 0 } ?: known.fileSize,
+                fileLastModified = file.lastModified().takeIf { it > 0 } ?: known.fileLastModified,
+            )
+        }
+        val media = uri.authority == MediaStore.AUTHORITY
+        val document = !media && DocumentsContract.isDocumentUri(context, uri)
+        val columns = buildList {
+            add(OpenableColumns.DISPLAY_NAME)
+            add(OpenableColumns.SIZE)
+            if (media) {
+                add(MediaStore.MediaColumns.DATA)
+                add(MediaStore.MediaColumns.DATE_MODIFIED)
+            } else if (document) {
+                add(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+            }
+        }
+        queryFile(uri, columns.toTypedArray()) {
+            val path = when {
+                media -> text(MediaStore.MediaColumns.DATA) ?: known.filePath
+                known.filePath != null -> known.filePath
+                document && uri.authority == "com.android.externalstorage.documents" ->
+                    UriUtils.externalStoragePath(context, DocumentsContract.getDocumentId(uri))
+                else -> null
+            }
+            val modified = if (media) {
+                number(MediaStore.MediaColumns.DATE_MODIFIED)?.times(1000L)
+            } else {
+                number(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+            }
+            known.copy(
+                fileName = text(OpenableColumns.DISPLAY_NAME) ?: known.fileName,
+                filePath = path,
+                fileSize = number(OpenableColumns.SIZE)?.takeIf { it > 0 } ?: known.fileSize,
+                fileLastModified = modified?.takeIf { it > 0 } ?: known.fileLastModified,
+            )
+        } ?: known
+    }
+
     fun getDisplayName(uriString: String): String {
         val uri = uriString.toUri()
         return when (uri.scheme) {
@@ -183,7 +251,7 @@ class AudioFileAccess(
         val displayName = getOpenableDisplayName(sourceUri)
             ?: sourceUri.lastPathSegment?.let(Uri::decode)
             ?: return null
-        val sourceSize = getOpenableSize(sourceUri)
+        val sourceSize = queryFile(sourceUri, arrayOf(OpenableColumns.SIZE)) { number(OpenableColumns.SIZE) }
         val sourceRelativePath = inferRelativePath(sourceUri)
         // A name alone cannot identify an external file safely enough for editing.
         if (sourceSize == null && sourceRelativePath == null) return null
@@ -278,41 +346,25 @@ class AudioFileAccess(
         return runCatching { ContentUris.parseId(uri) >= 0L }.getOrDefault(false)
     }
 
-    private fun getOpenableDisplayName(uri: Uri): String? {
+    private fun getOpenableDisplayName(uri: Uri): String? =
+        queryFile(uri, arrayOf(OpenableColumns.DISPLAY_NAME)) { text(OpenableColumns.DISPLAY_NAME) }
+
+    private inline fun <T> queryFile(uri: Uri, columns: Array<String>, read: Cursor.() -> T): T? {
         return try {
-            context.contentResolver.query(
-                uri,
-                arrayOf(OpenableColumns.DISPLAY_NAME),
-                null,
-                null,
-                null
-            )?.use { cursor ->
-                if (!cursor.moveToFirst()) return@use null
-                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (index >= 0) cursor.getString(index)?.takeIf { it.isNotBlank() } else null
+            context.contentResolver.query(uri, columns, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.read() else null
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             null
         }
     }
 
-    private fun getOpenableSize(uri: Uri): Long? {
-        return try {
-            context.contentResolver.query(
-                uri,
-                arrayOf(OpenableColumns.SIZE),
-                null,
-                null,
-                null
-            )?.use { cursor ->
-                if (!cursor.moveToFirst()) return@use null
-                val index = cursor.getColumnIndex(OpenableColumns.SIZE)
-                if (index >= 0 && !cursor.isNull(index)) cursor.getLong(index) else null
-            }
-        } catch (e: Exception) {
-            null
-        }
-    }
+    private fun Cursor.text(column: String): String? =
+        getColumnIndex(column).takeIf { it >= 0 }?.let(::getStringOrNull)?.takeIf { it.isNotBlank() }
+
+    private fun Cursor.number(column: String): Long? =
+        getColumnIndex(column).takeIf { it >= 0 }?.let(::getLongOrNull)
 
     private fun inferRelativePath(uri: Uri): String? {
         val documentRelativePath = inferDocumentRelativePath(uri)

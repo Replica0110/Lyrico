@@ -40,6 +40,7 @@ import com.lonx.lyrico.data.metadata.MetadataWriteMode
 import com.lonx.lyrico.data.metadata.StandardPluginField
 import com.lonx.lyrico.data.settings.ArtistSplitConfig
 import com.lonx.lyrico.data.settings.SettingsRepository
+import com.lonx.lyrico.data.song.file.AudioFileInfo
 import com.lonx.lyrico.data.song.library.SongLibraryRepository
 import com.lonx.lyrico.data.song.search.LyricsSearchResult
 import com.lonx.lyrico.data.text.ConversionMode
@@ -270,6 +271,21 @@ class EditMetadataViewModel(
                 )
             }
         }
+    }
+
+    internal fun fileInfo(): AudioFileInfo? {
+        val audio = uiState.value.songInfo?.tagData ?: return null
+        val song = currentSong
+        return AudioFileInfo(
+            fileName = audio.fileName,
+            filePath = song?.filePath?.takeIf { it.isNotBlank() && !it.startsWith("content://") },
+            fileSize = song?.fileSize ?: 0,
+            fileLastModified = song?.fileLastModified ?: 0,
+            durationMilliseconds = audio.durationMilliseconds.takeIf { it > 0 } ?: song?.durationMilliseconds ?: 0,
+            bitrate = audio.bitrate.takeIf { it > 0 } ?: song?.bitrate ?: 0,
+            sampleRate = audio.sampleRate.takeIf { it > 0 } ?: song?.sampleRate ?: 0,
+            channels = audio.channels.takeIf { it > 0 } ?: song?.channels ?: 0,
+        )
     }
 
     fun updateTag(block: AudioTagData.() -> AudioTagData) {

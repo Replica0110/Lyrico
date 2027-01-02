@@ -311,6 +311,10 @@
     <string name="label_date_added">Date Added</string>
     <string name="label_date_modified">Date Modified</string>
     <string name="label_file_path">File Path</string>
+    <string name="file_info">File info</string>
+    <string name="label_audio_format">Audio format</string>
+    <string name="channel_mono">Mono</string>
+    <string name="channel_stereo">Stereo</string>
     <string name="label_cover">Cover</string>
     <string name="label_artist">Artist</string>
     <string name="label_custom">Custom</string>

@@ -52,6 +52,8 @@ import com.lonx.lyrico.data.export.ExportDestination
 import com.lonx.lyrico.data.lyrics.LyricsOperation
 import com.lonx.lyrico.data.plugin.PluginSourceType
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.data.song.file.AudioFileAccess
+import com.lonx.lyrico.data.song.file.AudioFileInfo
 import com.lonx.lyrico.data.text.ConversionMode
 import com.lonx.lyrico.domain.artist.ArtistNameSplitter
 import com.lonx.lyrico.domain.poster.ArtistPosterGrouping
@@ -81,6 +83,8 @@ import com.lonx.lyrico.ui.components.message.diagnosticMessage
 import com.lonx.lyrico.ui.components.poster.ArtistPosterMenu
 import com.lonx.lyrico.ui.components.poster.rememberArtistPosterMenuState
 import com.lonx.lyrico.ui.components.sheet.ExportDestinationBottomSheet
+import com.lonx.lyrico.ui.components.sheet.rememberSheetValue
+import com.lonx.lyrico.ui.components.song.SongDetailBottomSheet
 import com.lonx.lyrico.ui.lyrics.rememberAnnotationDraft
 import com.lonx.lyrico.ui.navigation.AppNavigator
 import com.lonx.lyrico.ui.navigation.EditFieldSettingsDestination
@@ -213,6 +217,7 @@ internal fun EditMetadataScreen(
     }
 
     // BottomSheet 状态
+    var fileInfo by remember(songFileUri) { mutableStateOf<AudioFileInfo?>(null) }
     var showCoverOptionsSheet by remember { mutableStateOf(false) }
     var showLyricsActionBottomSheet by remember { mutableStateOf(false) }
     var showLyricsExportDestinationSheet by remember { mutableStateOf(false) }
@@ -895,6 +900,7 @@ internal fun EditMetadataScreen(
         title = title,
         fabBottomPadding = fabBottomPadding,
         onBack = ::requestExit,
+        onFileInfo = { fileInfo = viewModel.fileInfo() },
         onSave = viewModel::saveMetadata,
         fields = fields,
         onCalculateReplayGain = viewModel::calculateReplayGain,
@@ -902,6 +908,21 @@ internal fun EditMetadataScreen(
         searchFab = searchFab,
         fab = fab,
     )
+    fileInfo?.let { info ->
+        val fileAccess: AudioFileAccess = koinInject()
+        LaunchedEffect(songFileUri) {
+            val refreshed = fileAccess.readFileInfo(songFileUri, info)
+            // 关闭后、下一帧取消查询前，旧结果仍可能返回。
+            if (fileInfo === info) fileInfo = refreshed
+        }
+    }
+    rememberSheetValue(fileInfo != null, fileInfo)?.let { info ->
+        SongDetailBottomSheet(
+            show = fileInfo != null,
+            file = info,
+            onDismissRequest = { fileInfo = null },
+        )
+    }
     // 歌词操作
     LyricsActionSheet(
         show = showLyricsActionBottomSheet,
@@ -1165,6 +1186,7 @@ private fun EditMetadataPage(
     title: String = "",
     fabBottomPadding: Dp = 0.dp,
     onBack: () -> Unit = {},
+    onFileInfo: () -> Unit = {},
     onSave: () -> Unit = {},
     fields: LazyListScope.(@Composable () -> Unit) -> Unit = {},
     onCalculateReplayGain: () -> Unit = {},
@@ -1174,11 +1196,11 @@ private fun EditMetadataPage(
 ) {
     when (LocalUiEngine.current) {
         UiEngine.SALT -> EditMetadataPageSalt(
-            title, uiState, fabBottomPadding, onBack, onSave, fields,
+            title, uiState, fabBottomPadding, onBack, onFileInfo, onSave, fields,
             onCalculateReplayGain, onCancelReplayGain, searchFab, fab,
         )
         UiEngine.MIUIX -> EditMetadataPageMiuix(
-            title, uiState, fabBottomPadding, onBack, onSave, fields,
+            title, uiState, fabBottomPadding, onBack, onFileInfo, onSave, fields,
             onCalculateReplayGain, onCancelReplayGain, searchFab, fab,
         )
     }

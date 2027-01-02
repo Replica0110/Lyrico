@@ -75,6 +75,8 @@ Analyze audio loudness to normalize playback volume:
 
 Target loudness (default `-18 LUFS`) and peak type are configured under **Settings → Tag Editing → ReplayGain**. If the Android platform decoder fails, analysis starts over using the same built-in FFmpeg decoder as the built-in preview.
 
-## More Menu
+## File info
 
-The top-right menu provides **Song Info** (technical details and path), **Share Song**, **Rename File** (filename only), and **Delete Song** (cannot be undone).
+Tap **ⓘ File info** to the left of **✓** in the toolbar to see the file name, path, size, audio format, duration, bitrate, sample rate, channels, and modification time. Use the copy button next to the file name or path to copy the full value. Details that an external app does not provide, such as the path, are omitted.
+
+To view song tags, share, rename, or delete the file, open the [song menu in the library](./browsing.md#song-menu-and-playback).

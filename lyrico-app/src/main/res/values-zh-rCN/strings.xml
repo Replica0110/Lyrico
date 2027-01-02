@@ -308,6 +308,10 @@
     <string name="label_date_added">添加时间</string>
     <string name="label_date_modified">修改时间</string>
     <string name="label_file_path">文件路径</string>
+    <string name="file_info">文件信息</string>
+    <string name="label_audio_format">音频格式</string>
+    <string name="channel_mono">单声道</string>
+    <string name="channel_stereo">双声道</string>
     <string name="label_cover">封面</string>
     <string name="label_artist">艺术家</string>
     <string name="label_custom">自定义</string>

@@ -52,6 +52,7 @@ internal fun EditMetadataPageMiuix(
     uiState: EditMetadataUiState,
     fabBottomPadding: Dp,
     onBack: () -> Unit,
+    onFileInfo: () -> Unit,
     onSave: () -> Unit,
     fields: LazyListScope.(@Composable () -> Unit) -> Unit,
     onCalculateReplayGain: () -> Unit,
@@ -83,9 +84,12 @@ internal fun EditMetadataPageMiuix(
                             }
                         },
                         actions = {
+                            MiuixTopBarIconButton(onClick = onFileInfo) {
+                                Icon(LucideIcons.Info, contentDescription = stringResource(R.string.file_info))
+                            }
                             MiuixTopBarIconButton(onClick = onSave, enabled = !uiState.isSaving) {
                                 if (uiState.isSaving) CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                                else Icon(imageVector = LucideIcons.Check, contentDescription = null)
+                                else Icon(LucideIcons.Check, contentDescription = stringResource(R.string.confirm))
                             }
                         },
                         scrollBehavior = topAppBarScrollBehavior,

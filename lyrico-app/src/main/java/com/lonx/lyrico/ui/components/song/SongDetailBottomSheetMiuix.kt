@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,89 +22,59 @@ import com.lonx.lyrico.data.artwork.CoverRequest
 import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.ui.components.icons.LucideIcons
 import com.lonx.lyrico.ui.components.image.PreviewableImage
-import com.lonx.lyrico.ui.components.sheet.MiuixBottomSheet
-import com.lonx.lyrico.ui.components.sheet.MiuixSheetCard
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun SongDetailBottomSheetMiuix(
-    show: Boolean,
+internal fun SongDetailHeaderMiuix(
     song: SongListRow,
     title: String,
     artist: String,
-    rows: List<Pair<String, String?>>,
-    onDismissRequest: () -> Unit,
-    onCopy: (String) -> Unit,
 ) {
-
-
-    MiuixBottomSheet(
-        show = show,
-        enableNestedScroll = false,
-        onDismissRequest = {
-            onDismissRequest()
-        }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(
+        PreviewableImage(
+            model = CoverRequest(song.uri.toUri(), song.fileLastModified),
+            contentDescription = song.title ?: song.fileName,
             modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .size(100.dp)
+                .clip(RoundedCornerShape(12.dp)),
+            contentScale = ContentScale.Crop,
+            placeholder = painterResource(R.drawable.ic_album_24dp),
+            error = painterResource(R.drawable.ic_album_24dp)
+        )
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                PreviewableImage(
-                    model = CoverRequest(song.uri.toUri(), song.fileLastModified),
-                    contentDescription = song.title ?: song.fileName,
-                    modifier = Modifier
-                        .size(100.dp)
-                        .clip(RoundedCornerShape(12.dp)),
-                    contentScale = ContentScale.Crop,
-                    placeholder = painterResource(R.drawable.ic_album_24dp),
-                    error = painterResource(R.drawable.ic_album_24dp)
-                )
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = title,
-                        style = MiuixTheme.textStyles.title3,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = artist,
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            MiuixSheetCard(modifier = Modifier.padding(bottom = 12.dp)) {
-                rows.forEach { (label, value) ->
-                    SongDetailItemMiuix(label = label, value = value, onCopy = onCopy)
-                }
-            }
+            Text(
+                text = title,
+                style = MiuixTheme.textStyles.title3,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = artist,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.primary
+            )
         }
     }
 }
 
 @Composable
-private fun SongDetailItemMiuix(
+internal fun SongDetailItemMiuix(
     label: String,
-    value: String?,
-    onCopy: ((String) -> Unit)? = null
+    value: String,
+    onCopy: (String) -> Unit,
 ) {
-    if (value.isNullOrBlank()) return
-
     Column(
         modifier = Modifier
             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -129,17 +97,15 @@ private fun SongDetailItemMiuix(
                 modifier = Modifier.weight(1f)
             )
 
-            if (onCopy != null) {
-                IconButton(
-                    modifier = Modifier.size(20.dp),
-                    onClick = { onCopy(value) }
-                ) {
-                    Icon(
-                        modifier = Modifier.size(16.dp),
-                        imageVector = LucideIcons.Copy,
-                        contentDescription = stringResource(android.R.string.copy)
-                    )
-                }
+            IconButton(
+                modifier = Modifier.size(20.dp),
+                onClick = { onCopy(value) }
+            ) {
+                Icon(
+                    modifier = Modifier.size(16.dp),
+                    imageVector = LucideIcons.Copy,
+                    contentDescription = stringResource(android.R.string.copy)
+                )
             }
         }
     }

@@ -40,6 +40,7 @@ internal fun EditMetadataPageSalt(
     uiState: EditMetadataUiState,
     fabBottomPadding: Dp,
     onBack: () -> Unit,
+    onFileInfo: () -> Unit,
     onSave: () -> Unit,
     fields: LazyListScope.(@Composable () -> Unit) -> Unit,
     onCalculateReplayGain: () -> Unit,
@@ -59,6 +60,7 @@ internal fun EditMetadataPageSalt(
                 title = title,
                 onBack = onBack,
                 actions = {
+                    SaltIconButton(LucideIcons.Info, stringResource(R.string.file_info), onFileInfo)
                     if (uiState.isSaving) androidx.compose.material3.CircularProgressIndicator(
                         modifier = Modifier.size(24.dp), color = SaltTheme.colors.highlight,
                     ) else SaltIconButton(LucideIcons.Check, stringResource(R.string.confirm), onSave)

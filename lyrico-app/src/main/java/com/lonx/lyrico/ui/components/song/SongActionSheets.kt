@@ -13,6 +13,7 @@ import androidx.core.net.toUri
 import com.lonx.lyrico.R
 import com.lonx.lyrico.data.db.dao.SongListRow
 import com.lonx.lyrico.data.settings.UiEngine
+import com.lonx.lyrico.data.song.file.AudioFileInfo
 import com.lonx.lyrico.ui.components.dialog.DialogWithValue
 import com.lonx.lyrico.ui.components.dialog.YesNoDialog
 import com.lonx.lyrico.ui.components.dialog.dialogInputFocusModifier
@@ -68,6 +69,16 @@ fun SongActionSheets(
 
         SongDetailBottomSheet(
             show = showDetailSheet,
+            file = AudioFileInfo(
+                fileName = song.fileName,
+                filePath = song.filePath,
+                fileSize = song.fileSize,
+                fileLastModified = song.fileLastModified,
+                durationMilliseconds = song.durationMilliseconds,
+                bitrate = song.bitrate,
+                sampleRate = song.sampleRate,
+                channels = song.channels,
+            ),
             song = song,
             onDismissRequest = onDismissDetail,
         )

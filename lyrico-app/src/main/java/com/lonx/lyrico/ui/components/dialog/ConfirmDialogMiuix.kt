@@ -22,6 +22,7 @@ internal fun MiuixConfirmDialog(
     content: @Composable (() -> Unit)? = null,
     onDismissRequest: () -> Unit,
     onDismissFinished: () -> Unit = {},
+    onCancel: () -> Unit,
     onConfirm: () -> Unit,
     cancelText: String = stringResource(R.string.cancel),
     confirmText: String = stringResource(R.string.confirm),
@@ -49,7 +50,7 @@ internal fun MiuixConfirmDialog(
                 Row {
                     MiuixDialogButton(
                         text = cancelText,
-                        onClick = { if (visible) onDismissRequest() },
+                        onClick = { if (visible) onCancel() },
                         modifier = Modifier.weight(1f),
                     )
 

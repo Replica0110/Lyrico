@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -144,6 +145,8 @@ internal fun EditMetadataScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val activity = context as Activity
+    var showDiscardDialog by remember(songFileUri, externalEditRequestId) { mutableStateOf(false) }
+
     fun closeEditor(saved: Boolean) {
         if (externalEditRequestId != null) {
             (activity as? ExternalAudioEditHost)?.finishExternalAudioEdit(
@@ -154,6 +157,21 @@ internal fun EditMetadataScreen(
             navigator.back()
         }
     }
+
+    fun requestExit() {
+        scope.launch {
+            // 等输入框的 snapshotFlow 将本帧输入或清空操作同步到草稿。
+            withFrameNanos { }
+            val state = viewModel.uiState.value
+            if (state.isSaving || state.saveSuccess == true) return@launch
+            if (state.hasUnsavedChanges()) {
+                showDiscardDialog = true
+            } else {
+                closeEditor(saved = false)
+            }
+        }
+    }
+
     // 艺术家字段按「艺术家拆分规则」拆成一个个艺术家；艺术家海报用图片描述记录归属
     val artistSplitConfig by viewModel.artistSplitConfig.collectAsState()
     val artistNames = remember(editingTagData?.artist, artistSplitConfig) {
@@ -588,9 +606,8 @@ internal fun EditMetadataScreen(
         }
     }
 
-    BackHandler(enabled = externalEditRequestId != null) {
-        if (!uiState.isSaving) closeEditor(saved = uiState.saveSuccess == true)
-    }
+    // 首次修改后可能在下一帧重组前就收到返回，始终从最新草稿判断。
+    BackHandler(onBack = ::requestExit)
 
     BackHandler(enabled = isFabMenuExpanded || isSearchFabMenuExpanded) {
         if (isSearchFabMenuExpanded) {
@@ -622,6 +639,18 @@ internal fun EditMetadataScreen(
     }.collectAsState(initial = emptySet())
     val editorFields by viewModel.editorFields.collectAsState()
     val fieldBlocks = remember(editorFields.visible) { editorFields.visible.toEditFieldBlocks() }
+    YesNoDialog(
+        show = showDiscardDialog,
+        title = stringResource(R.string.edit_unsaved_changes_title),
+        cancelText = stringResource(R.string.edit_discard_changes),
+        confirmText = stringResource(R.string.edit_keep_editing),
+        onDismissRequest = { showDiscardDialog = false },
+        onCancel = {
+            showDiscardDialog = false
+            closeEditor(saved = false)
+        },
+        onConfirm = {},
+    )
     YesNoDialog(
         show = pendingDeleteCustomTag != null,
         title = stringResource(R.string.custom_tag_delete_title),
@@ -698,9 +727,6 @@ internal fun EditMetadataScreen(
     val title = uiState.songInfo?.tagData?.title?.takeIf { it.isNotBlank() }
         ?: uiState.songInfo?.tagData?.fileName?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.edit_metadata_default_title)
-    val onBack = {
-        if (externalEditRequestId == null || !uiState.isSaving) closeEditor(saved = uiState.saveSuccess == true)
-    }
     val fabMenuItemCount = remember(editingTagData) {
         var count = 3 // 固定项：添加自定义标签、播放、字段显示设置
         if (editingTagData != null) count += 3 // 歌词操作、封面操作、艺术家图片操作
@@ -868,7 +894,7 @@ internal fun EditMetadataScreen(
         uiState = uiState,
         title = title,
         fabBottomPadding = fabBottomPadding,
-        onBack = onBack,
+        onBack = ::requestExit,
         onSave = viewModel::saveMetadata,
         fields = fields,
         onCalculateReplayGain = viewModel::calculateReplayGain,

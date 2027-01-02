@@ -354,6 +354,9 @@
 
     <!-- 元數據標籤 -->
     <string name="edit_metadata_default_title">編輯元數據</string>
+    <string name="edit_unsaved_changes_title">有未儲存的修改</string>
+    <string name="edit_keep_editing">繼續編輯</string>
+    <string name="edit_discard_changes">放棄修改</string>
     <string name="label_album_artist">專輯演出者</string>
     <string name="label_disc_number">光碟編號</string>
     <string name="label_composer">作曲者</string>

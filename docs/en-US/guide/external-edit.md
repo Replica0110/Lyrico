@@ -44,7 +44,7 @@ private val editLauncher = registerForActivityResult(
 ```
 
 - Saved: returns `RESULT_OK` with the original audio URI in `Intent.data`.
-- Cancelled: returns `RESULT_CANCELED`.
+- Leaving without saving returns `RESULT_CANCELED`. If there are unsaved changes, **Discard changes** closes the editor and **Keep editing** leaves it open.
 - Save failed: stays in the editor and shows the error so the user can retry.
 
 To add your player to the [supported players list](https://github.com/Replica0110/Lyrico#已适配-lyrico-外部编辑功能的播放器), open a PR with the player name, link, and minimum supported version.

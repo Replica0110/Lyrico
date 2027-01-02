@@ -3,7 +3,9 @@
 Tap any song, or open/share an audio file into Lyrico from another app, to enter the single-song editor.
 
 ::: warning Note
-Applying search results, changing covers, processing lyrics, or calculating ReplayGain only updates temporary edits on screen. Tap **✓** in the top-right corner to write changes to the audio file; going back discards unsaved edits.
+After applying search results, changing the cover, processing lyrics, or calculating ReplayGain, tap **✓** in the top-right corner to write your changes to the audio file.
+
+If you have unsaved changes, the toolbar back button and Android’s Back action both show a prompt. Choose **Keep editing** or dismiss the prompt to keep your edits. Choose **Discard changes** to leave without saving. Reverting all changes lets you leave without a prompt.
 :::
 
 ## Editor Sections

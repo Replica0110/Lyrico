@@ -32,7 +32,7 @@ Lyrico does not scan your entire device automatically—you choose which folders
 
 1. Tap any song in the **Songs** list to open the editor.
 2. Modify any field (such as title or artist).
-3. Tap **✓** in the top-right corner to write the changes to the file.
+3. Tap **✓** in the top-right corner to write the changes to the file. The editor closes after a successful save.
 
 ## 5. Install a Search Plugin
 

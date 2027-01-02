@@ -354,6 +354,9 @@
 
     <!-- 中繼資料標籤 -->
     <string name="edit_metadata_default_title">編輯中繼資料</string>
+    <string name="edit_unsaved_changes_title">有尚未儲存的變更</string>
+    <string name="edit_keep_editing">繼續編輯</string>
+    <string name="edit_discard_changes">放棄變更</string>
     <string name="label_album_artist">專輯演出者</string>
     <string name="label_disc_number">光碟編號</string>
     <string name="label_composer">作曲者</string>

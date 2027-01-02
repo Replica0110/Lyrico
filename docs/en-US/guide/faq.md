@@ -15,7 +15,7 @@ You can re-enable denied permissions in **Settings → Apps → Lyrico → Permi
 
 ### Why didn't my edits take effect after saving?
 
-1. Make sure you tapped **✓** in the top-right corner and saw "Saved successfully" (going back discards edits).
+1. Tap **✓** in the top-right corner of the [single-song editor](./single-song.md). The editor closes after a successful save. Choosing **Discard changes** when going back exits without saving.
 2. Check write permissions (on Android 11+, grant **All files access** in **Settings → Library Management** if needed).
 3. Some players cache their own database—refresh the library inside your player.
 

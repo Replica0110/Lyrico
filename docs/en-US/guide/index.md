@@ -28,6 +28,6 @@ Lyrico is an open-source local music tag and lyrics manager for Android. Tapping
 
 ## Before You Edit
 
-- **Single song edits require manual saving**: Tap **✓** in the top-right corner to write changes to the audio file. Going back discards unsaved edits.
+- **Single song edits require manual saving**: Tap **✓** in the top-right corner to write changes to the audio file. If you go back with unsaved changes, Lyrico asks whether to discard them.
 - **Batch tasks modify files directly**: Batch matching, tag editing, renaming, lyrics processing, and ReplayGain modify selected files immediately. Always check the preview and selection first.
 - **Deleting files cannot be undone**: **Delete** removes the local audio file permanently. **Remove Folder** only removes the folder record from Lyrico without deleting files.

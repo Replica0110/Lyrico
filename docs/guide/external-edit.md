@@ -44,7 +44,7 @@ private val editLauncher = registerForActivityResult(
 ```
 
 - 保存成功：返回 `RESULT_OK`，`Intent.data` 为原始音频 URI。
-- 未保存退出：返回 `RESULT_CANCELED`。
+- 未保存退出：返回 `RESULT_CANCELED`。有未保存的修改时，用户选择 **放弃修改** 才会退出，选择 **继续编辑** 会留在编辑页。
 - 保存失败：留在编辑页提示错误，允许用户重试。
 
 接入并验证通过后，欢迎提交 PR 将播放器加入 [已适配列表](https://github.com/Replica0110/Lyrico#已适配-lyrico-外部编辑功能的播放器)（注明播放器名称、项目链接和最低适配版本）。

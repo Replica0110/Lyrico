@@ -40,13 +40,14 @@ private val draftFields = simpleTextFields + mapOf(
     "disc_number" to SimpleTextField({ it.discNumber?.toString() }) { copy(discNumber = it?.toIntOrNull()) },
 )
 
-internal fun EditMetadataUiState.saveTextDraft(): Bundle {
-    val result = Bundle()
-    val original = originalTagData ?: return result
-    val edited = editingTagData ?: return result
+private inline fun forEachTextChange(
+    original: AudioTagData,
+    edited: AudioTagData,
+    onChange: (String, String?) -> Unit,
+) {
     for ((code, field) in draftFields) {
         val value = field.valueOf(edited)
-        if (!value.isEqualIgnoringBlank(field.valueOf(original))) result.putString(code, value)
+        if (!value.isEqualIgnoringBlank(field.valueOf(original))) onChange(code, value)
     }
     if (original.customFields != edited.customFields) {
         val before = original.customFields.associateBy { CustomTagKey.normalize(it.key) }
@@ -54,9 +55,26 @@ internal fun EditMetadataUiState.saveTextDraft(): Bundle {
         for (key in before.keys + after.keys) {
             if (key == null) continue
             val value = after[key]?.value
-            if (!value.isEqualIgnoringBlank(before[key]?.value)) result.putString(EditFieldRegistry.customTagCode(key), value)
+            if (!value.isEqualIgnoringBlank(before[key]?.value)) onChange(EditFieldRegistry.customTagCode(key), value)
         }
     }
+}
+
+internal fun EditMetadataUiState.hasUnsavedChanges(): Boolean {
+    val original = originalTagData ?: return false
+    val edited = editingTagData ?: return false
+    if (original === edited) return false
+    forEachTextChange(original, edited) { _, _ -> return true }
+    return (original.rating ?: 0) != (edited.rating ?: 0) ||
+        !original.picUrl.isEqualIgnoringBlank(edited.picUrl) ||
+        original.pictures != edited.pictures
+}
+
+internal fun EditMetadataUiState.saveTextDraft(): Bundle {
+    val result = Bundle()
+    val original = originalTagData ?: return result
+    val edited = editingTagData ?: return result
+    forEachTextChange(original, edited, result::putString)
     if (!result.isEmpty) result.putString("uri", songInfo?.uriString)
     return result
 }

@@ -36,6 +36,7 @@ internal fun SaltConfirmDialog(
     onConfirm: () -> Unit,
     cancelText: String,
     confirmText: String,
+    onCancel: () -> Unit = onDismissRequest,
     summary: String? = null,
     confirmEnabled: Boolean = true,
     dismissOnConfirm: Boolean = true,
@@ -80,7 +81,7 @@ internal fun SaltConfirmDialog(
             ) {
                 SaltDialogButton(
                     modifier = Modifier.weight(1f),
-                    onClick = onDismissRequest,
+                    onClick = onCancel,
                     text = cancelText,
                     appearance = ButtonAppearance.Subtle,
                 )
